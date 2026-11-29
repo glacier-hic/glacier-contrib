@@ -141,6 +141,9 @@ strongly at low pT (numbers in `phys_readme.md`).
 | `run_partner_compare.sh` | phase 2: the three partner choices at fixed seeds, diagnostic only and with the cluster step on, brick and O+O: `./run_partner_compare.sh BUILD OUTDIR [BRICK_EVENTS] [OO_EVENTS]` |
 | `run_phase3.sh` | phase 3: configurations of the negative pass at the phase 2 seeds: `./run_phase3.sh BUILD OUTDIR NB NO NAME=elem:val,elem:val ...` |
 | `compare_phase3.py` | phase 3: hadrons per event against a reference with paired per-event errors, pT spectra of positive minus negative, energy factor, fake partons, retries: `python compare_phase3.py OUTDIR REF NAME ...` |
+| `auau_run1p_b_mac.sh` | Au+Au run 1′ (b) on the Mac: GB10's launcher recipe (`run1p_b_hybrid.sh`, function `one`) on the `hybrid_cluster_hadro` build: `auau_run1p_b_mac.sh SEED EVENTS OUTDIR [--xml-set=...]` |
+| `compare_auau.py` | Au+Au campaigns per event (n_frag samples averaged): counts, pos − neg pT spectra, paired or independent errors against a reference; pooled energy factor, fake partons, retries, energy account, string masses, from the job logs |
+| `c_benchmark.py` | benchmark C: energy per primary hadron and species mix of the iSS bulk (`--bulk-hadrons 1 --keep-primaries 1`) against the negative hadrons (decays off, no scaling) by status class |
 | `compare_partner.py` | phase 2: mass spectra, partner spectra against all sampled thermal partons, cluster hadrons (+832) and all jet hadrons per option: `python compare_partner.py OUTDIR` |
 
 ## What was run (Mac M3, Metal build, 2026-11-29)
