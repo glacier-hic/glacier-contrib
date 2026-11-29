@@ -61,6 +61,8 @@ pp_ref window (seeds 880000 + 1000 k + 0..9, 500 events each). Started 2026-11-2
 | `cl_shift`, `cl_noshift` | Colorless with / without the close-pair shift, n<sub>frag</sub> 10 | `.../rehad/pp_ref/cl_shift`, `cl_noshift` |
 | `hyb_orig` | Hybrid in the job: `--jet-hadronization hybrid --n-frag 5 --hybrid-remnants 0`, `eCMforHadronization` 0 (the fakes closing its strings at rest), `--store-partons` | `~/prod/OO-RHIC_phys/hybrid_pp/hyb_orig_w*` (run on the RTX: `hybrid_pp/scripts/`) |
 | `hyb_ecm200` | the same with `eCMforHadronization` 200 (R4b): the fakes along the beam, p<sub>z</sub> = ±√s/6, as JETSCAPE runs p+p | `.../hybrid_pp/hyb_ecm200_w*` |
+| `hyb_remn200` | R4b with `--hybrid-remnants 1` (R4c): 3dMCGlauber's real beam remnants into Hybrid, as the Au+Au `hyb_remn` | `.../hybrid_pp/hyb_remn_ecm200_w*` |
+| `hyb_vac200` | R4b with `<JetHadronization><thermal_partons>0` (R4d, X-SCAPE `e148de14`): no thermal partons even where a fluid exists; in the events without a fluid the same model as R4b (statistically: Hybrid's Pythia draws extra random numbers in every fluid event of R4b, so the later events differ event by event) | `.../hybrid_pp/hyb_vac_ecm200_w*` |
 | `py8_monash`, `py8_detroit` | standalone Pythia 8.312, Monash and STAR's Detroit tune (`../refs/pythia_ref.py`, the 8 windows, 4 × 10k events each, seeds 975000–3 / 975100–3), with X-SCAPE's decays (`--line "111:mayDecay = on" --line "221:mayDecay = on" --line "ParticleDecays:limitTau0 = on" --line "ParticleDecays:tau0Max = 10"`); other events, so unpaired | `~/prod/OO-RHIC_phys/pythia_ref_pp/{default,detroit}` (RTX: `/data/...`) |
 
 The Hybrid jobs' stored partons are identical to pp_ref's event by event (first job: 498 of 500 bit-identical,

@@ -109,10 +109,16 @@ def notebook():
             "- **Hybrid original-like** (`hyb_orig`): HybridHadronization without remnants, "
             "eCMforHadronization 0 (the fake partons closing its strings at rest), thermal partons from MUSIC's "
             "surface where there is a fluid (n_frag 5)\n"
-            "- **Hybrid eCM 200** (`hyb_ecm200`): the same with eCMforHadronization 200, the fakes along the beam "
-            "(pz = +-sqrt(s)/6), as JETSCAPE runs Hybrid in p+p\n\n"
+            "- **Hybrid eCM 200** (`hyb_ecm200`, R4b): the same with eCMforHadronization 200, the fakes along the beam "
+            "(pz = +-sqrt(s)/6), as JETSCAPE runs Hybrid in p+p\n"
+            "- **Hybrid with remnants** (`hyb_remn200`, R4c): R4b with 3dMCGlauber's real beam remnants "
+            "(`--hybrid-remnants 1`), as the Au+Au `hyb_remn`: do its strings end on the remnants instead of thermal "
+            "partons?\n"
+            "- **Hybrid in vacuum** (`hyb_vac200`, R4d): R4b with `<thermal_partons>0` (X-SCAPE e148de14), no thermal "
+            "partons even where a fluid exists; in the events without a fluid the same model as R4b (checked in section 10)\n\n"
             + METHOD),
-         code('MODELS = ["icol_job", "icol", "cl_shift", "cl_noshift", "hyb_orig", "hyb_ecm200"]\n'
+         code('MODELS = ["icol_job", "icol", "cl_shift", "cl_noshift", "hyb_orig", "hyb_ecm200", "hyb_remn200", "hyb_vac200"]\n'
+              'HYB = ["hyb_orig", "hyb_ecm200", "hyb_remn200", "hyb_vac200"]\n'
               'CHECKS = []\nREF = "icol_job"\n' + SETUP),
          md("## 1. Bookkeeping\nPer window: events, share with a fluid, and per event at |eta| < 1 the charged "
             "multiplicity (pT > 0.2 GeV) and energy of the positive and negative hadrons (the soft part includes "
@@ -134,8 +140,8 @@ def notebook():
               'Q.ratio_table(data, MODELS, REF, "pt_ch", mode="pos")'),
          md("### Without and with a fluid\nHybrid / pp_ref per selection: without a fluid Hybrid has the jet partons "
             "only; with one it also recombines with thermal partons."),
-         code('Q.split_figure(data, "hyb_orig", REF, "pt_ch", mode="pos", suptitle="h+- (positive): Hybrid / pp_ref");\n'
-              'Q.split_figure(data, "hyb_ecm200", REF, "pt_ch", mode="pos", suptitle="h+- (positive): Hybrid eCM 200 / pp_ref");\n'
+         code('for m in HYB:\n'
+              '    Q.split_figure(data, m, REF, "pt_ch", mode="pos", suptitle=f"h+- (positive): {m} / pp_ref");\n'
               'Q.split_figure(data, "cl_shift", REF, "pt_ch", mode="pos", suptitle="h+- (positive): CL+CPS / pp_ref");\n'
               'for sel in ("nomed", "med"):\n'
               '    Q.spectra_figure(data, MODELS, REF, "pt_ch", mode="pos", sel=sel, suptitle="h+-, positive hadrons");'),
@@ -182,15 +188,27 @@ def notebook():
               '    Q.split_figure(data, "hyb_orig", REF, f"jet{R}_sub", kind="jet", mode="as_is", xlabel="pT,jet [GeV]", '
               'suptitle=f"charged jets R = {R} (subtracted): Hybrid / pp_ref");\n'
               '    display(Q.ratio_table(data, MODELS, REF, f"jet{R}_sub", kind="jet", mode="as_is"))'),
-         md("## 9. Hybrid: where its hadrons come from\nShare of each class among the positive charged hadrons "
+         md("## 9. Hybrid: where its hadrons come from\nFirst each class relative to pp_ref's positive h+- (all, no fluid, "
+            "with fluid; the excess over pp_ref by class), then the share of each class among the positive charged hadrons "
             "(|eta| < 1): recombination shower-shower (811) and shower-thermal (812), strings (821) and strings "
             "with a thermal parton (822)."),
-         code('for m in ("hyb_orig", "hyb_ecm200"):\n'
+         code('for sel in ("all", "nomed", "med"):\n'
+              '    print(f"--- {sel}: class / pp_ref positive h+- (|eta| < 1)")\n'
+              '    display(Q.class_table(data, HYB, sel=sel))\n'
+              'for m in HYB:\n'
               '    for sel in ("all", "nomed", "med"):\n'
               '        Q.composition_figure(data, m, sel=sel, suptitle=f"HybridHadronization classes ({m})");'),
-         md("## 10. Checks\npp_ref (in the job, n_frag 1) against iCol-R offline (n_frag 10): the same model on the "
+         md("## 10. Checks\nHybrid in vacuum (R4d) against R4b in the events without a fluid (they should be identical), the "
+            "Hybrid variants per selection, then pp_ref (in the job, n_frag 1) against iCol-R offline (n_frag 10): the same model on the "
             "same input; the positive hadrons should agree within errors. Then the parton identity of the Hybrid "
             "jobs with pp_ref (from `verify_partons.py --json`, if it was run)."),
+         code('print("Hybrid in vacuum (R4d) against R4b in the events without a fluid: the same model, so R4d / R4b = 1 within errors")\n'
+              'display(Q.ratio_table(data, ["hyb_ecm200", "hyb_vac200"], "hyb_ecm200", "pt_ch", mode="pos", sel="nomed"))\n'
+              'print("event by event (not expected: Hybrid\'s Pythia draws extra random numbers in every fluid event of R4b)")\n'
+              'display(Q.identical_rows(data, "hyb_vac200", "hyb_ecm200", sel="nomed"))\n'
+              'for sel in ("all", "nomed", "med"):\n'
+              '    print(f"--- positive h+- / pp_ref, {sel}")\n'
+              '    display(Q.ratio_table(data, ["icol_job"] + HYB, REF, "pt_ch", mode="pos", sel=sel))'),
          code('Q.spectra_figure(data, ["icol_job", "icol"], REF, "pt_ch", mode="pos", ratio_ylim=(0.8, 1.2), '
               'suptitle="iColored in the job against offline");\n'
               'import json\n'
@@ -203,6 +221,8 @@ def notebook():
               'else:\n'
               '    print(f"no {vj}: python {Q.HYB_ROOT}/scripts/verify_partons.py --json {vj}")'),
          ]
+    for i, cell in enumerate(c):                  # stable ids: the committed file only changes with its content
+        cell["id"] = f"pp-{i:02d}"
     nb = nbf.v4.new_notebook()
     nb["cells"] = c
     return nb

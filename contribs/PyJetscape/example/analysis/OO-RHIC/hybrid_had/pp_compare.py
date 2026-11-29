@@ -21,6 +21,11 @@ iSS in the job; 8 pTHat windows 5-40 GeV, seeds 880000 + 1000 k + 0..9, 500 even
              identical to pp_ref's, event by event (hybrid_pp/scripts/verify_partons.py)
   hyb_ecm200 the same with eCMforHadronization 200 (R4b): the fakes along the beam, pz = +-sqrt(s)/6, as
              JETSCAPE runs Hybrid in p+p
+  hyb_remn200 R4b with --hybrid-remnants 1 (R4c): 3dMCGlauber's beam remnants into Hybrid, as Au+Au hyb_remn
+  hyb_vac200 R4b with <thermal_partons>0 (R4d, X-SCAPE e148de14): vacuum Hybrid in every event.  In the events
+             without a fluid it equals R4b statistically, not event by event: Hybrid's one Pythia generator draws
+             extra random numbers for the thermal partons of every fluid event, so all later events of an R4b job
+             start from another random state (checked on seed 880000: identical rows only up to the first fluid event)
 The vacuum jets have no holes.  Hybrid samples thermal partons on MUSIC's surface in the ~35 % of events with a
 fluid (units/has_medium) and hadronizes the used ones' holes as negative hadrons (pstat < 0); every observable is
 kept positive / negative and per event with its has_medium flag, so the notebook shows all events, the events
@@ -87,6 +92,8 @@ MODELS = {
     "cl_noshift": ("Colorless without shift (n_frag 10)", str(REHAD_ROOT / "cl_noshift/pp_ref_{w}")),
     "hyb_orig": ("Hybrid original-like (no remnants, eCM 0; n_frag 5)", str(HYB_ROOT / "hyb_orig_{w}")),
     "hyb_ecm200": ("Hybrid, fakes along the beam (no remnants, eCM 200; n_frag 5)", str(HYB_ROOT / "hyb_ecm200_{w}")),
+    "hyb_remn200": ("Hybrid with real remnants (eCM 200; n_frag 5)", str(HYB_ROOT / "hyb_remn_ecm200_{w}")),
+    "hyb_vac200": ("Hybrid in vacuum, no thermal partons (eCM 200; n_frag 5)", str(HYB_ROOT / "hyb_vac_ecm200_{w}")),
 }
 #: standalone Pythia 8 references (refs/pythia_ref.py over the same 8 windows, with X-SCAPE's decays: tau0 < 10 mm/c,
 #: pi0 and eta decayed): other events than the models', so stitched and bootstrapped on their own (unpaired)
@@ -751,6 +758,48 @@ def ratio_table(data, models, ref, obs="pt_ch", kind="pt", mode="net", sel="all"
     return df.pivot(index="bin", columns="model", values="ratio").reindex(
         [f"{cedges[b]:g}-{cedges[b + 1]:g}" for b in range(len(cedges) - 1)]).round(3).join(
         df.pivot(index="bin", columns="model", values="err").round(3), rsuffix=" err")
+
+
+def class_table(data, models, sel="all", bins=((1, 2), (2, 4), (4, 8), (8, 14), (14, 30)), ref="icol_job"):
+    """HybridHadronization classes per model: the stitched positive h+- (|eta| < 1) of each class over ref's positive
+    h+-, in coarse pT bins, for one selection (all, nomed, med)."""
+    import pandas as pd
+    models = [m for m in models if m in data]
+    if ref not in data or not models:
+        return None
+    ad, w, win = align({m: data[m] for m in set(models) | {ref}}, sel)
+    e = _edges(data, "pt")
+    names = {811: "reco sh-sh", 812: "reco sh-th", 821: "strings", 822: "strings+th"}
+    recs = []
+    for m in models:
+        arrs = [ad[m]["pt_ch_pos"]] + [ad[m][f"pt_ch_{k}"] for k in HYB_CLASSES] + [ad[ref]["pt_ch_pos"]]
+        c, _, _ = boot_stitched(win, w, arrs, n_boot=2)
+        for lo, hi in bins:
+            b = (e[:-1] >= lo) & (e[1:] <= hi)
+            R = c[-1][b].sum()
+            if R <= 0:
+                continue
+            recs.append({"model": m, "pT": f"{lo}-{hi}", "total": c[0][b].sum() / R,
+                         **{f"{k} {names[k]}": c[i + 1][b].sum() / R for i, k in enumerate(HYB_CLASSES)}})
+    return pd.DataFrame(recs).set_index(["model", "pT"]).round(3) if recs else None
+
+
+def identical_rows(data, a, b, sel="nomed", obs=("pt_ch_pos", "pt_ch_neg", "nch_pos", "jet0.4_raw")):
+    """Event-by-event check that models a and b give the same rows in a selection (e.g. the vacuum switch against
+    R4b in the events without a fluid): per observable the share of events with identical rows and the largest
+    absolute difference."""
+    import pandas as pd
+    if a not in data or b not in data:
+        return None
+    ad, w, win = align({a: data[a], b: data[b]}, sel)
+    recs = []
+    for o in obs:
+        x, y = ad[a][o], ad[b][o]
+        same = np.all(x == y, axis=tuple(range(1, x.ndim)))
+        recs.append({"observable": o, "events": len(same), "identical": int(same.sum()),
+                     "share": float(same.mean()) if len(same) else np.nan,
+                     "max |diff|": float(np.abs(x - y).max()) if len(same) else np.nan})
+    return pd.DataFrame(recs).set_index("observable")
 
 
 def bookkeeping_table(data, models):
