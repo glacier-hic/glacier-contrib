@@ -9,7 +9,10 @@ data, for hybrid_had_raa.ipynb.  It reads auau_calibration/auau_raa.py's results
   - Hybrid original-like as is (no remnants, LBT without colour tags, eCMforHadronization 0; n_frag 5 in part c,
     2 in part b), its own negative hadrons including their hard tail (positive - negative), and positive only;
   - all against pp_ref (iColored, tuned to p+p data), Hybrid also against its own vacuum p+p (R4d:
-    eCMforHadronization 200, <thermal_partons>0).
+    eCMforHadronization 200, <thermal_partons>0);
+  - Hybrid with its negative hadrons above 4 GeV dropped (auau_raa.py --neg-ptmax 4, made by
+    ~/prod/AuAu-RHIC_runs/hybrid/raa_negpt.sh): the hard negative tail removed, the soft negatives kept.
+Every result file also carries R_AA without the stitching rule (raa_norule, all windows): rule_table().
 
 Data: PHENIX pi0 0-10 % (PRC 87 034911, 1208.2254), STAR pi+- 0-12 % (PRL 108 072302, 1110.0579), STAR (h+ + h-)/2
 0-5 % and 10-20 % (PRL 91 172302, nucl-ex/0305015), STAR charged jets 0-10 %, R = 0.2, 0.3, 0.4 (R_AA^Pythia,
@@ -40,6 +43,7 @@ MODELS = {
     "hyb_vac": ("run1p_bc_hyb_orig_ppvac", "Hybrid as is over Hybrid's vacuum p+p (R4d)", "C8", "^", "-."),
     "hyb_vac_pos": ("run1p_bc_hyb_orig_ppvac_posonly", "Hybrid positive only over Hybrid's vacuum p+p (R4d)",
                     "C8", "v", ":"),
+    "hyb_cut4": ("run1p_bc_hyb_orig_negpt4", "Hybrid as is, negative hadrons above 4 GeV dropped", "C1", "s", "-."),
 }
 #: observable: (auau_raa.py key, panel title)
 OBS = {"pion": ("pion", "π: model (π⁺+π⁻)/2, |η| < 0.35"),
@@ -196,6 +200,29 @@ def jet_table(res, models, R=0.2):
                          "pT": f"{e[i]:g}-{e[i + 1]:g}" + (" b" if q["kind"] == "biased" else ""),
                          "value": f"{r['raa'][i]:.3f} ± {r['err'][i]:.3f} / {q['value']:.3f} +{hi:.3f}-{lo:.3f}"
                                   f"  ({r['raa'][i] / q['value']:.2f}; n_eff {r['neff_auau'][i]:.0f})"})
+    df = pd.DataFrame(rows)
+    if df.empty:
+        return df
+    return df.pivot_table(index="model", columns="pT", values="value", aggfunc="first", sort=False)
+
+
+def rule_table(res, models, key="had_star"):
+    """R_AA per bin with the stitching rule (min-entries 10 on p+p) / with all windows (raa_norule), and the share
+    of the Au+Au yield in the windows the rule leaves out. Hybrid's hard negative tail comes with every event, so
+    it weighs most in the low pTHat windows (large cross sections), which the rule drops at 5-10 GeV."""
+    import pandas as pd
+    rows = []
+    for k in models:
+        if k not in res:
+            continue
+        r = res[k]["raa"][key]
+        e = r["edges"]
+        for i in range(len(e) - 1):
+            if not np.isfinite(r["raa"][i]):
+                continue
+            rows.append({"model": JET_LABEL.get(k, MODELS[k][1]) if key.startswith("chjet") else MODELS[k][1],
+                         "pT": f"{e[i]:g}-{e[i + 1]:g}",
+                         "value": f"{r['raa'][i]:.2f} / {r['raa_norule'][i]:.2f}  (dropped {r['dropped_share_auau'][i]:+.2f})"})
     df = pd.DataFrame(rows)
     if df.empty:
         return df

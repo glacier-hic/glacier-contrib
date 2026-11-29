@@ -2,7 +2,8 @@
 """
 analysis/OO-RHIC/hybrid_had/make_hybrid_had_raa_nb.py -- writes hybrid_had_raa.ipynb (committed without outputs): the
 hard-hadron and charged-jet R_AA of run 1' parts (b) + (c) for iCol-R, CL+CPS and HybridHadronization original-like
-as is, against PHENIX and STAR Au+Au data (raa_compare.py).  --execute runs it into ../results/hybrid_had/ (with outputs, + HTML).
+as is, against PHENIX and STAR Au+Au data (raa_compare.py), and the dependence of Hybrid's net hadrons on its hard
+negative tail and on the stitching rule.  --execute runs it into ../results/hybrid_had/ (with outputs, + HTML).
 
 The inputs are auau_calibration/auau_raa.py's results, made by ~/prod/AuAu-RHIC_runs/hybrid/raa_bc.sh.
 Model results, not vetted.
@@ -57,7 +58,8 @@ hadronization dominates and the bulk hardly matters, then on STAR's charged jets
   is at hadron level where the model has negative hadrons (iCol-R, CL+CPS, Hybrid as is), otherwise parton holes +
   partner copies × 2/3 (Hybrid positive only).
 - **Stitching.** σ-weighted over the windows; a window enters a bin only where the p+p reference has at least 10
-  events with entries (auau_raa.py `--min-entries 10`).
+  events with entries (auau_raa.py `--min-entries 10`). Every result also carries R<sub>AA</sub> with all windows;
+  section 4 shows that Hybrid's net hadrons depend on the rule.
 
 Model results, not vetted."""
 
@@ -97,11 +99,37 @@ def nb():
          code('RC.jet_figure(res, ["hyb", "hyb_pos", "hyb_vac", "hyb_vac_pos"], '
               '"Hybrid as is, charged jets: over pp_ref and over Hybrid\'s vacuum p+p (R4d) (model results, not vetted)");\n'
               'print("STAR charged jets R = 0.2, 0-10 %"); display(RC.jet_table(res, ["hyb", "hyb_pos", "hyb_vac", "hyb_vac_pos"], 0.2))'),
-         md("## 4. Reading\n- The data's centralities differ slightly: PHENIX 0–10 % and STAR's jets match the events, STAR "
+         md("## 4. Hybrid's hard negative tail and the stitching rule\n"
+            "Hybrid's negative pass makes hard negative hadrons that its holes cannot account for (Pythia's ministring "
+            "collapses hand their energy to one recoiling string). They come with every event, whatever the jet, so "
+            "with σ-weighting they weigh most in the low p<sub>T</sub>Hat windows. Those are the windows the "
+            "min-entries rule drops at 5–10 GeV, because pp_ref has few events with entries there. Two checks:\n"
+            "- the same R<sub>AA</sub> with all windows (no rule);\n"
+            "- Hybrid with its negative hadrons above 4 GeV dropped (`auau_raa.py --neg-ptmax 4`): the tail removed, the "
+            "soft negatives kept. Above 4 GeV this equals the positive-only hadrons by construction; cuts at 2 and "
+            "3 GeV (`raa_negpt.sh`) give the same hadron bins.\n\n"
+            "Per bin: with the rule / all windows, and the share of the all-windows Au+Au yield that the rule leaves "
+            "out. Where Hybrid's net yield with all windows is near zero or negative, that share is large and can "
+            "change sign."),
+         code('HM = ["icol", "clcps", "hyb", "hyb_cut4", "hyb_pos"]\n'
+              'print("STAR (h+ + h-)/2 bins, 0-5 %"); display(RC.rule_table(res, HM, "had_star"))\n'
+              'print("STAR pi+- bins, 0-12 %"); display(RC.rule_table(res, HM, "pion_star"))'),
+         md("The charged jets (STAR's definition): Hybrid net against the tail cut. The hard negatives are rare in a "
+            "cone, and the leading-track cut keeps the low windows' jets out."),
+         code('import numpy as np\n'
+              'for R in (0.2, 0.3, 0.4):\n'
+              '    a, b = (np.array(res[k]["raa"][f"chjet_R{R}_star"]["raa"]) for k in ("hyb", "hyb_cut4"))\n'
+              '    an, bn = (np.array(res[k]["raa"][f"chjet_R{R}_star"]["raa_norule"]) for k in ("hyb", "hyb_cut4"))\n'
+              '    print(f"R = {R}: tail cut / net - 1, largest over the bins: {np.nanmax(np.abs(b / a - 1)):.3f} "\n'
+              '          f"(rule), {np.nanmax(np.abs(bn / an - 1)):.3f} (all windows)")\n'
+              'display(RC.rule_table(res, ["hyb", "hyb_cut4", "hyb_pos"], "chjet_R0.4_star"))'),
+         md("## 5. Reading\n- The data's centralities differ slightly: PHENIX 0–10 % and STAR's jets match the events, STAR "
             "h<sup>±</sup> is 0–5 % (more suppressed), STAR π<sup>±</sup> 0–12 %.\n"
             "- Below about 5–6 GeV the bulk adds to the measured spectra; these model R<sub>AA</sub> are jet hadrons only.\n"
-            "- Hybrid's net R<sub>AA</sub> includes the hard negative tail of its negative pass; its positive-only "
-            "R<sub>AA</sub> is close to what a fixed negative pass would give above 5 GeV.\n"
+            "- Hybrid's net hadron R<sub>AA</sub> includes the hard negative tail of its negative pass and depends on "
+            "the stitching rule (section 4); with all windows it is negative at 5–10 GeV. With the tail removed it "
+            "equals the positive-only R<sub>AA</sub>, close to what a fixed negative pass would give above 5 GeV.\n"
+            "- Hybrid's charged jets (STAR's definition) hardly depend on the tail or on the rule.\n"
             "- For the jets, the hole subtraction differs between the models (hadron level vs parton holes × 2/3); "
             "STAR's p+p reference is PYTHIA, the model's is pp_ref, which describes STAR's p+p jets "
             "(`hybrid_had_pp.ipynb`).\n"
