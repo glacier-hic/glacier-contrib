@@ -48,6 +48,11 @@ negative = the hadrons of the holes (LBT's and the used thermal partons'), subtr
 Colorless's pstat -1.  --hybrid-shth drop leaves out the x12/x22 hadrons of both signs (the thermal
 partons' share and its holes; x22 marks every hadron of a string that holds a thermal parton, so this
 also drops jet fragments of such strings): a systematic variation, output tag _noshth.
+iColored's holes at hadron level too (--neg-dir DIR): prod_OO_isr/negative_hadrons.py's
+<stem>_hadrons_jet_neg.h5 (the holes + partner copies hadronized, pstat -1) found in DIR (or next
+to the jet_frag file) are added to their events (to every fragmentation sample) and subtracted as
+Hybrid's: spectra positive - negative, jets minus the negative hadrons in the cone, instead of the
+parton-level subtraction and no subtraction of the hadron spectra.  Output tag _neghad.
 Model results, not vetted.
 """
 from __future__ import annotations
@@ -104,7 +109,16 @@ def lead_ok(je, jeta, jphi, ev_c, pt_c, eta_c, phi_c, R):
     return ok
 
 
-def one_file(path, drop_shth=False):
+def neg_file(path, neg_dir):
+    """negative_hadrons.py's output for this jet_frag file: in neg_dir, else next to it."""
+    name = os.path.basename(path).replace("_hadrons_jet_frag.h5", "_hadrons_jet_neg.h5")
+    for d in ([neg_dir] if neg_dir else []) + [os.path.dirname(path)]:
+        if os.path.exists(os.path.join(d, name)):
+            return os.path.join(d, name)
+    return None
+
+
+def one_file(path, drop_shth=False, neg_dir=None, use_neg=False):
     import h5py
     import hdf5plugin  # noqa: F401
     bf = path.replace("_jet_frag.h5", "_bulk_bg.h5")
@@ -149,6 +163,28 @@ def one_file(path, drop_shth=False):
         neg[:, 0] = uo[np.repeat(u, reps)] + k_in
     n_units, n = n, ns                                  # below, "events" are samples
     ev = np.repeat(np.arange(n), ca)
+    nf = neg_file(path, neg_dir) if use_neg else None
+    if nf is not None:         # --neg-dir: iColored's holes + partner copies as negative hadrons (pstat -1)
+        with h5py.File(nf) as hn:
+            nn = int(hn.attrs["nunits_written"])
+            nev = hn["units/event"][:nn]
+            nso, nuo = hn["hadrons/sample_offsets"][:], hn["hadrons/unit_offsets"][: nn + 1]
+            nm = int(nso[nuo[-1]])
+            npa = hn["hadrons/p"][:nm].astype(pa.dtype)
+            npid, npst = hn["hadrons/pid"][:nm], hn["hadrons/pstat"][:nm]
+        with h5py.File(path) as h:
+            jev = h["units/event"][:n_units]
+        row = {e: i for i, e in enumerate(jev)}
+        nunit = np.repeat(np.arange(nn), np.diff(nso[nuo]))
+        u = np.array([row.get(e, -1) for e in nev[nunit]], int)       # jet_frag unit of each negative hadron
+        k_ = (u >= 0) & (npst < 0)
+        npa, npid, npst, u = npa[k_], npid[k_], npst[k_], u[k_]
+        reps = nsu[u]                                                  # copied to every sample of the unit
+        samp = np.repeat(uo[u], reps) + (np.arange(reps.sum()) - np.repeat(np.cumsum(reps) - reps, reps))
+        pa = np.concatenate([pa, np.repeat(npa, reps, axis=0)])
+        pid = np.concatenate([pid, np.repeat(npid, reps)])
+        pst = np.concatenate([pst, np.repeat(npst, reps)])
+        ev = np.concatenate([ev, samp])
     if drop_shth:              # --hybrid-shth drop: no hadron of Hybrid's thermal partons (x12, x22, both signs)
         k_ = ~np.isin(np.abs(pst), (812, 822))           # ca stays: a sample counts as hadronized as before
         pa, pid, pst, ev = pa[k_], pid[k_], pst[k_], ev[k_]
@@ -218,9 +254,10 @@ def one_file(path, drop_shth=False):
     return bins, sig, nacc, win, pthat, keep, out, bulk, grp
 
 
-def collect(fs, j, drop_shth=False):
+def collect(fs, j, drop_shth=False, neg_dir=None, use_neg=False):
     with ProcessPoolExecutor(max_workers=j) as ex:
-        res = list(ex.map(functools.partial(one_file, drop_shth=drop_shth), fs))
+        res = list(ex.map(functools.partial(one_file, drop_shth=drop_shth, neg_dir=neg_dir,
+                                            use_neg=use_neg), fs))
     wl = sorted({w for r in res for w in r[0]})
     sig_n, nacc = np.zeros(len(wl)), np.zeros(len(wl))
     win, pth, keep, H, bulk, grp = [], [], [], {}, [], []
@@ -299,12 +336,23 @@ def main(argv=None):
     ap.add_argument("--hybrid-shth", choices=("keep", "drop"), default="keep", dest="hybrid_shth",
                     help="HybridHadronization samples: keep (default) or drop the shower-thermal hadrons "
                          "(pstat +-812, +-822, in Au+Au and p+p); drop adds _noshth to the output name")
+    ap.add_argument("--neg-dir", default=None, dest="neg_dir", nargs="?", const="",
+                    help="iColored samples: subtract their holes + partner copies at hadron level, from "
+                         "negative_hadrons.py's <stem>_hadrons_jet_neg.h5 in this directory (or next to the "
+                         "jet_frag file; give the option without a directory for that); adds _neghad to the "
+                         "output name. Every Au+Au file needs its jet_neg file")
     a = ap.parse_args(argv)
     drop = a.hybrid_shth == "drop"
+    use_neg = a.neg_dir is not None
     fa, fp = files(AUAU_ROOT, a.family, a.auau_glob), files(PP_ROOT, "pp_ref", a.pp_glob)
     if not fa:
         sys.exit(f"auau_raa.py: no finished {a.family} jobs in {AUAU_ROOT}")
-    RA, na, _, wla, bulk = collect(fa, a.j, drop)
+    if use_neg:
+        missing = [f for f in fa if neg_file(f, a.neg_dir or None) is None]
+        if missing:
+            sys.exit(f"auau_raa.py: --neg-dir: no _hadrons_jet_neg.h5 for {len(missing)} of {len(fa)} Au+Au "
+                     f"files, e.g. {missing[0]} (run prod_OO_isr/negative_hadrons.py)")
+    RA, na, _, wla, bulk = collect(fa, a.j, drop, a.neg_dir or None, use_neg)
     if not fp:
         sys.exit("auau_raa.py: no p+p files")
     RP, npp, npk, wlp, _ = collect(fp, a.j, drop)
@@ -312,7 +360,7 @@ def main(argv=None):
     hole_hadrons = RA["rows"]["_hole_mode"].max() > 0
     out = {"family": a.family, "auau_events": na, "auau_files": len(fa), "auau_windows": wla,
            "pp_events": npp, "pp_events_in_cut": npk, "auau_glob": a.auau_glob, "pp_glob": a.pp_glob,
-           "hybrid_shth": a.hybrid_shth,
+           "hybrid_shth": a.hybrid_shth, "neg_dir": a.neg_dir,
            "hole_subtraction": "hadron level (pstat < 0 hadrons)" if hole_hadrons else
                                "parton level (holes + partner copies; charged x 2/3)",
            "min_entries": a.min_entries, "min_entries_on": a.min_on if a.min_entries > 0 else None, "raa": {}}
@@ -352,7 +400,7 @@ def main(argv=None):
                             **{f"mean_pt_{nm}": sum(b[f"{nm}_pt"] for b in bulk) / max(sum(b[f"{nm}_n"] for b in bulk), 1)
                                for nm in ("pi", "K", "p")}}
     (ROOT / "results").mkdir(exist_ok=True)
-    tag = a.family + ("_noshth" if drop else "")
+    tag = a.family + ("_noshth" if drop else "") + ("_neghad" if use_neg else "")
     fn = ROOT / "results" / (f"auau_raa_{tag}.json" if a.min_entries <= 0 else f"auau_raa_{tag}_min{a.min_entries}{'both' if a.min_on == 'both' else ''}.json")
     fn.write_text(json.dumps(out, indent=1))
     print(f"{a.family}: {na} Au+Au events ({len(fa)} files, windows {wla}); pp_ref {npp} events ({npk} in |y| < {YMAX:g}) -> {fn}")
