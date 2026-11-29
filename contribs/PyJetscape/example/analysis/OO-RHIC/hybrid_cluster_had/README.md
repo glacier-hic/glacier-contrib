@@ -131,6 +131,17 @@ by the diagnostic also without the switch. The energy factor moves from about 1.
 and the fake partons of the negative pass drop by about 70 %, but positive minus negative falls
 strongly at low pT (numbers in `phys_readme.md`).
 
+## Direction memory and the one-meson rule
+
+`<cluster_direction>1` (with `<cluster_smear>`, default 0.78): in the two-meson decay of a
+shower-thermal cluster the meson with the shower parton's quark goes along that parton's direction in
+the cluster rest frame, the other opposite, the angle smeared as in Herwig's ClusterDecayer
+(cos θ = 1 + smear ln R, redrawn below −1; checked in Herwig++ 2.6, whose own default is 0.0). Hole
+clusters stay isotropic. `<cluster_light>1` (with `<cluster_one_hadron_mmax>`, default 1.3 GeV): a pair
+below the lightest resonance window of its flavour content goes to strings, a pair inside a window and
+below the limit becomes one meson with m = M (kept out of the mass-shell correction; **with
+`<pythia_decays>off` it is written with its off-shell mass m = M**), otherwise two mesons. Both passes.
+
 ## Files
 
 | file | what |
@@ -144,6 +155,7 @@ strongly at low pT (numbers in `phys_readme.md`).
 | `auau_run1p_b_mac.sh` | Au+Au run 1′ (b) on the Mac: GB10's launcher recipe (`run1p_b_hybrid.sh`, function `one`) on the `hybrid_cluster_hadro` build: `auau_run1p_b_mac.sh SEED EVENTS OUTDIR [--xml-set=...]` |
 | `compare_auau.py` | Au+Au campaigns per event (n_frag samples averaged): counts, pos − neg pT spectra, paired or independent errors against a reference; pooled energy factor, fake partons, retries, energy account, string masses, from the job logs |
 | `c_benchmark.py` | benchmark C: energy per primary hadron and species mix of the iSS bulk (`--bulk-hadrons 1 --keep-primaries 1`) against the negative hadrons (decays off, no scaling) by status class |
+| `auau_run_round2.sh` | the Au+Au runs of round 2 (direction memory, smear variation, light rule, negative clusters, mmax 1.0 / 1.6) |
 | `compare_partner.py` | phase 2: mass spectra, partner spectra against all sampled thermal partons, cluster hadrons (+832) and all jet hadrons per option: `python compare_partner.py OUTDIR` |
 
 ## What was run (Mac M3, Metal build, 2026-11-29)

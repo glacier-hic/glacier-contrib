@@ -215,9 +215,30 @@ def main():
                 if n:
                     txt.append(f"    + pass {key[:-1]}: {n / max(agg['events'], 1):.2f} per sample, m < 2 / 3.8 / 4 / 6 GeV "
                                + " / ".join(f"{x / n:.3f}" for x in fr) + f", median (job-weighted) {med / n:.3f} GeV")
-        for key in ("hole pairs", "dropped thermal", "cluster step (all"):
-            if key in lines:
-                txt.append(f"    {key} (first job, {seeds[0]}): {lines[key][0][1][:400]}")
+        if "cluster step (all" in lines:
+            n = sum_line_numbers(lines["cluster step (all"],
+                                 r"candidates (\d+) .*?decayed (\d+) .*?above mmax (\d+), below the two-meson threshold "
+                                 r"(\d+).*?(?:below the lightest window \(strings\) (\d+), one meson (\d+), two mesons (\d+))?$", 3)
+            m2 = sum_line_numbers(lines["cluster step (all"],
+                                  r"below the lightest window \(strings\) (\d+), one meson (\d+), two mesons (\d+)", 3)
+            tot = n[0]
+            txt.append(f"    + pass clusters (all jobs): candidates {int(n[0])}, made {int(n[1])}, above cluster_mmax {int(n[2])}"
+                       + (f"; light rule: strings below the window {int(m2[0])} ({m2[0] / max(tot, 1):.3f}), one meson "
+                          f"{int(m2[1])} ({m2[1] / max(tot, 1):.3f}), two mesons {int(m2[2])} ({m2[2] / max(tot, 1):.3f}), "
+                          f"strings above mmax {n[2] / max(tot, 1):.3f}" if m2.sum() else ""))
+        if "hole pairs" in lines:
+            hp = sum_line_numbers(lines["hole pairs"], r"holes thermal (\d+) LBT (\d+), gluon holes (\d+)", 3)
+            pr = sum_line_numbers(lines["hole pairs"], r"th-th (\d+) .*?decayed (\d+), above mmax (\d+)\); th-lbt (\d+) "
+                                  r".*?decayed (\d+), above mmax (\d+)\); lbt-lbt (\d+) .*?decayed (\d+), above mmax (\d+)", 9)
+            lw = sum_line_numbers(lines["hole pairs"], r"below the two-meson threshold (\d+), light rule: below the lightest "
+                                  r"window (\d+), one meson (\d+)", 3)
+            npairs = pr[0] + pr[3] + pr[6]
+            dec = pr[1] + pr[4] + pr[7]
+            txt.append(f"    - pass hole pairs (all jobs): holes thermal {int(hp[0])} LBT {int(hp[1])} gluon {int(hp[2])}; "
+                       f"pairs th-th {int(pr[0])} th-lbt {int(pr[3])} lbt-lbt {int(pr[6])}; made {int(dec)}"
+                       + (f"; light rule: below the window {lw[1] / max(npairs, 1):.3f}, one meson {lw[2] / max(npairs, 1):.3f}, "
+                          f"two mesons {(dec - lw[2]) / max(npairs, 1):.3f}, above mmax {(pr[2] + pr[5] + pr[8]) / max(npairs, 1):.3f}"
+                          if lw.sum() else ""))
     # pT spectra
     import matplotlib
     matplotlib.use("Agg")
