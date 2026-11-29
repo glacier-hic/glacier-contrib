@@ -272,6 +272,13 @@ def parse_args() -> argparse.Namespace:
                         "Pythia strings; needs X-SCAPE hybrid_hadronization or later). Hybrid "
                         "runs in the job only: no --store-hadronization-input, no "
                         "--colour-closure, no re-hadronization later (the surface is not kept)")
+    p.add_argument("--n-frag", type=int, default=1, dest="n_frag", metavar="N",
+                   help="hadronize every event's partons N times in the job (fragmentation "
+                        "oversamples, X-SCAPE <JetHadronization><n_frag>; any jet "
+                        "hadronization): N samples per unit in the jet file, sample 0 as with "
+                        "N = 1 (iColored with its per-event reseeding: identical). Hybrid "
+                        "samples its thermal partons again for each (<resample_per_sample>). "
+                        "Default 1")
     p.add_argument("--hybrid-remnants", type=int, choices=(0, 1), default=1,
                    dest="hybrid_remnants",
                    help="with --jet-hadronization hybrid: <beam_remnants> (1, default: the "
@@ -666,6 +673,11 @@ def job_xml(a, out_h5: str):
         _add_lines(jh, a.hadronization_lines)
     if a.hadronization_lines and a.no_jet_hadrons:
         problems.append("--hadronization-line needs the jet hadronization (no --no-jet-hadrons)")
+    if a.n_frag != 1:
+        if a.n_frag < 1 or a.no_jet_hadrons:
+            problems.append("--n-frag needs N >= 1 and the jet hadronization (no --no-jet-hadrons)")
+        elif root.find("JetHadronization") is not None:
+            _set_exact(root.find("JetHadronization"), "n_frag", a.n_frag)
     for tag in ("SoftParticlization", "Afterburner", "Liquefier", "RootBulkWriter",
                 "FastRootBulkWriter"):
         if root.find(tag) is not None:
@@ -1041,6 +1053,7 @@ def main() -> int:
           + (" (from OS entropy)" if a.seed_source == "os_entropy" else "")
           + (f", campaign {a.campaign} #{a.index}" if a.campaign else "")
           + f", {system}, {hard}, {eloss} " + ("in vacuum, " if a.vacuum else "in MUSIC, ")
+          + (f"n_frag {a.n_frag}, " if a.n_frag > 1 else "")
           + ("no jet hadronization" if a.no_jet_hadrons else
              "Hybrid jet hadronization (beam remnants "
              + ("on" if a.hybrid_remnants else "off")
@@ -1100,6 +1113,9 @@ def main() -> int:
         print("run_prod_oo_isr.py: note -- this X-SCAPE's iColoredHadronization cannot "
               "reseed per event: the jet hadrons run from Pythia's default seed",
               file=sys.stderr)
+    if a.n_frag > 1 and not getattr(core, "HADRONIZATION_HAS_SAMPLES", False):
+        sys.exit("run_prod_oo_isr.py: --n-frag needs X-SCAPE's <JetHadronization><n_frag> "
+                 "(hybrid_hadronization) and PyJetscape built against it")
     if a.keep_primaries and not getattr(core, "SOFT_HAS_PRIMARIES", False):
         sys.exit("run_prod_oo_isr.py: --keep-primaries needs X-SCAPE with iSS "
                  "<keep_primaries> (smash_ready) and PyJetscape built against it")
@@ -1301,13 +1317,14 @@ def main() -> int:
     # HadronFileReader reads the job without a particlize file.
     hadrons_only = out_particlize is None
     if out_frag:
-        hwriter = HadronH5Writer(out_frag, tag="jet_frag", n_samples=1, initiators=True,
+        hwriter = HadronH5Writer(out_frag, tag="jet_frag", n_samples=a.n_frag, initiators=True,
                                  hadronization_input=a.store_hadronization_input,
                                  partons=a.store_partons, **selection,
                                  attrs={"inline": True,
                                         "module": ("HybridHadronization" if hybrid
                                                    else "iColoredHadronization"),
                                         "hadronization": a.jet_hadronization,
+                                        "n_frag": int(a.n_frag),
                                         "source": os.path.basename(stem) + ".h5", **uuid_attr,
                                         "pythia_version": int(getattr(core, "PYTHIA_VERSION",
                                                                       0)),
@@ -1410,7 +1427,12 @@ def main() -> int:
                 pwriter.Exec(k, bg_id=k, hydro_row=row, job_event=i, **ev)
             frag_n = 0
             if hwriter is not None:
-                frag = core.hadronization_hadrons_numpy(tasks["HadronizationManager"])
+                if a.n_frag > 1:      # sample 0 = hadronization_hadrons_numpy's, then the extras
+                    samples = core.hadronization_samples_numpy(tasks["HadronizationManager"])
+                    frag = samples[0]
+                else:
+                    frag = core.hadronization_hadrons_numpy(tasks["HadronizationManager"])
+                    samples = [frag]
                 frag_n = len(frag["pid"])
                 hin = (core.hadronization_input_numpy(tasks["HadronizationManager"])
                        if a.store_hadronization_input else None)
@@ -1422,7 +1444,7 @@ def main() -> int:
                          else {})
                 fparts = (np.asarray(mgr.final_partons_numpy(), dtype=np.float64)
                           if a.store_partons else None)
-                hwriter.append_unit([frag], initiators=initiators_from_manager(mgr),
+                hwriter.append_unit(samples, initiators=initiators_from_manager(mgr),
                                     hadronization_input=hin, partons=fparts, unit=k, event=i, hydro_row=row,
                                     seed=ev.get("jet_pythia_seed", 0), **ev, **audit,
                                     **({"bg_unit": k} if hadrons_only else {}))
@@ -1506,6 +1528,7 @@ def main() -> int:
                "skipped": [{"event": e, "error": m} for e, m in skipped],
                "hydro_events_written": n_hydro, "events_without_medium": no_medium,
                "jet_hadronization": "none" if a.no_jet_hadrons else a.jet_hadronization,
+               "n_frag": a.n_frag,
                "reuse": a.reuse, "hydro_runs": reuse_state["hydro_event"] + 1 if a.reuse > 1 else None,
                **{k: v.tolist() if hasattr(v, "tolist") else v for k, v in final.items()},
                "wall_s": round(time.time() - t_job, 1)}
