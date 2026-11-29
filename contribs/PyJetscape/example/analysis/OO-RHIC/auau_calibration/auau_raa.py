@@ -42,11 +42,18 @@ flag_dropped above DROP_FLAG) and R_AA without the rule (raa_norule): in Au+Au t
 carry tens of percent of a hadron bin, so the rule is a diagnostic here, not a correction.
 Per bin also the effective number of events n_eff = (sum w)^2 / sum w^2 (neff_auau, neff_pp): where
 it is small (below ~20), a few events from the low windows carry the bin and its error is unreliable.
+HybridHadronization (run_prod_oo_isr.py --jet-hadronization hybrid): its hadrons carry pstat +-811/812
+(recombination shower-shower / shower-thermal) and +-821/822 (strings without / with a thermal parton),
+negative = the hadrons of the holes (LBT's and the used thermal partons'), subtracted at hadron level as
+Colorless's pstat -1.  --hybrid-shth drop leaves out the x12/x22 hadrons of both signs (the thermal
+partons' share and its holes; x22 marks every hadron of a string that holds a thermal parton, so this
+also drops jet fragments of such strings): a systematic variation, output tag _noshth.
 Model results, not vetted.
 """
 from __future__ import annotations
 
 import argparse
+import functools
 import glob
 import json
 import os
@@ -97,7 +104,7 @@ def lead_ok(je, jeta, jphi, ev_c, pt_c, eta_c, phi_c, R):
     return ok
 
 
-def one_file(path):
+def one_file(path, drop_shth=False):
     import h5py
     import hdf5plugin  # noqa: F401
     bf = path.replace("_jet_frag.h5", "_bulk_bg.h5")
@@ -142,13 +149,17 @@ def one_file(path):
         neg[:, 0] = uo[np.repeat(u, reps)] + k_in
     n_units, n = n, ns                                  # below, "events" are samples
     ev = np.repeat(np.arange(n), ca)
+    if drop_shth:              # --hybrid-shth drop: no hadron of Hybrid's thermal partons (x12, x22, both signs)
+        k_ = ~np.isin(np.abs(pst), (812, 822))           # ca stays: a sample counts as hadronized as before
+        pa, pid, pst, ev = pa[k_], pid[k_], pst[k_], ev[k_]
     pt, eta, phi = A._kin(pa)
     ch = np.isin(np.abs(pid), B.charged_ids())
     # holes: iColored (B1/B2) drops them -> parton-level subtraction (holes + partner copies); X-SCAPE's
     # Colorless (run_prod_jet_single.py) hadronizes them into hadrons with pstat -1 (E > 0) -> JETSCAPE's
     # hadron-level subtraction: spectra positive - negative, jets of the positive hadrons minus the negative
     # hadrons in the cone (charged ones for charged jets, exactly; visible ones for full jets)
-    hneg = pst == -1
+    # pstat < 0: Colorless's -1 and HybridHadronization's -811 ... -822 (iColored's are Pythia's, > 0)
+    hneg = pst < 0
     hadron_holes = bool(hneg.any())
     sgn = np.where(hneg, -1.0, 1.0)
     pos = ~hneg
@@ -207,9 +218,9 @@ def one_file(path):
     return bins, sig, nacc, win, pthat, keep, out, bulk, grp
 
 
-def collect(fs, j):
+def collect(fs, j, drop_shth=False):
     with ProcessPoolExecutor(max_workers=j) as ex:
-        res = list(ex.map(one_file, fs))
+        res = list(ex.map(functools.partial(one_file, drop_shth=drop_shth), fs))
     wl = sorted({w for r in res for w in r[0]})
     sig_n, nacc = np.zeros(len(wl)), np.zeros(len(wl))
     win, pth, keep, H, bulk, grp = [], [], [], {}, [], []
@@ -285,19 +296,24 @@ def main(argv=None):
     ap.add_argument("--min-entries-on", choices=("pp", "both"), default="pp", dest="min_on",
                     help="which samples' entries the rule counts: the p+p reference (default; counting the "
                          "suppressed Au+Au entries biases R_AA upward) or both (oo_analysis_rhic.py's choice)")
+    ap.add_argument("--hybrid-shth", choices=("keep", "drop"), default="keep", dest="hybrid_shth",
+                    help="HybridHadronization samples: keep (default) or drop the shower-thermal hadrons "
+                         "(pstat +-812, +-822, in Au+Au and p+p); drop adds _noshth to the output name")
     a = ap.parse_args(argv)
+    drop = a.hybrid_shth == "drop"
     fa, fp = files(AUAU_ROOT, a.family, a.auau_glob), files(PP_ROOT, "pp_ref", a.pp_glob)
     if not fa:
         sys.exit(f"auau_raa.py: no finished {a.family} jobs in {AUAU_ROOT}")
-    RA, na, _, wla, bulk = collect(fa, a.j)
+    RA, na, _, wla, bulk = collect(fa, a.j, drop)
     if not fp:
         sys.exit("auau_raa.py: no p+p files")
-    RP, npp, npk, wlp, _ = collect(fp, a.j)
+    RP, npp, npk, wlp, _ = collect(fp, a.j, drop)
     edges = {"pion": PI_EDGES, "had": HAD_EDGES, "fjet_R0.4": FJ_EDGES, "pion_star": STAR_PI_EDGES, "had_star": STAR_H_EDGES}
     hole_hadrons = RA["rows"]["_hole_mode"].max() > 0
     out = {"family": a.family, "auau_events": na, "auau_files": len(fa), "auau_windows": wla,
            "pp_events": npp, "pp_events_in_cut": npk, "auau_glob": a.auau_glob, "pp_glob": a.pp_glob,
-           "hole_subtraction": "hadron level (pstat -1 hadrons)" if hole_hadrons else
+           "hybrid_shth": a.hybrid_shth,
+           "hole_subtraction": "hadron level (pstat < 0 hadrons)" if hole_hadrons else
                                "parton level (holes + partner copies; charged x 2/3)",
            "min_entries": a.min_entries, "min_entries_on": a.min_on if a.min_entries > 0 else None, "raa": {}}
     # STAR's R_AA^Pythia (2006.00582 Sec. X B): the leading-track cut on the Au+Au jets only, "No p_T,lead
@@ -336,7 +352,8 @@ def main(argv=None):
                             **{f"mean_pt_{nm}": sum(b[f"{nm}_pt"] for b in bulk) / max(sum(b[f"{nm}_n"] for b in bulk), 1)
                                for nm in ("pi", "K", "p")}}
     (ROOT / "results").mkdir(exist_ok=True)
-    fn = ROOT / "results" / (f"auau_raa_{a.family}.json" if a.min_entries <= 0 else f"auau_raa_{a.family}_min{a.min_entries}{'both' if a.min_on == 'both' else ''}.json")
+    tag = a.family + ("_noshth" if drop else "")
+    fn = ROOT / "results" / (f"auau_raa_{tag}.json" if a.min_entries <= 0 else f"auau_raa_{tag}_min{a.min_entries}{'both' if a.min_on == 'both' else ''}.json")
     fn.write_text(json.dumps(out, indent=1))
     print(f"{a.family}: {na} Au+Au events ({len(fa)} files, windows {wla}); pp_ref {npp} events ({npk} in |y| < {YMAX:g}) -> {fn}")
     for k, v in out["raa"].items():
