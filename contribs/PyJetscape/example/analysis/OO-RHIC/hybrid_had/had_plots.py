@@ -111,7 +111,7 @@ def spectra_figure(data, models, ref, obs, kind, xlabel, ylabel, mode="net", det
     return fig
 
 
-def z_scaling_figure(data, models, ref, obs="z_ch", suptitle=""):
+def z_scaling_figure(data, models, ref, obs="z_ch", suptitle="", mode="net"):
     """Ratio to ref against z = pT / pTHat, both windows in one panel per model: a fragmentation-like
     difference lines up in z."""
     ms = [m for m in models if m in data and m != ref]
@@ -124,9 +124,9 @@ def z_scaling_figure(data, models, ref, obs="z_ch", suptitle=""):
     for ax, m in zip(axs[0], ms):
         for w, fmt in ((0, "o"), (1, "s")):
             ad, g, n = window(data, w, [m, ref])
-            den = rows(ad[ref], obs, "net")
+            den = rows(ad[ref], obs, mode)
             dmu, derr = H.boot(g, den)
-            r, re = H.boot(g, rows(ad[m], obs, "net"), den)
+            r, re = H.boot(g, rows(ad[m], obs, mode), den)
             ok = dmu > 3.0 * np.maximum(derr, 1e-300)
             r, re = np.where(ok, r, np.nan), np.where(ok, re, np.nan)
             ax.errorbar(c + 0.004 * (w - 0.5), r, re, fmt=fmt, ms=3.5, color=COLORS.get(m), mfc="none" if w else None,
@@ -135,14 +135,15 @@ def z_scaling_figure(data, models, ref, obs="z_ch", suptitle=""):
         ax.set_title(label(data, m), fontsize=8.5)
         ax.set_xlabel("z = pT / pTHat")
         ax.legend(fontsize=7.5)
-    axs[0, 0].set_ylabel(f"{obs} (positive - negative): model / {ref}\n(bins with {ref} > 3 sigma)")
+    what = {"net": "positive - negative", "pos": "positive", "neg": "negative"}[mode]
+    axs[0, 0].set_ylabel(f"{obs} ({what}): model / {ref}\n(bins with {ref} > 3 sigma)")
     axs[0, 0].set_ylim(0.0, 2.5)
     fig.suptitle(suptitle, fontsize=11)
     fig.tight_layout()
     return fig
 
 
-def species_ratio_figure(data, models, pairs, suptitle=""):
+def species_ratio_figure(data, models, pairs, suptitle="", mode="net"):
     """Particle ratios (num / den, pos - neg) against pT per window, each model with its stat error."""
     fig, axs = plt.subplots(len(pairs), 2, figsize=(12, 3.3 * len(pairs)), sharex=True, squeeze=False)
     e = EDGES["pt"]
@@ -152,7 +153,7 @@ def species_ratio_figure(data, models, pairs, suptitle=""):
             ad, g, n = window(data, w, models)
             ax = axs[i, w]
             for k, m in enumerate([m for m in models if m in ad]):
-                r, re = H.boot(g, rows(ad[m], num, "net"), rows(ad[m], den, "net"))
+                r, re = H.boot(g, rows(ad[m], num, mode), rows(ad[m], den, mode))
                 ax.errorbar(c + (k - 2) * 0.03, r, re, fmt=MARKERS.get(m, "o"), ms=3.5, color=COLORS.get(m),
                             label=label(data, m))
             ax.set_ylabel(ylab)

@@ -42,15 +42,20 @@ PROD = Path("/home/putschke/prod/AuAu-RHIC_runs")
 RH, HY = PROD / "rehad/run1p", PROD / "hybrid"
 OUT = _paths.RESULTS / "hybrid_had"
 
+#: iColored's negative hadrons (negative_hadrons.py --pairing random, the 2026-11-28 fix) per closure
+NEG = HY / "neg_random"
 #: name: (label, jet_frag glob, directory of the negative hadrons for iColored or None)
 MODELS = {
-    "icol": ("iCol-R (iColored, real remnants, reconnect; n_frag 10)", RH / "icol_remn/c", HY / "icol_neg/c"),
-    "icol_job": ("iCol-R in the job (n_frag 1)", PROD / "run1p/c", HY / "icol_neg/c"),
-    "icol_reco": ("iColored closure reconnect (rehadronize_icolored.py)", RH / "icol_remn_reco/c", HY / "icol_neg/c"),
-    "icol_rglobal": ("iColored closure reconnect_global", RH / "icol_remn_rglobal/c",
-                     HY / "icol_closure_in/reconnect_global/c"),
-    "icol_thermal": ("iColored closure thermal", RH / "icol_remn_thermal/c", HY / "icol_closure_in/thermal/c"),
-    "icol_fake": ("iColored closure fake", RH / "icol_remn_fake/c", HY / "icol_closure_in/fake/c"),
+    "icol": ("iCol-R (iColored, real remnants, reconnect; n_frag 10)", RH / "icol_remn/c", NEG / "reconnect/c"),
+    "icol_job": ("iCol-R in the job (n_frag 1)", PROD / "run1p/c", NEG / "reconnect/c"),
+    "icol_reco": ("iColored closure reconnect (rehadronize_icolored.py)", RH / "icol_remn_reco/c", NEG / "reconnect/c"),
+    "icol_rglobal": ("iColored closure reconnect_global", RH / "icol_remn_rglobal/c", NEG / "reconnect_global/c"),
+    "icol_thermal": ("iColored closure thermal", RH / "icol_remn_thermal/c", NEG / "thermal/c"),
+    "icol_fake": ("iColored closure fake", RH / "icol_remn_fake/c", NEG / "fake/c"),
+    "icol_negnear": ("iCol-R, negatives paired by the smallest angle (before the fix)", RH / "icol_remn/c",
+                     HY / "icol_neg/c"),
+    "icol_negfar": ("iCol-R, negatives paired by the largest angle (20 files)", RH / "icol_remn/c",
+                    HY / "diag_pairing/farthest/c"),
     "cl_shift": ("Colorless with close-pair shift (CL+CPS)", RH / "cl_shift/c", None),
     "cl_noshift": ("Colorless without shift", RH / "cl_noshift/c", None),
     "hyb_orig": ("Hybrid original-like (no remnants, LBT untagged; n_frag 5)", HY / "run1p_c_orig", None),

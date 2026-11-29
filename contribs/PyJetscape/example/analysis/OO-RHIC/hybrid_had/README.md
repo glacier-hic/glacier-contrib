@@ -30,7 +30,14 @@ iColored drops them; its holes + partner copies are hadronized by `prod_OO_isr/n
 into `<stem>_hadrons_jet_neg.h5`: for reconnect from run 1′'s stored Pythia input
 (`hybrid/icol_neg/c`), for the other closures from their own input (`rehadronize_icolored.py
 --store-input`, n<sub>frag</sub> 1, `hybrid/icol_closure_in/<closure>/c`; `icol_closure_neg_c.sh`), since
-the closures differ exactly in their partners.
+the closures differ exactly in their partners. All with `--pairing random` (`hybrid/neg_random/<closure>/c`,
+`neg_random_c.sh`): the nearest-angle pairing used before recombined nearby holes into hadrons harder than
+the holes (kept as the check `icol_negnear`; `icol_negfar`: the largest-angle pairing, 20 files). Hybrid's
+own negative pass does not show this (its negative hadrons are not harder than the holes).
+
+The notebooks show the positive hadrons first (the jet hadronization of the same partons; each model also
+adds medium partons of its own: iColored the partners, Hybrid the thermal partons), then the negative
+hadrons, then positive − negative.
 
 ## Method
 
