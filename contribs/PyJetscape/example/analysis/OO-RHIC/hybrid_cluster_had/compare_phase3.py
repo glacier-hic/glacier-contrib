@@ -43,8 +43,13 @@ def run_summary(log):
             s.update(factor_applied=m.group(1), factor_n=int(m.group(2)), factor_mean=float(m.group(3)),
                      factor_min=float(m.group(4)), factor_max=float(m.group(5)),
                      factor_above=int(m.group(6)), factor_none=int(m.group(7)))
+        m = re.search(r"energy account, ([+-]) pass, GeV per event, mean \(rms\); (.*)", l)
+        if m:
+            terms = dict((k.strip(), (float(v), float(r))) for k, v, r in
+                         re.findall(r"([^;]+?) (-?[0-9.e+-]+) \(rms (-?[0-9.e+-]+)\)", m.group(2)))
+            s["acc" + m.group(1)] = terms
     s["steps"] = [l.split("HybridHadronization:", 1)[1].strip() for l in lines
-                  if any(k in l for k in ("dropped thermal", "negative clusters", "hole pairs", "cluster step (all"))]
+                  if any(k in l for k in ("dropped thermal", "negative clusters'", "hole pairs", "cluster step (all"))]
     return s
 
 
@@ -122,6 +127,13 @@ def main():
                            f"retries {s['retries']}; failed {s['failed']}+{s['failed_neg']}")
             for l in s["steps"]:
                 txt.append(f"  {n:10s} {l}")
+            for sign in "+-":
+                acc = s.get("acc" + sign)
+                if acc:
+                    keys = ("in: partons", "in: thermal used", "pre-Pythia hadrons", "Pythia partons: fake",
+                            "dropped", "out", "D recombination", "out - in")
+                    txt.append(f"  {n:10s} energy account {sign} pass [GeV/event, mean (rms)]: " + "; ".join(
+                        f"{k} {acc[k][0]:.2f} ({acc[k][1]:.2f})" for k in keys if k in acc))
         txt.append("  pos-neg dN/dpT per event, pT bins " + " ".join(f"{x:g}" for x in PT_BINS))
         for n, (s, pe, sp) in runs.items():
             r = ""

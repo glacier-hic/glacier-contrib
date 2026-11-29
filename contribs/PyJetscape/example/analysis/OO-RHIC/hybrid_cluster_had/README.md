@@ -1,4 +1,4 @@
-# hybrid_cluster_had: Hybrid + cluster hadronization, phases 0 to 3a
+# hybrid_cluster_had: Hybrid + cluster hadronization, phases 0 to 3b
 
 HybridHadronization with a cluster step: after Hybrid's recombination and string repair, a colour
 singlet of one light quark and one light antiquark, at least one of them a thermal parton, with
@@ -112,6 +112,24 @@ partons. Since the same partons leave both sides, positive minus negative would 
 negative pass treated these partons as the positive pass does; its change measures that bias. It
 changed by more than a few per cent in the brick (numbers in `phys_readme.md`), so phase 3b (clusters
 for the remaining holes) was not started.
+
+## Energy account and phase 3b (`<cluster_negative>`)
+
+The diagnostic (`<debug_cluster_mass>`) also keeps a per-pass energy account: partons in (negative
+pass: LBT holes, thermal holes, extra partons), thermal partons used, hadrons before Pythia, partons
+given to Pythia (shower, thermal, fake), dropped pairs, hadrons after Pythia and after the mass-shell
+step. It showed that the positive pass balances and that the negative pass's energy deficit (the
+reason for the energy factor above 1) is in its recombination of holes, partly offset by the
+fake partons' masses; Pythia is exact.
+
+With `<cluster_negative>1` the negative pass pairs quark and antiquark holes (LBT and thermal) with
+each other, nearest first in findcloserepl's distance, before its recombination; a light pair below
+`cluster_mmax` decays by the phase 1 two-body rule into two negative mesons (status −832 with a
+thermal hole, −831 without). Unpaired holes, heavier or heavy-flavour pairs, gluon holes and extra
+partons keep today's treatment. Holes pair only with holes. The pairing's mass spectrum is reported
+by the diagnostic also without the switch. The energy factor moves from about 1.2 to about 0.9-0.95
+and the fake partons of the negative pass drop by about 70 %, but positive minus negative falls
+strongly at low pT (numbers in `phys_readme.md`).
 
 ## Files
 
