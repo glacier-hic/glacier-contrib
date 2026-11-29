@@ -61,6 +61,7 @@ pp_ref window (seeds 880000 + 1000 k + 0..9, 500 events each). Started 2026-11-2
 | `cl_shift`, `cl_noshift` | Colorless with / without the close-pair shift, n<sub>frag</sub> 10 | `.../rehad/pp_ref/cl_shift`, `cl_noshift` |
 | `hyb_orig` | Hybrid in the job: `--jet-hadronization hybrid --n-frag 5 --hybrid-remnants 0`, `eCMforHadronization` 0 (the fakes closing its strings at rest), `--store-partons` | `~/prod/OO-RHIC_phys/hybrid_pp/hyb_orig_w*` (run on the RTX: `hybrid_pp/scripts/`) |
 | `hyb_ecm200` | the same with `eCMforHadronization` 200 (R4b): the fakes along the beam, p<sub>z</sub> = ±√s/6, as JETSCAPE runs p+p | `.../hybrid_pp/hyb_ecm200_w*` |
+| `py8_monash`, `py8_detroit` | standalone Pythia 8.312, Monash and STAR's Detroit tune (`../refs/pythia_ref.py`, the 8 windows, 4 × 10k events each, seeds 975000–3 / 975100–3), with X-SCAPE's decays (`--line "111:mayDecay = on" --line "221:mayDecay = on" --line "ParticleDecays:limitTau0 = on" --line "ParticleDecays:tau0Max = 10"`); other events, so unpaired | `~/prod/OO-RHIC_phys/pythia_ref_pp/{default,detroit}` (RTX: `/data/...`) |
 
 The Hybrid jobs' stored partons are identical to pp_ref's event by event (first job: 498 of 500 bit-identical,
 2 within 1e-9; all jobs: `hybrid_pp/scripts/verify_partons.py --json hybrid_pp/verify_partons.json`), so
@@ -69,8 +70,14 @@ events with a fluid Hybrid samples thermal partons on MUSIC's surface and hadron
 negative hadrons. Every observable is kept per event with its `has_medium` flag: the notebook shows all events,
 the events without a fluid (Hybrid on the jet partons alone) and those with one, each stitched on its own
 (w = σ<sub>k</sub> / N<sub>k</sub>, the same weights for every model). Errors: bootstrap over the events of each window,
-paired across models. The paths are found per machine (`pp_compare.PP_ROOT`, `REHAD_ROOT`, `HYB_ROOT`; env
-`PP_REF_ROOT`, `PP_REHAD_ROOT`, `PP_HYB_ROOT`).
+paired across models.
+
+**Against data:** the hard tune's p+p tables (`../data/data.json`, `../hard_tune/fetch_data.py`): PHENIX π⁰
+|y| < 0.35, STAR π⁰ 0 < y < 1 (E d³σ/dp³; (π⁺ + π⁻)/2 stands in, the π⁰ being decayed) and STAR full jets R = 0.5
+at |η| < 0.5 and 0.5–0.9 (`../hard_tune/observables.py`'s definition, perpendicular-cone underlying event;
+the charged-constituent requirement not applied). STAR's η/π⁰ cannot be formed (η decayed). The windows start at
+p<sub>T</sub>Hat 5 GeV: hadrons below ~5 GeV and jets below ~7 GeV are incomplete. The paths are found per machine (`pp_compare.PP_ROOT`, `REHAD_ROOT`, `HYB_ROOT`; env
+`PP_REF_ROOT`, `PP_REHAD_ROOT`, `PP_HYB_ROOT`, `PP_PY8_ROOT`).
 
 ## Method
 

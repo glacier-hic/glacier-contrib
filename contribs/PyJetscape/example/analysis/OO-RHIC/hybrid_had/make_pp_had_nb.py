@@ -39,7 +39,13 @@ if RECOMPUTE:
     for m in MODELS + CHECKS:
         Q.run_model(m, j=8)
 data = Q.load(MODELS + CHECKS)
-print("pp_ref:", Q.PP_ROOT, "| offline:", Q.REHAD_ROOT, "| Hybrid:", Q.HYB_ROOT)
+PY8 = Q.load(list(Q.REFS))                 # standalone Pythia 8 references (own events: unpaired)
+if RECOMPUTE:
+    for m in Q.REFS:
+        Q.run_model(m, j=8)
+    PY8 = Q.load(list(Q.REFS))
+print("pp_ref:", Q.PP_ROOT, "| offline:", Q.REHAD_ROOT, "| Hybrid:", Q.HYB_ROOT, "| Pythia:", Q.PY8_ROOT)
+print("Pythia references:", {m: len(d["key"]) for m, d in PY8.items()}, "| data tables:", list(Q.load_pp_data()))
 print({m: (int(d["n_files"]), len(d["key"])) for m, d in data.items()}, "(files, events)")
 print("missing (no results yet):", [m for m in MODELS + CHECKS if m not in data])
 if data:
@@ -66,6 +72,16 @@ negative hadrons. "No fluid" events show Hybrid on the jet partons alone.
 **Errors** are statistical: a bootstrap over the events within each window, the same draws for every model,
 so the ratios are paired (the parton-level fluctuations cancel). Ratio points only where the reference is
 positive by more than 3 sigma.
+
+**Data and Pythia.** The models are judged against the p+p data of the hard tune (`../data/data.json`,
+`hard_tune/fetch_data.py`): PHENIX pi0 |y| < 0.35, STAR pi0 0 < y < 1 (E d3sigma/dp3) and STAR full jets R = 0.5
+at |eta| < 0.5 and 0.5-0.9 (`hard_tune/observables.py`: visible particles above 0.2 GeV, the underlying event from
+two cones at +-pi/2 subtracted; the jets' charged-constituent requirement is not applied here). The pi0 are decayed
+in these files, so (pi+ + pi-)/2 stands in (as in auau_raa.py); STAR's eta/pi0 cannot be formed (eta decayed). The
+standalone **Pythia 8.312** references, Monash (default) and STAR's Detroit tune, come from `refs/pythia_ref.py`
+over the same 8 windows with X-SCAPE's decays (tau0 < 10 mm/c, pi0 and eta decayed): other events, so stitched
+and bootstrapped on their own, their ratios to the models unpaired. The windows start at pTHat 5 GeV (hadrons below
+~5 GeV and jets below ~7 GeV are incomplete, grey) and end at 40 GeV.
 
 **Reference** is pp_ref (iColored in the job), the denominator of `../auau_calibration/auau_raa.py`. A Hybrid /
 pp_ref ratio that is not 1 enters a Hybrid R_AA divided by pp_ref directly.
@@ -102,10 +118,19 @@ def notebook():
             "multiplicity (pT > 0.2 GeV) and energy of the positive and negative hadrons (the soft part includes "
             "the beam remnants' strings for the models with remnants)."),
          code("Q.bookkeeping_table(data, MODELS)"),
-         md("## 2. Positive hadrons\n### All events\nh+- at |eta| < 1, stitched over the windows; ratio to pp_ref. "
+         md("## 2. Against p+p data\nThe pi0 stand-in and STAR's jets, every model (positive - negative) and the "
+            "Pythia 8 references against the data; below, model / data with the data's stat (+) sys band. The "
+            "normalization uncertainty of each data set (title) is not in the band."),
+         code('for obs, key in (("inv_phenix_pi0", "phenix_pi0"), ("inv_star_pi0", "star_pi0")):\n'
+              '    Q.data_figure(data, MODELS, PY8, obs, key, suptitle="pi0 stand-in (pi+ + pi-)/2");\n'
+              '    display(Q.data_table(data, MODELS, PY8, obs, key))'),
+         code('for obs, key in (("fjet_eta0", "star_jets_eta0"), ("fjet_eta1", "star_jets_eta1")):\n'
+              '    Q.data_figure(data, MODELS, PY8, obs, key, suptitle="STAR full jets R = 0.5");\n'
+              '    display(Q.data_table(data, MODELS, PY8, obs, key))'),
+         md("## 3. Positive hadrons\n### All events\nh+- at |eta| < 1, stitched over the windows; ratio to pp_ref. "
             "Below ~3 GeV the soft hadrons of all windows mix; the hard spectrum (above ~5 GeV) is what the "
             "R_AA uses."),
-         code('Q.spectra_figure(data, MODELS, REF, "pt_ch", mode="pos", suptitle="h+-, positive hadrons");\n'
+         code('Q.spectra_figure(data, MODELS, REF, "pt_ch", mode="pos", suptitle="h+-, positive hadrons", refs=PY8);\n'
               'Q.ratio_table(data, MODELS, REF, "pt_ch", mode="pos")'),
          md("### Without and with a fluid\nHybrid / pp_ref per selection: without a fluid Hybrid has the jet partons "
             "only; with one it also recombines with thermal partons."),
@@ -114,7 +139,7 @@ def notebook():
               'Q.split_figure(data, "cl_shift", REF, "pt_ch", mode="pos", suptitle="h+- (positive): CL+CPS / pp_ref");\n'
               'for sel in ("nomed", "med"):\n'
               '    Q.spectra_figure(data, MODELS, REF, "pt_ch", mode="pos", sel=sel, suptitle="h+-, positive hadrons");'),
-         md("## 3. Negative hadrons (Hybrid)\nThe holes of the thermal partons Hybrid used, in the events with a "
+         md("## 4. Negative hadrons (Hybrid)\nThe holes of the thermal partons Hybrid used, in the events with a "
             "fluid. Shown against Hybrid's own positive hadrons: the share it subtracts."),
          code('fig = Q.spectra_figure(data, ["hyb_orig"], "hyb_orig", "pt_ch", mode="neg", sel="med", '
               'suptitle="Hybrid negative h+- (events with a fluid)")\n'
@@ -124,30 +149,30 @@ def notebook():
               '    edges = data["hyb_orig"]["pt_edges"]\n'
               '    display(pd.DataFrame({"pT": [f"{a:g}-{b:g}" for a, b in zip(edges[:-1], edges[1:])], '
               '"negative / positive": c[0].round(4), "err": e[0].round(4)}).set_index("pT").T)'),
-         md("## 4. Positive - negative\nh+- with Hybrid's negative hadrons subtracted (the other models have none): "
+         md("## 5. Positive - negative\nh+- with Hybrid's negative hadrons subtracted (the other models have none): "
             "the spectrum a Hybrid R_AA would put in its denominator if Hybrid's own p+p were used."),
-         code('Q.spectra_figure(data, MODELS, REF, "pt_ch", suptitle="h+- (positive - negative)");\n'
+         code('Q.spectra_figure(data, MODELS, REF, "pt_ch", suptitle="h+- (positive - negative)", refs=PY8);\n'
               'Q.split_figure(data, "hyb_orig", REF, "pt_ch", suptitle="h+- (positive - negative): Hybrid / pp_ref");\n'
               'Q.ratio_table(data, MODELS, REF, "pt_ch")'),
          md("### auau_raa.py's acceptances\nPions at |eta| < 0.35 (PHENIX's pi0 stand-in) and the hard partons' "
             "|y| < 1 \"any\" cut auau_raa.py applies to pp_ref."),
          code('Q.spectra_figure(data, MODELS, REF, "pt_pi035", ycut=True, suptitle="pi+- |eta| < 0.35 (positive - negative)");\n'
               'Q.ratio_table(data, MODELS, REF, "pt_pi035", ycut=True)'),
-         md("## 5. Against z = pT / pTHat\nWindow by window (no stitching): a difference that lines up in z over "
+         md("## 6. Against z = pT / pTHat\nWindow by window (no stitching): a difference that lines up in z over "
             "the eight jet scales is fragmentation-like; one that lines up in pT comes from the soft side "
             "(remnants, thermal partons)."),
          code('Q.z_figure(data, MODELS, REF, "z_ch", mode="pos", suptitle="h+- against z, positive hadrons: model / pp_ref");\n'
               'Q.z_figure(data, MODELS, REF, "z_ch", mode="pos", sel="nomed", suptitle="h+- against z, positive hadrons: model / pp_ref");'),
-         md("## 6. Identified hadrons\npi+-, then p/pi, K/pi and Lambda/K0S (Lambda and K0S are not decayed: "
+         md("## 7. Identified hadrons\npi+-, then p/pi, K/pi and Lambda/K0S (Lambda and K0S are not decayed: "
             "tau0 < 10 mm/c), stitched, positive - negative."),
-         code('Q.spectra_figure(data, MODELS, REF, "pt_pi", suptitle="pi+- |eta| < 1 (positive - negative)");\n'
+         code('Q.spectra_figure(data, MODELS, REF, "pt_pi", suptitle="pi+- |eta| < 1 (positive - negative)", refs=PY8);\n'
               'Q.species_ratio_figure(data, MODELS, [("pt_p", "pt_pi", "(p + pbar) / (pi+ + pi-)", (0, 0.8)),\n'
               '    ("pt_K", "pt_pi", "(K+ + K-) / (pi+ + pi-)", (0, 1.0)),\n'
               '    ("pt_Lam", "pt_K0S", "(Lambda + Lambdabar) / K0S", (0, 2.0))], suptitle="particle ratios");\n'
               'Q.species_ratio_figure(data, MODELS, [("pt_p", "pt_pi", "(p + pbar) / (pi+ + pi-)", (0, 0.8)),\n'
               '    ("pt_K", "pt_pi", "(K+ + K-) / (pi+ + pi-)", (0, 1.0)),\n'
               '    ("pt_Lam", "pt_K0S", "(Lambda + Lambdabar) / K0S", (0, 2.0))], sel="nomed", suptitle="particle ratios");'),
-         md("## 7. Charged jets\nanti-kT, constituents pT > 0.2 GeV, |eta_jet| < 1 - R; raw, and with the negative "
+         md("## 8. Charged jets\nanti-kT, constituents pT > 0.2 GeV, |eta_jet| < 1 - R; raw, and with the negative "
             "charged hadrons in the cone subtracted (Hybrid only). Then pT,jet / pTHat per window."),
          code('for R in Q.JET_R:\n'
               '    Q.spectra_figure(data, MODELS, REF, f"jet{R}_raw", kind="jet", mode="as_is", deta=1.0, xlabel="pT,jet [GeV]", '
@@ -157,13 +182,13 @@ def notebook():
               '    Q.split_figure(data, "hyb_orig", REF, f"jet{R}_sub", kind="jet", mode="as_is", xlabel="pT,jet [GeV]", '
               'suptitle=f"charged jets R = {R} (subtracted): Hybrid / pp_ref");\n'
               '    display(Q.ratio_table(data, MODELS, REF, f"jet{R}_sub", kind="jet", mode="as_is"))'),
-         md("## 8. Hybrid: where its hadrons come from\nShare of each class among the positive charged hadrons "
+         md("## 9. Hybrid: where its hadrons come from\nShare of each class among the positive charged hadrons "
             "(|eta| < 1): recombination shower-shower (811) and shower-thermal (812), strings (821) and strings "
             "with a thermal parton (822)."),
          code('for m in ("hyb_orig", "hyb_ecm200"):\n'
               '    for sel in ("all", "nomed", "med"):\n'
               '        Q.composition_figure(data, m, sel=sel, suptitle=f"HybridHadronization classes ({m})");'),
-         md("## 9. Checks\npp_ref (in the job, n_frag 1) against iCol-R offline (n_frag 10): the same model on the "
+         md("## 10. Checks\npp_ref (in the job, n_frag 1) against iCol-R offline (n_frag 10): the same model on the "
             "same input; the positive hadrons should agree within errors. Then the parton identity of the Hybrid "
             "jobs with pp_ref (from `verify_partons.py --json`, if it was run)."),
          code('Q.spectra_figure(data, ["icol_job", "icol"], REF, "pt_ch", mode="pos", ratio_ylim=(0.8, 1.2), '

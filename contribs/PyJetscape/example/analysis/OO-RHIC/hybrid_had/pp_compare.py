@@ -32,6 +32,13 @@ h+- |eta| < 1, pi+- |eta| < 1 and |eta| < 0.35 (auau_raa.py's pions), K+-, p+pba
 (constituents pT > 0.2 GeV, |eta_jet| < 1 - R), raw and with the negative charged hadrons in the cone subtracted;
 pT,jet / pTHat; h+- per HybridHadronization class (811, 812, 821, 822); charged multiplicity (pT > 0.2) and energy
 at |eta| < 1; the hard partons' |y| < 1 "any" flag (auau_raa.py's p+p cut).
+Against data (the hard tune's tables, ../data/data.json from hard_tune/fetch_data.py): PHENIX pi0 |y| < 0.35 and
+STAR pi0 0 < y < 1 (E d3sigma/dp3; the pi0 are decayed in these files, so (pi+ + pi-)/2 stands in, as in
+auau_raa.py) and STAR full jets R = 0.5 at |eta| < 0.5 and 0.5-0.9 (hard_tune/observables.py's definition: visible
+particles with pT > 0.2 GeV, jets above 4 GeV, the underlying event from two cones at +-pi/2 subtracted; Hybrid's
+negative hadrons subtracted in the jet and in the cones; the jet's charged-constituent requirement is not applied).
+The windows start at pTHat 5 GeV and end at 40 GeV: hadrons below ~5 GeV and jets below ~7 GeV miss the lower
+windows, jets above ~37 GeV the upper ones (grey in the data figures).
 Spectra are stitched over the windows with w = sigma_k / N_k (the common events of window k), the same weights for
 every model; errors from a bootstrap over the events of each window, the same draws for every model (paired ratios).
 Model results, not vetted.
@@ -81,6 +88,13 @@ MODELS = {
     "hyb_orig": ("Hybrid original-like (no remnants, eCM 0; n_frag 5)", str(HYB_ROOT / "hyb_orig_{w}")),
     "hyb_ecm200": ("Hybrid, fakes along the beam (no remnants, eCM 200; n_frag 5)", str(HYB_ROOT / "hyb_ecm200_{w}")),
 }
+#: standalone Pythia 8 references (refs/pythia_ref.py over the same 8 windows, with X-SCAPE's decays: tau0 < 10 mm/c,
+#: pi0 and eta decayed): other events than the models', so stitched and bootstrapped on their own (unpaired)
+PY8_ROOT = _first(os.environ.get("PP_PY8_ROOT"), HOME / "prod/OO-RHIC_phys/pythia_ref_pp", "/data/OO-RHIC_phys/pythia_ref_pp")
+REFS = {
+    "py8_monash": ("Pythia 8.312 Monash (standalone)", str(PY8_ROOT / "default")),
+    "py8_detroit": ("Pythia 8.312 STAR Detroit tune (standalone)", str(PY8_ROOT / "detroit")),
+}
 #: R4's windows and seeds (the first 10 jobs of each pp_ref window)
 WINDOWS = ((5, 7), (7, 9), (9, 11), (11, 14), (14, 18), (18, 23), (23, 30), (30, 40))
 SEED0 = {w: 880000 + 1000 * k for k, w in enumerate(WINDOWS)}
@@ -96,7 +110,45 @@ SPECIES = {"ch": (None, 1.0), "pi": ((211,), 1.0), "pi035": ((211,), 0.35), "K":
 HYB_CLASSES = (811, 812, 821, 822)
 JET_R = (0.2, 0.4)
 YMAX = 1.0
-ROWS_VERSION = 1
+ROWS_VERSION = 3
+#: the hard tune's data tables (hard_tune/fetch_data.py -> analysis/OO-RHIC/data/data.json)
+DATA_JSON = _paths.ROOT / "data" / "data.json"
+FJET_R = 0.5                                     # STAR jets (hard_tune/config.py JET_R, CONST_PTMIN, INVISIBLE)
+INVISIBLE = (12, 14, 16)
+#: name: (data key, kind, |y| or y range or |eta| range, d(y or eta))
+DATA_OBS = {"inv_phenix_pi0": ("phenix_pi0", "inv", (-0.35, 0.35), 0.7),
+            "inv_star_pi0": ("star_pi0", "inv", (0.0, 1.0), 1.0),
+            "fjet_eta0": ("star_jets_eta0", "fjet", (0.0, 0.5), 1.0),
+            "fjet_eta1": ("star_jets_eta1", "fjet", (0.5, 0.9), 0.8)}
+
+
+def load_pp_data():
+    """The hard tune's p+p data tables, or {} without ../data/data.json."""
+    import json
+    return json.loads(DATA_JSON.read_text()) if DATA_JSON.exists() else {}
+
+
+def data_edges(key):
+    d = load_pp_data().get(key)
+    if d is None:
+        return None
+    e = np.asarray(d["edges"], float)
+    return np.append(e[:, 0], e[-1, 1])
+
+
+def cone_sums(jsamp, jeta, jphi, psamp, peta, pphi, pw, R):
+    """Per jet: the sum of pw of its sample's particles within dR < R of (jeta, jphi)."""
+    out = np.zeros(len(jsamp))
+    if not len(jsamp) or not len(psamp):
+        return out
+    o = np.argsort(psamp, kind="stable")
+    ps, pe, pp_, w = psamp[o], peta[o], pphi[o], pw[o]
+    lo, hi = np.searchsorted(ps, jsamp, "left"), np.searchsorted(ps, jsamp, "right")
+    for i in np.flatnonzero(hi > lo):
+        a, b = lo[i], hi[i]
+        inside = np.hypot(pe[a:b] - jeta[i], A._dphi(pp_[a:b], jphi[i])) < R
+        out[i] = w[a:b][inside].sum()
+    return out
 
 
 def wname(w):
@@ -104,7 +156,12 @@ def wname(w):
 
 
 def files(model):
-    """(window index, path) of the model's jet_frag files among R4's seeds, finished jobs only (.json)."""
+    """(window index, path) of the model's jet_frag files among R4's seeds, finished jobs only (.json); for a
+    Pythia reference every file in its directory (window index -1: the windows come from the file)."""
+    if model in REFS:
+        d = Path(REFS[model][1])
+        return [(-1, str(f)) for f in sorted(d.glob("*_hadrons_jet_frag.h5"))   # pythia_ref.py: <stem>_hadrons_jet_frag.json
+                if f.with_suffix(".json").exists() or f.with_name(f.name.replace("_hadrons_jet_frag.h5", ".json")).exists()]
     out = []
     for k, w in enumerate(WINDOWS):
         d = Path(MODELS[model][1].format(w=wname(w)))
@@ -123,15 +180,22 @@ def file_rows(args):
     seed = int(re.search(r"seed(\d+)", os.path.basename(path)).group(1))
     with h5py.File(path, "r") as h:
         n = int(h.attrs["nunits_written"])
-        ev_id = h["units/event"][:n].astype(np.int64)
+        ev_id = h["units/event"][:n].astype(np.int64) if "units/event" in h else np.arange(n, dtype=np.int64)
         pthat = h["units/pthat"][:n].astype(float)
         med = (h["units/has_medium"][:n].astype(bool) if "units/has_medium" in h else np.zeros(n, bool))
         yl = h["units/parton_y_lead"][:n] if "units/parton_y_lead" in h else np.zeros(n)
         ys = h["units/parton_y_sub"][:n] if "units/parton_y_sub" in h else np.zeros(n)
-        sig = float(np.asarray(h.attrs["pthat_bin_sigma_gen"], float)[0])
+        # window and cross section per event: the file's own pTHat bins (one per job here, several in a
+        # Pythia reference file), mapped onto WINDOWS
+        bins = np.asarray(h.attrs["pthat_bins"], float).reshape(-1, 2)
+        sigs = np.asarray(h.attrs["pthat_bin_sigma_gen"], float)
+        pb = h["units/pthat_bin"][:n].astype(int) if "units/pthat_bin" in h else np.zeros(n, int)
         so, uo = h["hadrons/sample_offsets"][:], h["hadrons/unit_offsets"][: n + 1]
         pa, _, pid = B._units(h, n, charged=False, with_pid=True)
-        pst = h["hadrons/pstat"][: len(pa)].astype(int)
+        pst = (h["hadrons/pstat"][: len(pa)].astype(int) if "hadrons/pstat" in h else np.zeros(len(pa), int))
+    wmap = np.array([WINDOWS.index((int(round(lo)), int(round(hi)))) if (int(round(lo)), int(round(hi))) in WINDOWS
+                     else -1 for lo, hi in bins])
+    win_ev, sig_ev = wmap[pb], sigs[pb]
     nsu, ns, unit_of, cs, samp, _ = A.samples_of(so, uo, n)
     pt, eta, phi = A._kin(pa)
     neg = pst < 0
@@ -164,23 +228,58 @@ def file_rows(args):
         out[f"jet{R}_raw"] = A._hist(je[kk], jpt[kk], JET_EDGES, ns)
         out[f"jet{R}_sub"] = A._hist(je[kk], jsub[kk], JET_EDGES, ns)
         out[f"jetz{R}_sub"] = A._hist(je[kk], jsub[kk] / pthat[unit_of[je[kk]]], JZ_EDGES, ns)
+    # against data: the pi0 stand-in (pi+ + pi-)/2, E d3sigma/dp3 = 1/(2 pi pT dy) d2sigma/(dpT dy), and STAR's jets
+    E_, pz_ = pa[:, 0], pa[:, 3]
+    yrap = 0.5 * np.log(np.clip(E_ + pz_, 1e-12, None) / np.clip(E_ - pz_, 1e-12, None))
+    for name, (key, kind, (lo, hi), dy) in DATA_OBS.items():
+        e = data_edges(key)
+        if e is None or kind != "inv":
+            continue
+        sel = (apid == 211) & (yrap > lo) & (yrap < hi)
+        for tag, s_ in (("pos", sel & ~neg), ("neg", sel & neg)):
+            # pT = 0 (a few of Hybrid's hadrons at rest) lies below every bin: weight 0 instead of inf
+            wgt = np.divide(0.5, 2 * np.pi * pt[s_] * dy, out=np.zeros(s_.sum()), where=pt[s_] > 0)
+            out[f"{name}_{tag}"] = A._hist(samp[s_], pt[s_], e, ns, wgt)
+    fe = [data_edges(DATA_OBS[n][0]) for n in ("fjet_eta0", "fjet_eta1")]
+    if fe[0] is not None:
+        vis = ~np.isin(apid, INVISIBLE) & (pt > A.CONST_PTMIN)
+        vp = vis & ~neg
+        if vp.any():
+            je, jpt, jeta, jphi, jx, jy = A._jets(pa[vp], samp[vp], ns, FJET_R, None, ptmin=4.0, full=True)
+        else:
+            je, jpt, jeta, jphi, jx, jy = (np.zeros(0, int),) + (np.zeros(0),) * 5
+        vn = vis & neg                           # Hybrid's negative hadrons: out of the jet and of the cones
+        jsub = (A.subtract_negatives(je, jeta, jphi, jx, jy, np.column_stack([samp[vn], pa[vn]]), FJET_R)
+                if vn.any() and len(je) else jpt)
+        wv = np.where(neg, -1.0, 1.0)[vis]
+        rho = np.zeros(len(je))
+        for sign in (+1.0, -1.0):
+            rho += cone_sums(je, jeta, jphi + sign * np.pi / 2, samp[vis], eta[vis], phi[vis], wv * pt[vis], FJET_R)
+        # hard tune: rho = (cone pT sums) / area / 2, pT - area * rho = pT - mean of the two cones' pT
+        ptc = jsub - rho / 2.0
+        for name, e in zip(("fjet_eta0", "fjet_eta1"), fe):
+            lo, hi = DATA_OBS[name][2]
+            kk = (np.abs(jeta) >= lo) & (np.abs(jeta) < hi)
+            out[name] = A._hist(je[kk], ptc[kk], e, ns, np.full(kk.sum(), 1.0 / (2 * (hi - lo))))
     for tag, s in (("pos", ~neg), ("neg", neg)):
         sel = mid & ch & (pt > 0.2) & s
         out[f"nch_{tag}"] = np.bincount(samp[sel], minlength=ns).astype(float)[:, None]
         out[f"emid_{tag}"] = np.bincount(samp[mid & s], weights=pa[mid & s, 0], minlength=ns)[:, None]
     rows = {key: A.samples_to_units(v, unit_of, cs, n) for key, v in out.items()}
-    rows.update(key=seed * 10000 + ev_id, seed=np.full(n, seed), event=ev_id, window=np.full(n, k), pthat=pthat,
-                has_medium=med, ycut=(np.abs(yl) < YMAX) | (np.abs(ys) < YMAX), sigma=np.full(n, sig),
+    rows.update(key=seed * 100000 + ev_id, seed=np.full(n, seed), event=ev_id, window=win_ev, pthat=pthat,
+                has_medium=med, ycut=(np.abs(yl) < YMAX) | (np.abs(ys) < YMAX), sigma=sig_ev,
                 n_samples=nsu.astype(float))
-    return rows
+    keep = win_ev >= 0                           # events outside the 8 windows (none here) are dropped
+    return {key: v[keep] for key, v in rows.items()}
 
 
 def run_model(model, j=8, force=False):
     OUT.mkdir(parents=True, exist_ok=True)
     out = OUT / f"pp_{model}.npz"
     fs = files(model)
+    spec = MODELS.get(model) or REFS[model]
     if not fs:
-        print(f"pp_compare.py: {model}: no files yet ({MODELS[model][1].format(w='w*')})")
+        print(f"pp_compare.py: {model}: no files yet ({spec[1].format(w='w*')})")
         return None
     if out.exists() and not force:
         with np.load(out) as z:
@@ -190,19 +289,21 @@ def run_model(model, j=8, force=False):
     with ProcessPoolExecutor(max_workers=j) as ex:
         res = list(ex.map(file_rows, fs))
     cat = {key: np.concatenate([r[key] for r in res]) for key in res[0]}
-    np.savez_compressed(out, **cat, n_files=len(fs), rows_version=ROWS_VERSION, label=MODELS[model][0],
-                        pt_edges=PT_EDGES, z_edges=Z_EDGES, jet_edges=JET_EDGES, jz_edges=JZ_EDGES)
+    dedges = {f"edges_{n}": data_edges(k) for n, (k, _, _, _) in DATA_OBS.items() if data_edges(k) is not None}
+    np.savez_compressed(out, **cat, n_files=len(fs), rows_version=ROWS_VERSION, label=spec[0],
+                        pt_edges=PT_EDGES, z_edges=Z_EDGES, jet_edges=JET_EDGES, jz_edges=JZ_EDGES, **dedges)
     print(f"pp_compare.py: {model}: {len(fs)} files, {len(cat['key'])} events -> {out}")
     return out
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("models", nargs="*", default=list(MODELS), help=f"default: all ({', '.join(MODELS)})")
+    ap.add_argument("models", nargs="*", default=list(MODELS) + list(REFS),
+                    help=f"default: all ({', '.join(list(MODELS) + list(REFS))})")
     ap.add_argument("-j", type=int, default=8)
     ap.add_argument("--force", action="store_true", help="redo even if the file count did not change")
     a = ap.parse_args(argv)
-    print(f"pp_compare.py: pp_ref {PP_ROOT}, offline {REHAD_ROOT}, Hybrid {HYB_ROOT}")
+    print(f"pp_compare.py: pp_ref {PP_ROOT}, offline {REHAD_ROOT}, Hybrid {HYB_ROOT}, Pythia {PY8_ROOT}")
     for m in a.models:
         run_model(m, a.j, a.force)
     return 0
@@ -328,7 +429,7 @@ def _edges(data, kind):
 
 def spectra_figure(data, models, ref, obs, kind="pt", mode="net", sel="all", ycut=False, deta=2.0,
                    xlabel="pT [GeV]", ylabel=r"$d^2\sigma/(dp_T\,d\eta)$ [mb/GeV]", logy=True, suptitle="",
-                   ratio_ylim=None, bottom="ratio"):
+                   ratio_ylim=None, bottom="ratio", refs=None):
     """Stitched cross section per model with stat errors (top) and the ratio to ref, paired (bottom; or with
     bottom="diff" the difference).  Ratio points only where ref is positive by more than 3 sigma."""
     import matplotlib.pyplot as plt
@@ -358,6 +459,21 @@ def spectra_figure(data, models, ref, obs, kind="pt", mode="net", sel="all", ycu
             a2.errorbar(c[ok], r[ok], _nanstd(rr, 0)[ok], xerr=x[ok] / 2, fmt="o", ms=3, capsize=0,
                         color=f"C{i}")
             shown.append(r[ok])
+    if refs and not ycut:                        # Pythia references: own events, unpaired ratio errors
+        for j, (rname, rr) in enumerate(refs.items()):
+            if not (obs in rr or f"{obs}_pos" in rr):
+                continue
+            cc, ee, _ = stitched_single(rr, obs, mode, sel if sel != "med" else "all")
+            col = f"C{len(models) + j}"
+            a1.errorbar(c, cc / x / deta, ee / x / deta, fmt="s", ms=3, ls="--", lw=0.8, capsize=0, color=col,
+                        label=str(rr["label"]))
+            if bottom != "diff":
+                ok = central[iref] > 3 * err[iref]
+                r = np.where(ok, cc / np.where(ok, central[iref], 1.0), np.nan)
+                dr = np.where(ok, r * np.hypot(ee / np.where(cc > 0, cc, 1.0),
+                                               err[iref] / np.where(ok, central[iref], 1.0)), np.nan)
+                a2.errorbar(c[ok], r[ok], dr[ok], fmt="s", ms=3, ls="--", lw=0.8, capsize=0, color=col)
+                shown.append(r[ok])
     if logy:
         a1.set_yscale("log")
     a1.set_ylabel(ylabel)
@@ -496,6 +612,112 @@ def composition_figure(data, model="hyb_orig", sel="all", suptitle=""):
     ax.legend(fontsize=7)
     fig.tight_layout()
     return fig
+
+
+def stitched_single(r, obs, mode="net", sel="all", n_boot=300, seed=2):
+    """A sample on its own events (a Pythia reference: not paired with the models): the stitched sum
+    sum_k sigma_k / N_k x counts and its bootstrap error over its events per window."""
+    keep = np.ones(len(r["key"]), bool)
+    if sel == "nomed":
+        keep &= ~r["has_medium"]
+    elif sel == "med":
+        keep &= r["has_medium"]
+    win = r["window"][keep].astype(int)
+    sig = r["sigma"][keep]
+    nk = np.bincount(win, minlength=len(WINDOWS)).astype(float)
+    sk = np.array([sig[win == k].mean() if nk[k] else 0.0 for k in range(len(WINDOWS))])
+    w = np.where(nk[win] > 0, sk[win] / np.maximum(nk[win], 1.0), 0.0)
+    x = rows(r, obs, mode)[keep]
+    c, e, _ = boot_stitched(win, w, [x], n_boot=n_boot, seed=seed)
+    return c[0], e[0], len(w)
+
+
+def data_figure(data, models, refs, obs, key, mode="net", suptitle="", ratio_ylim=None, xlabel=None):
+    """The model spectra against the measured one (the hard tune's table key): data with stat (+) sys error
+    (and its normalization uncertainty in the title), the models stitched on their common events, the Pythia
+    references on their own; below model / data, the band the data's relative error.  Units: E d3sigma/dp3 in
+    mb GeV^-2 (pi0) or d2sigma/(dpT deta) in pb/GeV (jets)."""
+    import matplotlib.pyplot as plt
+    d = load_pp_data().get(key)
+    if d is None:
+        print(f"data_figure: no data table {key} ({DATA_JSON}; hard_tune/fetch_data.py)")
+        return None
+    e = np.append(np.asarray(d["edges"], float)[:, 0], np.asarray(d["edges"], float)[-1, 1])
+    c, x = 0.5 * (e[1:] + e[:-1]), np.diff(e)
+    val = np.asarray(d["value"], float)
+    tot = np.hypot(np.asarray(d["stat"], float), np.asarray(d["sys"], float))
+    scale = 1e9 if "pb" in d["units"] else 1.0          # mb -> pb for the jets
+    mods = [m for m in models if m in data and (obs in data[m] or f"{obs}_pos" in data[m])]
+    curves = []
+    if mods:
+        ad, w, win = align({m: data[m] for m in mods})
+        cen, err, _ = boot_stitched(win, w, [rows(ad[m], obs, mode if f"{obs}_pos" in ad[m] else "as_is")
+                                             for m in mods])
+        curves += [(m, label(data, m), cen[i] / x * scale, err[i] / x * scale, "o", "-") for i, m in enumerate(mods)]
+    for rname, rr in (refs or {}).items():
+        if obs in rr or f"{obs}_pos" in rr:
+            cc, ee, _ = stitched_single(rr, obs, mode if f"{obs}_pos" in rr else "as_is")
+            curves.append((rname, str(rr["label"]), cc / x * scale, ee / x * scale, "s", "--"))
+    if not curves:
+        print(f"data_figure: no model has {obs} (rerun pp_compare.py with {DATA_JSON} present)")
+        return None
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(7.5, 6.8), sharex=True, gridspec_kw={"height_ratios": [2, 1]})
+    a1.errorbar(c, val, tot, xerr=x / 2, fmt="ko", ms=4, capsize=0, label=d["label"] + " (stat+sys)", zorder=5)
+    a2.fill_between(e, np.append(1 - tot / val, (1 - tot / val)[-1]), np.append(1 + tot / val, (1 + tot / val)[-1]),
+                    step="post", color="0.85", label="data stat+sys")
+    shown = []
+    for i, (m, lab, y, dy, mk, ls) in enumerate(curves):
+        col = f"C{i}"
+        a1.errorbar(c, y, dy, fmt=mk, ms=3, ls=ls, lw=0.8, capsize=0, color=col, label=lab)
+        r = np.where(val > 0, y / val, np.nan)
+        a2.errorbar(c, r, np.where(val > 0, dy / val, np.nan), fmt=mk, ms=3, ls=ls, lw=0.8, capsize=0, color=col)
+        shown.append(r)
+    a1.set_yscale("log")
+    a1.set_ylabel(r"$E\,d^3\sigma/dp^3$ [mb GeV$^{-2}$]" if d["kind"] == "invariant"
+                  else r"$d^2\sigma/(dp_T\,d\eta)$ [pb/GeV]")
+    norm = d.get("norm")
+    a1.set_title(f"{suptitle}  [{d['ref']}" + (f"; norm. unc. {100 * norm:.1f} %" if norm else "") + "]", fontsize=8)
+    a1.legend(fontsize=6.5)
+    a2.axhline(1, color="k", lw=0.8)
+    _ratio_ylim(a2, ratio_ylim, shown)
+    a2.set_ylabel("model / data")
+    a2.set_xlabel(xlabel or ("pT [GeV]" if d["kind"] == "invariant" else "pT,jet [GeV]"))
+    # the windows start at pTHat 5 GeV and end at 40 GeV: below ~5 GeV (hadrons) / ~7 GeV (jets) the lower windows
+    # are missing, jets above ~37 GeV the upper ones (grey)
+    for a in (a1, a2):
+        a.axvspan(e[0], 5.0 if d["kind"] == "invariant" else 7.0, color="0.93", zorder=0)
+        if d["kind"] != "invariant" and e[-1] > 37.0:
+            a.axvspan(37.0, e[-1], color="0.93", zorder=0)
+    fig.tight_layout()
+    return fig
+
+
+def data_table(data, models, refs, obs, key, mode="net", cedges=None):
+    """model / data in coarse bins of the data table (models paired, references unpaired), as a DataFrame."""
+    import pandas as pd
+    d = load_pp_data().get(key)
+    if d is None:
+        return None
+    e = np.append(np.asarray(d["edges"], float)[:, 0], np.asarray(d["edges"], float)[-1, 1])
+    x = np.diff(e)
+    val = np.asarray(d["value"], float)
+    scale = 1e9 if "pb" in d["units"] else 1.0
+    out = {}
+    mods = [m for m in models if m in data and (obs in data[m] or f"{obs}_pos" in data[m])]
+    if mods:
+        ad, w, win = align({m: data[m] for m in mods})
+        cen, err, _ = boot_stitched(win, w, [rows(ad[m], obs, mode if f"{obs}_pos" in ad[m] else "as_is")
+                                             for m in mods], n_boot=100)
+        for i, m in enumerate(mods):
+            out[m] = cen[i] / x * scale / val
+    for rname, rr in (refs or {}).items():
+        if obs in rr or f"{obs}_pos" in rr:
+            cc, _, _ = stitched_single(rr, obs, mode if f"{obs}_pos" in rr else "as_is", n_boot=20)
+            out[rname] = cc / x * scale / val
+    if not out:
+        return None
+    idx = [f"{a:g}-{b:g}" for a, b in zip(e[:-1], e[1:])]
+    return pd.DataFrame(out, index=pd.Index(idx, name="pT")).round(3)
 
 
 COARSE_PT = (0.5, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0, 14.0, 20.0, 30.0)
