@@ -52,6 +52,7 @@
 #include <pybind11/numpy.h>
 #include <pybind11/stl.h>
 
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <memory>
@@ -201,6 +202,11 @@ void bind_hadronization(py::module_ &m) {
   m.attr("ICOLORED_HAS_COLOUR_CLOSURE") = true;
 #else
   m.attr("ICOLORED_HAS_COLOUR_CLOSURE") = false;
+#endif
+#ifdef HADRONIZATION_HAS_SAMPLES
+  m.attr("HADRONIZATION_HAS_SAMPLES") = true;
+#else
+  m.attr("HADRONIZATION_HAS_SAMPLES") = false;
 #endif
 #ifdef PYTHIA_VERSION_INTEGER
   m.attr("PYTHIA_VERSION") = static_cast<int>(PYTHIA_VERSION_INTEGER);
@@ -365,6 +371,43 @@ void bind_hadronization(py::module_ &m) {
       "Hadronization task, as a dict of arrays. Call between ExecPerEvent() and "
       "ClearPerEvent().",
       py::arg("task"));
+
+#ifdef HADRONIZATION_HAS_SAMPLES
+  m.def(
+      "hadronization_samples_numpy",
+      [](std::shared_ptr<JetScapeTask> task) {
+        std::vector<std::shared_ptr<Hadronization>> tasks;
+        if (std::dynamic_pointer_cast<HadronizationManager>(task)) {
+          for (auto &t : task->GetTaskList())
+            if (auto h = std::dynamic_pointer_cast<Hadronization>(t))
+              tasks.push_back(h);
+        } else {
+          as_hadronization(task);
+          tasks.push_back(std::dynamic_pointer_cast<Hadronization>(task));
+        }
+        size_t n = 1;
+        for (auto &h : tasks)
+          n = std::max(n, h->GetExtraHadronSamples().size() + 1);
+        std::vector<std::vector<std::shared_ptr<Hadron>>> samples(n);
+        for (auto &h : tasks) {
+          auto v = h->GetHadrons();
+          samples[0].insert(samples[0].end(), v.begin(), v.end());
+          const auto &extra = h->GetExtraHadronSamples();
+          for (size_t k = 0; k < extra.size(); ++k)
+            samples[k + 1].insert(samples[k + 1].end(), extra[k].begin(),
+                                  extra[k].end());
+        }
+        py::list out;
+        for (auto &s : samples)
+          out.append(hadrons_to_dict(s));
+        return out;
+      },
+      "The event's hadron samples of a HadronizationManager (or one Hadronization task) "
+      "as a list of dicts of arrays: [0] is hadronization_hadrons_numpy's, [1 ...] the "
+      "extra samples of <JetHadronization><n_frag> (a list of one without). Call between "
+      "ExecPerEvent() and ClearPerEvent().",
+      py::arg("task"));
+#endif
 
   m.def(
       "hadronize_partons",
