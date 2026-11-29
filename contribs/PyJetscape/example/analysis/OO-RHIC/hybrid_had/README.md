@@ -47,6 +47,31 @@ The notebooks show the positive hadrons first (the jet hadronization of the same
 adds medium partons of its own: iColored the partners, Hybrid the thermal partons), then the negative
 hadrons, then positive − negative.
 
+## p+p 200 GeV: the models on the same partons (R4)
+
+Does Hybrid "as is" give the same p+p hard spectrum as pp_ref, the denominator of every Au+Au R<sub>AA</sub>
+(`../auau_calibration/auau_raa.py`)? pp_ref's chain (oo_bias.py phase 3: `pp200_isr_rhictune.xml`, soft MPI,
+b < 3 fm, vacuum jets, MUSIC and iSS in the job), 8 p<sub>T</sub>Hat windows 5–40 GeV, the first 10 jobs of each
+pp_ref window (seeds 880000 + 1000 k + 0..9, 500 events each). Started 2026-11-29 (RTX session).
+
+| name | what | where (GB10; RTX: `/data/OO-RHIC_phys/...`) |
+|---|---|---|
+| `icol_job` | pp_ref itself: iColored in the job, real remnants, closure reconnect, n<sub>frag</sub> 1 | `~/prod/OO-RHIC_phys/pp_ref_w*` |
+| `icol` | iCol-R offline from pp_ref's stored input, n<sub>frag</sub> 10 | `~/prod/AuAu-RHIC_runs/rehad/pp_ref/icol_remn/pp_ref_w*` |
+| `cl_shift`, `cl_noshift` | Colorless with / without the close-pair shift, n<sub>frag</sub> 10 | `.../rehad/pp_ref/cl_shift`, `cl_noshift` |
+| `hyb_orig` | Hybrid in the job: `--jet-hadronization hybrid --n-frag 5 --hybrid-remnants 0`, `eCMforHadronization` 0 (the fakes closing its strings at rest), `--store-partons` | `~/prod/OO-RHIC_phys/hybrid_pp/hyb_orig_w*` (run on the RTX: `hybrid_pp/scripts/`) |
+| `hyb_ecm200` | the same with `eCMforHadronization` 200 (R4b): the fakes along the beam, p<sub>z</sub> = ±√s/6, as JETSCAPE runs p+p | `.../hybrid_pp/hyb_ecm200_w*` |
+
+The Hybrid jobs' stored partons are identical to pp_ref's event by event (first job: 498 of 500 bit-identical,
+2 within 1e-9; all jobs: `hybrid_pp/scripts/verify_partons.py --json hybrid_pp/verify_partons.json`), so
+pp_ref's own iColored is iColored on the same partons. The vacuum jets have no holes; in the ~35 % of
+events with a fluid Hybrid samples thermal partons on MUSIC's surface and hadronizes the used ones' holes as
+negative hadrons. Every observable is kept per event with its `has_medium` flag: the notebook shows all events,
+the events without a fluid (Hybrid on the jet partons alone) and those with one, each stitched on its own
+(w = σ<sub>k</sub> / N<sub>k</sub>, the same weights for every model). Errors: bootstrap over the events of each window,
+paired across models. The paths are found per machine (`pp_compare.PP_ROOT`, `REHAD_ROOT`, `HYB_ROOT`; env
+`PP_REF_ROOT`, `PP_REHAD_ROOT`, `PP_HYB_ROOT`).
+
 ## Method
 
 Per p<sub>T</sub>Hat window and paired on the event (the models see the same events; within a window every
@@ -70,3 +95,6 @@ ratios. Not an R<sub>AA</sub>: hadrons above ~5 GeV need the higher windows.
 | `make_hybrid_had_nbs.py` | writes the two notebooks (committed without outputs); `--execute` runs them into `../results/hybrid_had/` (with outputs, + HTML) |
 | `hybrid_had_models_c.ipynb` | iCol-R, CL+CPS, CL, Hybrid original-like, Hybrid with remnants; checks (iCol-R three ways) |
 | `hybrid_vs_icol_closures_c.ipynb` | Hybrid against iColored's four closures (reconnect as reference) |
+| `pp_compare.py` | p+p (R4): per-event rows per model → `../results/hybrid_had/pp_<model>.npz` (`python pp_compare.py -j 8 [models]`), the stitching, paired bootstrap and figures of the p+p notebook |
+| `make_pp_had_nb.py` | writes `hybrid_had_pp.ipynb` (committed without outputs); `--execute` runs it into `../results/hybrid_had/` |
+| `hybrid_had_pp.ipynb` | p+p: pp_ref, iCol-R, CL+CPS, CL, Hybrid original-like on the same partons; all events / no fluid / with fluid |
