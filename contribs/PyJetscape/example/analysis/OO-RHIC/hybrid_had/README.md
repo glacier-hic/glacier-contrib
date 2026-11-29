@@ -36,7 +36,12 @@ the holes (kept as the check `icol_negnear`; `icol_negfar`: the largest-angle pa
 own negative pass has a hard tail as well: at |η| < 1 it makes negative charged hadrons above 4 GeV, where
 there are no holes. They are string hadrons (classes −821, −822). Hybrid's energy factor for its negative
 hadrons does not cause them: `<JetHadronization><scale_negative_hadrons>0` leaves them in place (X-SCAPE
-`ae76e4c0`; factor 1.04 on average, range 0.82–1.27, on seed 969001; `hybrid/negscale_test*.sh`).
+`ae76e4c0`; factor 1.04 on average, range 0.82–1.27, on seed 969001; `hybrid/negscale_test*.sh`). Their
+origin, from `<debug_string_pt>` (`hybrid/negstring_*.sh`): every thermal hole is attached to a fake parton
+at rest (68 per event, all in the negative pass); Pythia collapses these tiny strings into one hadron each
+and hands the excess mass to the untreated string with the largest invariant mass; a string that has taken
+recoil is picked again (its partons copied with status 72 a dozen times and more) and ends as hadrons with
+2–4 times its partons' energy.
 
 The notebooks show the positive hadrons first (the jet hadronization of the same partons; each model also
 adds medium partons of its own: iColored the partners, Hybrid the thermal partons), then the negative
