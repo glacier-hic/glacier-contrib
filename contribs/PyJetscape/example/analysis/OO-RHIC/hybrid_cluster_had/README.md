@@ -1,4 +1,4 @@
-# hybrid_cluster_had: Hybrid + cluster hadronization, phases 0 to 2
+# hybrid_cluster_had: Hybrid + cluster hadronization, phases 0 to 3a
 
 HybridHadronization with a cluster step: after Hybrid's recombination and string repair, a colour
 singlet of one light quark and one light antiquark, at least one of them a thermal parton, with
@@ -101,6 +101,18 @@ remnants raise the rate but are not the only cause; the pairwise mass adjustment
 `set_initial_parton_masses(SP_remnants)` in `stringprep()` is the candidate, not yet confirmed. The
 diagnostic's level 2 prints them (`HybridThermalUnmatched`).
 
+## Phase 3a: dropping thermal-thermal pairs (`<drop_thermal_pairs>`)
+
+With `<drop_thermal_pairs>1` a plain two-parton thermal-thermal singlet leaves the positive pass's
+Pythia list and its two partons are not added to the negative pass as holes. Each string copy is tied
+to its thermal-list entry by flavour, position and momentum; a pair with a momentum mismatch (the O+O
+caveat above) is kept, so exactly the same partons leave both passes (checked per event to 1e-13
+GeV). Thermal partons in junction systems are kept; there are no thermal-only chains of more than two
+partons. Since the same partons leave both sides, positive minus negative would not change if the
+negative pass treated these partons as the positive pass does; its change measures that bias. It
+changed by more than a few per cent in the brick (numbers in `phys_readme.md`), so phase 3b (clusters
+for the remaining holes) was not started.
+
 ## Files
 
 | file | what |
@@ -109,6 +121,8 @@ diagnostic's level 2 prints them (`HybridThermalUnmatched`).
 | `cluster_checks.py` | `identity A B`: hadron files bit for bit (ASCII or the drivers' HDF5); `pairs FILE`: the cluster pairs of an ASCII file from a run with `<pythia_decays>off`, `<reco_hadrons_in_pythia>0` (pair mass below the threshold, net charge and strangeness of a light q q̄) |
 | `run_checks.sh` | the runs and checks of phase 0 and 1: `./run_checks.sh REF_BUILD NEW_BUILD OUTDIR` (about 5 min on the M3; written for 46a6d37e, where the cluster step also took thermal-thermal singlets: add `<cluster_thermal_pairs>1` to compare with those numbers) |
 | `run_partner_compare.sh` | phase 2: the three partner choices at fixed seeds, diagnostic only and with the cluster step on, brick and O+O: `./run_partner_compare.sh BUILD OUTDIR [BRICK_EVENTS] [OO_EVENTS]` |
+| `run_phase3.sh` | phase 3: configurations of the negative pass at the phase 2 seeds: `./run_phase3.sh BUILD OUTDIR NB NO NAME=elem:val,elem:val ...` |
+| `compare_phase3.py` | phase 3: hadrons per event against a reference with paired per-event errors, pT spectra of positive minus negative, energy factor, fake partons, retries: `python compare_phase3.py OUTDIR REF NAME ...` |
 | `compare_partner.py` | phase 2: mass spectra, partner spectra against all sampled thermal partons, cluster hadrons (+832) and all jet hadrons per option: `python compare_partner.py OUTDIR` |
 
 ## What was run (Mac M3, Metal build, 2026-11-29)
