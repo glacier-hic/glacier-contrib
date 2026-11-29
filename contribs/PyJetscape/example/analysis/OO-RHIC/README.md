@@ -21,6 +21,7 @@ with any number taken from here.
 | [`oo_followup/`](oo_followup/README.md) | reading the O+O results: energy loss, selection bias, the jet-spectrum slope | 2026-11-25 |
 | [`auau_calibration/`](auau_calibration/README.md) | central Au+Au against STAR / PHENIX: is the energy loss right? | 2026-11-26 |
 | [`hadronization/`](hadronization/README.md) | Colorless's close-pair shift and iColored: how the hadronization of medium-modified showers enters R<sub>AA</sub> | 2026-11-26 … 27 |
+| [`hybrid_had/`](hybrid_had/README.md) | HybridHadronization against iColored (four closures) and Colorless on the same Au+Au partons | 2026-11-28 … |
 
 Shared by all: `results/` (every script's output), `data/` (HEPData tables of the hard tune),
 `design/` (the hard tune's design and XMLs), all generated and git-ignored, and `refs/` (the

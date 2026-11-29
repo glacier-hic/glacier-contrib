@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 #: the test directories (each with a README.md); the final O+O analysis stays in ROOT
 GROUPS = ("hard_tune", "bulk_tune", "closure_bias", "g2_mpi_check", "oo_followup", "auau_calibration",
-          "hadronization")
+          "hadronization", "hybrid_had")
 RESULTS = ROOT / "results"
 
 for _d in reversed([ROOT, *(ROOT / g for g in GROUPS)]):
