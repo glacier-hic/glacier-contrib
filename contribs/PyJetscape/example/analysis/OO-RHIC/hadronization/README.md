@@ -53,6 +53,9 @@ python raa_closures.py -j 24 --ref prod '/data/AuAu-RHIC_phys/run1p_c_gb10/*_had
 python closure_deta.py -j 24 --sample prod '/data/AuAu-RHIC_phys/run1p_c_gb10/*_hadrons_jet_frag.h5' \
     --sample none_fake '/data/AuAu-RHIC_phys/run1p_c_tagsoff/none_fake/*_hadrons_jet_frag.h5' \
     --pp '/data/OO-RHIC_phys/pp_ref_w0[57]_0[79]/*_hadrons_jet_frag.h5' --png closure_deta.png
+# Hybrid jobs run with --xml-set=JetHadronization/debug_string_pt=1.0 (run_prod_oo_isr.py, run 1' (c) settings):
+python hybrid_locality.py /data/AuAu-RHIC_phys/hybrid_locality_rtx/run_9690*.log \
+    --jet-frag '/data/AuAu-RHIC_phys/hybrid_locality_rtx/*_hadrons_jet_frag.h5' --hpt 1
 ```
 The rehadronizations behind the last two: `../../../prod_OO_isr/rehadronize_icolored.py SRC --out OUT
 --colour-closure {reconnect,reconnect_global,thermal,fake} --beam-ends stored --strip-tags {none,recoils,medium}
@@ -81,5 +84,6 @@ Not public yet: the numbers and conclusions are kept in a local, git-ignored `ph
 | `tagsoff_cone.py` | hadron / parton p<sub>T</sub> in the cone of parton-level jets for files sharing their partons (production and its rehadronizations, e.g. `rehadronize_icolored.py --strip-tags`, the offline test of LBT's colour tags), positive and net of the holes at parton level, next to p+p; errors from the spread over files |
 | `raa_closures.py` | charged-jet R<sub>AA</sub> (R = 0.2, 0.4; `../auau_calibration/auau_raa.py`'s analysis, finer bins) of rehadronizations of one Au+Au production against the production, paired event by event: the ratio of Au+Au yields at fixed jet p<sub>T</sub> is the closure's factor on R<sub>AA</sub>; positive only, net of 2/3 × holes, and net of 2/3 × (holes + the closure's partner copies); plain AA/pp against window-matched p+p files |
 | `closure_deta.py` | where iColored's colour closure puts the jet's hadrons in Δη: `../hybrid_had/eta_flow.py`'s per-event rows (charged hadrons > 0.5 GeV around the leading parton jet, near and away side; dE/d\|η\|) for rehadronizations of one production on the same events (closures, `--strip-tags`), positive hadrons, next to p+p; summary of the near-side Σp<sub>T</sub> per \|Δη\| range and a figure |
+| `hybrid_locality.py` | how local HybridHadronization's colour closures are: from a job log with `<debug_string_pt>`, per string the thermal partners' p<sub>T</sub> and their Δη, Δφ, ΔR to the string's hardest shower parton (Hybrid picks the partner nearest in space-time, `findcloserepl`), and the hadron classes 811/812/821/822 around the leading parton jet |
 | `collinear_split.py` | collinear-safety test: splits every gluon above a p<sub>T</sub> into exactly collinear colour-chained gluons in `partons/` and `hadronization_input/` |
 | `colorless_close_pair_shift.diff` | the X-SCAPE patch (299fd3f) that puts Colorless's close-pair shift behind `<JetHadronization><close_pair_shift>` (default 1 = unchanged); used for the "no shift" samples of `../auau_calibration/auau_jet_raa.ipynb` Fig. 8. Not in X-SCAPE |
