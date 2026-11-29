@@ -1,6 +1,6 @@
 """
-analysis/OO-RHIC/hybrid_had/raa_compare.py -- the hard-hadron R_AA of run 1' parts (b) + (c) against Au+Au data, for
-hybrid_had_raa.ipynb.  It reads auau_calibration/auau_raa.py's results (results/auau_raa_<tag>_min10.json, made by
+analysis/OO-RHIC/hybrid_had/raa_compare.py -- the hard-hadron and charged-jet R_AA of run 1' parts (b) + (c) against Au+Au
+data, for hybrid_had_raa.ipynb.  It reads auau_calibration/auau_raa.py's results (results/auau_raa_<tag>_min10.json, made by
 ~/prod/AuAu-RHIC_runs/hybrid/raa_bc.sh on the GB10):
 
   - iCol-R: iColored with the real remnants, closure reconnect, offline n_frag 10; holes + partner copies
@@ -12,7 +12,9 @@ hybrid_had_raa.ipynb.  It reads auau_calibration/auau_raa.py's results (results/
     eCMforHadronization 200, <thermal_partons>0).
 
 Data: PHENIX pi0 0-10 % (PRC 87 034911, 1208.2254), STAR pi+- 0-12 % (PRL 108 072302, 1110.0579), STAR (h+ + h-)/2
-0-5 % and 10-20 % (PRL 91 172302, nucl-ex/0305015), from ../refs.  The model is in each measurement's bins.
+0-5 % and 10-20 % (PRL 91 172302, nucl-ex/0305015), STAR charged jets 0-10 %, R = 0.2, 0.3, 0.4 (R_AA^Pythia,
+PRC 102 054913, 2006.00582 Fig. 17), from ../refs.  The model is in each measurement's bins (jets: STAR's definition,
+auau_raa.py's chjet_R*_star).
 Model results, not vetted.
 """
 from __future__ import annotations
@@ -123,6 +125,81 @@ def figure(res, models, title, pt_max=(16.5, 12.5)):
     fig.suptitle(title, fontsize=11)
     fig.tight_layout()
     return fig
+
+
+#: the jet subtraction behind each model's charged jets (auau_raa.py: hadron level if the files have negative hadrons
+#: and they are used, else parton holes + partner copies x 2/3); the positive-only Hybrid falls back to the latter
+JET_LABEL = {"hyb_pos": "Hybrid positive hadrons − parton holes × 2/3",
+             "hyb_vac_pos": "Hybrid positive hadrons − parton holes × 2/3, over R4d"}
+
+
+def star_jets():
+    """STAR charged-jet R_AA^Pythia, 0-10 % (PRC 102 054913, 2006.00582, Fig. 17): {"R0.2": [points], ...}."""
+    return json.loads((REFS / "star_auau200_chjet/star_chjet_raa.json").read_text())["centrality"]["0-10"]
+
+
+def jet_figure(res, models, title, radii=(0.2, 0.3, 0.4)):
+    """One panel per R: charged jets with STAR's definition (|eta_jet| < 1 - R, leading track > 5 GeV in Au+Au only;
+    auau_raa.py key chjet_R*_star) against STAR 0-10 %. Filled stars: unbiased bins, open: biased by the leading-track
+    cut. Boxes: STAR's correlated syst., bars: shape syst. (stat. not given separately in the figure the values come
+    from)."""
+    star = star_jets()
+    fig, ax = plt.subplots(1, len(radii), figsize=(5.6 * len(radii), 5), sharey=True)
+    for a_, R in zip(np.atleast_1d(ax), radii):
+        for q in star[f"R{R}"]:
+            a_.add_patch(plt.Rectangle((q["lo"], q["value"] - q["sys_corr_lo"]), q["hi"] - q["lo"],
+                                       q["sys_corr_lo"] + q["sys_corr_hi"], color="0.6", alpha=0.35, lw=0))
+            a_.errorbar(0.5 * (q["lo"] + q["hi"]), q["value"], [[q["sys_shape_lo"]], [q["sys_shape_hi"]]], fmt="*",
+                        ms=10, color="navy", mfc="navy" if q["kind"] == "unbiased" else "white", capsize=0)
+        a_.plot([], [], "*", ms=10, color="navy", label="STAR 0–10 %, unbiased (bars shape syst.)")
+        a_.plot([], [], "*", ms=10, color="navy", mfc="white", label="STAR 0–10 %, biased by the leading-track cut")
+        a_.add_patch(plt.Rectangle((0, 0), 0, 0, color="0.6", alpha=0.35, lw=0, label="STAR correlated syst."))
+        for k in models:
+            if k not in res:
+                continue
+            _, lab, c, mk, ls = MODELS[k]
+            x, xe, r, e = model(res[k], f"chjet_R{R}_star")
+            ok = np.isfinite(r)
+            a_.errorbar(x[ok], r[ok], e[ok], xe[ok], fmt=mk + ls, ms=4, color=c, lw=1.2, capsize=0,
+                        label=JET_LABEL.get(k, lab))
+        a_.set_title(f"charged jets, anti-kT R = {R}, |η_jet| < {1 - R:.1f}, leading track > 5 GeV (Au+Au)",
+                     fontsize=9)
+        a_.set_xlim(7, 31)
+        a_.set_ylim(0, 1.0)
+        a_.axhline(1, color="k", lw=0.8)
+        a_.set_xlabel(r"$p_{T,\mathrm{jet}}^{\mathrm{ch}}$ [GeV]")
+    np.atleast_1d(ax)[0].set_ylabel(r"$R_{AA}$, Au+Au 200 GeV 0–10 %")
+    np.atleast_1d(ax)[0].legend(fontsize=7, loc="upper left")
+    fig.suptitle(title, fontsize=11)
+    fig.tight_layout()
+    return fig
+
+
+def jet_table(res, models, R=0.2):
+    """Model charged-jet R_AA (STAR's definition) and STAR 0-10 % per bin: model ± stat / data (+shape ⊕ corr,
+    -shape ⊕ corr), model / data, n_eff; 'b' marks a bin STAR calls biased."""
+    import pandas as pd
+    pts = star_jets()[f"R{R}"]
+    rows = []
+    for k in models:
+        if k not in res:
+            continue
+        r = res[k]["raa"][f"chjet_R{R}_star"]
+        e = r["edges"]
+        for i in range(len(e) - 1):
+            q = next((q for q in pts if abs(q["lo"] - e[i]) < 1e-6 and abs(q["hi"] - e[i + 1]) < 1e-6), None)
+            if q is None or not np.isfinite(r["raa"][i]):
+                continue
+            hi = float(np.hypot(q["sys_shape_hi"], q["sys_corr_hi"]))
+            lo = float(np.hypot(q["sys_shape_lo"], q["sys_corr_lo"]))
+            rows.append({"model": JET_LABEL.get(k, MODELS[k][1]),
+                         "pT": f"{e[i]:g}-{e[i + 1]:g}" + (" b" if q["kind"] == "biased" else ""),
+                         "value": f"{r['raa'][i]:.3f} ± {r['err'][i]:.3f} / {q['value']:.3f} +{hi:.3f}-{lo:.3f}"
+                                  f"  ({r['raa'][i] / q['value']:.2f}; n_eff {r['neff_auau'][i]:.0f})"})
+    df = pd.DataFrame(rows)
+    if df.empty:
+        return df
+    return df.pivot_table(index="model", columns="pT", values="value", aggfunc="first", sort=False)
 
 
 def table(res, models, which="had_star"):

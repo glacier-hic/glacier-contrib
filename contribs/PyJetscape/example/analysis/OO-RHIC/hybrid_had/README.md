@@ -107,6 +107,6 @@ ratios. Not an R<sub>AA</sub>: hadrons above ~5 GeV need the higher windows.
 | `pp_compare.py` | p+p (R4): per-event rows per model → `../results/hybrid_had/pp_<model>.npz` (`python pp_compare.py -j 8 [models]`), the stitching, paired bootstrap and figures of the p+p notebook |
 | `make_pp_had_nb.py` | writes `hybrid_had_pp.ipynb` (committed without outputs); `--execute` runs it into `../results/hybrid_had/` |
 | `hybrid_had_pp.ipynb` | p+p: pp_ref, iCol-R, CL+CPS, CL, Hybrid original-like on the same partons; all events / no fluid / with fluid |
-| `raa_compare.py` | Au+Au hard-hadron R<sub>AA</sub> of run 1′ parts (b) + (c) against PHENIX π<sup>0</sup>, STAR π<sup>±</sup> and STAR h<sup>±</sup>: reads `../auau_calibration/auau_raa.py`'s results (`~/prod/AuAu-RHIC_runs/hybrid/raa_bc.sh` on the GB10), figures and per-bin tables |
+| `raa_compare.py` | Au+Au hard-hadron and charged-jet R<sub>AA</sub> of run 1′ parts (b) + (c) against PHENIX π<sup>0</sup>, STAR π<sup>±</sup>, STAR h<sup>±</sup> and STAR charged jets 0–10 % (R = 0.2, 0.3, 0.4): reads `../auau_calibration/auau_raa.py`'s results (`~/prod/AuAu-RHIC_runs/hybrid/raa_bc.sh` on the GB10), figures and per-bin tables |
 | `make_hybrid_had_raa_nb.py` | writes `hybrid_had_raa.ipynb` (committed without outputs); `--execute` runs it into `../results/hybrid_had/` |
-| `hybrid_had_raa.ipynb` | iCol-R (random-pairing negatives), CL+CPS and Hybrid original-like as is (net and positive only) over pp_ref; Hybrid also over its own vacuum p+p (R4d) |
+| `hybrid_had_raa.ipynb` | hard hadrons and charged jets (STAR's definition) for iCol-R (random-pairing negatives), CL+CPS and Hybrid original-like as is (net and positive only) over pp_ref; Hybrid also over its own vacuum p+p (R4d) |
