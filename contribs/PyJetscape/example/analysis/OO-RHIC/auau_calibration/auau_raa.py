@@ -53,6 +53,10 @@ iColored's holes at hadron level too (--neg-dir DIR): prod_OO_isr/negative_hadro
 to the jet_frag file) are added to their events (to every fragmentation sample) and subtracted as
 Hybrid's: spectra positive - negative, jets minus the negative hadrons in the cone, instead of the
 parton-level subtraction and no subtraction of the hadron spectra.  Output tag _neghad.
+--negatives drop uses the positive hadrons only (jets then subtract the parton-level holes + partner
+copies x 2/3; tag _posonly).  --neg-ptmax X keeps the negative hadrons up to X GeV and drops the harder
+ones (a diagnostic of Hybrid's hard negative tail, which its holes cannot account for; tag _negpt<X>):
+hadron bins above X then equal the positive-only ones, jets keep the soft negatives' subtraction.
 Model results, not vetted.
 """
 from __future__ import annotations
@@ -118,7 +122,7 @@ def neg_file(path, neg_dir):
     return None
 
 
-def one_file(path, drop_shth=False, neg_dir=None, use_neg=False, drop_neg=False):
+def one_file(path, drop_shth=False, neg_dir=None, use_neg=False, drop_neg=False, neg_ptmax=None):
     import h5py
     import hdf5plugin  # noqa: F401
     bf = path.replace("_jet_frag.h5", "_bulk_bg.h5")
@@ -191,6 +195,9 @@ def one_file(path, drop_shth=False, neg_dir=None, use_neg=False, drop_neg=False)
     if drop_shth:              # --hybrid-shth drop: no hadron of Hybrid's thermal partons (x12, x22, both signs)
         k_ = ~np.isin(np.abs(pst), (812, 822))           # ca stays: a sample counts as hadronized as before
         pa, pid, pst, ev = pa[k_], pid[k_], pst[k_], ev[k_]
+    if neg_ptmax is not None:  # --neg-ptmax X: no negative hadron above X GeV (Hybrid's hard negative tail); the
+        k_ = (pst >= 0) | (np.hypot(pa[:, 1], pa[:, 2]) <= neg_ptmax)   # softer negatives are still subtracted
+        pa, pid, pst, ev = pa[k_], pid[k_], pst[k_], ev[k_]
     pt, eta, phi = A._kin(pa)
     ch = np.isin(np.abs(pid), B.charged_ids())
     # holes: iColored (B1/B2) drops them -> parton-level subtraction (holes + partner copies); X-SCAPE's
@@ -257,10 +264,10 @@ def one_file(path, drop_shth=False, neg_dir=None, use_neg=False, drop_neg=False)
     return bins, sig, nacc, win, pthat, keep, out, bulk, grp
 
 
-def collect(fs, j, drop_shth=False, neg_dir=None, use_neg=False, drop_neg=False):
+def collect(fs, j, drop_shth=False, neg_dir=None, use_neg=False, drop_neg=False, neg_ptmax=None):
     with ProcessPoolExecutor(max_workers=j) as ex:
         res = list(ex.map(functools.partial(one_file, drop_shth=drop_shth, neg_dir=neg_dir,
-                                            use_neg=use_neg, drop_neg=drop_neg), fs))
+                                            use_neg=use_neg, drop_neg=drop_neg, neg_ptmax=neg_ptmax), fs))
     wl = sorted({w for r in res for w in r[0]})
     sig_n, nacc = np.zeros(len(wl)), np.zeros(len(wl))
     win, pth, keep, H, bulk, grp = [], [], [], {}, [], []
@@ -349,7 +356,12 @@ def main(argv=None):
                     help="hadron-level negatives (pstat < 0: Colorless, Hybrid, --neg-dir): use (default, positive "
                          "- negative) or drop (the positive hadrons only; jets then subtract the parton-level holes "
                          "+ partner copies x 2/3); drop adds _posonly to the output name")
+    ap.add_argument("--neg-ptmax", type=float, default=None, dest="neg_ptmax",
+                    help="keep only the negative hadrons up to this pT [GeV] and drop the harder ones (a diagnostic "
+                         "of Hybrid's hard negative tail); adds _negpt<X> to the output name")
     a = ap.parse_args(argv)
+    if a.neg_ptmax is not None and a.negatives == "drop":
+        sys.exit("auau_raa.py: --neg-ptmax needs --negatives use")
     drop = a.hybrid_shth == "drop"
     drop_neg = a.negatives == "drop"
     use_neg = a.neg_dir is not None
@@ -361,15 +373,15 @@ def main(argv=None):
         if missing:
             sys.exit(f"auau_raa.py: --neg-dir: no _hadrons_jet_neg.h5 for {len(missing)} of {len(fa)} Au+Au "
                      f"files, e.g. {missing[0]} (run prod_OO_isr/negative_hadrons.py)")
-    RA, na, _, wla, bulk = collect(fa, a.j, drop, a.neg_dir or None, use_neg, drop_neg)
+    RA, na, _, wla, bulk = collect(fa, a.j, drop, a.neg_dir or None, use_neg, drop_neg, a.neg_ptmax)
     if not fp:
         sys.exit("auau_raa.py: no p+p files")
-    RP, npp, npk, wlp, _ = collect(fp, a.j, drop, drop_neg=drop_neg)
+    RP, npp, npk, wlp, _ = collect(fp, a.j, drop, drop_neg=drop_neg, neg_ptmax=a.neg_ptmax)
     edges = {"pion": PI_EDGES, "had": HAD_EDGES, "fjet_R0.4": FJ_EDGES, "pion_star": STAR_PI_EDGES, "had_star": STAR_H_EDGES}
     hole_hadrons = RA["rows"]["_hole_mode"].max() > 0
     out = {"family": a.family, "auau_events": na, "auau_files": len(fa), "auau_windows": wla,
            "pp_events": npp, "pp_events_in_cut": npk, "auau_glob": a.auau_glob, "pp_glob": a.pp_glob,
-           "hybrid_shth": a.hybrid_shth, "neg_dir": a.neg_dir, "negatives": a.negatives,
+           "hybrid_shth": a.hybrid_shth, "neg_dir": a.neg_dir, "negatives": a.negatives, "neg_ptmax": a.neg_ptmax,
            "hole_subtraction": "hadron level (pstat < 0 hadrons)" if hole_hadrons else
                                "parton level (holes + partner copies; charged x 2/3)",
            "min_entries": a.min_entries, "min_entries_on": a.min_on if a.min_entries > 0 else None, "raa": {}}
@@ -410,7 +422,7 @@ def main(argv=None):
                                for nm in ("pi", "K", "p")}}
     (ROOT / "results").mkdir(exist_ok=True)
     tag = (a.family + ("_noshth" if drop else "") + ("_neghad" if use_neg else "")
-           + ("_posonly" if drop_neg else ""))
+           + ("_posonly" if drop_neg else "") + (f"_negpt{a.neg_ptmax:g}" if a.neg_ptmax is not None else ""))
     fn = ROOT / "results" / (f"auau_raa_{tag}.json" if a.min_entries <= 0 else f"auau_raa_{tag}_min{a.min_entries}{'both' if a.min_on == 'both' else ''}.json")
     fn.write_text(json.dumps(out, indent=1))
     print(f"{a.family}: {na} Au+Au events ({len(fa)} files, windows {wla}); pp_ref {npp} events ({npk} in |y| < {YMAX:g}) -> {fn}")
