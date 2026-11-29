@@ -229,6 +229,105 @@ def rule_table(res, models, key="had_star"):
     return df.pivot_table(index="model", columns="pT", values="value", aggfunc="first", sort=False)
 
 
+def _rule_curve(ax, res, k, key, all_windows, label, color, marker, ls, mfc=None, dx=0.0):
+    r = res[k]["raa"][key]
+    e = np.asarray(r["edges"], float)
+    x, xe = 0.5 * (e[1:] + e[:-1]), 0.5 * np.diff(e)
+    if all_windows:                       # raa_norule: auau_raa.py stores no error for it
+        y = np.asarray(r["raa_norule"], float)
+        ok = np.isfinite(y)
+        ax.plot(x[ok] + dx, y[ok], marker=marker, ls=ls, color=color, mfc=mfc or "white", ms=5, lw=1.2, label=label)
+    else:
+        y, err = np.asarray(r["raa"], float), np.asarray(r["err"], float)
+        ok = np.isfinite(y)
+        ax.errorbar(x[ok] + dx, y[ok], err[ok], xe[ok], fmt=marker + ls, color=color, mfc=mfc or color, ms=5, lw=1.2,
+                    capsize=0, label=label)
+    return x, y
+
+
+def rule_figure(res, title, models=("hyb", "hyb_cut4", "icol", "clcps")):
+    """Hard hadrons in STAR's h+- (0-5 %) and pi+- (0-12 %) bins: each model with the stitching rule (filled markers,
+    solid, stat. errors) and with all windows (open markers, dotted; no errors stored), against the data."""
+    _, star = data()
+    fig, ax = plt.subplots(1, 2, figsize=(13, 6.4))
+    h_pts = [q for q in star["hadron"]["centrality"]["0-5%"] if q["hi"] > 4.9]
+    ax[0].errorbar([0.5 * (q["lo"] + q["hi"]) for q in h_pts], [q["value"] for q in h_pts],
+                   [q["stat_syst"] for q in h_pts], fmt="D", ms=6, color="k", label="STAR (h⁺+h⁻)/2 0–5 % (stat. ⊕ syst.)")
+    p_pts = [q for q in star["pion"]["points"] if q["hi"] > 4.9]
+    ax[1].errorbar([0.5 * (q["lo"] + q["hi"]) for q in p_pts], [q["value"] for q in p_pts],
+                   np.hypot([q["stat"] for q in p_pts], [q["syst"] for q in p_pts]), fmt="*", ms=9, color="k",
+                   label="STAR π± 0–12 % (stat. ⊕ syst.)")
+    for j, key in enumerate(("had_star", "pion_star")):
+        for i, k in enumerate(models):
+            if k not in res:
+                continue
+            _, lab, c, mk, _ = MODELS[k]
+            dx = 0.06 * (i - 1.5)
+            _rule_curve(ax[j], res, k, key, False, f"{lab}, with the rule", c, mk, "-", dx=dx)
+            _rule_curve(ax[j], res, k, key, True, f"{lab}, all windows (no error stored)", c, mk, ":", dx=dx)
+        ax[j].axhline(0, color="0.5", lw=0.8)
+        ax[j].set_xlim(4.8, 12.5 if key == "had_star" else 15.5)
+        ax[j].set_ylim(-0.5, 1.3)
+        ax[j].set_xlabel(r"$p_T$ [GeV]")
+        ax[j].set_ylabel(r"$R_{AA}$, Au+Au 200 GeV central")
+    ax[0].set_title("(h⁺+h⁻)/2, |η| < 0.5, STAR's bins", fontsize=10)
+    ax[1].set_title("π±, |y| < 0.5, STAR's bins", fontsize=10)
+    h0, l0 = ax[0].get_legend_handles_labels()       # the models (both panels alike) and the two data sets
+    h1, l1 = ax[1].get_legend_handles_labels()
+    k0, k1 = l0.index(next(x for x in l0 if x.startswith("STAR"))), l1.index(next(x for x in l1 if x.startswith("STAR")))
+    hs = [h for i, h in enumerate(h0) if i != k0] + [h0[k0], h1[k1]]
+    ls_ = [x for i, x in enumerate(l0) if i != k0] + [l0[k0], l1[k1]]
+    fig.legend(hs, ls_, loc="lower center", ncol=2, fontsize=7.5, frameon=False)
+    fig.suptitle(title, fontsize=11)
+    fig.tight_layout(rect=(0, 0.2, 1, 1))
+    return fig
+
+
+def tail_jet_figure(res, title, radii=(0.2, 0.3, 0.4)):
+    """Hybrid's charged jets (STAR's definition) with its own negative hadrons (net), with only those up to 4 GeV
+    (tail removed) and with the parton holes x 2/3 instead (positive only); with the rule (solid) and all windows
+    (dotted), against STAR 0-10 %. Lower row: tail removed / net, with the rule and with all windows."""
+    star = star_jets()
+    fig, ax = plt.subplots(2, len(radii), figsize=(5.6 * len(radii), 6.6), sharex=True,
+                           gridspec_kw={"height_ratios": [3, 1.3]})
+    for j, R in enumerate(radii):
+        a_, b_ = ax[0, j], ax[1, j]
+        key = f"chjet_R{R}_star"
+        for q in star[f"R{R}"]:
+            a_.plot(0.5 * (q["lo"] + q["hi"]), q["value"], "*", ms=10, color="k",
+                    mfc="k" if q["kind"] == "unbiased" else "white")
+        a_.plot([], [], "*", ms=10, color="k", label="STAR 0–10 %, unbiased")
+        a_.plot([], [], "*", ms=10, color="k", mfc="white", label="STAR 0–10 %, biased by the leading-track cut")
+        curves = {}
+        for i, k in enumerate(("hyb", "hyb_cut4", "hyb_pos")):
+            if k not in res:
+                continue
+            _, lab, c, mk, _ = MODELS[k]
+            lab = JET_LABEL.get(k, lab)
+            dx = 0.25 * (i - 1)
+            curves[(k, False)] = _rule_curve(a_, res, k, key, False, f"{lab}, with the rule", c, mk, "-", dx=dx)
+            curves[(k, True)] = _rule_curve(a_, res, k, key, True, f"{lab}, all windows (no error stored)", c, mk, ":",
+                                            dx=dx)
+        for aw, ls, mfc, lab in ((False, "-", None, "with the rule"), (True, ":", "white", "all windows")):
+            if ("hyb", aw) in curves and ("hyb_cut4", aw) in curves:
+                x, yn = curves[("hyb", aw)]; _, yc = curves[("hyb_cut4", aw)]
+                b_.plot(x, yc / yn, marker="s", ls=ls, color=MODELS["hyb_cut4"][2], mfc=mfc or MODELS["hyb_cut4"][2],
+                        ms=4, label=f"tail removed / net, {lab}")
+        a_.set_title(f"charged jets R = {R}, |η_jet| < {1 - R:.1f}, leading track > 5 GeV (Au+Au)", fontsize=9)
+        a_.set_ylim(0, 0.8)
+        b_.axhline(1, color="k", lw=0.8)
+        b_.set_ylim(0.9, 1.1)
+        b_.set_xlim(7, 31)
+        b_.set_xlabel(r"$p_{T,\mathrm{jet}}^{\mathrm{ch}}$ [GeV]")
+    ax[0, 0].set_ylabel(r"$R_{AA}$, Au+Au 200 GeV 0–10 %")
+    ax[1, 0].set_ylabel("tail removed / net")
+    ax[0, 0].legend(fontsize=6.5, loc="upper left")
+    ax[1, 0].legend(fontsize=6.5, loc="lower left")
+    fig.suptitle(title, fontsize=11)
+    fig.tight_layout()
+    return fig
+
+
 def table(res, models, which="had_star"):
     """Model R_AA and the data per bin: PHENIX pi0 ('pion'), STAR pi+- ('pion_star') or STAR h+- 0-5 % ('had_star');
     model / data with the data's total error; n_eff of the Au+Au model events in the bin."""

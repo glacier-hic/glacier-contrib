@@ -108,21 +108,15 @@ def nb():
             "- Hybrid with its negative hadrons above 4 GeV dropped (`auau_raa.py --neg-ptmax 4`): the tail removed, the "
             "soft negatives kept. Above 4 GeV this equals the positive-only hadrons by construction; cuts at 2 and "
             "3 GeV (`raa_negpt.sh`) give the same hadron bins.\n\n"
-            "Per bin: with the rule / all windows, and the share of the all-windows Au+Au yield that the rule leaves "
-            "out. Where Hybrid's net yield with all windows is near zero or negative, that share is large and can "
-            "change sign."),
-         code('HM = ["icol", "clcps", "hyb", "hyb_cut4", "hyb_pos"]\n'
-              'print("STAR (h+ + h-)/2 bins, 0-5 %"); display(RC.rule_table(res, HM, "had_star"))\n'
-              'print("STAR pi+- bins, 0-12 %"); display(RC.rule_table(res, HM, "pion_star"))'),
-         md("The charged jets (STAR's definition): Hybrid net against the tail cut. The hard negatives are rare in a "
-            "cone, and the leading-track cut keeps the low windows' jets out."),
-         code('import numpy as np\n'
-              'for R in (0.2, 0.3, 0.4):\n'
-              '    a, b = (np.array(res[k]["raa"][f"chjet_R{R}_star"]["raa"]) for k in ("hyb", "hyb_cut4"))\n'
-              '    an, bn = (np.array(res[k]["raa"][f"chjet_R{R}_star"]["raa_norule"]) for k in ("hyb", "hyb_cut4"))\n'
-              '    print(f"R = {R}: tail cut / net - 1, largest over the bins: {np.nanmax(np.abs(b / a - 1)):.3f} "\n'
-              '          f"(rule), {np.nanmax(np.abs(bn / an - 1)):.3f} (all windows)")\n'
-              'display(RC.rule_table(res, ["hyb", "hyb_cut4", "hyb_pos"], "chjet_R0.4_star"))'),
+            "In the figures, filled markers and solid lines are with the rule (stat. errors), open markers and dotted "
+            "lines with all windows (`auau_raa.py` stores no error for those)."),
+         code('RC.rule_figure(res, "Hard hadrons with the stitching rule and with all windows; Hybrid net and with its '
+              'tail removed (model results, not vetted)");'),
+         md("The charged jets (STAR's definition): Hybrid net, with the tail removed, and with the parton holes × 2/3 "
+            "instead of its negative hadrons. The hard negatives are rare in a cone, and the leading-track cut keeps "
+            "the low windows' jets out. Lower row: tail removed over net."),
+         code('RC.tail_jet_figure(res, "Hybrid\'s charged jets: its hard negative tail and the stitching rule '
+              '(model results, not vetted)");'),
          md("## 5. Reading\n- The data's centralities differ slightly: PHENIX 0–10 % and STAR's jets match the events, STAR "
             "h<sup>±</sup> is 0–5 % (more suppressed), STAR π<sup>±</sup> 0–12 %.\n"
             "- Below about 5–6 GeV the bulk adds to the measured spectra; these model R<sub>AA</sub> are jet hadrons only.\n"
