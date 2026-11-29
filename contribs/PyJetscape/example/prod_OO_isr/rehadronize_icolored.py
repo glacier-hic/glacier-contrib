@@ -116,6 +116,15 @@ def parse_args(argv=None):
                         "handled.  Each such quark gets a new colour tag, antiquark a new anticolour, gluon both (open "
                         "ends that --colour-closure joins); their holes (pstat -1) lose their tags, so the closure makes "
                         "no medium partners for them.  Default none.  Counted in units/stripped_partons")
+    p.add_argument("--deposit-soft", type=float, default=None, dest="deposit_soft", metavar="E",
+                   help="offline stand-in for the two-stage hydro's liquefier (which deposits every hole and every "
+                        "parton softer than e_threshold in the fluid frame into MUSIC_2): in events with "
+                        "units/has_medium, drop the shower partons (pstat 0 and 1, quarks and gluons; not "
+                        "PythiaIsrGun's pstat 1000, not the --beam-ends stored remnants) with lab-frame energy below E "
+                        "GeV, and forget the holes' colour tags, so no medium partners are made.  The lines the dropped "
+                        "partons and the holes leave open go to --colour-closure.  The fluid's response (the wake) is "
+                        "not modelled.  partons/ keeps the originals.  Counted in units/deposited_partons, "
+                        "units/deposited_energy.  Default none")
     p.add_argument("--seed", type=int, default=1, help="base seed of the fragmentation (default 1)")
     p.add_argument("--n-frag", type=int, default=1, dest="n_frag",
                    help="fragmentations per event (oversamples of the same partons; default 1). Sample 0 has the "
@@ -188,6 +197,25 @@ def strip_tags(p_had, n_own, pstat_orig, mode):
     return q, int(sel.sum())
 
 
+def deposit_soft(p_had, n_own, pstat_orig, ecut):
+    """--deposit-soft: p_had (N, 14; the first n_own rows the stored partons, pstat_orig their pstat as stored, the
+    rest beam ends or remnants) without the shower partons (pstat 0, 1; quarks and gluons) below ecut GeV and with
+    the holes' tags removed (the liquefier takes every hole; no partners).  Returns (partons, number dropped, their
+    energy)."""
+    q = p_had.copy()
+    own = np.zeros(len(q), bool)
+    own[:n_own] = True
+    pid = q[:, 1].astype(np.int64)
+    qg = (pid == 21) | ((np.abs(pid) >= 1) & (np.abs(pid) <= 6))
+    drop = own.copy()
+    drop[:n_own] &= np.isin(pstat_orig, (0, 1))
+    drop &= qg & (q[:, 3] < ecut)
+    hole = own.copy()
+    hole[:n_own] &= pstat_orig == -1
+    q[hole, 12:14] = 0
+    return q[~drop], int(drop.sum()), float(q[drop, 3].sum())
+
+
 def stored_remnants(p, inp):
     """The job's beam remnants from its stored Pythia input inp (hadronization_input/ of a run_prod_oo_isr.py
     file: what iColored handed Pythia AFTER its colour closure), as parton rows to add to the stored partons p
@@ -243,6 +271,8 @@ def main(argv=None) -> int:
         jh_stored = str(h.attrs.get("jet_hadronization_xml", ""))
     if a.strip_tags != "none" and "has_medium" not in units:
         sys.exit(f"rehadronize_icolored.py: --strip-tags needs units/has_medium in {src}")
+    if a.deposit_soft is not None and ("has_medium" not in units or a.strip_tags != "none"):
+        sys.exit(f"rehadronize_icolored.py: --deposit-soft needs units/has_medium in {src} and no --strip-tags")
     hf_in = None
     if a.beam_ends == "stored":
         from jetscape.hadrons_h5 import HadronFile
@@ -285,7 +315,7 @@ def main(argv=None) -> int:
         import uuid
         key = hz.uuid_key(str(uuid.uuid5(uuid.NAMESPACE_URL, os.path.basename(src))))   # reproducible per source
         h = hz.Hadronizer(core, colorless=icolored, base_seed=a.seed, prod=key)   # hadronize_partons dispatches
-        meta = {**attrs, "source": os.path.basename(src), "rehadronized_from": src, "hadronization": "icolored", "colour_closure": a.closure, "beam_ends": a.beam_ends, "strip_tags": a.strip_tags,
+        meta = {**attrs, "source": os.path.basename(src), "rehadronized_from": src, "hadronization": "icolored", "colour_closure": a.closure, "beam_ends": a.beam_ends, "strip_tags": a.strip_tags, "deposit_soft": float(a.deposit_soft or 0.0),
                 "hadronize_xml": had_text, "base_seed": a.seed, "seed_scheme": "production_file",
                 "hadrons_only": True, "legs": ["jet"], "music_input": "", "x_had": "none", "n_frag": a.n_frag,
                 **hz.tag_attrs("jet_frag", core, {}),
@@ -324,6 +354,11 @@ def main(argv=None) -> int:
                     if int(units["has_medium"][i]):
                         p_had, ns = strip_tags(p_had, len(p_i), pstat_i, a.strip_tags)
                     sc = {**sc, "stripped_partons": ns}
+                if a.deposit_soft is not None:
+                    nd, ed = 0, 0.0
+                    if int(units["has_medium"][i]):
+                        p_had, nd, ed = deposit_soft(p_had, len(p_i), pstat_i, a.deposit_soft)
+                    sc = {**sc, "deposited_partons": nd, "deposited_energy": ed}
                 w = h.writers["jet_frag"]
                 kw = {"partons": p_i} if getattr(w, "_par", None) is not None else {}   # partons/: the originals
                 frags, seed, k0, failed, aud = [], None, 0, 0, {}
