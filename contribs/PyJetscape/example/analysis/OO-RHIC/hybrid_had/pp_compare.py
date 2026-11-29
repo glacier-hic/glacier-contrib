@@ -487,8 +487,6 @@ def spectra_figure(data, models, ref, obs, kind="pt", mode="net", sel="all", ycu
         _ratio_ylim(a2, ratio_ylim, shown)
         a2.set_ylabel(f"model / {ref}")
     a2.set_xlabel(xlabel)
-    if kind in ("pt", "jet"):
-        a1.set_xscale("log")
     fig.tight_layout()
     return fig
 
@@ -517,8 +515,6 @@ def split_figure(data, model, ref, obs="pt_ch", kind="pt", mode="net", xlabel="p
         shown.append(r[ok])
     ax.axhline(1, color="k", lw=0.8)
     _ratio_ylim(ax, ratio_ylim, shown)
-    if kind in ("pt", "jet"):
-        ax.set_xscale("log")
     ax.set_xlabel(xlabel)
     ax.set_ylabel(f"{model} / {ref}")
     ax.set_title(suptitle, fontsize=9)
@@ -578,7 +574,6 @@ def species_ratio_figure(data, models, pairs, mode="net", sel="all", suptitle=""
         for i, m in enumerate(models):
             a.errorbar(c * (1 + 0.015 * (i - len(models) / 2)), central[i], err[i], fmt="o", ms=3, capsize=0,
                        label=m)
-        a.set_xscale("log")
         a.set_ylim(*ylim)
         a.set_xlabel("pT [GeV]")
         a.set_title(lab, fontsize=9)
@@ -604,7 +599,6 @@ def composition_figure(data, model="hyb_orig", sel="all", suptitle=""):
     fig, ax = plt.subplots(figsize=(7, 3.8))
     for i, k in enumerate(HYB_CLASSES):
         ax.errorbar(c, central[i], err[i], fmt="o-", ms=3, lw=0.8, capsize=0, label=f"{k} {names[k]}")
-    ax.set_xscale("log")
     ax.set_ylim(0, 1.05)
     ax.set_xlabel("pT [GeV]")
     ax.set_ylabel("share of positive h+-")
