@@ -113,6 +113,11 @@ def parse_args(argv=None):
                    help="fragmentations per event (oversamples of the same partons; default 1). Sample 0 has the "
                         "seeds of a 1-sample run (identical result); sample j uses seed indices 100 j + retry. The "
                         "colour audit is sample 0's; analyses average the samples per event")
+    p.add_argument("--store-input", action="store_true", dest="store_input",
+                   help="also store sample 0's Pythia input per event (hadronization_input/: the partons with "
+                        "beam ends, the closure's partners and soft ends) and the iColored block "
+                        "(jet_hadronization_xml), so negative_hadrons.py can hadronize this closure's holes + "
+                        "partner copies")
     p.add_argument("--build", default=rp.BUILD)
     p.add_argument("--main-xml", default=rp.MAIN_XML, dest="main_xml")
     p.add_argument("--workdir", default=None, help="scratch directory (default: next to --out)")
@@ -217,6 +222,8 @@ def main(argv=None) -> int:
     had = ET.fromstring(ICOLORED_XML)
     had.find("colour_closure").text = a.closure
     had.find("colour_duplicates").text = a.duplicates
+    if a.store_input:
+        ET.SubElement(had, "store_input").text = "1"
     if ecm:
         had.find("eCMforHadronization").text = f"{ecm:g}"
     had_text = ET.tostring(had, encoding="unicode")
@@ -246,9 +253,11 @@ def main(argv=None) -> int:
         meta = {**attrs, "source": os.path.basename(src), "rehadronized_from": src, "hadronization": "icolored", "colour_closure": a.closure, "beam_ends": a.beam_ends,
                 "hadronize_xml": had_text, "base_seed": a.seed, "seed_scheme": "production_file",
                 "hadrons_only": True, "legs": ["jet"], "music_input": "", "x_had": "none", "n_frag": a.n_frag,
-                **hz.tag_attrs("jet_frag", core, {})}
+                **hz.tag_attrs("jet_frag", core, {}),
+                **({"jet_hadronization_xml": had_text, "hadronization_input_stored": True} if a.store_input else {})}
         h.open("jet_frag", out, n_samples=a.n_frag, attrs=meta, keep_bits={"p": None, "x": None},
-               eta_max=None, charged_only=False, positions=False, initiators=ini is not None, partons=True)
+               eta_max=None, charged_only=False, positions=False, initiators=ini is not None, partons=True,
+               **({"hadronization_input": True} if a.store_input else {}))
         n_neg = n_pos = 0
         audits = []
         try:
@@ -294,6 +303,9 @@ def main(argv=None) -> int:
                     if j == 0:                     # sample 0: the seed, retries and colour audit of the event
                         seed, k0, failed = seed_k, k, fail_j
                         aud = {} if fail_j else dict(core.jet_hadronization_colour_audit(icolored))
+                        if a.store_input:          # sample 0's Pythia input (empty if it failed)
+                            kw["hadronization_input"] = (np.zeros((0, 8)) if fail_j or not len(p_had)
+                                                         else core.hadronization_input_numpy(icolored))
                     frags.append(f_j)
                 w.append_unit(frags, ini_i, **kw, unit=i, event=i, seed=seed, n_partons=len(p_i), **sc)
                 aud["reseeded"] = k0
