@@ -46,7 +46,10 @@ event has the same weight): spectra (1/N<sub>ev</sub>) d²N/(dp<sub>T</sub> dη)
 of h<sup>±</sup>, π<sup>±</sup>, K<sup>±</sup>, p, Λ, K⁰<sub>S</sub>; the same against z = p<sub>T</sub> / p<sub>T</sub>Hat (the two
 windows as two jet scales: a difference that lines up in z is fragmentation-like, one in p<sub>T</sub>
 medium-like); particle ratios; charged anti-k<sub>T</sub> jets R = 0.2, 0.4 with the negative charged hadrons
-in the cone subtracted, and p<sub>T,jet</sub> / p<sub>T</sub>Hat; Hybrid's hadron classes; multiplicity and
+in the cone subtracted, and p<sub>T,jet</sub> / p<sub>T</sub>Hat; the same jets with 2/3 of the parton-level
+negatives in the cone subtracted instead (the holes, for iColored plus its partner copies from each closure's own
+Pythia input; the charged fraction as in `../auau_calibration/auau_raa.py`), compared with the negative-hadron
+subtraction per model; Hybrid's hadron classes; multiplicity and
 energy at mid-rapidity. Errors: bootstrap over the events sharing a reused medium, paired for model
 ratios. Not an R<sub>AA</sub>: hadrons above ~5 GeV need the higher windows.
 

@@ -16,7 +16,9 @@ sampled again per sample), with the negative hadrons counted with weight -1 (row
     from <stem>_hadrons_jet_neg.h5 (each closure has its own partners) and are added to every sample.
 Observables (|eta| < 1): pT spectra of h+-, pi+-, K+-, p+pbar, Lambda+Lambdabar, K0S; z = pT / pTHat spectra
 of h+- and pi+-; charged anti-kT jets R = 0.2, 0.4 (constituents pT > 0.2 GeV, |eta_jet| < 1 - R) with and
-without the negative charged hadrons in the cone subtracted, and pT_jet / pTHat; h+- spectra per
+without the negative charged hadrons in the cone subtracted, and pT_jet / pTHat; the same jets with 2/3 of
+the parton-level negatives in the cone subtracted instead (the holes, for iColored plus its partner copies;
+jet{R}_psub, and the mean subtracted pT per jet: jet{R}_dsub, jet{R}_dpsub); h+- spectra per
 HybridHadronization class (+811 reco sh-sh, +812 reco sh-th, +821 strings, +822 strings with a thermal
 parton); per event the charged multiplicity and energy at mid-rapidity.  Model results, not vetted.
 """
@@ -71,6 +73,69 @@ HYB_CLASSES = (811, 812, 821, 822)
 JET_R = (0.2, 0.4)
 
 
+#: the observables a results file holds (2: + jet{R}_psub, jet{R}_dsub, jet{R}_dpsub); an older file is redone
+ROWS_VERSION = 2
+
+#: parton-level negatives for the jet subtraction with the charged fraction (jet{R}_psub): the directory whose
+#: file of the same name holds partons/ (the holes, the same for every model: identical partons) and, for
+#: iColored, hadronization_input/ (its partners, closure by closure), and whether the partner copies are
+#: subtracted too (iColored hadronized the partners with the positive hadrons; Colorless and Hybrid: holes only)
+CLOSURE_IN = HY / "icol_closure_in"
+PSUB = {"icol_rglobal": (CLOSURE_IN / "reconnect_global/c", True),
+        "icol_thermal": (CLOSURE_IN / "thermal/c", True),
+        "icol_fake": (CLOSURE_IN / "fake/c", True)}
+for _m in ("icol", "icol_job", "icol_reco", "icol_negnear", "icol_negfar"):     # closure reconnect: run 1''s input
+    PSUB[_m] = (PROD / "run1p/c", True)
+
+
+def psub_source(model):
+    return PSUB.get(model, (PROD / "run1p/c", False))
+
+
+def parton_negatives(path, psub_dir, partners, ev_id):
+    """The holes (+ partner copies) of a file's events from psub_dir's file of the same name: rows
+    (unit, E, px, py, pz) with unit the index into ev_id; |eta| < 1.5 only (a jet axis at |eta| < 1 reaches
+    1.4 with R = 0.4)."""
+    import h5py
+    import hdf5plugin  # noqa: F401
+    f = Path(psub_dir) / os.path.basename(path)
+    with h5py.File(f) as h:
+        n2 = int(h.attrs["nunits_written"])
+        ev2 = h["units/event"][:n2].astype(np.int64)
+        if partners:
+            rows = A.negative_partons(h, n2)
+        else:
+            po = h["partons/offsets"][: n2 + 1]
+            d = h["partons/data"][: po[-1]]
+            hole = d[:, 2] == -1
+            rows = np.column_stack([np.repeat(np.arange(n2), np.diff(po))[hole], d[hole][:, 3:7]])
+    if not len(rows):
+        return np.zeros((0, 5))
+    row = {e: i for i, e in enumerate(ev_id.tolist())}
+    u = np.array([row.get(int(e), -1) for e in ev2[rows[:, 0].astype(int)]], int)
+    rows = rows[u >= 0].astype(np.float64)
+    rows[:, 0] = u[u >= 0]
+    _, eta, _ = A._kin(rows[:, 1:5])
+    return rows[np.abs(eta) < 1.5]
+
+
+def subtract_unit_partons(junit, jeta, jphi, jx, jy, rows, R, frac):
+    """pT of each jet after subtracting frac x the transverse momenta of its event's parton-level negatives
+    inside dR < R of the jet axis (rows per unit, as parton_negatives; jets tagged with their unit)."""
+    sx, sy = np.zeros(len(junit)), np.zeros(len(junit))
+    if len(rows) and len(junit):
+        r = rows[np.argsort(rows[:, 0], kind="stable")]
+        u = r[:, 0].astype(int)
+        _, eta, phi = A._kin(r[:, 1:5])
+        lo, hi = np.searchsorted(u, junit, "left"), np.searchsorted(u, junit, "right")
+        for i in np.flatnonzero(hi > lo):
+            a, b = lo[i], hi[i]
+            inside = np.hypot(eta[a:b] - jeta[i], A._dphi(phi[a:b], jphi[i])) < R
+            sx[i] = r[a:b, 2][inside].sum()
+            sy[i] = r[a:b, 3][inside].sum()
+    return np.hypot(jx - frac * sx, jy - frac * sy)
+
+
 def neg_file(path, neg_dir):
     if neg_dir is None:
         return None
@@ -89,7 +154,7 @@ def files(model):
 
 def file_rows(args):
     """One jet_frag file -> per-unit rows (dict of arrays)."""
-    path, neg_dir = args
+    path, neg_dir, psub_dir, partners = args
     import h5py
     import hdf5plugin  # noqa: F401
     seed = int(re.search(r"seed(\d+)", os.path.basename(path)).group(1))
@@ -145,12 +210,18 @@ def file_rows(args):
     # charged jets: positive charged constituents; the negative charged hadrons in the cone subtracted
     mc = ch & (pt > A.CONST_PTMIN) & (np.abs(eta) < 1.0)
     negrows = np.column_stack([samp[mc & neg], pa[mc & neg]]) if (mc & neg).any() else np.zeros((0, 5))
+    prows = parton_negatives(path, psub_dir, partners, ev_id)       # holes (+ partner copies), per unit
     for R in JET_R:
         je, jpt, jeta, jphi, jx, jy = A._jets(pa[mc & ~neg], samp[mc & ~neg], ns, R, None, ptmin=1.0, full=True)
         jsub = A.subtract_negatives(je, jeta, jphi, jx, jy, negrows, R) if len(negrows) else jpt
+        jpsub = subtract_unit_partons(unit_of[je], jeta, jphi, jx, jy, prows, R, A.CHARGED_FRAC)
         k = np.abs(jeta) < 1.0 - R
         out[f"jet{R}_raw"] = A._hist(je[k], jpt[k], JET_EDGES, ns)
         out[f"jet{R}_sub"] = A._hist(je[k], jsub[k], JET_EDGES, ns)
+        out[f"jet{R}_psub"] = A._hist(je[k], jpsub[k], JET_EDGES, ns)
+        # pT subtracted per jet, summed in bins of the raw jet pT (/ jet{R}_raw = the mean per jet)
+        out[f"jet{R}_dsub"] = A._hist(je[k], jpt[k], JET_EDGES, ns, (jpt - jsub)[k])
+        out[f"jet{R}_dpsub"] = A._hist(je[k], jpt[k], JET_EDGES, ns, (jpt - jpsub)[k])
         jz = jsub[k] / pthat[unit_of[je[k]]]
         out[f"jetz{R}_sub"] = A._hist(je[k], jz, JZ_EDGES, ns)
     # per event at mid-rapidity: charged multiplicity (pT > 0.2) and energy, positive and negative
@@ -173,14 +244,16 @@ def run_model(model, j=6, force=False):
         return None
     if out.exists() and not force:
         with np.load(out) as z:
-            if int(z["n_files"]) == len(fs):
+            if int(z["n_files"]) == len(fs) and \
+                    int(z["rows_version"] if "rows_version" in z.files else 1) == ROWS_VERSION:
                 print(f"had_compare.py: {model}: up to date ({len(fs)} files)")
                 return out
     neg_dir = MODELS[model][2]
+    psub_dir, partners = psub_source(model)
     with ProcessPoolExecutor(max_workers=j) as ex:
-        res = list(ex.map(file_rows, [(f, neg_dir) for f in fs]))
+        res = list(ex.map(file_rows, [(f, neg_dir, psub_dir, partners) for f in fs]))
     cat = {k: np.concatenate([r[k] for r in res]) for k in res[0]}
-    np.savez_compressed(out, **cat, n_files=len(fs), label=MODELS[model][0],
+    np.savez_compressed(out, **cat, n_files=len(fs), rows_version=ROWS_VERSION, label=MODELS[model][0],
                         pt_edges=PT_EDGES, z_edges=Z_EDGES, jet_edges=JET_EDGES, jz_edges=JZ_EDGES)
     print(f"had_compare.py: {model}: {len(fs)} files, {len(cat['key'])} events -> {out}")
     return out

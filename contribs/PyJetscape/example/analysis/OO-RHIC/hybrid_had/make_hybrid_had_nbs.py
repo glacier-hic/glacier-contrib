@@ -109,6 +109,32 @@ def net_cells(ref_name):
     ]
 
 
+def jet_subtraction_cells(Rs, closures=False):
+    rs = ", ".join(f"{R}" for R in Rs)
+    extra = (" The closures differ exactly in their partners, so (b) subtracts each closure's own partner copies."
+             if closures else
+             " (b) does not subtract what a model adds of its own beyond the partners, such as Hybrid's thermal "
+             "partons; the difference to (a) shows how much of that its negative pass removes.")
+    return [
+        md(f"## 6. Jet subtraction: negative hadrons or 2/3 of the parton-level negatives (R = {rs})\n"
+           "The same jets (positive charged constituents), subtracted in two ways: (a) the negative charged hadrons "
+           "inside dR < R of the jet axis, as in section 5; (b) 2/3 of the transverse momentum of the parton-level "
+           "negatives inside dR < R: the holes for every model, for iColored also the copies of its partners (it "
+           "hadronized the partners with its positive hadrons). 2/3 is the charged fraction of an isospin-symmetric "
+           "hadronization (`oo_analysis_rhic.CHARGED_FRAC`, as in `auau_raa.py` and `closure_bias/validate_holes.py`). "
+           "The holes are the same for every model (identical partons) and carry no constituent cut." + extra +
+           "\n\nFirst the jet yield with (b) over the yield with (a), then the mean pT subtracted per jet against the "
+           "raw jet pT, then the models compared with (b)."),
+        code(f'Rs = {tuple(Rs)!r}\n'
+             'P.subtraction_figure(data, MODELS, Rs, suptitle="charged jets: parton-level (2/3) against negative-hadron subtraction");\n'
+             'P.subtracted_pt_figure(data, MODELS, Rs, suptitle="pT subtracted per jet");\n'
+             'P.subtraction_table(data, MODELS, Rs)'),
+        code('for R in Rs:\n'
+             '    P.spectra_figure(data, MODELS, REF, f"jet{R}_psub", "jet", "pT,jet [GeV]", YJ, mode="as_is", deta=1.0, '
+             'suptitle=f"charged jets R = {R}, 2/3 of the parton-level negatives in the cone subtracted");'),
+    ]
+
+
 def nb_models():
     c = [md("# Jet hadronization models on the same partons: iCol-R, Colorless, Hybrid (run 1' part c)\n\n"
             "`hybrid_had/` — HybridHadronization in the Au+Au ISR chain. Models:\n"
@@ -144,9 +170,10 @@ def nb_models():
               'suptitle=f"charged jets R = {R}, negatives in the cone subtracted");\n'
               '    P.spectra_figure(data, MODELS, REF, f"jetz{R}_sub", "jetz", "pT,jet / pTHat", YJZ, mode="as_is", deta=1.0, '
               'logy=False, suptitle=f"charged jets R = {R}: pT,jet / pTHat (subtracted)");'),
-         md("## 6. Hybrid: where its hadrons come from\nShare of each class among the positive charged hadrons (|eta| < 1)."),
+         *jet_subtraction_cells((0.2, 0.4)),
+         md("## 7. Hybrid: where its hadrons come from\nShare of each class among the positive charged hadrons (|eta| < 1)."),
          code('P.composition_figure(data, ["hyb_orig", "hyb_remn"], suptitle="HybridHadronization classes");'),
-         md("## 7. Checks\niCol-R three ways: offline n_frag 10 (rehadronize_jets.py, from the stored input), in the job "
+         md("## 8. Checks\niCol-R three ways: offline n_frag 10 (rehadronize_jets.py, from the stored input), in the job "
             "(n_frag 1) and rehadronize_icolored.py (closure reconnect, from the stored partons): the same model, "
             "ratios of the positive hadrons should be 1 within errors."),
          code('P.spectra_figure(data, ["icol", "icol_job", "icol_reco"], REF, "pt_ch", "pt", "pT [GeV]", YPT, mode="pos", '
@@ -202,6 +229,7 @@ P.bookkeeping_table(data, MODELS)'''),
               'suptitle="charged jets R = 0.4, negatives in the cone subtracted");\n'
               'P.spectra_figure(data, MODELS, REF, "jetz0.4_sub", "jetz", "pT,jet / pTHat", YJZ, mode="as_is", deta=1.0, '
               'logy=False, suptitle="charged jets R = 0.4: pT,jet / pTHat (subtracted)");'),
+         *jet_subtraction_cells((0.4,), closures=True),
          ]
     nb = nbf.v4.new_notebook()
     nb["cells"] = c

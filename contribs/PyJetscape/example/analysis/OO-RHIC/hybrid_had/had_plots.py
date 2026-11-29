@@ -197,6 +197,101 @@ def composition_figure(data, models, suptitle=""):
     return fig
 
 
+PSUB_LABEL = "2/3 x parton-level negatives (holes; iColored + partner copies)"
+HSUB_LABEL = "negative charged hadrons"
+COARSE_JET = np.array([2.0, 4.0, 6.0, 8.0, 10.0])
+
+
+def subtraction_figure(data, models, Rs=(0.2, 0.4), suptitle=""):
+    """Charged jets subtracted in two ways, per model and window: the yield with 2/3 of the parton-level
+    negatives in the cone subtracted (jet{R}_psub) over the yield with the negative charged hadrons in the
+    cone subtracted (jet{R}_sub), in bins of the subtracted jet pT; paired errors."""
+    fig, axs = plt.subplots(len(Rs), 2, figsize=(12, 3.5 * len(Rs)), sharex=True, squeeze=False)
+    e = EDGES["jet"]
+    c, wdt = 0.5 * (e[1:] + e[:-1]), np.diff(e)
+    for i, R in enumerate(Rs):
+        for w in (0, 1):
+            ad, g, n = window(data, w, models)
+            ax = axs[i, w]
+            ms = [m for m in models if m in ad]
+            for k, m in enumerate(ms):
+                den = ad[m][f"jet{R}_sub"]
+                dmu, derr = H.boot(g, den)
+                r, re = H.boot(g, ad[m][f"jet{R}_psub"], den)
+                ok = dmu > 3.0 * np.maximum(derr, 1e-300)
+                ax.errorbar(c + (k - len(ms) / 2) * 0.03 * wdt, np.where(ok, r, np.nan), np.where(ok, re, np.nan),
+                            fmt=MARKERS.get(m, "o"), ms=3.5, color=COLORS.get(m), lw=1, label=label(data, m))
+            ax.axhline(1.0, color="k", lw=0.8, ls=":", label="ratio 1 (the two subtractions agree)")
+            ax.set_ylim(0.0, 2.5)
+            ax.set_title(f"R = {R}, {WIN_LABEL[w]}, {n} events in common", fontsize=10)
+            ax.set_ylabel(f"jets, {PSUB_LABEL.split(' (')[0]}\n/ jets, {HSUB_LABEL} subtracted", fontsize=8)
+    for w in (0, 1):
+        axs[-1, w].set_xlabel("pT,jet after subtraction [GeV]")
+    axs[0, 0].legend(fontsize=7.5, loc="upper left")
+    axs[0, 1].text(0.02, 0.95, "bins where the hadron-subtracted yield is > 3 sigma", transform=axs[0, 1].transAxes,
+                   fontsize=7.5, va="top")
+    fig.suptitle(suptitle, fontsize=11)
+    fig.tight_layout()
+    return fig
+
+
+def subtracted_pt_figure(data, models, Rs=(0.2, 0.4), suptitle=""):
+    """Mean pT subtracted per jet against the raw jet pT, per model: the negative charged hadrons in the cone
+    (filled markers, solid) and 2/3 of the parton-level negatives in the cone (open markers, dashed)."""
+    from matplotlib.lines import Line2D
+    fig, axs = plt.subplots(len(Rs), 2, figsize=(12, 3.5 * len(Rs)), sharex=True, squeeze=False)
+    e = EDGES["jet"]
+    c, wdt = 0.5 * (e[1:] + e[:-1]), np.diff(e)
+    for i, R in enumerate(Rs):
+        for w in (0, 1):
+            ad, g, n = window(data, w, models)
+            ax = axs[i, w]
+            ms = [m for m in models if m in ad]
+            for k, m in enumerate(ms):
+                raw = ad[m][f"jet{R}_raw"]
+                rmu, rerr = H.boot(g, raw)
+                ok = rmu > 3.0 * np.maximum(rerr, 1e-300)
+                off = (k - len(ms) / 2) * 0.03 * wdt
+                for key, mfc, ls in (("dsub", None, "-"), ("dpsub", "none", "--")):
+                    v, ve = H.boot(g, ad[m][f"jet{R}_{key}"], raw)
+                    ax.errorbar(c + off, np.where(ok, v, np.nan), np.where(ok, ve, np.nan), fmt=MARKERS.get(m, "o"),
+                                ms=3.5, color=COLORS.get(m), mfc=mfc, ls=ls, lw=1,
+                                label=label(data, m) if key == "dsub" else None)
+            ax.axhline(0.0, color="grey", lw=0.6)
+            ax.set_title(f"R = {R}, {WIN_LABEL[w]}, {n} events in common", fontsize=10)
+            ax.set_ylabel("mean pT subtracted per jet [GeV]")
+    for w in (0, 1):
+        axs[-1, w].set_xlabel("raw pT,jet (positive charged hadrons) [GeV]")
+    axs[0, 0].legend(fontsize=7.5, loc="upper left")
+    style = [Line2D([], [], color="k", marker="o", ls="-", label=f"filled, solid: {HSUB_LABEL} in the cone"),
+             Line2D([], [], color="k", marker="o", mfc="none", ls="--", label=f"open, dashed: {PSUB_LABEL} in the cone")]
+    axs[0, 1].legend(handles=style, fontsize=7.5, loc="upper left")
+    fig.suptitle(suptitle, fontsize=11)
+    fig.tight_layout()
+    return fig
+
+
+def subtraction_table(data, models, Rs=(0.2, 0.4), cedges=COARSE_JET):
+    """Per window, R and model, in coarse bins of the raw jet pT: the mean pT subtracted per jet, negative
+    charged hadrons / 2/3 x parton-level negatives (GeV, stat errors)."""
+    import pandas as pd
+    recs = []
+    for w in (0, 1):
+        ad, g, n = window(data, w, models)
+        for R in Rs:
+            for m in [m for m in models if m in ad]:
+                raw = coarse(ad[m][f"jet{R}_raw"], EDGES["jet"], cedges)
+                hs, hse = H.boot(g, coarse(ad[m][f"jet{R}_dsub"], EDGES["jet"], cedges), raw)
+                ps, pse = H.boot(g, coarse(ad[m][f"jet{R}_dpsub"], EDGES["jet"], cedges), raw)
+                for j in range(len(cedges) - 1):
+                    recs.append({"window": WIN_LABEL[w], "R": R, "model": m,
+                                 "raw pT,jet": f"{cedges[j]:g}-{cedges[j + 1]:g}",
+                                 "hadrons / partons x 2/3": f"{hs[j]:.2f}+-{hse[j]:.2f} / {ps[j]:.2f}+-{pse[j]:.2f}"})
+    df = pd.DataFrame(recs)
+    return df.pivot_table(index=["window", "R", "model"], columns="raw pT,jet", values="hadrons / partons x 2/3",
+                          aggfunc="first", sort=False)
+
+
 def coarse(rows_, edges, cedges):
     out = np.zeros((rows_.shape[0], len(cedges) - 1))
     for j in range(len(cedges) - 1):
