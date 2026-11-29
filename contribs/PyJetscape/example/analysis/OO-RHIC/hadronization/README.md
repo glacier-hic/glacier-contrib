@@ -50,6 +50,9 @@ python tagsoff_cone.py -j 24 --sample prod '/data/AuAu-RHIC_phys/run1p_c_gb10/*_
 python raa_closures.py -j 24 --ref prod '/data/AuAu-RHIC_phys/run1p_c_gb10/*_hadrons_jet_frag.h5' \
     --sample medium_thermal '/data/AuAu-RHIC_phys/run1p_c_tagsoff/medium_thermal/*_hadrons_jet_frag.h5' \
     --pp-glob '/data/OO-RHIC_phys/pp_ref_w0[57]_0[79]/*_hadrons_jet_frag.h5' --edges 4,5,6,7,8,10
+python closure_deta.py -j 24 --sample prod '/data/AuAu-RHIC_phys/run1p_c_gb10/*_hadrons_jet_frag.h5' \
+    --sample none_fake '/data/AuAu-RHIC_phys/run1p_c_tagsoff/none_fake/*_hadrons_jet_frag.h5' \
+    --pp '/data/OO-RHIC_phys/pp_ref_w0[57]_0[79]/*_hadrons_jet_frag.h5' --png closure_deta.png
 ```
 The rehadronizations behind the last two: `../../../prod_OO_isr/rehadronize_icolored.py SRC --out OUT
 --colour-closure {reconnect,reconnect_global,thermal,fake} --beam-ends stored --strip-tags {none,recoils,medium}
@@ -77,5 +80,6 @@ Not public yet: the numbers and conclusions are kept in a local, git-ignored `ph
 | `string_cone_diag.py` | why string hadronization raises the Au+Au jet R<sub>AA</sub>: parton-level jets (anti-k<sub>T</sub> R = 0.4, 5–12 GeV) against the hadrons in the same cone, for iColored (replayed from `hadronization_input/`) and Colorless without the close-pair shift (`colorless_emul.py`), Au+Au and p+p; every string traced to its input partons (Pythia's mother rules: status 73 has two mothers, a range only for primary hadrons), its content (recoil, partner, remnant, fake) and where its input energy sits relative to the jet (cone, away side, forward \|η\| > 2, near side). → `.npz`. Model results, not vetted |
 | `tagsoff_cone.py` | hadron / parton p<sub>T</sub> in the cone of parton-level jets for files sharing their partons (production and its rehadronizations, e.g. `rehadronize_icolored.py --strip-tags`, the offline test of LBT's colour tags), positive and net of the holes at parton level, next to p+p; errors from the spread over files |
 | `raa_closures.py` | charged-jet R<sub>AA</sub> (R = 0.2, 0.4; `../auau_calibration/auau_raa.py`'s analysis, finer bins) of rehadronizations of one Au+Au production against the production, paired event by event: the ratio of Au+Au yields at fixed jet p<sub>T</sub> is the closure's factor on R<sub>AA</sub>; positive only, net of 2/3 × holes, and net of 2/3 × (holes + the closure's partner copies); plain AA/pp against window-matched p+p files |
+| `closure_deta.py` | where iColored's colour closure puts the jet's hadrons in Δη: `../hybrid_had/eta_flow.py`'s per-event rows (charged hadrons > 0.5 GeV around the leading parton jet, near and away side; dE/d\|η\|) for rehadronizations of one production on the same events (closures, `--strip-tags`), positive hadrons, next to p+p; summary of the near-side Σp<sub>T</sub> per \|Δη\| range and a figure |
 | `collinear_split.py` | collinear-safety test: splits every gluon above a p<sub>T</sub> into exactly collinear colour-chained gluons in `partons/` and `hadronization_input/` |
 | `colorless_close_pair_shift.diff` | the X-SCAPE patch (299fd3f) that puts Colorless's close-pair shift behind `<JetHadronization><close_pair_shift>` (default 1 = unchanged); used for the "no shift" samples of `../auau_calibration/auau_jet_raa.ipynb` Fig. 8. Not in X-SCAPE |
