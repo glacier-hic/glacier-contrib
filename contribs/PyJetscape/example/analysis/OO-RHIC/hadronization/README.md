@@ -41,7 +41,20 @@ python css_parton_jets.py -j 12                   # parton-level reference, ener
 python colorless_shift_count.py                   # firings and added energy per event (vacuum ... Au+Au, O+O)
 python icolored_diag.py -j 16                     # iColored replayed in standalone Pythia, string anatomy
 python colorless_emul.py -j 16                    # Colorless re-implemented on Pythia, ablations
+# RTX layout (run 1' part c rsynced to /data/AuAu-RHIC_phys/run1p_c_gb10, pp_ref in /data/OO-RHIC_phys):
+python string_cone_diag.py -j 24 --auau '/data/AuAu-RHIC_phys/run1p_c_gb10/*_hadrons_jet_frag.h5' \
+    --pp '/data/OO-RHIC_phys/pp_ref_w05_07/*_hadrons_jet_frag.h5' --out string_cone_diag.npz
+python tagsoff_cone.py -j 24 --sample prod '/data/AuAu-RHIC_phys/run1p_c_gb10/*_hadrons_jet_frag.h5' \
+    --sample medium_reconnect '/data/AuAu-RHIC_phys/run1p_c_tagsoff/medium_reconnect/*_hadrons_jet_frag.h5' \
+    --pp '/data/OO-RHIC_phys/pp_ref_w05_07/*_hadrons_jet_frag.h5'
+python raa_closures.py -j 24 --ref prod '/data/AuAu-RHIC_phys/run1p_c_gb10/*_hadrons_jet_frag.h5' \
+    --sample medium_thermal '/data/AuAu-RHIC_phys/run1p_c_tagsoff/medium_thermal/*_hadrons_jet_frag.h5' \
+    --pp-glob '/data/OO-RHIC_phys/pp_ref_w0[57]_0[79]/*_hadrons_jet_frag.h5' --edges 4,5,6,7,8,10
 ```
+The rehadronizations behind the last two: `../../../prod_OO_isr/rehadronize_icolored.py SRC --out OUT
+--colour-closure {reconnect,reconnect_global,thermal,fake} --beam-ends stored --strip-tags {none,recoils,medium}
+--store-input` per run 1' (c) file, each setting in its own directory (with the source's `.json` linked next to it,
+which `auau_raa.py`'s file list needs).
 
 `colorless_emul.py`, `icolored_diag.py` and `../hard_tune/diag_strings.py` need Pythia 8's Python
 module: the production image has `pythia8`; in the analysis venv `setup_analysis_env.sh` installs the
@@ -61,5 +74,8 @@ Not public yet: the numbers and conclusions are kept in a local, git-ignored `ph
 | `colorless_shift_study.ipynb`, `make_colorless_shift_nb.py` | the close-pair shift (CPS) study: Au+Au 0–10 % R<sub>AA</sub> of the JS chain (JS T3-20k = run C, JS T3-78k = run 1) and the XS-ISR chain (XS-ISR T2/T3 = B1/B2, XS-ISR T3 (reuse) = run 1′), each hadronized with CL+CPS, CL (no shift), iColored with real remnants / √s/6 beam ends, against its own p+p reference hadronized the same way; spectra with n<sub>eff</sub>, the chains compared, per-window diagnostics, the contribution from thinly sampled windows (`auau_raa.py --min-entries 5`), the holes' colour closure, the parton-level reference and Colorless's energy balance; motivation, reading and conclusions. Generated without outputs (`python make_colorless_shift_nb.py`; data under `$CSS_ROOT`, GB10 layout); executed copy and HTML in `../results/` |
 | `css_gap_diag.py` | JS T3-20k vs JS T3-78k without the CPS, per p̂<sub>T</sub> window: entries and yield shares per h± bin, R<sub>AA</sub> with a minimum-entries rule, per-window contributions to the gap, parton-level comparison. → `../results/css_gap_diag.json` |
 | `css_parton_jets.py` | the parton-level jet reference (anti-k<sub>T</sub> R = 0.2, 0.4; shower + ISR partons, LBT recoils, holes subtracted in the cone, as `../oo_followup/quench_diag.py` A1), its R<sub>AA</sub> with `../auau_calibration/auau_raa.py`'s weights, hadron-level jets of the same definition per hadronization, the matched ⟨p<sub>T,had</sub>/p<sub>T,parton</sub>⟩ in Au+Au and p+p and their double ratio, and Colorless's energy balance (hole subtraction, inclusive and in the jet cone). → `../results/css_parton_jets.json` |
+| `string_cone_diag.py` | why string hadronization raises the Au+Au jet R<sub>AA</sub>: parton-level jets (anti-k<sub>T</sub> R = 0.4, 5–12 GeV) against the hadrons in the same cone, for iColored (replayed from `hadronization_input/`) and Colorless without the close-pair shift (`colorless_emul.py`), Au+Au and p+p; every string traced to its input partons (Pythia's mother rules: status 73 has two mothers, a range only for primary hadrons), its content (recoil, partner, remnant, fake) and where its input energy sits relative to the jet (cone, away side, forward \|η\| > 2, near side). → `.npz`. Model results, not vetted |
+| `tagsoff_cone.py` | hadron / parton p<sub>T</sub> in the cone of parton-level jets for files sharing their partons (production and its rehadronizations, e.g. `rehadronize_icolored.py --strip-tags`, the offline test of LBT's colour tags), positive and net of the holes at parton level, next to p+p; errors from the spread over files |
+| `raa_closures.py` | charged-jet R<sub>AA</sub> (R = 0.2, 0.4; `../auau_calibration/auau_raa.py`'s analysis, finer bins) of rehadronizations of one Au+Au production against the production, paired event by event: the ratio of Au+Au yields at fixed jet p<sub>T</sub> is the closure's factor on R<sub>AA</sub>; positive only, net of 2/3 × holes, and net of 2/3 × (holes + the closure's partner copies); plain AA/pp against window-matched p+p files |
 | `collinear_split.py` | collinear-safety test: splits every gluon above a p<sub>T</sub> into exactly collinear colour-chained gluons in `partons/` and `hadronization_input/` |
 | `colorless_close_pair_shift.diff` | the X-SCAPE patch (299fd3f) that puts Colorless's close-pair shift behind `<JetHadronization><close_pair_shift>` (default 1 = unchanged); used for the "no shift" samples of `../auau_calibration/auau_jet_raa.ipynb` Fig. 8. Not in X-SCAPE |

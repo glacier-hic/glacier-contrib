@@ -108,6 +108,14 @@ def parse_args(argv=None):
                         "partons/ stores the original partons (without the beam ends).  stored: the job's real beam "
                         "remnants instead (files with hadronization_input/, run_prod_oo_isr.py), so iColored sees the "
                         "job's input before its closure and --colour-closure can be varied; see stored_remnants")
+    p.add_argument("--strip-tags", default="none", dest="strip_tags", choices=("none", "recoils", "medium"),
+                   help="test of LBT's colour flow (offline stand-in for <Eloss><Lbt><colour_tags> 0, whose partons "
+                        "the stored file does not mark): in events with units/has_medium, forget the colour tags of "
+                        "recoils: the recoils (pstat 1); medium: every shower parton (pstat 0 and 1; not PythiaIsrGun's "
+                        "pstat 1000 partons, not the --beam-ends stored remnants).  The two bracket the partons LBT "
+                        "handled.  Each such quark gets a new colour tag, antiquark a new anticolour, gluon both (open "
+                        "ends that --colour-closure joins); their holes (pstat -1) lose their tags, so the closure makes "
+                        "no medium partners for them.  Default none.  Counted in units/stripped_partons")
     p.add_argument("--seed", type=int, default=1, help="base seed of the fragmentation (default 1)")
     p.add_argument("--n-frag", type=int, default=1, dest="n_frag",
                    help="fragmentations per event (oversamples of the same partons; default 1). Sample 0 has the "
@@ -153,6 +161,31 @@ def add_beam_ends(p, ecm):
         rows.append(r)
     out = np.vstack([p] + rows) if rows else p
     return out, len(rows), len(rows) * e, len(open_col) + len(open_acol)
+
+
+def strip_tags(p_had, n_own, pstat_orig, mode):
+    """--strip-tags: p_had (N, 14; the first n_own rows are the stored partons, with pstat_orig their pstat as
+    stored, the rest beam ends or remnants) with the selected partons' colour flow forgotten: new open tags for
+    the shower partons of mode (recoils: pstat 1; medium: pstat 0 and 1), no tags on the holes.  Returns
+    (partons, number of partons that got new tags)."""
+    q = p_had.copy()
+    own = np.zeros(len(q), bool)
+    own[:n_own] = True
+    sel = own.copy()
+    sel[:n_own] &= (pstat_orig == 1) if mode == "recoils" else np.isin(pstat_orig, (0, 1))
+    pid = q[:, 1].astype(np.int64)
+    sel &= (pid == 21) | ((np.abs(pid) >= 1) & (np.abs(pid) <= 6))
+    hole = own.copy()
+    hole[:n_own] &= pstat_orig == -1
+    q[hole, 12:14] = 0
+    tag = int(max(q[:, 12].max(initial=0), q[:, 13].max(initial=0))) + 1
+    for i in np.flatnonzero(sel):
+        q[i, 12:14] = 0
+        if pid[i] == 21 or pid[i] > 0:
+            q[i, 12] = tag; tag += 1
+        if pid[i] == 21 or pid[i] < 0:
+            q[i, 13] = tag; tag += 1
+    return q, int(sel.sum())
 
 
 def stored_remnants(p, inp):
@@ -208,6 +241,8 @@ def main(argv=None) -> int:
         ecm = hz.collision_ecm(str(h.attrs.get("prod_user_xml", "")))
         unit_ids = h["units/unit"][:n] if "units/unit" in h else np.arange(n)
         jh_stored = str(h.attrs.get("jet_hadronization_xml", ""))
+    if a.strip_tags != "none" and "has_medium" not in units:
+        sys.exit(f"rehadronize_icolored.py: --strip-tags needs units/has_medium in {src}")
     hf_in = None
     if a.beam_ends == "stored":
         from jetscape.hadrons_h5 import HadronFile
@@ -250,7 +285,7 @@ def main(argv=None) -> int:
         import uuid
         key = hz.uuid_key(str(uuid.uuid5(uuid.NAMESPACE_URL, os.path.basename(src))))   # reproducible per source
         h = hz.Hadronizer(core, colorless=icolored, base_seed=a.seed, prod=key)   # hadronize_partons dispatches
-        meta = {**attrs, "source": os.path.basename(src), "rehadronized_from": src, "hadronization": "icolored", "colour_closure": a.closure, "beam_ends": a.beam_ends,
+        meta = {**attrs, "source": os.path.basename(src), "rehadronized_from": src, "hadronization": "icolored", "colour_closure": a.closure, "beam_ends": a.beam_ends, "strip_tags": a.strip_tags,
                 "hadronize_xml": had_text, "base_seed": a.seed, "seed_scheme": "production_file",
                 "hadrons_only": True, "legs": ["jet"], "music_input": "", "x_had": "none", "n_frag": a.n_frag,
                 **hz.tag_attrs("jet_frag", core, {}),
@@ -263,6 +298,7 @@ def main(argv=None) -> int:
         try:
             for i in range(n):
                 p_i = par[po[i]: po[i + 1]].copy()
+                pstat_i = p_i[:, 2].copy()          # as stored (PythiaIsrGun's 1000 kept apart for --strip-tags)
                 p_i[p_i[:, 2] == 1000, 2] = 0     # PythiaIsrGun's label (iColored takes every pstat >= 0 anyway)
                 ini_i = ini[io[i]: io[i + 1]] if ini is not None else None
                 sc = {k: (v[i].item() if hasattr(v[i], "item") else v[i]) for k, v in units.items()}
@@ -283,6 +319,11 @@ def main(argv=None) -> int:
                           "open_tags_not_holes": n_bad}
                 else:
                     p_had = p_i
+                if a.strip_tags != "none":
+                    ns = 0
+                    if int(units["has_medium"][i]):
+                        p_had, ns = strip_tags(p_had, len(p_i), pstat_i, a.strip_tags)
+                    sc = {**sc, "stripped_partons": ns}
                 w = h.writers["jet_frag"]
                 kw = {"partons": p_i} if getattr(w, "_par", None) is not None else {}   # partons/: the originals
                 frags, seed, k0, failed, aud = [], None, 0, 0, {}
