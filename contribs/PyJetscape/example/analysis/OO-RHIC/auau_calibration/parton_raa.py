@@ -106,7 +106,8 @@ def main(argv=None):
                          + np.divide(ep, p_, out=np.zeros_like(p_), where=p_ > 0) ** 2)
         ta, tp = R.spectrum(RA, key)[0], R.spectrum(RP, key)[0]
         out["raa"][key] = {"edges": e.tolist(), "raa": r.tolist(), "err": np.abs(er).tolist(),
-                           "raa_norule": np.divide(ta, tp, out=np.full_like(ta, np.nan), where=tp > 0).tolist()}
+                           "raa_norule": np.divide(ta, tp, out=np.full_like(ta, np.nan), where=tp > 0).tolist(),
+                           "auau": a_.tolist(), "pp": p_.tolist(), "auau_err": ea.tolist(), "pp_err": ep.tolist()}
     fn = R.ROOT / "results" / f"parton_raa_{a.family}_min{a.min_entries}.json"
     fn.write_text(json.dumps(out, indent=1))
     print(f"parton_raa.py: {a.family}: {na} Au+Au events ({len(fa)} files), pp_ref {npp} ({npk} in the cut) -> {fn}")
