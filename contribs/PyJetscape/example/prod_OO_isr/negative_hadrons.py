@@ -28,8 +28,11 @@ The negative system (one per event; all holes together, robust against small mas
   - its partons: the holes (partons/, pstat -1) and a copy of each partner (the
     hadronization_input/ entry with the hole's three-momentum); their colour tags are not
     used (they do not form a singlet), the strings are built anew;
-  - quarks and antiquarks are paired by the smallest angle, each pair a string; every gluon
-    joins the string whose ends are closest in angle, ordered by its angle to the quark end;
+  - quarks and antiquarks are paired at random (--pairing random, the default since
+    2026-11-28; farthest: by the largest angle; nearest: by the smallest angle, the default
+    before, which put nearby holes on low-mass strings that collapse into one hadron with both
+    momenta, harder than the holes), each pair a string; every gluon joins a string (random /
+    the one whose nearer end is farthest / closest), ordered by its angle to the quark end;
     gluons without any quark form a closed gluon loop (two or more), ordered in azimuth;
   - unpaired quark ends get soft end partons (d or dbar, --soft-energy each, default
     0.2 GeV) whose momentum is carved out of the system: each takes the fraction
@@ -80,6 +83,11 @@ def parse_args(argv=None):
                    help="the holes alone (no partner copies)")
     p.add_argument("--soft-energy", type=float, default=0.2, dest="soft_energy",
                    help="energy of the soft end partons [GeV] (default 0.2)")
+    p.add_argument("--pairing", choices=("nearest", "farthest", "random"), default="random",
+                   help="how the negative system's partons are put on strings (build_system): random "
+                        "(default since 2026-11-28, seeded per event), farthest (a variation), nearest (the "
+                        "default before: it recombines nearby holes into hadrons harder than the holes, "
+                        "4-16x more negative h+- at 2-4 GeV than holes in central Au+Au)")
     p.add_argument("--min-mass", type=float, default=1.0, dest="min_mass",
                    help="smallest invariant mass of a system that is fragmented [GeV] (default 1)")
     p.add_argument("--seed-base", type=int, default=1, dest="seed_base",
@@ -126,9 +134,16 @@ def _angle(a, b):
     return float(np.arccos(np.clip(np.dot(a, b) / (na * nb), -1, 1)))
 
 
-def build_system(pid, p4, e_soft):
+def build_system(pid, p4, e_soft, pairing="nearest", rng=None):
     """Colour tags for a singlet system of the given partons, plus soft end partons for
     unpaired quark ends, carved out of the system (its four-momentum is unchanged).
+    pairing: how quarks, antiquarks and gluons are put on strings --
+      nearest  quark - antiquark by the smallest angle, every gluon to the string with the
+               closest end (before 2026-11-28): nearby holes end on short, low-mass strings
+               that collapse into one hadron with both momenta, harder than the holes;
+      farthest by the largest angle, every gluon to the string whose nearer end is farthest:
+               long strings, the holes' momenta spread over several softer hadrons;
+      random   in random order (rng), gluons to random strings.
     Returns pid, col, acol, p4, mass, n_soft, soft_E; None if the soft ends would take more
     than half the system's energy."""
     pid = list(pid)
@@ -157,20 +172,43 @@ def build_system(pid, p4, e_soft):
         tag += 1
         return tag
 
-    if not q:                                    # closed gluon loop, ordered in azimuth
-        order = sorted(g, key=lambda i: np.arctan2(p4[i][2], p4[i][1]))
+    if rng is None:
+        rng = np.random.default_rng(1)
+    if not q:                                    # closed gluon loop
+        if pairing == "nearest":                 # ordered in azimuth: neighbours close
+            order = sorted(g, key=lambda i: np.arctan2(p4[i][2], p4[i][1]))
+        elif pairing == "farthest":              # each next gluon the farthest from the last
+            order, left = [g[0]], list(g[1:])
+            while left:
+                k = max(left, key=lambda j: _angle(p4[j][1:4], p4[order[-1]][1:4]))
+                order.append(k); left.remove(k)
+        else:
+            order = list(rng.permutation(g))
         tags = [new() for _ in order]
         for k, i in enumerate(order):
             col[i], acol[i] = tags[k], tags[k - 1]
     else:
-        pairs, free = [], list(qb)               # quark - antiquark by the smallest angle
+        pairs, free = [], list(qb)
+        if pairing == "random":
+            free = list(rng.permutation(free))
         for i in q:
-            j = min(free, key=lambda j: _angle(p4[i][1:4], p4[j][1:4]))
+            if pairing == "nearest":             # quark - antiquark by the smallest angle
+                j = min(free, key=lambda j: _angle(p4[i][1:4], p4[j][1:4]))
+            elif pairing == "farthest":          # by the largest angle
+                j = max(free, key=lambda j: _angle(p4[i][1:4], p4[j][1:4]))
+            else:
+                j = free[0]
             free.remove(j)
             pairs.append([i, [], j])
-        for k in g:                              # every gluon to the closest string
-            best = min(pairs, key=lambda s: min(_angle(p4[k][1:4], p4[s[0]][1:4]),
-                                                _angle(p4[k][1:4], p4[s[2]][1:4])))
+        for k in g:
+            def near_end(s_):
+                return min(_angle(p4[k][1:4], p4[s_[0]][1:4]), _angle(p4[k][1:4], p4[s_[2]][1:4]))
+            if pairing == "nearest":             # every gluon to the closest string
+                best = min(pairs, key=near_end)
+            elif pairing == "farthest":          # to the string whose nearer end is farthest
+                best = max(pairs, key=near_end)
+            else:
+                best = pairs[int(rng.integers(len(pairs)))]
             best[1].append(k)
         for i, gs, j in pairs:
             gs.sort(key=lambda k: _angle(p4[k][1:4], p4[i][1:4]))
@@ -244,7 +282,7 @@ def main(argv=None):
                                "hadrons_only", "jet_hadronization_xml", "pythia_version")},
                    "module": "iColoredHadronization (negative_hadrons.py)",
                    "negative": True, "negative_of": os.path.basename(a.jet_frag),
-                   "partners": not a.no_partners, "soft_energy": a.soft_energy,
+                   "partners": not a.no_partners, "soft_energy": a.soft_energy, "pairing": a.pairing,
                    "seed_base": a.seed_base,
                    "method": "holes + partner copies, one string system per event, pstat -1"})
         for u in units:
@@ -259,7 +297,7 @@ def main(argv=None):
                  "p": np.zeros((0, 4)), "x": np.zeros((0, 4))}
             Pin = p4.sum(0) if len(pid) else np.zeros(4)
             if len(pid):
-                sys_ = (build_system(pid, p4, a.soft_energy)
+                sys_ = (build_system(pid, p4, a.soft_energy, a.pairing, np.random.default_rng(seed))
                         if len(pid) > 1 and invariant_mass(p4) >= a.min_mass else None)
                 had = None
                 if sys_ is not None:
