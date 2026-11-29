@@ -14,6 +14,11 @@ final hadrons' scalar pT in the cone, for each model.  The cone hadron pT is spl
     83/84: normal string, 85-89: junction topologies), and
   - by what its string (colour singlet) contains: jet partons only, + recoils, + iColored's partners (on a hole's
     momentum), + beam remnants, + fake ends.
+The cone hadron pT also by exclusive string category (had_cat_*): strings with a recoil (pstat 1); else with a soft
+shower parton (lab energy < --soft-e, default 2 GeV); else hard only (shower partons above it, plus remnant, partner or
+fake ends; had_hard_remnant: those with a remnant), next to the stored partons in the cone by kind (par_hard, par_soft,
+par_recoil).  And by local attribution (att_*): each cone hadron's pT shared out by its string's input pT inside the
+cone by parton kind (hard / soft shower, recoil, partner, remnant, fake; nocone: the string has no input parton there).
 Per string feeding a cone also where its input energy sits: in the cone, the away hemisphere, forward (|eta| > 2),
 or near side outside the cone.  Per jet also the model's own input in the cone by class (in_jet, in_recoil, in_remnant, in_partner, in_fake).
 Per string with hadrons in a cone: the energy of its primary hadrons over the energy of its input partons (above 1:
@@ -43,6 +48,9 @@ import colorless_emul as C  # noqa: E402
 R, JPTMIN, JETA = 0.4, 5.0, 0.6
 CONTENT = ("jet_only", "recoil", "partner", "remnant", "fake")      # string content flags
 PRIM = ("s81", "s82", "s8384", "s85")                               # primary-hadron status groups
+KIND = ("hard", "soft", "recoil", "partner", "remnant", "fake", "nocone")   # local attribution (att_*)
+CAT = ("hard", "soft", "recoil")    # exclusive string categories: + a recoil; else + a soft shower parton; else hard only
+ESOFT = 2.0                         # [GeV] lab-frame energy below which a shower parton counts as soft (--soft-e)
 INVISIBLE = (12, 14, 16)
 
 
@@ -132,6 +140,9 @@ def analyse(ev, n_input, cls, jets, par):
         flags = {"recoil": bool((c == 1).any()), "partner": bool((c == 3).any()), "remnant": bool((c == 2).any()),
                  "fake": bool((c == 4).any())}
         flags["jet_only"] = not any(flags.values())
+        Er = P[[r + 1 for r in rows], 0] if rows else np.zeros(0)
+        soft = bool(((c == 0) & (Er < ESOFT)).any())
+        flags["cat"] = "recoil" if flags["recoil"] else ("soft" if soft else "hard")
         sinfo[(lo, hi)] = (E_in, float(P[hads, 0].sum()), mass, flags, int(abs(st[hads[0]])), rows)
     # final hadrons -> string key, primary status
     hk, hprim = {}, {}
@@ -151,6 +162,25 @@ def analyse(ev, n_input, cls, jets, par):
         pin = I.dr(jeta, jphi, peta, pphi) < R
         row = {"jet_pt": jpt, "parton_pt": float(ppt[pos & pin].sum()), "hole_pt": float(ppt[hole & pin].sum()),
                "had_pt": float(fpt[inc].sum())}
+        # the stored partons in the cone by kind: shower (pstat 0, 1000) above / below ESOFT in energy, recoils (pstat 1)
+        shw = np.isin(par[:, 2], (0, 1000))
+        row["par_hard"] = float(ppt[pin & shw & (par[:, 3] >= ESOFT)].sum())
+        row["par_soft"] = float(ppt[pin & shw & (par[:, 3] < ESOFT)].sum())
+        row["par_recoil"] = float(ppt[pin & (par[:, 2] == 1)].sum())
+        for c_ in CAT:
+            row["had_cat_" + c_] = 0.0
+        row["had_hard_remnant"] = 0.0      # of had_cat_hard: strings that also end on a beam remnant
+        for k_ in KIND:
+            row["att_" + k_] = 0.0         # hadron pT shared by the string's input pT in this cone, by parton kind
+        kind_in = np.full(n_input, 6)
+        Ein = P[1:n_input + 1, 0]
+        kind_in[(cls == 0) & (Ein >= ESOFT)] = 0
+        kind_in[(cls == 0) & (Ein < ESOFT)] = 1
+        kind_in[cls == 1] = 2
+        kind_in[cls == 3] = 3
+        kind_in[cls == 2] = 4
+        kind_in[cls == 4] = 5
+        share = {}
         # the model's own input in the cone, by class (iColored: + partners, remnants; Colorless: + fake ends)
         iin = I.dr(jeta, jphi, ieta, iphi) < R
         for k_, c_ in enumerate(I.CLASSES):
@@ -173,6 +203,18 @@ def analyse(ev, n_input, cls, jets, par):
             for c_ in CONTENT:
                 if fl[c_]:
                     row["had_" + c_] += pt_i
+            row["had_cat_" + fl["cat"]] += pt_i
+            if s not in share:                 # the string's input pT inside this cone, by kind
+                rs = np.array(sinfo[s][5], int)
+                w = np.zeros(len(KIND))
+                if len(rs):
+                    m_ = iin[rs]
+                    np.add.at(w, kind_in[rs][m_], ipt[rs][m_])
+                share[s] = w / w.sum() if w.sum() > 0 else np.eye(len(KIND))[KIND.index("nocone")]
+            for k_, f_ in zip(KIND, share[s]):
+                row["att_" + k_] += pt_i * f_
+            if fl["cat"] == "hard" and fl["remnant"]:
+                row["had_hard_remnant"] += pt_i
             seen.add(s)
         for s in seen:
             E_in, E_h, mass, fl, pst, rows_s = sinfo[s]
@@ -257,7 +299,10 @@ def main(argv=None):
     ap.add_argument("--max-files", type=int, default=0, help="per sample (0: all)")
     ap.add_argument("-j", type=int, default=16)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--soft-e", type=float, default=ESOFT, dest="soft_e",
+                    help="lab-frame energy [GeV] below which a shower parton is soft (string categories; default 2)")
     a = ap.parse_args(argv)
+    globals()["ESOFT"] = a.soft_e      # forked workers inherit it
     tasks = []
     for sample, globs in (("auau", a.auau), ("pp", a.pp)):
         fs = sorted(f for g in globs for f in glob.glob(g))
