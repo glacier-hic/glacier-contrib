@@ -8,10 +8,11 @@ of the strings HybridHadronization hands to Pythia after its string repair, from
 
 One line per string of the successful attempt of each pass (sample and event included)::
 
-    HybridClusterMass ev E sample S pass +|- kind K n N m M emax EMAX ends AB
+    HybridClusterMass ev E sample S pass +|- kind K n N m M emax EMAX ends AB [eth ETH pth PTH]
 
 kind 0 = open chain quark .. antiquark, 1 = closed gluon loop, 2 = a line into a junction system;
-ends: s shower, t thermal, f fake, - none. Writes ``<label>_strings.npz`` (all strings), a text
+ends: s shower, t thermal, f fake, - none; eth, pth (134767a8 and later): energy and pT of the
+thermal end of a shower-thermal two-parton string (-1 otherwise). Writes ``<label>_strings.npz`` (all strings), a text
 table ``<label>_summary.txt`` and ``<label>_mass.png`` (two-parton strings by end type, both passes;
 shower-thermal by the hardest parton's energy).
 """
@@ -25,7 +26,8 @@ from pathlib import Path
 import numpy as np
 
 LINE = re.compile(r"HybridClusterMass ev (\d+) sample (\d+) pass ([+-]) kind (\d) n (\d+) "
-                  r"m (\S+) emax (\S+) ends (\S)(\S)")
+                  r"m (\S+) emax (\S+) ends (\S)(\S)(?: eth (\S+) pth (\S+))?")
+ANSI = re.compile(r"\x1b\[[0-9;]*m")  # the logger's colour codes
 ENDS = {"s": 0, "t": 1, "f": 2, "-": -1}
 PAIR_LABELS = ("sh-sh", "sh-th", "th-th", "with fake")
 EBINS = (0., 5., 10., 20., np.inf)
@@ -37,15 +39,15 @@ def read(paths):
     for p in paths:
         with open(p, errors="replace") as f:
             for line in f:
-                m = LINE.search(line)
+                m = LINE.search(ANSI.sub("", line))
                 if m:
-                    ev, sm, ps, kd, n, mm, em, e1, e2 = m.groups()
+                    ev, sm, ps, kd, n, mm, em, e1, e2, eth, pth = m.groups()
                     rows.append((int(ev), int(sm), 1 if ps == "+" else 0, int(kd), int(n), float(mm),
-                                 float(em), ENDS[e1], ENDS[e2]))
+                                 float(em), ENDS[e1], ENDS[e2], float(eth or -1), float(pth or -1)))
     if not rows:
         sys.exit("no HybridClusterMass lines (run with <debug_cluster_mass>2)")
     a = np.array(rows, dtype=float)
-    names = ("event", "sample", "positive", "kind", "n", "m", "emax", "end1", "end2")
+    names = ("event", "sample", "positive", "kind", "n", "m", "emax", "end1", "end2", "eth", "pth")
     return {k: a[:, i] for i, k in enumerate(names)}
 
 

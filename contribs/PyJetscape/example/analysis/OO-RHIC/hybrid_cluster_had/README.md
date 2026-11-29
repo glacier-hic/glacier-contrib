@@ -1,4 +1,4 @@
-# hybrid_cluster_had: Hybrid + cluster hadronization, phases 0 and 1
+# hybrid_cluster_had: Hybrid + cluster hadronization, phases 0 to 2
 
 HybridHadronization with a cluster step: after Hybrid's recombination and string repair, a colour
 singlet of one light quark and one light antiquark, at least one of them a thermal parton, with
@@ -7,7 +7,9 @@ Pythia as a string; heavier singlets go to Pythia as before. POWLANG's mass rule
 ([2202.08732](https://arxiv.org/abs/2202.08732)) applied to the string ends Hybrid repairs with
 thermal partons. X-SCAPE branch `hybrid_cluster_hadro` (from `hybrid_hadronization` 54069868),
 js-contrib branch `hybrid_cluster_hadro` (from `hybrid_hadronization` 700ec71). Started 2026-11-29
-(Mac M3 session; Metal build). Phases 2 (partner choice) and 3 (negative clusters) are not built.
+(Mac M3 session; Metal build). Phase 2 (partner choice) added in X-SCAPE 134767a8, with the cluster
+step restricted to shower-thermal singlets by default. Phase 3 (negative clusters), gluon ends and
+baryons are not built.
 
 **Model results, not vetted physics results.** The numbers of the mass spectrum are in the
 git-ignored `phys_readme.md` next to this file, as for the other OO-RHIC folders.
@@ -20,6 +22,8 @@ git-ignored `phys_readme.md` next to this file, as for the other OO-RHIC folders
 | `<cluster_step>` | 0 | phase 1: 1 = the cluster decay (positive pass only) |
 | `<cluster_mmax>` | 3.8 | cluster mass threshold in GeV |
 | `<cluster_strange_weight>` | -1 | weight of the popped s s̄ pair against u ū and d d̄ (1 each); < 0 = Pythia's `StringFlav:probStoUD` (0.217) |
+| `<cluster_thermal_pairs>` | 0 | 0 = the cluster step takes only singlets of one shower and one thermal parton; 1 = also two thermal partons (the behaviour of 46a6d37e, reproduced bit for bit) |
+| `<cluster_partner>` | nearest | phase 2: the thermal parton that repairs an open quark or antiquark end of a non-thermal parton: `nearest` (as before), `min_mass`, `comoving` (see below). Changes the hadrons also with `cluster_step` 0 |
 
 The drivers pass them with `--xml-set`, e.g. `run_prod_oo_isr.py --jet-hadronization hybrid
 --xml-set JetHadronization/cluster_step=1`; no driver change was needed. The cluster hadrons carry
@@ -38,7 +42,8 @@ unchanged here.
   touched, so removing two partons needs no reindexing.
 - **Which singlets.** A quark (col > 0, acol 0) and an antiquark whose anticolour is that tag, the
   tag used exactly twice in the whole list (junction legs included), both without mother/daughter
-  links, no fake parton, at least one `is_thermal()`, both u, d or s, mass below `cluster_mmax`.
+  links, no fake parton, one shower and one thermal parton (both thermal only with
+  `<cluster_thermal_pairs>1`), both u, d or s, mass below `cluster_mmax`.
   Heavy flavour, gluon ends, longer chains and junctions stay with Pythia.
 - **Decay.** Popped u, d or s pair; the meson pair (q f̄)(f q̄') chosen by weight
   (popped-flavour weight) × (2J₁+1)(2J₂+1) × flavour-mixing weights × two-body momentum p*
@@ -58,13 +63,53 @@ unchanged here.
   below the two-meson threshold, heavy flavour, the hadron species, and per cluster the largest
   |p_partons − p_hadrons| component and the number of charge and strangeness mismatches.
 
+## The partner choice (phase 2, `<cluster_partner>`)
+
+In `findcloserepl`, which every string repair calls (recombination's colour repair, `stringform`,
+the string ends and junction legs in `stringprep`), the open end of a **non-thermal** parton gets:
+
+- `nearest`: the nearest acceptable thermal parton in position and time (findcloserepl's distance
+  d² = |Δx|² + Δt²), as before;
+- `min_mass`: among the acceptable thermal partons with d ≤ `<thermreco_distmax>` (5 fm by
+  default, the recombination distance cut), the one with the smallest pair mass with the end;
+- `comoving`: among the same candidates, the smallest opening angle with the end.
+
+"Acceptable" is findcloserepl's own test (partner flavour sign, not used, no colour tag yet). If no
+thermal parton is within the cut, the nearest is taken as before; if the nearest candidate is an
+LBT parton, it stays. Thermal ends (closed by their thermal sibling) and gluon ends
+(`findcloserepl_glu`) are unchanged. The run summary counts the calls, the changed partners, the
+calls without a candidate in the cut and the mean number of candidates. The diagnostic records the
+energy and pT of the thermal end of every shower-thermal two-parton string and of all thermal
+partons in the positive pass's strings, next to all sampled thermal partons (`HybridThermalHist`),
+to show the bias of the choice.
+
+## The negative pass and thermal-thermal singlets
+
+Every thermal parton that carries a colour tag after recombination (a repair partner or a sibling
+closure) is added to the remnants and marked `is_used` at the end of `recomb()`; the repairs in
+`stringprep()` mark theirs as well; the negative pass adds every used thermal parton as a hole. The
+diagnostic checks it per run: every thermal parton of the positive pass's plain strings is found in
+the thermal list and marked used (brick 50 events: 1359 of 1359, 1180 of them in thermal-thermal
+pairs; O+O 4 events: 72 of 72, 40 in thermal-thermal pairs). So both partons of a positive-pass
+thermal-thermal string enter the negative pass as holes, where they are hadronized on strings with
+fake partons. This is why the cluster step leaves thermal-thermal singlets to Pythia by default.
+
+One caveat from the O+O runs (not in the brick): about 1 % of the thermal partons in the positive
+pass's strings sit at the position of a used thermal parton but with a different momentum (roughly
+half, not a uniform factor); their hole in the negative pass carries the original momentum. Beam
+remnants raise the rate but are not the only cause; the pairwise mass adjustment
+`set_initial_parton_masses(SP_remnants)` in `stringprep()` is the candidate, not yet confirmed. The
+diagnostic's level 2 prints them (`HybridThermalUnmatched`).
+
 ## Files
 
 | file | what |
 |---|---|
 | `cluster_mass_spectrum.py` | phase 0: reads the `HybridClusterMass` lines of logs, writes `<label>_strings.npz`, `_summary.txt`, `_mass.png` to `../results/hybrid_cluster_had/` (two-parton strings by end type, both passes; shower-thermal by the hardest parton's energy) |
 | `cluster_checks.py` | `identity A B`: hadron files bit for bit (ASCII or the drivers' HDF5); `pairs FILE`: the cluster pairs of an ASCII file from a run with `<pythia_decays>off`, `<reco_hadrons_in_pythia>0` (pair mass below the threshold, net charge and strangeness of a light q q̄) |
-| `run_checks.sh` | all runs and checks below: `./run_checks.sh REF_BUILD NEW_BUILD OUTDIR` (about 5 min on the M3) |
+| `run_checks.sh` | the runs and checks of phase 0 and 1: `./run_checks.sh REF_BUILD NEW_BUILD OUTDIR` (about 5 min on the M3; written for 46a6d37e, where the cluster step also took thermal-thermal singlets: add `<cluster_thermal_pairs>1` to compare with those numbers) |
+| `run_partner_compare.sh` | phase 2: the three partner choices at fixed seeds, diagnostic only and with the cluster step on, brick and O+O: `./run_partner_compare.sh BUILD OUTDIR [BRICK_EVENTS] [OO_EVENTS]` |
+| `compare_partner.py` | phase 2: mass spectra, partner spectra against all sampled thermal partons, cluster hadrons (+832) and all jet hadrons per option: `python compare_partner.py OUTDIR` |
 
 ## What was run (Mac M3, Metal build, 2026-11-29)
 
@@ -93,17 +138,24 @@ iSS, 3DGlauber, ROOT, JS_CONTRIB, JS_PYJETSCAPE, METAL on). Mac against Mac, no 
    masses 0.30–3.64 GeV (all below 3.8), net charge and strangeness of every pair in {−1, 0, +1}.
    With decays off and `reco_hadrons_in_pythia` 1 the file holds exactly the 1386 cluster hadrons
    the summary reports.
-3. **Phase 0 spectrum:** in `phys_readme.md`; the method in `cluster_mass_spectrum.py`.
+3. **Phase 0 spectrum and the phase 2 comparison** (brick 1000 events, O+O 200 events per option and
+   mode): in `phys_readme.md`; the method in `cluster_mass_spectrum.py`.
+4. **Shower-thermal only (134767a8).** Defaults and the diagnostic still bit-identical to
+   `build_hybrid` (brick 50 events, O+O 4 events); `<cluster_thermal_pairs>1` reproduces the
+   hadrons of 46a6d37e with the cluster step bit for bit (brick and O+O). Restricted step: brick 98
+   clusters in 50 events (all shower-thermal; 589 thermal-thermal singlets left to Pythia, 21 above
+   3.8 GeV), O+O 17 in 4 events (21 left, 4 above); largest |p_partons − p_hadrons| 1.8e-15 GeV, no
+   charge or strangeness mismatch; `pairs`: 98 pairs, masses 0.35–3.78 GeV, light q q̄ quantum
+   numbers. The default partner `nearest` is bit-identical as well (it is the old code path).
 
 ## Points that differ from the plan
 
 - **Thermal-thermal singlets.** Most two-parton strings of the positive pass have two thermal ends
   (thermal partons that recombination or the string repair used get their colour line closed by
-  their nearest thermal "sibling", `findthermalsibling`). They are light (about 1 GeV) and, with
-  the rule "at least one end thermal", the cluster step decays them too: in the brick 594 of 693
-  clusters, in O+O 19 of 40. The plan's picture (a jet parton with a thermal partner) is the
-  shower-thermal class. Whether thermal-thermal singlets should be clusters is a choice to make
-  before phase 2; a switch for it is not built.
+  their nearest thermal "sibling"). They are light (about 1 GeV); with the rule "at least one end
+  thermal" (46a6d37e) the cluster step decayed them too: in the brick 594 of 693 clusters, in O+O
+  19 of 40. Decision (2026-11-29): shower-thermal only by default, `<cluster_thermal_pairs>1` keeps
+  the old behaviour; their treatment is deferred to phase 3.
 - **Two-hadron threshold.** No candidate was below it (the lightest pair is ππ).
 - **Space-time point.** The cluster hadrons' decay products get the cluster's point (Pythia's
   decay vertex is not added), as the outline asks.
