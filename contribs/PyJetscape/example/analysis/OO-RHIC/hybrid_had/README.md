@@ -33,7 +33,10 @@ into `<stem>_hadrons_jet_neg.h5`: for reconnect from run 1′'s stored Pythia in
 the closures differ exactly in their partners. All with `--pairing random` (`hybrid/neg_random/<closure>/c`,
 `neg_random_c.sh`): the nearest-angle pairing used before recombined nearby holes into hadrons harder than
 the holes (kept as the check `icol_negnear`; `icol_negfar`: the largest-angle pairing, 20 files). Hybrid's
-own negative pass does not show this (its negative hadrons are not harder than the holes).
+own negative pass has a hard tail as well: at |η| < 1 it makes negative charged hadrons above 4 GeV, where
+there are no holes. They are string hadrons (classes −821, −822). Hybrid's energy factor for its negative
+hadrons does not cause them: `<JetHadronization><scale_negative_hadrons>0` leaves them in place (X-SCAPE
+`ae76e4c0`; factor 1.04 on average, range 0.82–1.27, on seed 969001; `hybrid/negscale_test*.sh`).
 
 The notebooks show the positive hadrons first (the jet hadronization of the same partons; each model also
 adds medium partons of its own: iColored the partners, Hybrid the thermal partons), then the negative
