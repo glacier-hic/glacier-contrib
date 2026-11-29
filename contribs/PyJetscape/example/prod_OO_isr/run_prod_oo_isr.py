@@ -227,8 +227,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--no-particlize", action="store_true", dest="no_particlize",
                    help="do not write <stem>_particlize.h5 (MUSIC then builds no surface)")
     p.add_argument("--no-jet-hadrons", action="store_true", dest="no_jet_hadrons",
-                   help="do not hadronize the jets in the job (no iColoredHadronization, "
-                        "no <stem>_hadrons_jet_frag.h5)")
+                   help="do not hadronize the jets in the job (no iColored/Hybrid "
+                        "hadronization, no <stem>_hadrons_jet_frag.h5)")
     p.add_argument("--bulk-hadrons", type=int, default=0, dest="bulk_hadrons", metavar="N",
                    help="also sample the bulk in the job: iSS on MUSIC's surface, N "
                         "oversamples per event -> <stem>_hadrons_bulk_bg.h5 (the file "
@@ -263,6 +263,25 @@ def parse_args() -> argparse.Namespace:
                    choices=("reconnect", "reconnect_global", "thermal", "fake", "none"),
                    help="iColored's <colour_closure> for this job (default: the XML's, "
                         "reconnect): how the colour lines that end in the medium are closed")
+    p.add_argument("--jet-hadronization", choices=("icolored", "hybrid"), default="icolored",
+                   dest="jet_hadronization",
+                   help="the jet hadronization in the job: icolored (default: "
+                        "iColoredHadronization, partons + beam remnants through the colour "
+                        "flow) or hybrid (X-SCAPE's HybridHadronization: recombination, also "
+                        "with thermal partons sampled on MUSIC's T = <hydro_Tc> surface, then "
+                        "Pythia strings; needs X-SCAPE hybrid_hadronization or later). Hybrid "
+                        "runs in the job only: no --store-hadronization-input, no "
+                        "--colour-closure, no re-hadronization later (the surface is not kept)")
+    p.add_argument("--hybrid-remnants", type=int, choices=(0, 1), default=1,
+                   dest="hybrid_remnants",
+                   help="with --jet-hadronization hybrid: <beam_remnants> (1, default: the "
+                        "hard scattering's beam remnants as iColored takes them; 0: Hybrid's "
+                        "own closure, thermal or fake partons only)")
+    p.add_argument("--hybrid-strip-recoil-colour", action="store_true",
+                   dest="hybrid_strip_recoil_colour",
+                   help="with --jet-hadronization hybrid: <strip_recoil_colour> 1 (the "
+                        "recoils, pstat 1, enter without colour tags, as Hybrid's string "
+                        "building assumes for LBT's recoils)")
     p.add_argument("--eos", choices=("9", "91"), default=None,
                    help="MUSIC's EOS (default: the XML's, 91: hotQCD + the SMASH hadron "
                         "list, the tunes' EOS; 9: the UrQMD list, older campaigns)")
@@ -627,6 +646,8 @@ def job_xml(a, out_h5: str):
             root.remove(jh)
     elif jh is None or _text(jh, "name") != "iColored":
         problems.append("need <JetHadronization><name>iColored")
+    elif a.jet_hadronization == "hybrid":
+        problems += configure_hybrid(a, root, jh)
     else:
         # every event reseeds Pythia from the job's seed and records the seed
         _set(jh, "reseed_per_event", 1)
@@ -650,6 +671,64 @@ def job_xml(a, out_h5: str):
     path = os.path.splitext(out_h5)[0] + ".xml"
     tree.write(path)
     return path, root
+
+
+def _set_exact(parent, tag, value):
+    """_set without the padding: X-SCAPE compares some texts verbatim (the module's <name>,
+    Hybrid's <pythia_decays>)."""
+    n = parent.find(tag)
+    if n is None:
+        n = ET.SubElement(parent, tag)
+    n.text = str(value)
+    return n
+
+
+def _default(parent, tag, value):
+    """_set_exact unless parent has the tag already (an --xml-set value stays)."""
+    return parent.find(tag) if parent.find(tag) is not None else _set_exact(parent, tag, value)
+
+
+#: HybridHadronization's settings for --jet-hadronization hybrid (X-SCAPE's main XML defaults
+#: but eCMforHadronization, which sets its fake partons' |pz| = eCM / 6: the job's sqrt(s));
+#: decays as iColored's (Pythia, tau0 < 10 mm/c)
+HYBRID_SETTINGS = (("hydro_Tc", 0.16), ("thermreco_distmax", 5.0), ("shower_recofactor", 1.0),
+                   ("thermal_recofactor", 1.0), ("reco_Mlevelmax", 1), ("reco_Blevelmax", 1),
+                   ("reco_goldstone", 0), ("recobias_t", 0), ("had_postprop", 0.0),
+                   ("part_prop", 0.0), ("pythia_decays", "on"), ("tau0Max", 10.0),
+                   ("reco_hadrons_in_pythia", 1))
+#: iColored's tags, dropped from the block for Hybrid
+ICOLORED_ONLY = ("colour_closure", "reseed_per_event", "store_input", "colour_duplicates")
+
+
+def configure_hybrid(a, root, jh) -> list:
+    """--jet-hadronization hybrid: the template's iColored block -> HybridHadronization.
+    Hybrid seeds itself from <Random><seed> (the job's) and samples its thermal partons
+    again whenever MUSIC ran (with --reuse N every N-th event, as <nReuseHydro>)."""
+    problems = []
+    jh.find("name").text = "hybrid"
+    for tag in ICOLORED_ONLY:
+        while jh.find(tag) is not None:
+            jh.remove(jh.find(tag))
+    for tag, value in HYBRID_SETTINGS:
+        _default(jh, tag, value)
+    ecm = _text(root, "Hard/PythiaGun/eCM") or _text(root, "IS/MCGlauber/sqrts")
+    if ecm is None:
+        problems.append("--jet-hadronization hybrid: no <Hard><PythiaGun><eCM> for "
+                        "<eCMforHadronization>")
+    else:
+        _default(jh, "eCMforHadronization", f"{float(ecm):g}")
+    _set_exact(jh, "beam_remnants", int(a.hybrid_remnants))
+    _set_exact(jh, "strip_recoil_colour", int(a.hybrid_strip_recoil_colour))
+    _add_lines(jh, a.hadronization_lines)
+    if _text(root, "nReuseHydro") != str(a.reuse):
+        problems.append(f"<nReuseHydro> {_text(root, 'nReuseHydro')} is not --reuse {a.reuse} "
+                        "(Hybrid's thermal partons follow MUSIC's schedule)")
+    main = ET.parse(a.main_xml).getroot().find("JetHadronization")
+    if a.hybrid_remnants and (main is None or main.find("beam_remnants") is None):
+        problems.append(f"--hybrid-remnants 1: {a.main_xml} has no <JetHadronization>"
+                        "<beam_remnants> (X-SCAPE before hybrid_hadronization: Hybrid would "
+                        "ignore it); use that X-SCAPE or --hybrid-remnants 0")
+    return problems
 
 
 def add_inline_iss(root, hadronize_xml, n_samples, keep_primaries=0):
@@ -913,6 +992,16 @@ def main() -> int:
     if a.store_hadronization_input and a.no_jet_hadrons:
         sys.exit("run_prod_oo_isr.py: --store-hadronization-input needs the jet "
                  "hadronization (drop --no-jet-hadrons)")
+    hybrid = a.jet_hadronization == "hybrid" and not a.no_jet_hadrons
+    if a.jet_hadronization == "hybrid":
+        if a.no_jet_hadrons:
+            sys.exit("run_prod_oo_isr.py: --jet-hadronization hybrid goes without --no-jet-hadrons")
+        if a.store_hadronization_input or a.colour_closure:
+            sys.exit("run_prod_oo_isr.py: --store-hadronization-input and --colour-closure "
+                     "are iColored's; Hybrid hadronizes in the job only")
+    elif a.hybrid_strip_recoil_colour or a.hybrid_remnants != 1:
+        sys.exit("run_prod_oo_isr.py: --hybrid-remnants / --hybrid-strip-recoil-colour need "
+                 "--jet-hadronization hybrid")
     out_bulk_primary = (stem + "_hadrons_bulk_bg_primary.h5"
                         if out_bulk and a.keep_primaries else None)
     a.hadronize_xml = os.path.abspath(a.hadronize_xml)
@@ -941,7 +1030,11 @@ def main() -> int:
           + (" (from OS entropy)" if a.seed_source == "os_entropy" else "")
           + (f", campaign {a.campaign} #{a.index}" if a.campaign else "")
           + f", {system}, {hard}, {eloss} " + ("in vacuum, " if a.vacuum else "in MUSIC, ")
-          + ("no jet hadronization" if a.no_jet_hadrons else "iColored jet hadronization")
+          + ("no jet hadronization" if a.no_jet_hadrons else
+             "Hybrid jet hadronization (beam remnants "
+             + ("on" if a.hybrid_remnants else "off")
+             + (", recoils without colour" if a.hybrid_strip_recoil_colour else "") + ")"
+             if hybrid else "iColored jet hadronization")
           + (f", iSS in the job ({a.bulk_hadrons} oversamples)" if out_bulk else "")
           + (", NO SUBTRACTION (reference)" if a.no_subtraction else ""))
     print(f"  build    {a.build}")
@@ -980,14 +1073,15 @@ def main() -> int:
               "<decay_smash_list> 0): rho, omega, K*, Delta ... stay in the bulk hadrons"
               + ("; with --no-particlize the surfaces are not kept to redo it."
                  if a.no_particlize else "."), file=sys.stderr)
-    if (root.find("Eloss/Lbt") is not None and not a.no_jet_hadrons
+    if (root.find("Eloss/Lbt") is not None and not a.no_jet_hadrons and not hybrid
             and not getattr(core, "ICOLORED_HAS_COLOUR_CLOSURE", False)):
         sys.exit("run_prod_oo_isr.py: <Eloss><Lbt> (the default) needs X-SCAPE with LBT's "
                  "colour tags and iColoredHadronization's <colour_closure> "
                  "(lbt_colored_hadro), and PyJetscape built against it; with an older build "
                  "use --matter-only (Matter alone, as before 2026-10-21) or "
                  "--no-jet-hadrons")
-    if not a.no_jet_hadrons and not getattr(core, "ICOLORED_HAS_INPUT_RECORD", False):
+    if not a.no_jet_hadrons and not hybrid and not getattr(core, "ICOLORED_HAS_INPUT_RECORD",
+                                                          False):
         if a.store_hadronization_input:
             sys.exit("run_prod_oo_isr.py: --store-hadronization-input needs X-SCAPE's "
                      "iColoredHadronization with <store_input> (smash_ready) and PyJetscape "
@@ -1033,7 +1127,9 @@ def main() -> int:
                + ("in vacuum (FSR)" if a.vacuum else "in MUSIC's medium (FSR)"),
         "eloss": eloss,
         "jet_hadronization": "none" if a.no_jet_hadrons else
-                             "iColoredHadronization, in the job (<stem>_hadrons_jet_frag.h5)",
+                             ("HybridHadronization" if hybrid else "iColoredHadronization")
+                             + ", in the job (<stem>_hadrons_jet_frag.h5)",
+        "prod_jet_hadronization": "none" if a.no_jet_hadrons else a.jet_hadronization,
         "bulk_hadronization": f"iSS in the job, {a.bulk_hadrons} oversamples "
                               "(<stem>_hadrons_bulk_bg.h5)" if out_bulk else
                               "none in the job (hadronize.py on the particlize file)",
@@ -1195,11 +1291,14 @@ def main() -> int:
         hwriter = HadronH5Writer(out_frag, tag="jet_frag", n_samples=1, initiators=True,
                                  hadronization_input=a.store_hadronization_input,
                                  partons=a.store_partons, **selection,
-                                 attrs={"inline": True, "module": "iColoredHadronization",
+                                 attrs={"inline": True,
+                                        "module": ("HybridHadronization" if hybrid
+                                                   else "iColoredHadronization"),
+                                        "hadronization": a.jet_hadronization,
                                         "source": os.path.basename(stem) + ".h5", **uuid_attr,
                                         "pythia_version": int(getattr(core, "PYTHIA_VERSION",
                                                                       0)),
-                                        "reseed_per_event": int(getattr(
+                                        "reseed_per_event": 0 if hybrid else int(getattr(
                                             core, "ICOLORED_HAS_INPUT_RECORD", False)),
                                         "hadronization_input_stored":
                                             bool(a.store_hadronization_input),
@@ -1212,7 +1311,8 @@ def main() -> int:
                                            if k in ("prod", "prod_seed", "system",
                                                     "prod_hard", "subtract_hard_momentum",
                                                     "hard_pair_string_veto",
-                                                    "eos", "eloss", "prod_eloss_threads")}})
+                                                    "eos", "eloss", "prod_eloss_threads",
+                                                    "prod_jet_hadronization")}})
 
     n = n_hydro = no_medium = 0
     reuse_state = {"hydro_event": -1, "reuse_index": -1, "hydro_glauber_b": float("nan"),
@@ -1261,7 +1361,8 @@ def main() -> int:
                                        hydro_glauber_ncoll=ev.get("glauber_ncoll", -1))
                 reuse_state["reuse_index"] += 1
                 ev.update(reuse_state, hydro_ran=int(hydro_runs))
-            if not a.no_jet_hadrons and getattr(core, "ICOLORED_HAS_INPUT_RECORD", False):
+            if not a.no_jet_hadrons and not hybrid and getattr(core, "ICOLORED_HAS_INPUT_RECORD",
+                                                               False):
                 ev["jet_pythia_seed"] = int(core.jet_hadronization_last_random_seed(
                     tasks["HadronizationManager"]))
             b = hydro.get_bulk_info() if hydro is not None else None
@@ -1304,7 +1405,8 @@ def main() -> int:
                 audit = ({f"colour_{key}": val for key, val in
                           core.jet_hadronization_colour_audit(
                               tasks["HadronizationManager"]).items()}
-                         if getattr(core, "ICOLORED_HAS_COLOUR_AUDIT", False) else {})
+                         if getattr(core, "ICOLORED_HAS_COLOUR_AUDIT", False) and not hybrid
+                         else {})
                 fparts = (np.asarray(mgr.final_partons_numpy(), dtype=np.float64)
                           if a.store_partons else None)
                 hwriter.append_unit([frag], initiators=initiators_from_manager(mgr),
@@ -1332,7 +1434,8 @@ def main() -> int:
         sigma = core.hard_process_info(gun)
         if windows is not None:
             windows = core.pythia_gun_bins(gun)          # the final cross sections
-        if not a.no_jet_hadrons and getattr(core, "ICOLORED_HAS_COLOUR_CLOSURE", False):
+        if not a.no_jet_hadrons and not hybrid and getattr(core, "ICOLORED_HAS_COLOUR_CLOSURE",
+                                                           False):
             colour_totals = core.jet_hadronization_colour_totals(tasks["HadronizationManager"])
         jetscape.Finish()
     finally:
@@ -1389,6 +1492,7 @@ def main() -> int:
                "events_skipped": len(skipped),
                "skipped": [{"event": e, "error": m} for e, m in skipped],
                "hydro_events_written": n_hydro, "events_without_medium": no_medium,
+               "jet_hadronization": "none" if a.no_jet_hadrons else a.jet_hadronization,
                "reuse": a.reuse, "hydro_runs": reuse_state["hydro_event"] + 1 if a.reuse > 1 else None,
                **{k: v.tolist() if hasattr(v, "tolist") else v for k, v in final.items()},
                "wall_s": round(time.time() - t_job, 1)}
