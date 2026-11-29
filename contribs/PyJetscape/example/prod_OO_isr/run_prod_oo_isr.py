@@ -284,6 +284,12 @@ def parse_args() -> argparse.Namespace:
                    help="with --jet-hadronization hybrid: <beam_remnants> (1, default: the "
                         "hard scattering's beam remnants as iColored takes them; 0: Hybrid's "
                         "own closure, thermal or fake partons only)")
+    p.add_argument("--lbt-colour-tags", type=int, choices=(0, 1), default=1,
+                   dest="lbt_colour_tags",
+                   help="0: LBT's partons get no colour tags (<Eloss><Lbt><colour_tags> 0, "
+                        "col = acol = 0 as in X-SCAPE before 2026-10-21 / JETSCAPE; same "
+                        "kinematics), for --jet-hadronization hybrid only (iColored's colour "
+                        "closure needs the tags). Default 1")
     p.add_argument("--hybrid-strip-recoil-colour", action="store_true",
                    dest="hybrid_strip_recoil_colour",
                    help="with --jet-hadronization hybrid: <strip_recoil_colour> 1 (the "
@@ -654,6 +660,14 @@ def job_xml(a, out_h5: str):
     eloss = root.find("Eloss")
     if eloss is None:
         problems.append("need <Eloss>")
+    if a.lbt_colour_tags == 0:
+        if eloss is None or eloss.find("Lbt") is None:
+            problems.append("--lbt-colour-tags 0: no <Eloss><Lbt>")
+        elif a.jet_hadronization != "hybrid" or a.no_jet_hadrons:
+            problems.append("--lbt-colour-tags 0 needs --jet-hadronization hybrid (iColored's "
+                            "colour closure needs LBT's tags)")
+        else:
+            _set_exact(eloss.find("Lbt"), "colour_tags", 0)
     # <Eloss><Lbt> needs LBT's colour tags and iColored's <colour_closure>
     # (PLAN_lbt_colour_tags.md); checked against the build in main()
     jh = root.find("JetHadronization")
@@ -1057,7 +1071,8 @@ def main() -> int:
           + ("no jet hadronization" if a.no_jet_hadrons else
              "Hybrid jet hadronization (beam remnants "
              + ("on" if a.hybrid_remnants else "off")
-             + (", recoils without colour" if a.hybrid_strip_recoil_colour else "") + ")"
+             + (", recoils without colour" if a.hybrid_strip_recoil_colour else "")
+             + (", LBT without colour tags" if a.lbt_colour_tags == 0 else "") + ")"
              if hybrid else "iColored jet hadronization")
           + (f", iSS in the job ({a.bulk_hadrons} oversamples)" if out_bulk else "")
           + (", NO SUBTRACTION (reference)" if a.no_subtraction else ""))
@@ -1157,6 +1172,7 @@ def main() -> int:
                              ("HybridHadronization" if hybrid else "iColoredHadronization")
                              + ", in the job (<stem>_hadrons_jet_frag.h5)",
         "prod_jet_hadronization": "none" if a.no_jet_hadrons else a.jet_hadronization,
+        "lbt_colour_tags": int(a.lbt_colour_tags),
         **({"hybrid_tc": float(_text(root, "Hydro/MUSIC/freezeout_temperature") or 0.15),
             "hybrid_surface": "MUSIC's (in memory)"} if hybrid else {}),
         "bulk_hadronization": f"iSS in the job, {a.bulk_hadrons} oversamples "
@@ -1342,7 +1358,8 @@ def main() -> int:
                                                     "prod_hard", "subtract_hard_momentum",
                                                     "hard_pair_string_veto",
                                                     "eos", "eloss", "prod_eloss_threads",
-                                                    "prod_jet_hadronization")}})
+                                                    "prod_jet_hadronization",
+                                                    "lbt_colour_tags")}})
 
     n = n_hydro = no_medium = 0
     reuse_state = {"hydro_event": -1, "reuse_index": -1, "hydro_glauber_b": float("nan"),
