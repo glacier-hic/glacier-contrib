@@ -268,7 +268,7 @@ def parse_args() -> argparse.Namespace:
                    help="the jet hadronization in the job: icolored (default: "
                         "iColoredHadronization, partons + beam remnants through the colour "
                         "flow) or hybrid (X-SCAPE's HybridHadronization: recombination, also "
-                        "with thermal partons sampled on MUSIC's T = <hydro_Tc> surface, then "
+                        "with thermal partons sampled on MUSIC's freeze-out surface, then "
                         "Pythia strings; needs X-SCAPE hybrid_hadronization or later). Hybrid "
                         "runs in the job only: no --store-hadronization-input, no "
                         "--colour-closure, no re-hadronization later (the surface is not kept)")
@@ -630,9 +630,18 @@ def job_xml(a, out_h5: str):
             _set(m, "late_tau_switch", a.late_tau)
         problems += rp.apply_active_region(a, m, a.main_xml)
         problems += rp.apply_hydro_fixes(a, m, a.main_xml)
-        surf = not a.no_particlize or a.bulk_hadrons > 0
+        # Hybrid samples its thermal partons on MUSIC's own surface (at MUSIC's freeze-out
+        # temperature): exported to the framework also with --no-particlize
+        surf = (not a.no_particlize or a.bulk_hadrons > 0
+                or (a.jet_hadronization == "hybrid" and not a.no_jet_hadrons))
         _set(m, "freeze_out_surface", int(surf))
         _set(m, "skip_surface", int(not surf))
+        if a.jet_hadronization == "hybrid" and not a.no_jet_hadrons:
+            _set(m, "surface_in_memory", 1)
+            if _text(m, "use_eps_for_freeze_out") not in (None, "0"):
+                problems.append("--jet-hadronization hybrid: MUSIC freezes out at an energy "
+                                "density (<use_eps_for_freeze_out>); Hybrid's Tc is MUSIC's "
+                                "<freezeout_temperature>")
         if _text(root, "Hydro/AddLiquefier") not in (None, "false"):
             problems.append("<Hydro><AddLiquefier> must be false (one MUSIC run, no deposition)")
     eloss = root.find("Eloss")
@@ -690,8 +699,9 @@ def _default(parent, tag, value):
 
 #: HybridHadronization's settings for --jet-hadronization hybrid (X-SCAPE's main XML defaults
 #: but eCMforHadronization, which sets its fake partons' |pz| = eCM / 6: the job's sqrt(s));
-#: decays as iColored's (Pythia, tau0 < 10 mm/c)
-HYBRID_SETTINGS = (("hydro_Tc", 0.16), ("thermreco_distmax", 5.0), ("shower_recofactor", 1.0),
+#: decays as iColored's (Pythia, tau0 < 10 mm/c).  No <hydro_Tc>: the hydro sets Tc (Hybrid
+#: samples on MUSIC's surface, at MUSIC's <freezeout_temperature>)
+HYBRID_SETTINGS = (("thermreco_distmax", 5.0), ("shower_recofactor", 1.0),
                    ("thermal_recofactor", 1.0), ("reco_Mlevelmax", 1), ("reco_Blevelmax", 1),
                    ("reco_goldstone", 0), ("recobias_t", 0), ("had_postprop", 0.0),
                    ("part_prop", 0.0), ("pythia_decays", "on"), ("tau0Max", 10.0),
@@ -702,8 +712,9 @@ ICOLORED_ONLY = ("colour_closure", "reseed_per_event", "store_input", "colour_du
 
 def configure_hybrid(a, root, jh) -> list:
     """--jet-hadronization hybrid: the template's iColored block -> HybridHadronization.
-    Hybrid seeds itself from <Random><seed> (the job's) and samples its thermal partons
-    again whenever MUSIC ran (with --reuse N every N-th event, as <nReuseHydro>)."""
+    Hybrid seeds itself from <Random><seed> (the job's) and samples its thermal partons on
+    MUSIC's surface (exported for it, see the MUSIC block) again whenever MUSIC ran (with
+    --reuse N every N-th event, as <nReuseHydro>); Tc is MUSIC's freeze-out temperature."""
     problems = []
     jh.find("name").text = "hybrid"
     for tag in ICOLORED_ONLY:
@@ -1130,6 +1141,8 @@ def main() -> int:
                              ("HybridHadronization" if hybrid else "iColoredHadronization")
                              + ", in the job (<stem>_hadrons_jet_frag.h5)",
         "prod_jet_hadronization": "none" if a.no_jet_hadrons else a.jet_hadronization,
+        **({"hybrid_tc": float(_text(root, "Hydro/MUSIC/freezeout_temperature") or 0.15),
+            "hybrid_surface": "MUSIC's (in memory)"} if hybrid else {}),
         "bulk_hadronization": f"iSS in the job, {a.bulk_hadrons} oversamples "
                               "(<stem>_hadrons_bulk_bg.h5)" if out_bulk else
                               "none in the job (hadronize.py on the particlize file)",
