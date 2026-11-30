@@ -13,6 +13,11 @@ Optionally (--jet-frag) the hadron classes around the leading parton jet: positi
 parton), in |delta-eta| and delta-R to the jet axis.
 
     python hybrid_locality.py LOG [LOG ...] [--jet-frag 'DIR/*_hadrons_jet_frag.h5'] [--pass pos]
+    python hybrid_locality.py --cone-classes 'DIR/*_hadrons_jet_frag.h5' [--max-files N]
+
+--cone-classes: hadron pT in the cone of parton jets (5-12 GeV, R = 0.4) by Hybrid class, positive and negative (-811,
+-821, -822: the negative pass with its thermal holes), per unit of the cone's parton pT: where Hybrid's net jet pT
+comes from, next to iColored's (string_cone_diag.py).
 Model results, not vetted.
 """
 
@@ -127,15 +132,66 @@ def classes(globs, hpt, jeta=0.6):
               f"near side delta-R < 1.6: {w[A[:, 1] < 1.6].sum() / w.sum():.2f}")
 
 
+def cone_classes(globs, jlo=5.0, jhi=12.0, R=0.4, jeta=0.6, max_files=0):
+    """Hadron pT in the cone of parton jets by Hybrid class, both signs, per unit of the cone's positive parton pT
+    (events with a medium; samples averaged): where Hybrid's net jet pT comes from."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import icolored_diag as I
+    from string_cone_diag import jets_of
+    files = sorted(sum((glob.glob(g) for g in globs), []))
+    if max_files:
+        files = files[:max_files]
+    acc, par_tot, hole_tot, nj = {}, 0.0, 0.0, 0
+    for f in files:
+        d = I.read(f)
+        for u in range(d["n"]):
+            if not d["has_medium"][u]:
+                continue
+            par = d["par"][d["po"][u]:d["po"][u + 1]]
+            jets = jets_of(par)
+            if not len(jets):
+                continue
+            a = d["uo"][u]
+            ns = d["uo"][u + 1] - a
+            s0, s1 = d["so"][a], d["so"][a + ns]
+            hp, st = d["hp"][s0:s1].astype(float), d["hst"][s0:s1]
+            pt, eta, phi = I.kin(hp)
+            ppt, peta, pphi = I.kin(par[:, 3:7])
+            for jpt, je, jp in jets:
+                if not (jlo <= jpt < jhi and abs(je) < jeta):
+                    continue
+                nj += 1
+                pin = I.dr(je, jp, peta, pphi) < R
+                par_tot += ppt[pin & (par[:, 2] >= 0)].sum()
+                hole_tot += ppt[pin & (par[:, 2] == -1)].sum()
+                inc = I.dr(je, jp, eta, phi) < R
+                for c in np.unique(st[inc]):
+                    m = inc & (st == c)
+                    acc[int(c)] = acc.get(int(c), 0.0) + pt[m].sum() / ns
+    print(f"\nhadron pT in the cone of parton jets {jlo:g}-{jhi:g} GeV (R = {R}, |eta| < {jeta}; {len(files)} files, {nj} jets, "
+          f"events with a medium), per unit of cone parton pT; holes {hole_tot / max(par_tot, 1e-9):.3f}")
+    for c in sorted(acc, key=lambda c: (abs(c), c)):
+        print(f"  class {c:5d}: {acc[c] / par_tot:.3f}")
+    pos = sum(v for c, v in acc.items() if c > 0)
+    neg = sum(v for c, v in acc.items() if c < 0)
+    print(f"  positive {pos / par_tot:.3f}, negative {neg / par_tot:.3f}, net {(pos - neg) / par_tot:.3f}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("logs", nargs="+")
+    ap.add_argument("logs", nargs="*", help="job logs with <debug_string_pt> (optional with --cone-classes)")
+    ap.add_argument("--cone-classes", nargs="*", default=[], dest="cone_classes",
+                    help="globs of Hybrid jet_frag files: hadron pT by class (both signs) in parton-jet cones")
+    ap.add_argument("--max-files", type=int, default=0, dest="max_files")
     ap.add_argument("--label", default=None)
     ap.add_argument("--pass", dest="which", default="pos", choices=("pos", "neg"))
     ap.add_argument("--jet-frag", nargs="*", default=[])
     ap.add_argument("--hpt", type=float, default=2.0)
     a = ap.parse_args(argv)
-    summarize(strings(a.logs, a.which), a.label or ", ".join(Path(x).name for x in a.logs))
+    if a.logs:
+        summarize(strings(a.logs, a.which), a.label or ", ".join(Path(x).name for x in a.logs))
+    if a.cone_classes:
+        cone_classes(a.cone_classes, max_files=a.max_files)
     if a.jet_frag:
         classes(a.jet_frag, a.hpt)
     return 0
