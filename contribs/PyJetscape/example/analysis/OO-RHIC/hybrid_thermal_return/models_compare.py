@@ -51,6 +51,9 @@ RETT = "{d}/OO_isr_seed{s}_return{t}.npz"
 BULK = "{d}/OO_isr_seed{s}_hadrons_bulk_{leg}.h5"
 PST_OVERRIDE = {}        # path -> class code of a "plus"/"minus" component (default 851: medium response)
 MOD = "MOD/{v}_seed{s}_hadrons_jet_frag.h5"
+#: the file whose stored partons give the leading parton jet (the axis), per group (default R2F, PPH for pp)
+AXIS = {"stageD": S.format(d="H", s="{s}"), "stageD_null": S.format(d="H", s="{s}"),
+        "stageD_pp": "PH/pp_isr_vacuum_seed{s}_hadrons_jet_frag.h5"}
 
 
 def groups():
@@ -120,7 +123,24 @@ def groups():
           "P5C": [("frag", MOD.format(v="P5C", s="{s}"), "all"),
                   ("frag", BULK.format(d="P5_e2.0", s="{s}", leg="jet"), "plus"),
                   ("frag", BULK.format(d="P5_e2.0", s="{s}", leg="bg"), "minus")]}
-    return {"run1null": run1null, "p5": P5, "cut2": cut2, "p5vsB2": {**P5, "B2": real["B2"], "B": real["B"], "D": real["D"],
+    # stage D (GB10, BASE = ~/prod/stageD): H Hybrid + deposition 2 GeV, HR without recombination, D Colorless + dep.,
+    # F iColored as is + dep., IB / IA / IC the iColored surface closure B (surface), A (surface_bridge),
+    # C (reconnect_surface); nulls from HN; p+p in vacuum: PH, PHR (Hybrid), PPC (Colorless), PPE (iColored)
+    T3 = ("partner", "hole", "soft")
+    sd = {"H": [("frag", S.format(d="H", s="{s}"), "all"), ("ret", RET.format(d="H", s="{s}"), T3)],
+          "HR": [("frag", S.format(d="HR", s="{s}"), "all"), ("ret", RET.format(d="HR", s="{s}"), T3)],
+          "D": [("frag", MOD.format(v="D", s="{s}"), "all"), ("ret", RET.format(d="H", s="{s}"), ("hole", "soft"))],
+          "F": [("frag", MOD.format(v="F", s="{s}"), "all"), ("ret", RET.format(d="H", s="{s}"), ("hole", "soft"))]}
+    for v in ("IB", "IA", "IC"):
+        sd[v] = [("frag", MOD.format(v=v, s="{s}"), "all"), ("ret", f"MOD/{v}_seed{{s}}_return.npz", T3)]
+    sdn = {"H": [("frag", S.format(d="HN", s="{s}"), "all"), ("ret", RET.format(d="HN", s="{s}"), T3)],
+           "D": [("frag", MOD.format(v="Dn", s="{s}"), "all"), ("ret", RET.format(d="HN", s="{s}"), ("hole", "soft"))],
+           "F": [("frag", MOD.format(v="Fn", s="{s}"), "all"), ("ret", RET.format(d="HN", s="{s}"), ("hole", "soft"))],
+           "IB": [("frag", MOD.format(v="IBn", s="{s}"), "all"), ("ret", "MOD/IBn_seed{s}_return.npz", T3)]}
+    PP = "{d}/pp_isr_vacuum_seed{s}_hadrons_jet_frag.h5"
+    sdp = {"PH": [("frag", PP.format(d="PH", s="{s}"), "all")], "PHR": [("frag", PP.format(d="PHR", s="{s}"), "all")],
+           "PPC": [("frag", MOD.format(v="PPC", s="{s}"), "all")], "PPE": [("frag", MOD.format(v="PPE", s="{s}"), "all")]}
+    return {"stageD": sd, "stageD_null": sdn, "stageD_pp": sdp, "run1null": run1null, "p5": P5, "cut2": cut2, "p5vsB2": {**P5, "B2": real["B2"], "B": real["B"], "D": real["D"],
                                                       "F": real["F"], "A2": real["A2"]}, "kvar": kvar, "dipole": dip,
             "dipole_null": {"e100_plain": [("frag", S.format(d="T3M1_null_e100", s="{s}"), "all"),
                                            ("ret", RET.format(d="T3M1_null_e100", s="{s}"), T3)],
@@ -224,7 +244,7 @@ def unit_rows(F, u):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("base")
-    ap.add_argument("--group", required=True, choices=("real", "real24", "null", "e100", "pp", "run1null", "kvar", "dipole", "dipole_null", "p5", "p5vsB2", "cut2"))
+    ap.add_argument("--group", required=True, choices=("stageD", "stageD_null", "stageD_pp", "real", "real24", "null", "e100", "pp", "run1null", "kvar", "dipole", "dipole_null", "p5", "p5vsB2", "cut2"))
     ap.add_argument("--seeds", default="967001-967004")
     ap.add_argument("--exclude", default="", help="SEED:UNIT[,...] left out in every variant")
     ap.add_argument("--variants", default=None, help="comma list (default: the group's)")
@@ -253,7 +273,8 @@ def main(argv=None):
             for kind, p, _ in paths[v]:
                 if p not in cache:
                     cache[p] = read_frag(p) if kind == "frag" else dict(np.load(p))
-        axis_src = read_frag(os.path.join(a.base, S.format(d="PPH" if a.group == "pp" else "R2F", s=seed)))   # stored partons
+        axis_path = AXIS.get(a.group, S.format(d="PPH" if a.group == "pp" else "R2F", s="{s}")).format(s=seed)
+        axis_src = read_frag(os.path.join(a.base, axis_path))   # stored partons
         n_units = min(min(F["n"] for p, F in cache.items() if p.endswith(".h5")), axis_src["n"])
         for u in range(n_units):
             if (seed, u) in excl:

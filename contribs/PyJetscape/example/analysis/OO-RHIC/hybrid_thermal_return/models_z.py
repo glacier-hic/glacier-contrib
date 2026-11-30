@@ -56,6 +56,45 @@ PAIRS = {
 }
 
 
+#: stage D (GB10, BASE ~/prod/stageD): several models on the same partons; leading parton from the list after
+#: deposition (MOD/D's stored partons; p+p: PH's); (name, file, hybrid classes?)
+PPV = "{d}/pp_isr_vacuum_seed{s}_hadrons_jet_frag.h5"
+MULTI = {
+    "stageD": {"seeds": range(967001, 967005), "partons": MOD.format(v="D", s="{s}"),
+               "models": [("H", S.format(d="H", s="{s}"), True), ("HR", S.format(d="HR", s="{s}"), True),
+                          ("D", MOD.format(v="D", s="{s}"), False), ("F", MOD.format(v="F", s="{s}"), False),
+                          ("IB", MOD.format(v="IB", s="{s}"), False), ("IA", MOD.format(v="IA", s="{s}"), False),
+                          ("IC", MOD.format(v="IC", s="{s}"), False)]},
+    "stageD_pp": {"seeds": range(967001, 967005), "partons": PPV.format(d="PH", s="{s}"),
+                  "models": [("PH", PPV.format(d="PH", s="{s}"), True), ("PHR", PPV.format(d="PHR", s="{s}"), True),
+                             ("PPC", MOD.format(v="PPC", s="{s}"), False), ("PPE", MOD.format(v="PPE", s="{s}"), False)]},
+}
+
+
+def run_multi(base, cfg):
+    """One config of MULTI: per model and leading-parton pT bin the z_lead statistics."""
+    acc = {(m[0], pb): Acc() for m in cfg["models"] for pb in PT_PARTON}
+    for s in cfg["seeds"]:
+        P = read(os.path.join(base, cfg["partons"].format(s=s)), partons=True)
+        F = {m[0]: read(os.path.join(base, m[1].format(s=s))) for m in cfg["models"]}
+        n = min([P["n"]] + [x["n"] for x in F.values()])
+        for u in range(n):
+            par = P["par"][P["po"][u]: P["po"][u + 1]]
+            par = par[par[:, 2] >= 0]
+            if not len(par):
+                continue
+            ptp = np.hypot(par[:, 4], par[:, 5])
+            i = int(np.argmax(ptp))
+            lead = (ptp[i], np.arcsinh(par[i, 6] / max(ptp[i], 1e-12)), np.arctan2(par[i, 5], par[i, 4]))
+            pb = next((k for k, (lo, hi) in PT_PARTON.items() if lo <= lead[0] < hi), None)
+            if pb is None:
+                continue
+            for name, _, hyb in cfg["models"]:
+                acc[(name, pb)].add(event_z(F[name], u, lead, hybrid=hyb))
+    return {name: {pb: {"n_partons": acc[(name, pb)].n, **{k: acc[(name, pb)].get(k) for k in acc[(name, pb)].s}}
+                   for pb in PT_PARTON} for name, _, _ in cfg["models"]}
+
+
 def read(path, partons=False):
     import h5py
     import hdf5plugin  # noqa: F401
@@ -131,7 +170,20 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("base")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--multi", default=None, choices=sorted(MULTI), help="a MULTI config instead of the H/C pairs")
     a = ap.parse_args(argv)
+    if a.multi:
+        r = run_multi(a.base, MULTI[a.multi])
+        with open(a.out + ".json", "w") as f:
+            json.dump({"config": a.multi, "z_edges": ZE.tolist(), "parton_pt_bins": PT_PARTON, "models": r}, f, indent=1)
+        for pb in PT_PARTON:
+            for name, d in r.items():
+                x = d[pb]
+                if x["n_partons"]:
+                    print(f"{a.multi} {pb:7s} {name:4s} n {x['n_partons']:5d}: <z_lead> {x['zlead_mean'][0]:.3f}+-"
+                          f"{x['zlead_mean'][1]:.3f}  P(z_lead>0.6) {x['zlead_gt06'][0]:.3f}+-{x['zlead_gt06'][1]:.3f}"
+                          f"  f_cone {x['fcone'][0]:.3f}+-{x['fcone'][1]:.3f}")
+        return 0
     res = {"version": "junction fix off (files made before X-SCAPE 1c61608e); model results, not vetted",
            "z_edges": ZE.tolist(), "parton_pt_bins": PT_PARTON, "cone_dR": 0.4,
            "definition": "leading parton = highest-pT positive parton of the list the module was given; jet-part "
