@@ -109,8 +109,10 @@ def main(argv=None):
     ap.add_argument("--tag", default="", help="return file tag (R2<SUFFIX>/<stem>_return<TAG>.npz)")
     ap.add_argument("--dphi", action="store_true")
     ap.add_argument("--t3", default=None, help="T3 directory (e.g. T3M1_e2): its positives + its return (+843 -841 -842)")
+    ap.add_argument("--exclude", default="", help="events left out in every rule, SEED:UNIT[,SEED:UNIT ...]")
     ap.add_argument("--json", default=None)
     a = ap.parse_args(argv)
+    excl = {tuple(int(v) for v in x.split(":")) for x in a.exclude.split(",") if x}
     import h5py
     import hdf5plugin  # noqa: F401
     sys.path.insert(0, str(HERE.parent / "hadronization"))
@@ -155,6 +157,8 @@ def main(argv=None):
         X = D["R2"]
         n_units = min([Y["n"] for Y in D.values()] + ([T3["n"]] if T3 is not None else []))
         for u in range(n_units):
+            if (seed, u) in excl:
+                continue
             par = X["par"][X["po"][u]:X["po"][u + 1]]
             jets = jets_of(par)
             axis_phi = float(jets[np.argmax(jets[:, 0])][2]) if len(jets) else None
@@ -219,7 +223,7 @@ def main(argv=None):
     if not seeds:
         sys.exit("null_compare.py: no seed with R2 and its return")
     rules = [r for r in RULES if acc[r].n]
-    print(f"suffix {a.suffix}, seeds {seeds}, events {acc['R2'].n}; per event (+- standard error over events)")
+    print(f"suffix {a.suffix}, seeds {seeds}, events {acc['R2'].n}{", excluded " + str(sorted(excl)) if excl else ""}; per event (+- standard error over events)")
     rows = [("positive", "pos"), ("negative", "neg"), ("net", "net"), ("net charged", "net_ch"),
             ("positive |eta|<1", "pos_mid"), ("negative |eta|<1", "neg_mid"), ("net |eta|<1", "net_mid"),
             ("net charged |eta|<1", "net_ch_mid"), ("net E [GeV]", "netE"), ("net E_T [GeV]", "netET")]
