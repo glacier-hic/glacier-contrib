@@ -63,6 +63,7 @@ MODELS = {
     "hyb_orig": ("Hybrid original-like (no remnants, LBT untagged; n_frag 5)", HY / "run1p_c_orig", None),
     "hyb_fix": ("Hybrid original-like, local negative pass (n_frag 5)", HY / "run1p_c_fix", None),
     "hyb_fix2": ("Hybrid original-like, local negative pass, thermal sampler fixed (n_frag 5)", HY / "run1p_c_fix2", None),
+    "hyb_fix3": ("Hybrid original-like, both fixes, heavy junctions as strings (n_frag 5)", HY / "run1p_c_fix3", None),
     "hyb_remn": ("Hybrid with real remnants and LBT tags (n_frag 5)", HY / "run1p_c_remn", None),
 }
 WINDOWS = ((5.0, 7.0), (7.0, 9.0))
