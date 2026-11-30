@@ -142,6 +142,12 @@ below the lightest resonance window of its flavour content goes to strings, a pa
 below the limit becomes one meson with m = M (kept out of the mass-shell correction; **with
 `<pythia_decays>off` it is written with its off-shell mass m = M**), otherwise two mesons. Both passes.
 
+## Channel weights (closure test)
+
+`<cluster_vector_weight>` and `<cluster_heavy_weight>` (default 1) multiply a two-meson channel's weight per
+vector meson (L=0, J=1) and per heavier meson (L=1 or J=2). They were used to test whether the cluster
+reproduces the string when the species match (round 4), not as tuned values.
+
 ## Files
 
 | file | what |
@@ -158,6 +164,7 @@ below the limit becomes one meson with m = M (kept out of the mass-shell correct
 | `auau_run_round2.sh` | the Au+Au runs of round 2 (direction memory, smear variation, light rule, negative clusters, mmax 1.0 / 1.6) |
 | `pair_diag.py` | round 3: the same shower-thermal pairs as cluster (isotropic, direction 0.78) and as a Pythia string, from the `HybridPairDiag` lines of runs with `<debug_cluster_pairs> N`: leading-hadron z, hadrons per pair, species, (m1+m2)/M per mass and parton-energy bin |
 | `auau_run_round3.sh` | round 3: the cluster_mmax scan (1.5, 2.0, 2.5) and the pair diagnostic runs |
+| `auau_run_round4.sh` | round 4: the tags-on runs, the closure run with tuned channel weights, the weight grids |
 | `compare_partner.py` | phase 2: mass spectra, partner spectra against all sampled thermal partons, cluster hadrons (+832) and all jet hadrons per option: `python compare_partner.py OUTDIR` |
 
 ## What was run (Mac M3, Metal build, 2026-11-29)
