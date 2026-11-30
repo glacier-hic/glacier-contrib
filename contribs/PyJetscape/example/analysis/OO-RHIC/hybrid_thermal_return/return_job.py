@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""
+example/analysis/OO-RHIC/hybrid_thermal_return/return_job.py
+
+Phases 3-4 of the thermal return for one job (seed): from the job's stored surfaces (<stem>_particlize.h5 of an
+R2 run, --reuse-particlize) and its medium export (<stem>_hybrid_medium.h5), per event and fragmentation sample the
+hadrons removed from the surface for
+  partners: the thermal partons Hybrid's positive pass used (string and recombination partners; kind 3, its
+            recombination extra partons, with them)                                    -> status -841
+  holes:    LBT's holes, at the surface position Hybrid free-streams them to            -> status -842
+with jetscape.thermal_return (block kernel, cap, one iSS call per source, Hybrid's Pythia decays). Writes
+<stem>_return.npz: per (unit, sample) the removed hadrons of each source (n_return samples each, weight 1/n_return),
+the requested / planned / removed energies, the leftover four-momentum, and the partners' momentum in their cell's
+rest frame along the jet (the rest-frame bias).
+
+    python return_job.py R2_DIR/OO_isr_seedS_particlize.h5 [--n-return 1] [--cs2 0.2] [--out OUT.npz]
+Model code, not vetted.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import surface_thinning as S  # noqa: E402  (rp: config paths)
+
+
+def setup_iss(workdir, music_input, n_samples, block):
+    from jetscape import hadronizer as hz
+    from jetscape import pyjetscape_core as core
+    root = ET.parse(os.path.join(S.rp.CONFIG, "hadronize.xml")).getroot()
+    hz.configure_hadronize_xml(root, xscape=S.rp.XSCAPE, seed=1, n_events=1, oversample=n_samples,
+                               keep_primaries=n_samples, correlated=True, correlated_block=block)
+    ET.ElementTree(root).write(os.path.join(workdir, "job.xml"))
+    S.rp._absolute_parent_paths(S.rp.MAIN_XML, os.path.join(workdir, "jetscape_main.xml"), S.rp.BUILD)
+    with open(os.path.join(workdir, "music_input"), "w") as fh:
+        fh.write(music_input)
+    os.chdir(workdir)
+    js = core.JetScapePerEvent()
+    js.SetXMLMainFileName("jetscape_main.xml")
+    js.SetXMLUserFileName("job.xml")
+    js.Init()
+    iss = core.create_module("iSS")
+    iss.Init()
+    return core, iss, js
+
+
+def leading_jet_axis(partons):
+    """Unit 3-vector of the leading anti-kT R = 0.4 jet of the positive partons (None without one)."""
+    sys.path.insert(0, str(HERE.parent / "hadronization"))
+    from string_cone_diag import jets_of
+    jets = jets_of(partons)
+    if not len(jets):
+        return None
+    pt, eta, phi = jets[np.argmax(jets[:, 0])]
+    v = np.array([np.cos(phi), np.sin(phi), np.sinh(eta)])
+    return v / np.linalg.norm(v)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("particlize", help="<stem>_particlize.h5 of an R2 run (surfaces); the medium export next to it")
+    ap.add_argument("--n-return", type=int, default=1, dest="n_return", help="return samples per fragmentation sample")
+    ap.add_argument("--cs2", type=float, default=0.2, help="holes: c_s^2 for the sound-horizon widening (0: off)")
+    ap.add_argument("--cap", type=float, default=0.3)
+    ap.add_argument("--width", type=float, default=1.0, help="factor on the kernel widths")
+    ap.add_argument("--rest-frame-norm", action="store_true", dest="rest_frame_norm")
+    ap.add_argument("--seed", type=int, default=841)
+    ap.add_argument("--max-units", type=int, default=0, dest="max_units")
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args(argv)
+    import h5py
+    import hdf5plugin  # noqa: F401
+    from jetscape import thermal_return as TR
+    from jetscape.particlize_h5 import ParticlizeFile
+    src = os.path.abspath(a.particlize)
+    stem = src.replace("_particlize.h5", "")
+    pf = ParticlizeFile(src)
+    with h5py.File(stem + "_hybrid_medium.h5") as f:
+        th = f["thermal"][:]
+        ho = f["holes"][:]
+    with h5py.File(stem + "_hadrons_jet_frag.h5") as f:
+        n_units = int(f.attrs["nunits_written"])
+        po = f["partons/offsets"][: n_units + 1]
+        par = f["partons/data"][: po[-1]]
+    ev_bg = np.asarray(pf.events("bg_unit"))
+    ks = TR.KernelSettings(cap=a.cap, cs2=a.cs2, rest_frame_norm=a.rest_frame_norm,
+                           sigma_t=1.0 * a.width, sigma_eta_fm=1.0 * a.width, sigma_tau=0.5 * a.width)
+    work = tempfile.mkdtemp(prefix="ret_")
+    core, iss, js = setup_iss(work, pf.music_input(), a.n_return, ",".join(map(str, ks.block)))
+    dec = TR.PythiaDecayer()
+    eta_cell = TR.eta_cell_from_music(pf.music_input())
+    cs = np.sqrt(a.cs2) if a.cs2 > 0 else 0.0
+    out_rows = {"partner": [], "hole": []}      # (unit, sample, pid, E, px, py, pz) of the removed hadrons
+    stats = []
+    bias = []
+    blocks = None
+    cur_bg = -1
+    t0 = time.time()
+    units = range(n_units if not a.max_units else min(n_units, a.max_units))
+    for u in units:
+        bgu = int(ev_bg[u])
+        if bgu != cur_bg:
+            cells = np.array(pf.surface_unit("bg", bgu), np.float64)
+            blocks = TR.Blocks.build(cells, ks, eta_cell)
+            # cell kd-tree for the rest-frame boost (tau, x, y, eta scaled ~ block sizes)
+            from scipy.spatial import cKDTree
+            scl = np.array([1 / ks.block[0], 1 / ks.block[1], 1 / ks.block[1], 1 / ks.block[2]])
+            tree = cKDTree(cells[:, :4] * scl)
+            cur_bg = bgu
+        axis = leading_jet_axis(par[po[u]:po[u + 1]])
+        thu = th[th[:, 0] == u]
+        hou = ho[ho[:, 0] == u]
+        for smp in np.unique(np.concatenate([thu[:, 1], hou[:, 1]])).astype(int) if len(thu) + len(hou) else []:
+            tp = thu[thu[:, 1] == smp]
+            hp = hou[hou[:, 1] == smp]
+            partons = {}
+            if len(tp):
+                # thermal: cols unit sample kind pid E px py pz t x y z mass status
+                partons["partner"] = {"E": tp[:, 4], "pos": TR.surface_position(tp[:, 8], tp[:, 9], tp[:, 10], tp[:, 11]),
+                                      "sig_extra": None}
+            if len(hp):
+                # holes: cols unit sample pid E px py pz t0 x0 y0 z0 t x y z mass
+                ext = cs * np.clip(hp[:, 11] - hp[:, 7], 0, None) if cs > 0 else None
+                partons["hole"] = {"E": hp[:, 3], "pos": TR.surface_position(hp[:, 11], hp[:, 12], hp[:, 13], hp[:, 14]),
+                                   "sig_extra": ext}
+            res = TR.kernel_fractions(blocks, partons, ks)
+            seed = (a.seed * 1000003 + u * 101 + int(smp)) % 2000000000
+            rem = TR.sample_removed(core, iss, blocks, res, seed, a.n_return, dec)
+            p_in = np.zeros(4)
+            p_out = np.zeros(4)
+            for srcn, rows in (("partner", tp), ("hole", hp)):
+                if not len(rows):
+                    continue
+                cols = slice(4, 8) if srcn == "partner" else slice(3, 7)
+                p_in += rows[:, cols].sum(0)
+                r = rem.get(srcn)
+                if r is not None and len(r["pid"]):
+                    p_out += r["p"].sum(0) / a.n_return
+                    out_rows[srcn].append(np.column_stack([np.full(len(r["pid"]), u), np.full(len(r["pid"]), smp),
+                                                           r["sample"], r["pid"], r["p"]]))
+            lo = p_in - p_out
+            stats.append([u, smp, res.requested.get("partner", 0.0), res.planned.get("partner", 0.0),
+                          res.requested.get("hole", 0.0), res.planned.get("hole", 0.0), res.clipped, res.widened,
+                          *(rem["partner"]["p"][:, 0].sum() / a.n_return if "partner" in rem else 0.0,),
+                          *(rem["hole"]["p"][:, 0].sum() / a.n_return if "hole" in rem else 0.0,),
+                          *lo, float(lo[1:] @ axis) if axis is not None else np.nan])
+            # rest-frame bias of the partners: boost into the nearest cell's rest frame, component along the jet
+            if len(tp) and axis is not None:
+                pos = TR.surface_position(tp[:, 8], tp[:, 9], tp[:, 10], tp[:, 11])
+                _, idx = tree.query(pos * scl)
+                c = cells[idx]
+                eta = c[:, 3]
+                u0, u3 = c[:, 8], c[:, 11]
+                ut = np.cosh(eta) * u0 + np.sinh(eta) * u3
+                uz = np.sinh(eta) * u0 + np.cosh(eta) * u3
+                U = np.stack([ut, c[:, 9], c[:, 10], uz], 1)
+                U /= np.sqrt(np.clip(U[:, 0] ** 2 - (U[:, 1:] ** 2).sum(1), 1e-12, None))[:, None]
+                P = tp[:, 4:8]
+                g = U[:, 0]
+                bvec = U[:, 1:] / g[:, None]
+                bp = (bvec * P[:, 1:]).sum(1)
+                b2 = (bvec ** 2).sum(1)
+                gam2 = np.where(b2 > 0, (g - 1) / np.maximum(b2, 1e-30), 0.0)
+                pstar = P[:, 1:] + (gam2 * bp - g * P[:, 0])[:, None] * bvec
+                bias.append(np.column_stack([np.full(len(tp), u), tp[:, 2], pstar @ axis,
+                                             np.linalg.norm(pstar, axis=1), tp[:, 4]]))
+    print(f"return_job.py: {os.path.basename(stem)}: {len(units)} units in {time.time() - t0:.0f} s")
+    out = a.out or stem + "_return.npz"
+    np.savez_compressed(
+        out, partner=np.concatenate(out_rows["partner"]) if out_rows["partner"] else np.zeros((0, 8)),
+        hole=np.concatenate(out_rows["hole"]) if out_rows["hole"] else np.zeros((0, 8)),
+        stats=np.array(stats, float).reshape(-1, 15), bias=np.concatenate(bias) if bias else np.zeros((0, 5)),
+        n_return=a.n_return, cs2=a.cs2, cap=a.cap, width=a.width, rest_frame_norm=a.rest_frame_norm,
+        stats_cols=np.array(["unit", "sample", "req_partner", "plan_partner", "req_hole", "plan_hole", "clipped",
+                             "widened", "removed_partner_E", "removed_hole_E", "left_E", "left_px", "left_py",
+                             "left_pz", "left_along_jet"]),
+        hadron_cols=np.array(["unit", "sample", "return_sample", "pid", "E", "px", "py", "pz"]),
+        bias_cols=np.array(["unit", "kind", "pstar_along_jet", "pstar_abs", "E_lab"]))
+    print("  ->", out)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

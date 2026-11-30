@@ -224,6 +224,15 @@ def parse_args() -> argparse.Namespace:
                         "Matter still reads its medium, nothing of it is stored (hydro_row "
                         "is then -1 for every event; has_medium tells which had one). The "
                         ".json is still written")
+    p.add_argument("--reuse-particlize", action="store_true", dest="reuse_particlize",
+                   help="with --reuse N > 1: still write <stem>_particlize.h5, with one background surface per "
+                        "hydro event (surface/bg; events/bg_unit points every event to its hydro event's surface). "
+                        "Default off: --reuse implies --no-particlize")
+    p.add_argument("--hybrid-medium-export", action="store_true", dest="hybrid_medium_export",
+                   help="--jet-hadronization hybrid: write <stem>_hybrid_medium.h5, per event and fragmentation "
+                        "sample the thermal partons Hybrid's positive pass used (string or recombination partner, "
+                        "recombination extra partons) and LBT's holes as handed in and free-streamed to Tc "
+                        "(core.hybrid_medium_export; hybrid_thermal_return)")
     p.add_argument("--no-particlize", action="store_true", dest="no_particlize",
                    help="do not write <stem>_particlize.h5 (MUSIC then builds no surface)")
     p.add_argument("--no-jet-hadrons", action="store_true", dest="no_jet_hadrons",
@@ -978,7 +987,11 @@ def main() -> int:
             sys.exit("run_prod_oo_isr.py: --reuse goes without --vacuum, --bulk-hadrons, --keep-primaries")
         if a.events % a.reuse:
             sys.exit(f"run_prod_oo_isr.py: --events {a.events} must be a multiple of --reuse {a.reuse}")
-        a.no_hydro_file = a.no_particlize = True
+        a.no_hydro_file = True
+        if not a.reuse_particlize:
+            a.no_particlize = True
+    elif a.reuse_particlize:
+        sys.exit("run_prod_oo_isr.py: --reuse-particlize goes with --reuse N > 1")
     if a.aa_vacuum and not a.vacuum:
         sys.exit("run_prod_oo_isr.py: --aa-vacuum goes with --vacuum")
     if a.vacuum:
@@ -1367,6 +1380,11 @@ def main() -> int:
     colour_totals = None          # iColored's colour audits added up (the log summary)
     skipped = []                  # (event, error) of events whose simulation threw
     t_job = time.time()
+    medium_rows = {"thermal": [], "holes": []} if (a.hybrid_medium_export and hybrid) else None
+    if medium_rows is not None and not getattr(core, "HYBRID_HAS_THERMAL_EXPORT", False):
+        sys.exit("run_prod_oo_isr.py: --hybrid-medium-export needs X-SCAPE's HybridHadronization export "
+                 "(hybrid_thermal_return)")
+    bg_first = 0                     # the event whose hydro run is the current background (--reuse)
     try:
         jetscape.ExecInit()
         for i in range(jetscape.GetNumberOfEvents()):
@@ -1440,8 +1458,17 @@ def main() -> int:
                                          seed=iss_seed, n_cells=n_cells, hydro_row=row, **ev)
                 bulk_n = len(bulk["pid"]) if n_cells else 0
                 ev["inline_iss_seed_bg"] = iss_seed
+            if hydro_runs:
+                bg_first = k
             if pwriter is not None:
-                pwriter.Exec(k, bg_id=k, hydro_row=row, job_event=i, **ev)
+                # --reuse-particlize: one background surface per hydro run (bg_id changes only then)
+                pwriter.Exec(k, bg_id=bg_first, hydro_row=row, job_event=i, **ev)
+            if medium_rows is not None:
+                mex = core.hybrid_medium_export(tasks["HadronizationManager"])
+                for key in ("thermal", "holes"):
+                    rows_k = np.asarray(mex[key], dtype=np.float64)
+                    medium_rows[key].append(np.column_stack([np.full(len(rows_k), k, np.float64), rows_k])
+                                            if len(rows_k) else np.zeros((0, rows_k.shape[1] + 1)))
             frag_n = 0
             if hwriter is not None:
                 if a.n_frag > 1:      # sample 0 = hadronization_hadrons_numpy's, then the extras
@@ -1560,6 +1587,23 @@ def main() -> int:
         summary.update(bulk_bg=out_bulk, bulk_oversample=a.bulk_hadrons)
     if out_bulk_primary:
         summary.update(bulk_bg_primary=out_bulk_primary, keep_primaries=a.keep_primaries)
+    if medium_rows is not None:
+        out_medium = stem + "_hybrid_medium.h5"
+        cols = {"thermal": ["unit", "sample", "kind", "pid", "E", "px", "py", "pz", "t", "x", "y", "z", "mass",
+                            "status"],
+                "holes": ["unit", "sample", "pid", "E", "px", "py", "pz", "t0", "x0", "y0", "z0", "t", "x", "y",
+                          "z", "mass"]}
+        with h5py.File(out_medium, "w") as f:
+            for key, parts in medium_rows.items():
+                arr = np.concatenate(parts) if parts else np.zeros((0, len(cols[key])))
+                f.create_dataset(key, data=arr, compression="gzip")
+                f[key].attrs["columns"] = cols[key]
+            f.attrs["thermal_kind"] = "1 string partner, 2 recombination partner, 3 recombination extra parton"
+            f.attrs["units"] = ("unit = the jet_frag unit (event); sample = fragmentation sample; E, p [GeV]; t, x, y, z "
+                                "[fm] lab: thermal partons where sampled on the surface; holes as handed in (t0..z0) "
+                                "and free-streamed to Tc (t..z)")
+            f.attrs["jet_frag"] = os.path.basename(out_frag) if out_frag else ""
+        summary["hybrid_medium"] = out_medium
     with open(stem + ".json", "w") as f:
         json.dump(summary, f, indent=1)
     print("prod_OO_isr:", json.dumps(summary))

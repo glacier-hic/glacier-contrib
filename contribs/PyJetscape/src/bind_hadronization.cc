@@ -70,6 +70,9 @@
 #if __has_include("iColoredHadronization.h")
 #include "iColoredHadronization.h"
 #endif
+#if __has_include("HybridHadronization.h")
+#include "HybridHadronization.h"
+#endif
 
 namespace py = pybind11;
 using namespace Jetscape;
@@ -202,6 +205,33 @@ void bind_hadronization(py::module_ &m) {
   m.attr("ICOLORED_HAS_COLOUR_CLOSURE") = true;
 #else
   m.attr("ICOLORED_HAS_COLOUR_CLOSURE") = false;
+#endif
+#ifdef HYBRID_HAS_THERMAL_EXPORT
+  m.attr("HYBRID_HAS_THERMAL_EXPORT") = true;
+  m.def(
+      "hybrid_medium_export",
+      [](std::shared_ptr<JetScapeTask> module) {
+        auto h = find_module<HybridHadronization>(module);
+        if (!h)
+          throw std::invalid_argument("no HybridHadronization found in " + module->GetId());
+        auto rows = [](const std::vector<double> &v, int ncol) {
+          std::vector<double> c(v);
+          const py::ssize_t n = static_cast<py::ssize_t>(c.size() / ncol);
+          return vector_to_numpy(std::move(c), {n, static_cast<py::ssize_t>(ncol)});
+        };
+        py::dict d;
+        d["thermal"] = rows(h->ThermalExport(), HybridHadronization::ThermalExportCols);
+        d["holes"] = rows(h->HoleExport(), HybridHadronization::HoleExportCols);
+        return d;
+      },
+      "HybridHadronization: the last event's medium partons, all fragmentation samples. 'thermal' "
+      "(N, 13): sample, kind (1 string partner, 2 recombination partner, 3 recombination extra "
+      "parton), pid, E, px, py, pz, t, x, y, z, mass, status (the thermal partons the positive pass "
+      "used); 'holes' (M, 15): sample, pid, E, px, py, pz, t0, x0, y0, z0 (as handed in), t, x, y, z "
+      "(free-streamed to Tc), mass (LBT's holes).",
+      py::arg("module"));
+#else
+  m.attr("HYBRID_HAS_THERMAL_EXPORT") = false;
 #endif
 #ifdef HADRONIZATION_HAS_SAMPLES
   m.attr("HADRONIZATION_HAS_SAMPLES") = true;
