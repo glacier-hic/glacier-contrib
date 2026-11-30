@@ -74,6 +74,8 @@ def main(argv=None):
     ap.add_argument("--cap", type=float, default=0.3)
     ap.add_argument("--width", type=float, default=1.0, help="factor on the kernel widths")
     ap.add_argument("--rest-frame-norm", action="store_true", dest="rest_frame_norm")
+    ap.add_argument("--calibrate", action="store_true",
+                    help="per-region sampled/lab energy factor from iSS (thermal_return.calibrate_scale) instead of x0.95")
     ap.add_argument("--seed", type=int, default=841)
     ap.add_argument("--max-units", type=int, default=0, dest="max_units")
     ap.add_argument("--out", default=None)
@@ -105,6 +107,7 @@ def main(argv=None):
     out_rows = {"partner": [], "hole": []}      # (unit, sample, pid, E, px, py, pz) of the removed hadrons
     stats = []
     bias = []
+    calib = []
     blocks = None
     cur_bg = -1
     t0 = time.time()
@@ -113,7 +116,11 @@ def main(argv=None):
         bgu = int(ev_bg[u])
         if bgu != cur_bg:
             cells = np.array(pf.surface_unit("bg", bgu), np.float64)
-            blocks = TR.Blocks.build(cells, ks, eta_cell)
+            cscale = None
+            if a.calibrate:
+                cscale, tab = TR.calibrate_scale(core, iss, cells)
+                calib.extend([(bgu, *row) for row in tab])
+            blocks = TR.Blocks.build(cells, ks, eta_cell, cell_scale=cscale)
             # cell kd-tree for the rest-frame boost (tau, x, y, eta scaled ~ block sizes)
             from scipy.spatial import cKDTree
             scl = np.array([1 / ks.block[0], 1 / ks.block[1], 1 / ks.block[1], 1 / ks.block[2]])
@@ -182,6 +189,7 @@ def main(argv=None):
         out, partner=np.concatenate(out_rows["partner"]) if out_rows["partner"] else np.zeros((0, 8)),
         hole=np.concatenate(out_rows["hole"]) if out_rows["hole"] else np.zeros((0, 8)),
         stats=np.array(stats, float).reshape(-1, 15), bias=np.concatenate(bias) if bias else np.zeros((0, 5)),
+        calib=np.array(calib, float).reshape(-1, 6), calibrate=a.calibrate,
         n_return=a.n_return, cs2=a.cs2, cap=a.cap, width=a.width, rest_frame_norm=a.rest_frame_norm,
         stats_cols=np.array(["unit", "sample", "req_partner", "plan_partner", "req_hole", "plan_hole", "clipped",
                              "widened", "removed_partner_E", "removed_hole_E", "left_E", "left_px", "left_py",

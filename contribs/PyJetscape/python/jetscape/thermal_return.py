@@ -75,8 +75,9 @@ class Blocks:
     eta_cell: float
 
     @classmethod
-    def build(cls, cells, ks: KernelSettings, eta_cell=None):
-        """eta_cell: the hydro's eta_s grid spacing (eta_cell_from_music); default the block's deta."""
+    def build(cls, cells, ks: KernelSettings, eta_cell=None, cell_scale=None):
+        """eta_cell: the hydro's eta_s grid spacing (eta_cell_from_music); default the block's deta.
+        cell_scale: per-cell sampled/lab energy factor (calibrate_scale) in place of ks.e_scale."""
         cells = np.asarray(cells, np.float64)
         dtau, dx, deta = ks.block
         key = np.stack([np.floor(cells[:, SURF["tau"]] / dtau), np.floor(cells[:, SURF["x"]] / dx),
@@ -87,11 +88,40 @@ class Blocks:
         elab, erest = cell_lab_energy(cells)
         w = np.clip(elab, 0.0, None)
         E = np.bincount(of_cell, weights=w, minlength=nb)
+        Es = (np.bincount(of_cell, weights=w * cell_scale, minlength=nb) if cell_scale is not None
+              else E * ks.e_scale)
         cen = np.stack([np.bincount(of_cell, weights=w * cells[:, SURF[c]], minlength=nb) for c in
                         ("tau", "x", "y", "eta")], 1) / np.maximum(E, 1e-30)[:, None]
         eta_cell = float(eta_cell) if eta_cell else deta
-        return cls(cells, of_cell, cen, E * ks.e_scale,
+        return cls(cells, of_cell, cen, Es,
                    np.bincount(of_cell, weights=np.clip(erest, 0.0, None), minlength=nb), eta_cell)
+
+
+CALIB_ETA = (0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 1e9)
+CALIB_TAU = (0.0, 2.0, 1e9)
+
+
+def calibrate_scale(core, iss, cells, seed=7, n_samples=5, default=0.95):
+    """Per-cell sampled/lab energy factor from iSS itself: the cells grouped in |eta_s| (CALIB_ETA) x tau (CALIB_TAU)
+    regions, each region sampled alone (n_samples) and its sampled energy divided by its lab energy (positive
+    cells). Regions with no lab energy get `default`. Returns (cell_scale, table rows (eta_lo, tau_lo, n, lab, ratio))."""
+    cells = np.asarray(cells, np.float64)
+    elab = np.clip(cell_lab_energy(cells)[0], 0.0, None)
+    ae, tau = np.abs(cells[:, SURF["eta"]]), cells[:, SURF["tau"]]
+    scale = np.full(len(cells), default)
+    table = []
+    for i in range(len(CALIB_ETA) - 1):
+        for j in range(len(CALIB_TAU) - 1):
+            m = (ae >= CALIB_ETA[i]) & (ae < CALIB_ETA[i + 1]) & (tau >= CALIB_TAU[j]) & (tau < CALIB_TAU[j + 1])
+            lab = float(elab[m].sum())
+            r = default
+            if m.sum() and lab > 0:
+                h = core.soft_sample_cells(iss, np.ascontiguousarray(cells[m].astype(np.float32)),
+                                           int(seed) + 31 * i + j, int(n_samples))
+                r = float(np.asarray(h["p"], float)[:, 0].sum()) / n_samples / lab if len(h["pid"]) else default
+            scale[m] = r
+            table.append((CALIB_ETA[i], CALIB_TAU[j], int(m.sum()), lab, r))
+    return scale, table
 
 
 def eta_cell_from_music(music_input):
