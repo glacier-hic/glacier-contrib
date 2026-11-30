@@ -34,6 +34,10 @@
  *                                       iColoredHadronization: <colour_closure> by hand
  *   jet_hadronization_colour_totals(module)
  *                                       iColoredHadronization: the audits of the run added up
+ *   thermal_partons_sample(cells, seed, tc, lab_flow=True, surface_tau=True)
+ *                                       HybridHadronization's thermal partons (ThermalPartonSampler,
+ *                                       sample_3p1d, Milne) on given surface cells, converted
+ *                                       as Hybrid converts the hydro's cells
  *
  * Capabilities: ISS_DECAYS_SMASH_LIST, SOFT_HAS_PRIMARIES, ICOLORED_HAS_INPUT_RECORD,
  * SOFT_HAS_SAMPLE_CELLS, ICOLORED_HAS_COLOUR_AUDIT, ICOLORED_HAS_COLOUR_CLOSURE (False
@@ -72,6 +76,10 @@
 #endif
 #if __has_include("HybridHadronization.h")
 #include "HybridHadronization.h"
+#endif
+#if __has_include("ThermPtnSampler.h")
+#include "ThermPtnSampler.h"
+#define PYJS_HAS_THERMAL_SAMPLER 1
 #endif
 
 namespace py = pybind11;
@@ -301,6 +309,82 @@ void bind_hadronization(py::module_ &m) {
       "Takes them over without copying: call it once per event, after "
       "soft_hadrons_numpy.",
       py::arg("task"));
+
+#ifdef PYJS_HAS_THERMAL_SAMPLER
+  m.attr("HAS_THERMAL_SAMPLER") = true;
+  m.def(
+      "thermal_partons_sample",
+      [](py::array_t<float, py::array::c_style | py::array::forcecast> cells, unsigned int seed,
+         double tc, bool lab_flow, bool surface_tau) {
+        if (cells.ndim() != 2 || cells.shape(1) != kSurfaceNCols)
+          throw std::invalid_argument(
+              "thermal_partons_sample: need an (N, 32) array, columns SURFACE_CELL_COLUMNS");
+        auto a = cells.unchecked<2>();
+        // HybridHadronization::DoHadronization's conversion of the hydro's cells (3+1D Milne):
+        // the same expressions in the same precision (SurfaceCellInfo is float), so the
+        // partons equal Hybrid's for the same cells, seed and Tc
+        std::vector<std::vector<double>> surf;
+        surf.reserve(static_cast<size_t>(a.shape(0)));
+        for (py::ssize_t i = 0; i < a.shape(0); ++i) {
+          SurfaceCellInfo c;
+          surface_cell_from_row(&a(i, 0), c);
+          double vx = c.umu[1] / c.umu[0];
+          double vy = c.umu[2] / c.umu[0];
+          double vz = c.umu[3] / c.umu[0];
+          if (lab_flow) {
+            const double ch = std::cosh(c.eta), sh = std::sinh(c.eta);
+            const double u_t = c.umu[0] * ch + c.umu[3] * sh;
+            const double u_z = c.umu[0] * sh + c.umu[3] * ch;
+            vx = c.umu[1] / u_t;
+            vy = c.umu[2] / u_t;
+            vz = u_z / u_t;
+          }
+          surf.push_back({c.tau, c.x, c.y, c.eta, c.d3sigma_mu[0], c.d3sigma_mu[1],
+                          c.d3sigma_mu[2], c.d3sigma_mu[3], c.temperature, vx, vy, vz});
+        }
+        std::vector<int> pid;
+        std::vector<double> p, x;
+        {
+          py::gil_scoped_release release;
+          ThermalPartonSampler s(seed, tc);
+          s.set_hypersurface(std::move(surf));
+          s.set_surface_fixes(lab_flow, surface_tau);
+          s.sample_3p1d(false);
+          const int n = s.nTot();
+          pid.resize(n);
+          p.resize(4 * static_cast<size_t>(n));
+          x.resize(4 * static_cast<size_t>(n));
+          for (int i = 0; i < n; ++i) {
+            pid[i] = s.th_pid(i);
+            p[4 * i] = s.th_e(i);
+            p[4 * i + 1] = s.th_px(i);
+            p[4 * i + 2] = s.th_py(i);
+            p[4 * i + 3] = s.th_pz(i);
+            x[4 * i] = s.th_t(i);
+            x[4 * i + 1] = s.th_x(i);
+            x[4 * i + 2] = s.th_y(i);
+            x[4 * i + 3] = s.th_z(i);
+          }
+        }
+        const py::ssize_t n = static_cast<py::ssize_t>(pid.size());
+        py::dict d;
+        d["pid"] = vector_to_numpy(std::move(pid), {n});
+        d["p"] = vector_to_numpy(std::move(p), {n, (py::ssize_t)4});
+        d["x"] = vector_to_numpy(std::move(x), {n, (py::ssize_t)4});
+        return d;
+      },
+      "HybridHadronization's thermal partons on given surface cells, outside a job: an (N, 32) "
+      "float32 array (SURFACE_CELL_COLUMNS, e.g. a particlize file's surface unit), converted as "
+      "Hybrid converts the hydro's cells, and ThermalPartonSampler(seed, tc).sample_3p1d (Milne). "
+      "lab_flow / surface_tau: <thermal_lab_flow> / <thermal_surface_tau> (Hybrid's defaults 1). "
+      "In a job Hybrid seeds the k-th sampling of the run with <Random><seed> + k and takes tc from "
+      "the hydro (its freeze-out temperature). Returns pid (n,) int, p (n, 4) [E, px, py, pz] GeV, "
+      "x (n, 4) [t, x, y, z] fm, in Hybrid's order (shuffled).",
+      py::arg("cells"), py::arg("seed"), py::arg("tc"), py::arg("lab_flow") = true,
+      py::arg("surface_tau") = true);
+#else
+  m.attr("HAS_THERMAL_SAMPLER") = false;
+#endif
 
   m.def(
       "soft_sample_cells",
