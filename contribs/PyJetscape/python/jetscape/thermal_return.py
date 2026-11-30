@@ -22,7 +22,12 @@ Steps (one event, one fragmentation sample):
    Hybrid's settings (limitTau0, tau0Max 10 mm), so the removed hadrons carry Hybrid's stable list.
 4. Leftover: the partons' four-momentum minus the removed hadrons', per event.
 
-Status: -841 returned partners, -842 returned LBT holes. Model code, not vetted.
+Status: -841 returned partners, -842 returned LBT holes, +843 deposited partons (T3). Model code, not vetted.
+
+Optional momentum part (dipole_field, sample_dipole; return_job.py --dipole): each returned or deposited parton gives
+its kernel region (enthalpy W) a velocity shift du = sign p* / W in the region's rest frame; the region's thermal
+emission weighted p*_h . du / T (first order) carries the parton's momentum and no energy in the fluid frame, sampled
+as extra +844 / -844 hadrons (probability |w_h|, clipped at 1).
 """
 
 from __future__ import annotations
@@ -263,6 +268,177 @@ class PythiaDecayer:
                 out_pid.append(ev[i].id())
                 out_p.append((ev[i].e(), ev[i].px(), ev[i].py(), ev[i].pz()))
         return np.asarray(out_pid, np.int64), np.asarray(out_p, float).reshape(-1, 4)
+
+
+STATUS_DIPOLE = 844      # +844 extra positive, -844 extra negative hadrons of the momentum (dipole) part
+
+
+def cell_fluid(cells):
+    """Per cell: comoving volume V = u.dsigma (iSS's, with tau), enthalpy W = (e + P) V (>= 0), lab four-velocity
+    (t, x, y, z) and temperature."""
+    tau, eta = cells[:, SURF["tau"]], cells[:, SURF["eta"]]
+    d0, d1, d2, d3 = (cells[:, SURF[f"ds{i}"]] for i in range(4))
+    u0, u1, u2, u3 = (cells[:, SURF[f"u{i}"]] for i in range(4))
+    V = tau * (u0 * d0 + u1 * d1 + u2 * d2 + u3 * d3 / tau)
+    W = np.clip((cells[:, SURF["e"]] + cells[:, SURF["P"]]) * V, 0.0, None)
+    U = np.stack([np.cosh(eta) * u0 + np.sinh(eta) * u3, u1, u2, np.sinh(eta) * u0 + np.cosh(eta) * u3], 1)
+    U /= np.sqrt(np.clip(U[:, 0] ** 2 - (U[:, 1:] ** 2).sum(1), 1e-12, None))[:, None]
+    return V, W, U, cells[:, SURF["T"]]
+
+
+def rest_momentum(P, U):
+    """Spatial momentum of four-momenta P (n, 4: E px py pz) in the frames of lab four-velocities U (n, 4)."""
+    P, U = np.atleast_2d(P), np.atleast_2d(U)
+    g = U[:, 0]
+    b = U[:, 1:] / g[:, None]
+    bp = (b * P[:, 1:]).sum(1)
+    b2 = (b ** 2).sum(1)
+    k = np.where(b2 > 0, (g - 1) / np.maximum(b2, 1e-30), 0.0)
+    return P[:, 1:] + (k * bp - g * P[:, 0])[:, None] * b
+
+
+@dataclass
+class DipoleField:
+    """The momentum part of the return: per block a weight A_b (sum of the partons' kernel profiles) and a velocity
+    shift D_b (kernel-weighted mean of the partons' du = sign p* / W, in the block's rest frame), with the cell
+    sampling scaled by c_b (A_b c_b is the cells' ds factor, D_b / c_b the shift the sampled hadrons see)."""
+    A: np.ndarray
+    D: np.ndarray
+    c: np.ndarray
+    du: np.ndarray            # |du| per parton
+    W_region: np.ndarray      # W_i per parton [GeV]
+    p_star: np.ndarray        # (n, 3) signed rest-frame momenta per parton
+    dropped: float = 0.0      # share of sum_b A_b W_b |D_b| in the blocks left out (coverage)
+
+
+def dipole_field(blocks: Blocks, partons: dict, ks: KernelSettings, width=1.0, p_ref=1.5, w_target=0.5,
+                 coverage=1.0):
+    """partons: source -> dict(P (n, 4) lab four-momenta, pos (n, 4) tau x y eta, sig_extra, sign (+1 added: soft,
+    -1 removed: partners, holes)). For each parton the kernel region (Gaussian profile, the return's widths x width,
+    no capping) with enthalpy W_i = sum_b w_ib W_b gets du_i = sign p*_i / W_i, p*_i in the region's enthalpy-weighted
+    rest frame. Thermal emission from the region weighted 1 + p*_h.du / T then carries sum_i sign p*_i on average
+    (first order in du) and no energy in the fluid frame. Per block the partons superpose: A_b = sum_i w_ib,
+    D_b = sum_i w_ib du_i / A_b. c_b = min(1, |D_b| p_ref / (w_target T_b)) thins the sampling where the weights are
+    small (unbiased: the hadrons then see D_b / c_b)."""
+    cells = blocks.cells
+    nb = len(blocks.energy)
+    _, Wc, Uc, Tc = cell_fluid(cells)
+    oc = blocks.of_cell
+    Wb = np.bincount(oc, weights=Wc, minlength=nb)
+    Ub = np.stack([np.bincount(oc, weights=Wc * Uc[:, k], minlength=nb) for k in range(4)], 1)
+    Ub /= np.sqrt(np.clip(Ub[:, 0] ** 2 - (Ub[:, 1:] ** 2).sum(1), 1e-30, None))[:, None]
+    Tb = np.bincount(oc, weights=Wc * Tc, minlength=nb) / np.maximum(Wb, 1e-30)
+    cen = blocks.centre
+    A = np.zeros(nb)
+    Dn = np.zeros((nb, 3))
+    dus, Wis, pss = [], [], []
+    for src in sorted(partons):
+        p = partons[src]
+        for i in range(len(p["P"])):
+            tau, x, y, eta = p["pos"][i]
+            ext = 0.0 if p.get("sig_extra") is None else float(p["sig_extra"][i])
+            st = np.hypot(ks.sigma_t, ext) * width
+            se = max(ks.sigma_eta_fm / max(tau, 1e-6), blocks.eta_cell) * width
+            if ext > 0:
+                se = np.hypot(se, ext / max(tau, 1e-6))
+            sta = np.hypot(ks.sigma_tau, ext) * width
+            d2 = (((cen[:, 1] - x) ** 2 + (cen[:, 2] - y) ** 2) / st ** 2 + (cen[:, 3] - eta) ** 2 / se ** 2
+                  + (cen[:, 0] - tau) ** 2 / sta ** 2)
+            near = np.flatnonzero((d2 < ks.reach ** 2) & (Wb > 0))
+            if not len(near):
+                continue
+            w = np.exp(-0.5 * d2[near])
+            Wi = float((w * Wb[near]).sum())
+            if Wi <= 0:
+                continue
+            Ur = (w * Wb[near]) @ Ub[near]
+            Ur /= np.sqrt(max(Ur[0] ** 2 - Ur[1:] @ Ur[1:], 1e-30))
+            ps = p["sign"] * rest_momentum(p["P"][i], Ur)[0]
+            du = ps / Wi
+            np.add.at(A, near, w)
+            np.add.at(Dn, near, w[:, None] * du[None, :])
+            dus.append(float(np.linalg.norm(du)))
+            Wis.append(Wi)
+            pss.append(ps)
+    D = np.divide(Dn, A[:, None], out=np.zeros_like(Dn), where=A[:, None] > 0)
+    D[np.linalg.norm(D, axis=1) < 1e-12] = 0.0          # exact cancellation (e.g. a copy and its hole)
+    c = np.clip(np.linalg.norm(D, axis=1) * p_ref / (w_target * np.maximum(Tb, 1e-3)), 0.0, 1.0)
+    # iSS's cost goes with the number of cells: keep the blocks that carry `coverage` of the expected momentum
+    # magnitude sum_b A_b W_b |D_b| (the rest is dropped and counted)
+    mom = A * Wb * np.linalg.norm(D, axis=1)
+    dropped = 0.0
+    if coverage < 1.0 and mom.sum() > 0:
+        order = np.argsort(mom)[::-1]
+        cum = np.cumsum(mom[order]) / mom.sum()
+        cut = order[np.searchsorted(cum, coverage) + 1:]
+        dropped = float(mom[cut].sum() / mom.sum())
+        A = A.copy()
+        A[cut] = 0.0
+    return DipoleField(A, D, c, np.asarray(dus), np.asarray(Wis), np.asarray(pss).reshape(-1, 3), dropped)
+
+
+def sample_dipole(core, iss, blocks: Blocks, field: DipoleField, seed, n_samples=1, decayer=None, lam_ref=1.0):
+    """The momentum part: iSS on the cells with ds x A_b c_b; each primary h gets w_h = p*_h . (D_b / c_b) / T_cell
+    in its cell's rest frame and is kept as a +844 hadron with probability w_h (w_h > 0) or a -844 one with
+    probability |w_h| (w_h < 0), |w_h| clipped at 1; kept primaries are decayed like the return's.
+    -> dict(pos: dict(pid, p, sample), neg: ..., n_primaries, n_clipped, w_abs_mean)."""
+    lam = field.A * field.c
+    empty = {"pid": np.zeros(0, np.int64), "p": np.zeros((0, 4)), "sample": np.zeros(0, np.int64)}
+    out = {"pos": dict(empty), "neg": dict(empty), "n_primaries": 0, "n_clipped": 0, "w_abs_mean": 0.0}
+    if not (lam > 0).any():
+        return out
+    s = int(seed) * 2 + 7
+    # Poisson thinning of the cells (iSS's cost goes with the cell count): a cell with weight lambda < lam_ref is
+    # kept with probability lambda / lam_ref at weight lam_ref, others at their weight; the emission is unchanged
+    # on average
+    fc = lam[blocks.of_cell]
+    rng_c = np.random.default_rng(s + 17)
+    q = np.minimum(fc / lam_ref, 1.0)
+    sel = (fc > 0) & (rng_c.random(len(fc)) < q)
+    wcell = np.maximum(fc[sel], lam_ref)
+    cells = blocks.cells[sel].copy()
+    cells[:, SURF["ds0"]:SURF["ds3"] + 1] *= wcell[:, None]
+    cidx = np.flatnonzero(sel)
+    h = core.soft_sample_cells(iss, np.ascontiguousarray(cells.astype(np.float32)), s, int(n_samples))
+    prim = core.soft_primaries_numpy(iss) if decayer is not None else None
+    src = prim if prim is not None else h
+    pid = np.asarray(src["pid"], np.int64)
+    if not len(pid):
+        return out
+    p4 = np.asarray(src["p"], float)
+    x4 = np.asarray(src["x"], float)
+    cnt = np.asarray(src["sample_counts"], int)
+    samp = np.repeat(np.arange(len(cnt)), cnt)
+    # each hadron's cell: nearest sampled cell in (tau, x, y, eta_s)
+    from scipy.spatial import cKDTree
+    _, Wc, Uc, Tc = cell_fluid(cells)
+    pos = surface_position(x4[:, 0], x4[:, 1], x4[:, 2], x4[:, 3])
+    tree = cKDTree(np.column_stack([cells[:, SURF["tau"]], cells[:, SURF["x"]], cells[:, SURF["y"]],
+                                    cells[:, SURF["eta"]] * np.maximum(cells[:, SURF["tau"]], 0.1)]))
+    _, k = tree.query(np.column_stack([pos[:, 0], pos[:, 1], pos[:, 2], pos[:, 3] * np.maximum(pos[:, 0], 0.1)]))
+    blk = blocks.of_cell[cidx[k]]
+    pst = rest_momentum(p4, Uc[k])
+    Deff = field.D[blk] / np.maximum(field.c[blk], 1e-12)[:, None]
+    w = (pst * Deff).sum(1) / np.maximum(Tc[k], 1e-3)
+    rng = np.random.default_rng(s)
+    keep = rng.random(len(w)) < np.minimum(np.abs(w), 1.0)
+    out["n_primaries"] = int(len(w))
+    out["n_clipped"] = int((np.abs(w) > 1).sum())
+    out["w_abs_mean"] = float(np.abs(w).mean())
+    for key, m in (("pos", keep & (w > 0)), ("neg", keep & (w < 0))):
+        if decayer is None:
+            out[key] = {"pid": pid[m], "p": p4[m], "sample": samp[m]}
+            continue
+        pids, ps, ss = [], [], []
+        for j in range(len(cnt)):
+            mj = m & (samp == j)
+            decayer.reseed(s * 1013 + j + (0 if key == "pos" else 500009))
+            q, pp = decayer.decay(pid[mj], p4[mj])
+            pids.append(q)
+            ps.append(pp)
+            ss.append(np.full(len(q), j))
+        out[key] = {"pid": np.concatenate(pids), "p": np.concatenate(ps), "sample": np.concatenate(ss)}
+    return out
 
 
 def sample_removed(core, iss, blocks, res: ReturnResult, seed, n_samples=1, decayer=None, seed_index=None):

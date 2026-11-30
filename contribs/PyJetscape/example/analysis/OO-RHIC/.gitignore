@@ -13,3 +13,5 @@ phys_readme.md
 # executed comparison notebook and its HTML (results; rebuilt by build_models_notebook.py)
 hybrid_thermal_return/models_compare.ipynb
 hybrid_thermal_return/models_compare.html
+hybrid_thermal_return/wake_vs_standin.ipynb
+hybrid_thermal_return/wake_vs_standin.html

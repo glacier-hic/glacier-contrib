@@ -43,10 +43,13 @@ PT_BANDS = np.array([0, 0.5, 1.5, 1e9])
 DETA = np.linspace(-4, 4, 33)
 DPHI = np.linspace(0, np.pi, 17)
 SPECIES = {"pi": 211, "K": 321, "p": 2212}
-STATUS = {"partner": -841, "hole": -842, "soft": 843}
+STATUS = {"partner": -841, "hole": -842, "soft": 843, "dipole_pos": 844, "dipole_neg": -844}
 
 S = "{d}/OO_isr_seed{s}_hadrons_jet_frag.h5"
 RET = "{d}/OO_isr_seed{s}_return.npz"
+RETT = "{d}/OO_isr_seed{s}_return{t}.npz"
+BULK = "{d}/OO_isr_seed{s}_hadrons_bulk_{leg}.h5"
+PST_OVERRIDE = {}        # path -> class code of a "plus"/"minus" component (default 851: medium response)
 MOD = "MOD/{v}_seed{s}_hadrons_jet_frag.h5"
 
 
@@ -85,10 +88,54 @@ def groups():
         "F": [("frag", MOD.format(v="Fn", s="{s}"), "all"),
               ("ret", RET.format(d="T3M1_null_e2", s="{s}"), ("hole", "soft"))],
     }
-    return {"real": real, "real24": {k: real[k] for k in ("A1", "A", "A2", "C", "E", "E2")}, "null": null,
+    T3 = ("partner", "hole", "soft")
+    run1null = {"B05n": [("frag", S.format(d="T3FN_e05", s="{s}"), "all"), ("ret", RET.format(d="T3FN_e05", s="{s}"), T3)],
+                "B1n": [("frag", S.format(d="T3FN_e1", s="{s}"), "all"), ("ret", RET.format(d="T3FN_e1", s="{s}"), T3)],
+                "B2n": [("frag", S.format(d="T3M1_null_e2", s="{s}"), "all"),
+                        ("ret", RET.format(d="T3M1_null_e2", s="{s}"), T3)],
+                "B05": real["B05"], "B": real["B"], "B2": real["B2"]}
+    kvar = {}
+    for c in ("e1", "e05", "e2"):
+        for t in ("", "_cap015", "_cap05", "_w2", "_w05"):
+            kvar[f"{c}{t or '_std'}"] = [("frag", S.format(d=f"T3M1_{c}", s="{s}"), "all"),
+                                         ("ret", RETT.format(d=f"T3M1_{c}", s="{s}", t=t), T3)]
+    dip = {}
+    for c in ("e1", "e2"):
+        dip[f"{c}_plain"] = [("frag", S.format(d=f"T3M1_{c}", s="{s}"), "all"),
+                             ("ret", RETT.format(d=f"T3M1_{c}", s="{s}", t=""), T3)]
+        dip[f"{c}_dipole"] = [("frag", S.format(d=f"T3M1_{c}", s="{s}"), "all"),
+                              ("ret", RETT.format(d=f"T3M1_{c}", s="{s}", t="_dip"), T3 + ("dipole_pos", "dipole_neg"))]
+    cut2 = {"B2": real["B2"],
+            "D2": [("frag", MOD.format(v="D2", s="{s}"), "all"), ("ret", RET.format(d="T3M1_e2", s="{s}"), ("hole", "soft"))],
+            "F2": [("frag", MOD.format(v="F2", s="{s}"), "all"), ("ret", RET.format(d="T3M1_e2", s="{s}"), ("hole", "soft"))],
+            "D2_200": [("frag", MOD.format(v="D2_200", s="{s}"), "all"),
+                       ("ret", RET.format(d="T3M1_e2", s="{s}"), ("hole", "soft"))],
+            "A2": real["A2"]}
+    P5 = {"P5H": [("frag", S.format(d="P5_e2.0", s="{s}"), "all"), ("ret", RET.format(d="P5_e2.0", s="{s}"), ("partner",)),
+                  ("frag", BULK.format(d="P5_e2.0", s="{s}", leg="jet"), "plus"),
+                  ("frag", BULK.format(d="P5_e2.0", s="{s}", leg="bg"), "minus")],
+          "P5C_200": [("frag", MOD.format(v="P5C_200", s="{s}"), "all"),
+                      ("frag", BULK.format(d="P5_e2.0", s="{s}", leg="jet"), "plus"),
+                      ("frag", BULK.format(d="P5_e2.0", s="{s}", leg="bg"), "minus")],
+          "P5C": [("frag", MOD.format(v="P5C", s="{s}"), "all"),
+                  ("frag", BULK.format(d="P5_e2.0", s="{s}", leg="jet"), "plus"),
+                  ("frag", BULK.format(d="P5_e2.0", s="{s}", leg="bg"), "minus")]}
+    return {"run1null": run1null, "p5": P5, "cut2": cut2, "p5vsB2": {**P5, "B2": real["B2"], "B": real["B"], "D": real["D"],
+                                                      "F": real["F"], "A2": real["A2"]}, "kvar": kvar, "dipole": dip,
+            "dipole_null": {"e100_plain": [("frag", S.format(d="T3M1_null_e100", s="{s}"), "all"),
+                                           ("ret", RET.format(d="T3M1_null_e100", s="{s}"), T3)],
+                            "e100_dipole": [("frag", S.format(d="T3M1_null_e100", s="{s}"), "all"),
+                                            ("ret", RETT.format(d="T3M1_null_e100", s="{s}", t="_dip"),
+                                             T3 + ("dipole_pos", "dipole_neg"))]},
+            "real": real, "real24": {k: real[k] for k in ("A1", "A", "A2", "C", "E", "E2")}, "null": null,
             "pp": {"GH": [("frag", S.format(d="PPH", s="{s}"), "all")],
                    "GC": [("frag", MOD.format(v="PPC", s="{s}"), "all")],
-                   "GE": [("frag", MOD.format(v="PPE", s="{s}"), "all")]},
+                   "GE": [("frag", MOD.format(v="PPE", s="{s}"), "all")],
+                   # eCMforHadronization 200 (beam ends at +-sqrt(s)/6): Hybrid with fake partons (GH200) and with
+                   # the real beam remnants (GH200R), Colorless (GC200)
+                   "GH200": [("frag", S.format(d="PPH200", s="{s}"), "all")],
+                   "GH200R": [("frag", S.format(d="PPH200R", s="{s}"), "all")],
+                   "GC200": [("frag", MOD.format(v="PPC200", s="{s}"), "all")]},
             "e100": {"B": [("frag", S.format(d="T3M1_null_e100", s="{s}"), "all"),
                            ("ret", RET.format(d="T3M1_null_e100", s="{s}"), ("partner", "hole", "soft"))]}}
 
@@ -177,7 +224,7 @@ def unit_rows(F, u):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("base")
-    ap.add_argument("--group", required=True, choices=("real", "real24", "null", "e100", "pp"))
+    ap.add_argument("--group", required=True, choices=("real", "real24", "null", "e100", "pp", "run1null", "kvar", "dipole", "dipole_null", "p5", "p5vsB2", "cut2"))
     ap.add_argument("--seeds", default="967001-967004")
     ap.add_argument("--exclude", default="", help="SEED:UNIT[,...] left out in every variant")
     ap.add_argument("--variants", default=None, help="comma list (default: the group's)")
@@ -193,6 +240,7 @@ def main(argv=None):
     acc = {v: Acc(keep) for v in names}
     extra = {v: {"left_E": [], "partners_n": [], "partners_E": [], "audit": {}, "dep_n": [], "dep_E": []} for v in names}
     seeds, ev_ids = [], []
+    n_axis = {v: 0 for v in names}
     for seed in range(lo, hi + 1):
         paths = {v: [(c[0], os.path.join(a.base, c[1].format(s=seed)), c[2]) for c in G[v]] for v in names}
         missing = [p for v in names for _, p, _ in paths[v] if not os.path.exists(p)]
@@ -210,11 +258,28 @@ def main(argv=None):
         for u in range(n_units):
             if (seed, u) in excl:
                 continue
-            par = axis_src["par"][axis_src["po"][u]: axis_src["po"][u + 1]]
-            jets = jets_of(par)
-            axis = (float(jets[np.argmax(jets[:, 0])][1]), float(jets[np.argmax(jets[:, 0])][2])) if len(jets) else None
             ev_ids.append((seed, u))
+            axes = {}
             for v in names:
+                # the leading parton jet of the event's full shower: R2F's partons for the stand-in and offline variants
+                # (their own files hold the partons after deposition); for the two-stage variants (P5*) their own
+                # partons including the liquefier's absorbed ones (pstat -11); p+p: PPH
+                two_stage = any("P5_" in p or "/P5C_" in p for _, p, _ in paths[v])
+                if two_stage:
+                    src_f = next(cache[p] for kind, p, _ in paths[v] if kind == "frag" and "par" in cache[p])
+                else:
+                    src_f = axis_src
+                key = id(src_f)
+                if key not in axes:
+                    par = src_f["par"][src_f["po"][u]: src_f["po"][u + 1]]
+                    keep = (par[:, 2] >= 0) | (par[:, 2] == -11) if len(par) else np.zeros(0, bool)
+                    pk = par[keep].copy()
+                    pk[pk[:, 2] == -11, 2] = 0             # jets_of takes pstat >= 0
+                    jets = jets_of(pk) if keep.any() else np.zeros((0, 3))
+                    axes[key] = ((float(jets[np.argmax(jets[:, 0])][1]), float(jets[np.argmax(jets[:, 0])][2]))
+                                 if len(jets) else None)
+                axis = axes[key]
+                n_axis[v] += axis is not None
                 L = []
                 for kind, p, sel in paths[v]:
                     X = cache[p]
@@ -223,7 +288,11 @@ def main(argv=None):
                         if sel == "pos":
                             m = pst > 0
                             pid, pst, pp, w = pid[m], pst[m], pp[m], w[m]
-                        L.append((pid, pst, pp, np.where(pst < 0, -w, w)))
+                        if sel in ("plus", "minus"):      # every hadron with this sign (bulk_jet +, bulk_bg -)
+                            code = PST_OVERRIDE.get(p, 851) * (1 if sel == "plus" else -1)
+                            L.append((pid, np.full(len(pid), code), pp, w if sel == "plus" else -w))
+                        else:
+                            L.append((pid, pst, pp, np.where(pst < 0, -w, w)))
                         aud = X["audit"]
                         for k_, arr in aud.items():
                             extra[v]["audit"].setdefault(k_, []).append(float(arr[u]))
@@ -287,6 +356,7 @@ def main(argv=None):
             o["colour_audit_per_event"] = {k: float(np.mean(x)) for k, x in E["audit"].items()}
             o["colour_audit_total"] = {k: float(np.sum(x)) for k, x in E["audit"].items()}
             o["colour_audit_events_nonzero"] = {k: int(np.count_nonzero(x)) for k, x in E["audit"].items()}
+        o["events_with_axis"] = n_axis[v]
         out["variants"][v] = o
         for k in A.keep:
             npz[f"{v}/{k}"] = np.array(A.rows[k])

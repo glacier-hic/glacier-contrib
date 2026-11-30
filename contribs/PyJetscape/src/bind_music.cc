@@ -146,6 +146,14 @@ void bind_music(py::module_ &m) {
            "state with the checkpoint at its step.  music4gpu; CPU MUSIC "
            "ignores it.",
            py::arg("other"))
+#ifdef MPIMUSIC_HAS_RESTART_STRINGS
+      .def("set_restart_strings", &MpiMusic::set_restart_strings,
+           "With set_restart_from: take the QCD string list the other instance used in its last evolution "
+           "instead of the current event's (hydro reuse with strings made every event, e.g. ISR): this leg is then "
+           "the reused background plus the droplets.",
+           py::arg("on"))
+      .def("get_restart_strings", &MpiMusic::get_restart_strings)
+#endif
       .def("get_restart_status", &MpiMusic::get_restart_status,
            "What the last evolution did with set_restart_from ('' if not set).")
       .def("get_hit_grid_boundary", &MpiMusic::get_hit_grid_boundary,

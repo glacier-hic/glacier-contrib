@@ -164,7 +164,9 @@ def parse_args() -> argparse.Namespace:
                         "both surfaces (jet = MUSIC_2, bg = MUSIC), so the medium response is iSS(jet) - iSS(bg) "
                         "(hadronize.py --tags bulk_jet,bulk_bg --correlated). Hybrid samples its thermal partons "
                         "on MUSIC (the first hydro) and skips the liquefier's partons (X-SCAPE 127084c7). "
-                        "Needs --reuse 1 (with ISR the strings change every event)")
+                        "With --reuse N > 1 (and --reuse-particlize) MUSIC is reused for N events and MUSIC_2 "
+                        "restarts from its checkpoint with ITS strings (set_restart_strings), so the medium "
+                        "response is the reused background plus this event's droplets")
     p.add_argument("--liquefier-ecut", type=float, default=2.0, dest="liquefier_ecut",
                    help="--two-stage: <Liquefier><e_threshold> [GeV] (threshold_energy_switch 1; default 2.0)")
     p.add_argument("--liquefier-frame", choices=("bjorken", "lab", "fluid"), default="fluid",
@@ -1056,9 +1058,12 @@ def main() -> int:
     if a.aa_vacuum and not a.vacuum:
         sys.exit("run_prod_oo_isr.py: --aa-vacuum goes with --vacuum")
     if a.two_stage:
-        if a.reuse != 1 or a.vacuum or a.bulk_hadrons or a.keep_primaries or a.no_particlize:
-            sys.exit("run_prod_oo_isr.py: --two-stage needs --reuse 1 and the particlize file, and goes "
-                     "without --vacuum, --bulk-hadrons, --keep-primaries")
+        if a.vacuum or a.bulk_hadrons or a.keep_primaries:
+            sys.exit("run_prod_oo_isr.py: --two-stage goes without --vacuum, --bulk-hadrons, --keep-primaries")
+        if a.reuse > 1 and not a.reuse_particlize:
+            sys.exit("run_prod_oo_isr.py: --two-stage with --reuse N > 1 needs --reuse-particlize (both surfaces)")
+        if a.reuse == 1 and a.no_particlize:
+            sys.exit("run_prod_oo_isr.py: --two-stage needs the particlize file")
     if a.vacuum:
         if a.bulk_hadrons:
             sys.exit("run_prod_oo_isr.py: --vacuum has no medium: no --bulk-hadrons")
@@ -1315,6 +1320,12 @@ def main() -> int:
         if hasattr(jet2, "set_store_evolution"):
             jet2.set_store_evolution(False)
         tau_delay = float(_text(root, "Liquefier/CausalLiquefier/tau_delay"))
+        if a.reuse > 1 and (a.no_music2_restart or not hasattr(jet2, "set_restart_strings")):
+            sys.exit("run_prod_oo_isr.py: --two-stage with --reuse N > 1 needs the MUSIC_2 restart with the "
+                     "background's strings (X-SCAPE MpiMusic::set_restart_strings): otherwise MUSIC_2 would "
+                     "evolve the current event's strings against a reused background")
+        if hasattr(jet2, "set_restart_strings"):
+            jet2.set_restart_strings(True)        # MUSIC_2 = the (reused) background's strings + the droplets
         if a.no_music2_restart or not hasattr(hydro, "set_checkpoint_tau"):
             print(f"  2-stage  {JET2_ID} runs from tau0 (no restart)")
         else:

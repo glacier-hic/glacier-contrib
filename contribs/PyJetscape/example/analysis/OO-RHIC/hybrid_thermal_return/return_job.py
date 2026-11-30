@@ -80,6 +80,11 @@ def main(argv=None):
                     help="return only partners and holes with |eta_s| below this at their surface position (0: all)")
     ap.add_argument("--soft-seed-as-hole", action="store_true", dest="soft_seed_as_hole",
                     help="T3 check: the soft partons' iSS call takes the holes' seed (identical weights cancel exactly)")
+    ap.add_argument("--dipole", action="store_true",
+                    help="also the momentum part: per returned or deposited parton a velocity shift du = sign p*/W of its "
+                         "kernel region, sampled as extra +844 / -844 hadrons (thermal_return.dipole_field)")
+    ap.add_argument("--dipole-width", type=float, default=1.0, dest="dipole_width",
+                    help="factor on the kernel widths for the momentum part only (larger: smaller du)")
     ap.add_argument("--seed", type=int, default=841)
     ap.add_argument("--max-units", type=int, default=0, dest="max_units")
     ap.add_argument("--out", default=None)
@@ -109,7 +114,8 @@ def main(argv=None):
     dec = TR.PythiaDecayer()
     eta_cell = TR.eta_cell_from_music(pf.music_input())
     cs = np.sqrt(a.cs2) if a.cs2 > 0 else 0.0
-    out_rows = {"partner": [], "hole": [], "soft": []}   # (unit, sample, return sample, pid, E, px, py, pz)
+    out_rows = {"partner": [], "hole": [], "soft": [], "dipole_pos": [], "dipole_neg": []}   # (unit, sample, return sample, pid, E, px, py, pz)
+    dip_stats, dip_du = [], []
     soft_stats = []
     stats = []
     bias = []
@@ -172,6 +178,32 @@ def main(argv=None):
                 if r is not None and len(r["pid"]):
                     out_rows["soft"].append(np.column_stack([np.full(len(r["pid"]), u), np.full(len(r["pid"]), smp),
                                                              r["sample"], r["pid"], r["p"]]))
+            if a.dipole:
+                dp = {}
+                if len(tp):
+                    dp["partner"] = {**partons["partner"], "P": tp[:, 4:8], "sign": -1.0}
+                if len(hp):
+                    dp["hole"] = {**partons["hole"], "P": hp[:, 3:7], "sign": -1.0}
+                if len(sp):
+                    dp["soft"] = {**partons["soft"], "P": sp[:, 3:7], "sign": 1.0}
+                fld = TR.dipole_field(blocks, dp, ks, width=a.dipole_width)
+                dip = TR.sample_dipole(core, iss, blocks, fld, seed, a.n_return, dec)
+                for key in ("pos", "neg"):
+                    r = dip[key]
+                    if len(r["pid"]):
+                        out_rows[f"dipole_{key}"].append(np.column_stack([np.full(len(r["pid"]), u), np.full(len(r["pid"]), smp),
+                                                                         r["sample"], r["pid"], r["p"]]))
+                # momentum ledger: signed partons (soft +, partners and holes -) against the signed hadrons
+                S = (sp[:, 3:7].sum(0) if len(sp) else 0) - (tp[:, 4:8].sum(0) if len(tp) else 0) - (hp[:, 3:7].sum(0) if len(hp) else 0)
+                Hs = sum((rem[k]["p"].sum(0) if k in rem and len(rem[k]["pid"]) else np.zeros(4)) * (1 if k == "soft" else -1)
+                         for k in ("partner", "hole", "soft")) / a.n_return
+                Hd = (dip["pos"]["p"].sum(0) - dip["neg"]["p"].sum(0)) / a.n_return
+                lb, la = S - Hs, S - Hs - Hd
+                ax = axis if axis is not None else np.zeros(3)
+                dip_stats.append([u, smp, *lb, *la, float(lb[1:] @ ax), float(la[1:] @ ax), dip["n_primaries"],
+                                  dip["n_clipped"], dip["w_abs_mean"], len(fld.du), *Hd, fld.dropped])
+                dip_du.append(np.column_stack([np.full(len(fld.du), u), np.full(len(fld.du), smp), fld.du, fld.W_region,
+                                               np.linalg.norm(fld.p_star, axis=1) if len(fld.p_star) else np.zeros(0)]))
             p_in = np.zeros(4)
             p_out = np.zeros(4)
             for srcn, rows in (("partner", tp), ("hole", hp)):
@@ -216,6 +248,16 @@ def main(argv=None):
         out, partner=np.concatenate(out_rows["partner"]) if out_rows["partner"] else np.zeros((0, 8)),
         hole=np.concatenate(out_rows["hole"]) if out_rows["hole"] else np.zeros((0, 8)),
         soft=np.concatenate(out_rows["soft"]) if out_rows["soft"] else np.zeros((0, 8)),
+        dipole_pos=np.concatenate(out_rows["dipole_pos"]) if out_rows["dipole_pos"] else np.zeros((0, 8)),
+        dipole_neg=np.concatenate(out_rows["dipole_neg"]) if out_rows["dipole_neg"] else np.zeros((0, 8)),
+        dipole=a.dipole, dipole_width=a.dipole_width,
+        dipole_stats=np.array(dip_stats, float).reshape(-1, 21),
+        dipole_stats_cols=np.array(["unit", "sample", "left0_E", "left0_px", "left0_py", "left0_pz", "left1_E", "left1_px",
+                                    "left1_py", "left1_pz", "left0_along_jet", "left1_along_jet", "n_primaries",
+                                    "n_clipped", "w_abs_mean", "n_partons", "dip_E", "dip_px", "dip_py", "dip_pz",
+                                    "dropped_share"]),
+        dipole_du=np.concatenate(dip_du) if dip_du else np.zeros((0, 5)),
+        dipole_du_cols=np.array(["unit", "sample", "du_abs", "W_region", "pstar_abs"]),
         soft_stats=np.array(soft_stats, float).reshape(-1, 9),
         soft_stats_cols=np.array(["unit", "sample", "req_soft", "plan_soft", "added_E", "left_E", "left_px",
                                   "left_py", "left_pz"]),
