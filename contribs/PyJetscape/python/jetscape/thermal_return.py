@@ -33,7 +33,7 @@ import numpy as np
 
 SURF = {c: i for i, c in enumerate(("tau", "x", "y", "eta", "ds0", "ds1", "ds2", "ds3", "u0", "u1", "u2", "u3",
                                     "e", "T", "P"))}
-STATUS = {"partner": -841, "hole": -842}
+STATUS = {"partner": -841, "hole": -842, "soft": 843}
 
 
 @dataclass
@@ -265,11 +265,16 @@ class PythiaDecayer:
         return np.asarray(out_pid, np.int64), np.asarray(out_p, float).reshape(-1, 4)
 
 
-def sample_removed(core, iss, blocks, res: ReturnResult, seed, n_samples=1, decayer=None):
+def sample_removed(core, iss, blocks, res: ReturnResult, seed, n_samples=1, decayer=None, seed_index=None):
     """One iSS call per source on its weighted cells -> {source: dict(pid, p (n, 4), sample (n,))}. With a decayer the
-    iSS primaries (undecayed; <keep_primaries> must be on in iSS's XML block) are decayed by Pythia."""
+    iSS primaries (undecayed; <keep_primaries> must be on in iSS's XML block) are decayed by Pythia. seed_index:
+    {source: j} overrides the per-source seed index (default: the source's position in sorted order), e.g. to give
+    two sources a common iSS seed. The sampled hadrons are the same whether they are removed (partners, holes) or
+    added (T3's soft partons, +843); the sign is the caller's."""
     out = {}
     for j, (src, fb) in enumerate(sorted(res.fraction.items())):
+        if seed_index and src in seed_index:
+            j = seed_index[src]
         cells = weighted_cells(blocks, fb)
         if len(cells) == 0:
             out[src] = {"pid": np.zeros(0, np.int64), "p": np.zeros((0, 4)), "sample": np.zeros(0, np.int64)}

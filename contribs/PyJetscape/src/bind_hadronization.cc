@@ -222,13 +222,17 @@ void bind_hadronization(py::module_ &m) {
         py::dict d;
         d["thermal"] = rows(h->ThermalExport(), HybridHadronization::ThermalExportCols);
         d["holes"] = rows(h->HoleExport(), HybridHadronization::HoleExportCols);
+#ifdef HYBRID_HAS_SOFT_EXPORT
+        d["soft"] = rows(h->SoftExport(), HybridHadronization::SoftExportCols);
+#endif
         return d;
       },
       "HybridHadronization: the last event's medium partons, all fragmentation samples. 'thermal' "
       "(N, 13): sample, kind (1 string partner, 2 recombination partner, 3 recombination extra "
       "parton), pid, E, px, py, pz, t, x, y, z, mass, status (the thermal partons the positive pass "
       "used); 'holes' (M, 15): sample, pid, E, px, py, pz, t0, x0, y0, z0 (as handed in), t, x, y, z "
-      "(free-streamed to Tc), mass (LBT's holes).",
+      "(free-streamed to Tc), mass (LBT's holes); with <deposit_soft_ecut> builds also 'soft' (K, 19): "
+      "the same 15 columns and E* (rest-frame energy at the exit), vx, vy, vz of the exit cell.",
       py::arg("module"));
 #else
   m.attr("HYBRID_HAS_THERMAL_EXPORT") = false;

@@ -1465,9 +1465,9 @@ def main() -> int:
                 pwriter.Exec(k, bg_id=bg_first, hydro_row=row, job_event=i, **ev)
             if medium_rows is not None:
                 mex = core.hybrid_medium_export(tasks["HadronizationManager"])
-                for key in ("thermal", "holes"):
+                for key in mex:       # thermal, holes (and soft with <deposit_soft_ecut> builds)
                     rows_k = np.asarray(mex[key], dtype=np.float64)
-                    medium_rows[key].append(np.column_stack([np.full(len(rows_k), k, np.float64), rows_k])
+                    medium_rows.setdefault(key, []).append(np.column_stack([np.full(len(rows_k), k, np.float64), rows_k])
                                             if len(rows_k) else np.zeros((0, rows_k.shape[1] + 1)))
             frag_n = 0
             if hwriter is not None:
@@ -1592,7 +1592,9 @@ def main() -> int:
         cols = {"thermal": ["unit", "sample", "kind", "pid", "E", "px", "py", "pz", "t", "x", "y", "z", "mass",
                             "status"],
                 "holes": ["unit", "sample", "pid", "E", "px", "py", "pz", "t0", "x0", "y0", "z0", "t", "x", "y",
-                          "z", "mass"]}
+                          "z", "mass"],
+                "soft": ["unit", "sample", "pid", "E", "px", "py", "pz", "t0", "x0", "y0", "z0", "t", "x", "y",
+                         "z", "mass", "Estar", "vx", "vy", "vz"]}
         with h5py.File(out_medium, "w") as f:
             for key, parts in medium_rows.items():
                 arr = np.concatenate(parts) if parts else np.zeros((0, len(cols[key])))

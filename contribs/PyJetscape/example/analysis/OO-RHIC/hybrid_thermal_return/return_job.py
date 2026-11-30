@@ -78,6 +78,8 @@ def main(argv=None):
                     help="per-region sampled/lab energy factor from iSS (thermal_return.calibrate_scale) instead of x0.95")
     ap.add_argument("--eta-s-max", type=float, default=0.0, dest="eta_s_max",
                     help="return only partners and holes with |eta_s| below this at their surface position (0: all)")
+    ap.add_argument("--soft-seed-as-hole", action="store_true", dest="soft_seed_as_hole",
+                    help="T3 check: the soft partons' iSS call takes the holes' seed (identical weights cancel exactly)")
     ap.add_argument("--seed", type=int, default=841)
     ap.add_argument("--max-units", type=int, default=0, dest="max_units")
     ap.add_argument("--out", default=None)
@@ -94,6 +96,7 @@ def main(argv=None):
     with h5py.File(stem + "_hybrid_medium.h5") as f:
         th = f["thermal"][:]
         ho = f["holes"][:]
+        so = f["soft"][:] if "soft" in f else np.zeros((0, 20))   # T3 (<deposit_soft_ecut>)
     with h5py.File(stem + "_hadrons_jet_frag.h5") as f:
         n_units = int(f.attrs["nunits_written"])
         po = f["partons/offsets"][: n_units + 1]
@@ -106,7 +109,8 @@ def main(argv=None):
     dec = TR.PythiaDecayer()
     eta_cell = TR.eta_cell_from_music(pf.music_input())
     cs = np.sqrt(a.cs2) if a.cs2 > 0 else 0.0
-    out_rows = {"partner": [], "hole": []}      # (unit, sample, pid, E, px, py, pz) of the removed hadrons
+    out_rows = {"partner": [], "hole": [], "soft": []}   # (unit, sample, return sample, pid, E, px, py, pz)
+    soft_stats = []
     stats = []
     bias = []
     calib = []
@@ -131,9 +135,12 @@ def main(argv=None):
         axis = leading_jet_axis(par[po[u]:po[u + 1]])
         thu = th[th[:, 0] == u]
         hou = ho[ho[:, 0] == u]
-        for smp in np.unique(np.concatenate([thu[:, 1], hou[:, 1]])).astype(int) if len(thu) + len(hou) else []:
+        sou = so[so[:, 0] == u]
+        for smp in (np.unique(np.concatenate([thu[:, 1], hou[:, 1], sou[:, 1]])).astype(int)
+                    if len(thu) + len(hou) + len(sou) else []):
             tp = thu[thu[:, 1] == smp]
             hp = hou[hou[:, 1] == smp]
+            sp = sou[sou[:, 1] == smp]
             if a.eta_s_max > 0:
                 tp = tp[np.abs(TR.surface_position(tp[:, 8], tp[:, 9], tp[:, 10], tp[:, 11])[:, 3]) < a.eta_s_max]
                 hp = hp[np.abs(TR.surface_position(hp[:, 11], hp[:, 12], hp[:, 13], hp[:, 14])[:, 3]) < a.eta_s_max]
@@ -147,9 +154,24 @@ def main(argv=None):
                 ext = cs * np.clip(hp[:, 11] - hp[:, 7], 0, None) if cs > 0 else None
                 partons["hole"] = {"E": hp[:, 3], "pos": TR.surface_position(hp[:, 11], hp[:, 12], hp[:, 13], hp[:, 14]),
                                    "sig_extra": ext}
+            if len(sp):
+                # soft partons (T3): the holes' rule (surface position, sound-horizon widening), added as +843
+                ext = cs * np.clip(sp[:, 11] - sp[:, 7], 0, None) if cs > 0 else None
+                partons["soft"] = {"E": sp[:, 3], "pos": TR.surface_position(sp[:, 11], sp[:, 12], sp[:, 13], sp[:, 14]),
+                                   "sig_extra": ext}
             res = TR.kernel_fractions(blocks, partons, ks)
             seed = (a.seed * 1000003 + u * 101 + int(smp)) % 2000000000
-            rem = TR.sample_removed(core, iss, blocks, res, seed, a.n_return, dec)
+            sidx = {"soft": sorted(res.fraction).index("hole")} if (a.soft_seed_as_hole and "hole" in res.fraction) else None
+            rem = TR.sample_removed(core, iss, blocks, res, seed, a.n_return, dec, seed_index=sidx)
+            if len(sp):
+                r = rem.get("soft")
+                pin = sp[:, 3:7].sum(0)
+                pout = r["p"].sum(0) / a.n_return if r is not None and len(r["pid"]) else np.zeros(4)
+                soft_stats.append([u, smp, res.requested.get("soft", 0.0), res.planned.get("soft", 0.0), pout[0],
+                                   *(pin - pout)])
+                if r is not None and len(r["pid"]):
+                    out_rows["soft"].append(np.column_stack([np.full(len(r["pid"]), u), np.full(len(r["pid"]), smp),
+                                                             r["sample"], r["pid"], r["p"]]))
             p_in = np.zeros(4)
             p_out = np.zeros(4)
             for srcn, rows in (("partner", tp), ("hole", hp)):
@@ -193,6 +215,10 @@ def main(argv=None):
     np.savez_compressed(
         out, partner=np.concatenate(out_rows["partner"]) if out_rows["partner"] else np.zeros((0, 8)),
         hole=np.concatenate(out_rows["hole"]) if out_rows["hole"] else np.zeros((0, 8)),
+        soft=np.concatenate(out_rows["soft"]) if out_rows["soft"] else np.zeros((0, 8)),
+        soft_stats=np.array(soft_stats, float).reshape(-1, 9),
+        soft_stats_cols=np.array(["unit", "sample", "req_soft", "plan_soft", "added_E", "left_E", "left_px",
+                                  "left_py", "left_pz"]),
         stats=np.array(stats, float).reshape(-1, 15), bias=np.concatenate(bias) if bias else np.zeros((0, 5)),
         calib=np.array(calib, float).reshape(-1, 6), calibrate=a.calibrate,
         eta_s_max=a.eta_s_max, n_return=a.n_return, cs2=a.cs2, cap=a.cap, width=a.width, rest_frame_norm=a.rest_frame_norm,
