@@ -80,9 +80,13 @@ def main(argv=None):
     ap.add_argument("--seeds", default="967001-967024")
     ap.add_argument("--json", default=None)
     ap.add_argument("--return-tag", default="", dest="tag", help="R2/<stem>_return<TAG>.npz (e.g. _n10)")
+    ap.add_argument("--suffix", default="", help="directory suffix (F: the fixed thermal partons, R1F R2F T1F)")
+    ap.add_argument("--cfgs", default="R1,R2,T1,T1o", help="Pythia-pass configurations present (R2 required)")
     a = ap.parse_args(argv)
     lo, hi = (int(x) for x in a.seeds.split("-"))
-    cfgs = ("R1", "R2", "T1", "T1o", "T2")
+    py = a.cfgs.split(",")
+    tcf = [c for c in ("T1", "T1o") if c in py]
+    cfgs = tuple(py) + ("T2",)
     acc = {c: {"n_ev": 0, "pos": 0.0, "neg": 0.0, "posE": 0.0, "negE": 0.0, "net_ch": 0.0, "net_ch_mid": 0.0,
                "neg4": 0.0, "acct": 0.0, "acct2": 0.0, "species": Counter(), "spec": np.zeros(len(PT_EDGES) - 1),
                "fakes": [], "efac": []} for c in cfgs}
@@ -93,14 +97,14 @@ def main(argv=None):
     bias = []
     seeds_used = []
     for seed in range(lo, hi + 1):
-        files = {c: os.path.join(a.base, c, f"OO_isr_seed{seed}_hadrons_jet_frag.h5") for c in ("R1", "R2", "T1", "T1o")}
-        rpath = os.path.join(a.base, "R2", f"OO_isr_seed{seed}_return{a.tag}.npz")
+        files = {c: os.path.join(a.base, c + a.suffix, f"OO_isr_seed{seed}_hadrons_jet_frag.h5") for c in py}
+        rpath = os.path.join(a.base, "R2" + a.suffix, f"OO_isr_seed{seed}_return{a.tag}.npz")
         if not all(os.path.exists(f) for f in files.values()) or not os.path.exists(rpath):
             continue
         seeds_used.append(seed)
         D = {c: read_frag(f) for c, f in files.items()}
-        for c in ("R1", "R2", "T1", "T1o"):
-            ln = log_numbers(os.path.join(a.base, c, f"run_seed{seed}.log"))
+        for c in py:
+            ln = log_numbers(os.path.join(a.base, c + a.suffix, f"run_seed{seed}.log"))
             acc[c]["fakes"].append(ln["fakes"])
             acc[c]["efac"].append(ln["efac"])
         R = np.load(rpath)
@@ -117,7 +121,7 @@ def main(argv=None):
             for smp in range(ns):
                 pid0, pst0, p0 = S["R2"][smp]
                 posm = pst0 > 0
-                for c in ("R1", "T1", "T1o"):
+                for c in [c for c in py if c != "R2"]:
                     pid, pst, p = S[c][smp]
                     m = pst > 0
                     identical["checked"] += 1
@@ -128,11 +132,11 @@ def main(argv=None):
                 chp = np.isin(np.abs(pidpos), list(CHARGED))
                 pos_spec += np.histogram(pt[chp & (np.abs(eta) < 1)], PT_EDGES)[0] / ns
                 negs = {}
-                for c in ("R1", "R2", "T1", "T1o"):
+                for c in py:
                     pid, pst, p = S[c][smp]
                     m = pst < 0
                     negs[c] = [(pid[m], p[m], 1.0)]
-                for c in ("T1", "T1o", "T2"):
+                for c in tcf + ["T2"]:
                     rp = ret["partner"]
                     sel = (rp[:, 0] == u) & (rp[:, 1] == smp)
                     negs.setdefault(c, []).append((rp[sel, 3].astype(int), rp[sel, 4:8], 1.0 / nret))
