@@ -59,6 +59,10 @@ def parse_args(argv=None):
     p.add_argument("--out", required=True, help="the new jet_frag file")
     p.add_argument("--hadronize-xml", default=os.path.join(os.path.dirname(HERE), "config", "hadronize.xml"),
                    dest="hadronize_xml", help="its <JetHadronization> (name colorless)")
+    p.add_argument("--ecm", type=float, default=None,
+                   help="<eCMforHadronization> instead of the source job's collision energy (a beam remnant that "
+                        "closes a string carries ecm/6 along the beam; 0: remnants at rest, as HybridHadronization "
+                        "with <eCMforHadronization>0)")
     p.add_argument("--seed", type=int, default=1, help="base seed of the fragmentation (default 1)")
     p.add_argument("--n-frag", type=int, default=1, dest="n_frag",
                    help="fragmentations per event (oversamples of the same partons; default 1). Sample 0 has "
@@ -96,7 +100,9 @@ def main(argv=None) -> int:
     had = root.find("JetHadronization")
     if had is None or (had.findtext("name") or "").strip().lower() != "colorless":
         sys.exit(f"rehadronize_colorless.py: {a.hadronize_xml}: need <JetHadronization><name>colorless")
-    if ecm:
+    if a.ecm is not None:
+        ecm = a.ecm
+    if ecm is not None and (ecm or a.ecm is not None):
         hz.set_hadronization_ecm(root, ecm)
     had_text = ET.tostring(had, encoding="unicode")
 
@@ -121,7 +127,7 @@ def main(argv=None) -> int:
         key = hz.uuid_key(str(uuid.uuid5(uuid.NAMESPACE_URL, os.path.basename(src))))   # reproducible per source
         h = hz.Hadronizer(core, colorless=colorless, base_seed=a.seed, prod=key)
         meta = {**attrs, "source": os.path.basename(src), "rehadronized_from": src, "hadronization": "colorless",
-                "hadronize_xml": had_text, "base_seed": a.seed, "seed_scheme": "production_file",
+                "hadronize_xml": had_text, "ecm_hadronization": float(ecm) if ecm is not None else -1.0, "base_seed": a.seed, "seed_scheme": "production_file",
                 "hadrons_only": True, "legs": ["jet"], "music_input": "", "x_had": "none", "n_frag": a.n_frag,
                 **hz.tag_attrs("jet_frag", core, {})}
         h.open("jet_frag", out, n_samples=a.n_frag, attrs=meta, keep_bits={"p": None, "x": None},

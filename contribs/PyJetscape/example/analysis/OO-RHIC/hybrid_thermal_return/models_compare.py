@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""
+example/analysis/OO-RHIC/hybrid_thermal_return/models_compare.py
+
+Hadronization models on the same events (pTHat 20-22 GeV, Au+Au 0-10 %, RTX): Hybrid, Colorless and iColored, each
+without and with the deposition of near-thermal partons (T3's list, <deposit_soft_ecut>, returned as +843 with the
+holes' rule), and their null tests (LBT's holes and a positive copy of each: truth zero). A variant is a sum of
+components: the hadrons of a jet_frag file (all, or the positive ones) and rows of a return file (-841 partners,
+-842 holes, +843 deposited partons). Fragmentation samples and return samples are averaged per event; every mean has
+the standard error over events. The variants of a group share their events (paired); per-event arrays are written
+for paired differences.
+
+    python models_compare.py BASE --group real --seeds 967001-967004 --out results/models_real
+    python models_compare.py BASE --group null --seeds 967001-967004 --exclude 967001:248 --out results/models_null
+
+Groups (directories below BASE; MOD/ holds the re-hadronized files of models_prestep.py + rehadronize_*.py):
+  real    A1 Hybrid original negative pass (R1F); A Hybrid local pass (R2F); A2 Hybrid partners and holes returned
+          (T2F); B Hybrid + deposition 1 GeV (T3M1_e1), B2 / B05 the cuts 2 / 0.5 GeV; C Colorless (its hole hadrons,
+          pstat -1); D Colorless + deposition (holes -842); E iColored (reconnect; holes not hadronized, by design);
+          E2 iColored + holes -842; F iColored + deposition (holes -842)
+  real24  A1, A, A2, C, E, E2 on more seeds
+  null    the same rules on the null events: A, A2, B (cut 2: T3M1_null_e2), C, D, E2, F (cut 2)
+  e100    B with cut 100 GeV on the null events (exact cancellation; seed 967001)
+  pp      p+p 200 GeV in vacuum, the same window (run_prod_oo_isr.py --vacuum): GH Hybrid (no thermal partons),
+          GC Colorless, GE iColored, on the same partons
+Writes OUT.json (means, errors, settings) and OUT.npz (per-event arrays per variant). Model results, not vetted.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+CHARGED = np.array([211, 321, 2212, 3222, 3112, 3312, 3334, 11, 13])
+PT = np.array([0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 20])
+PT_BANDS = np.array([0, 0.5, 1.5, 1e9])
+DETA = np.linspace(-4, 4, 33)
+DPHI = np.linspace(0, np.pi, 17)
+SPECIES = {"pi": 211, "K": 321, "p": 2212}
+STATUS = {"partner": -841, "hole": -842, "soft": 843}
+
+S = "{d}/OO_isr_seed{s}_hadrons_jet_frag.h5"
+RET = "{d}/OO_isr_seed{s}_return.npz"
+MOD = "MOD/{v}_seed{s}_hadrons_jet_frag.h5"
+
+
+def groups():
+    """variant -> list of components: ("frag", path template, "all" | "pos") or ("ret", template, sources)."""
+    real = {
+        "A1": [("frag", S.format(d="R1F", s="{s}"), "all")],
+        "A": [("frag", S.format(d="R2F", s="{s}"), "all")],
+        "A2": [("frag", S.format(d="R2F", s="{s}"), "pos"), ("ret", RET.format(d="R2F", s="{s}"), ("partner", "hole"))],
+        "B": [("frag", S.format(d="T3M1_e1", s="{s}"), "all"),
+              ("ret", RET.format(d="T3M1_e1", s="{s}"), ("partner", "hole", "soft"))],
+        "B2": [("frag", S.format(d="T3M1_e2", s="{s}"), "all"),
+               ("ret", RET.format(d="T3M1_e2", s="{s}"), ("partner", "hole", "soft"))],
+        "B05": [("frag", S.format(d="T3M1_e05", s="{s}"), "all"),
+                ("ret", RET.format(d="T3M1_e05", s="{s}"), ("partner", "hole", "soft"))],
+        "C": [("frag", MOD.format(v="C", s="{s}"), "all")],
+        "D": [("frag", MOD.format(v="D", s="{s}"), "all"), ("ret", RET.format(d="T3M1_e1", s="{s}"), ("hole", "soft"))],
+        "Cshift": [("frag", MOD.format(v="Cshift", s="{s}"), "all")],
+        "Dshift": [("frag", MOD.format(v="Dshift", s="{s}"), "all"),
+                 ("ret", RET.format(d="T3M1_e1", s="{s}"), ("hole", "soft"))],
+        "E": [("frag", MOD.format(v="E", s="{s}"), "all")],
+        "E2": [("frag", MOD.format(v="E", s="{s}"), "all"), ("ret", RET.format(d="R2F", s="{s}"), ("hole",))],
+        "F": [("frag", MOD.format(v="F", s="{s}"), "all"), ("ret", RET.format(d="T3M1_e1", s="{s}"), ("hole", "soft"))],
+    }
+    null = {
+        "A": [("frag", S.format(d="R2FN", s="{s}"), "all")],
+        "A2": [("frag", S.format(d="R2FN", s="{s}"), "pos"),
+               ("ret", RET.format(d="R2FN", s="{s}"), ("partner", "hole"))],
+        "B": [("frag", S.format(d="T3M1_null_e2", s="{s}"), "all"),
+              ("ret", RET.format(d="T3M1_null_e2", s="{s}"), ("partner", "hole", "soft"))],
+        "C": [("frag", MOD.format(v="Cn", s="{s}"), "all")],
+        "D": [("frag", MOD.format(v="Dn", s="{s}"), "all"),
+              ("ret", RET.format(d="T3M1_null_e2", s="{s}"), ("hole", "soft"))],
+        "Cshift": [("frag", MOD.format(v="Cnshift", s="{s}"), "all")],
+        "E2": [("frag", MOD.format(v="En", s="{s}"), "all"), ("ret", RET.format(d="R2FN", s="{s}"), ("hole",))],
+        "F": [("frag", MOD.format(v="Fn", s="{s}"), "all"),
+              ("ret", RET.format(d="T3M1_null_e2", s="{s}"), ("hole", "soft"))],
+    }
+    return {"real": real, "real24": {k: real[k] for k in ("A1", "A", "A2", "C", "E", "E2")}, "null": null,
+            "pp": {"GH": [("frag", S.format(d="PPH", s="{s}"), "all")],
+                   "GC": [("frag", MOD.format(v="PPC", s="{s}"), "all")],
+                   "GE": [("frag", MOD.format(v="PPE", s="{s}"), "all")]},
+            "e100": {"B": [("frag", S.format(d="T3M1_null_e100", s="{s}"), "all"),
+                           ("ret", RET.format(d="T3M1_null_e100", s="{s}"), ("partner", "hole", "soft"))]}}
+
+
+def read_frag(path):
+    import h5py
+    import hdf5plugin  # noqa: F401
+    with h5py.File(path) as f:
+        n = int(f.attrs["nunits_written"])
+        so, uo = f["hadrons/sample_offsets"][:], f["hadrons/unit_offsets"][: n + 1]
+        m = int(so[uo[-1]])
+        d = {"n": n, "so": so, "uo": uo, "pid": f["hadrons/pid"][:m], "pst": f["hadrons/pstat"][:m],
+             "p": f["hadrons/p"][:m].astype(np.float64)}
+        if "partons/offsets" in f:
+            d["po"] = f["partons/offsets"][: n + 1]
+            d["par"] = f["partons/data"][: d["po"][-1]].astype(np.float64)
+        d["audit"] = {k[7:]: f[f"units/{k}"][:n].astype(float) for k in f["units"] if k.startswith("colour_")}
+    return d
+
+
+class Acc:
+    """Per-event sums; mean and standard error over events; optional per-event arrays."""
+
+    def __init__(self, keep=()):
+        self.s, self.s2, self.n, self.keep, self.rows = {}, {}, 0, keep, {k: [] for k in keep}
+
+    def add(self, ev):
+        self.n += 1
+        for k, v in ev.items():
+            v = np.asarray(v, float)
+            self.s[k] = self.s.get(k, 0) + v
+            self.s2[k] = self.s2.get(k, 0) + v * v
+        for k in self.keep:
+            self.rows[k].append(np.asarray(ev.get(k, 0.0), float))
+
+    def get(self, k):
+        m = self.s[k] / self.n
+        e = np.sqrt(np.maximum(self.s2[k] / self.n - m * m, 0) / max(self.n - 1, 1))
+        return m, e
+
+
+def event_stats(pid, pst, p, w, axis):
+    """One event's quantities; w carries the sign (negative hadrons -1) and the sample weights."""
+    pt = np.hypot(p[:, 1], p[:, 2])
+    pabs = np.linalg.norm(p[:, 1:], axis=1)
+    eta = np.arcsinh(p[:, 3] / np.maximum(pt, 1e-12))
+    phi = np.arctan2(p[:, 2], p[:, 1])
+    ch = np.isin(np.abs(pid), CHARGED)
+    mid = np.abs(eta) < 1
+    pos, neg = w > 0, w < 0
+    aw = np.abs(w)
+    sel = ch & mid
+    ev = {"pos": aw[pos].sum(), "neg": aw[neg].sum(), "net": w.sum(), "net_ch": w[ch].sum(),
+          "pos_mid": aw[pos & mid].sum(), "neg_mid": aw[neg & mid].sum(), "net_mid": w[mid].sum(),
+          "net_ch_mid": w[sel].sum(), "posch_mid": aw[pos & sel].sum(), "negch_mid": aw[neg & sel].sum(),
+          "netE": (w * p[:, 0]).sum(), "netET": (w * p[:, 0] * pt / np.maximum(pabs, 1e-12)).sum(),
+          "neg_gt4_mid": aw[neg & sel & (pt > 4)].sum()}
+    ev["spec"] = np.histogram(pt[sel], PT, weights=w[sel])[0]
+    ev["spec_pos"] = np.histogram(pt[sel & pos], PT, weights=aw[sel & pos])[0]
+    ev["spec_neg"] = np.histogram(pt[sel & neg], PT, weights=aw[sel & neg])[0]
+    for nm, k in SPECIES.items():
+        m = mid & (np.abs(pid) == k)
+        ev[f"spec_{nm}"] = np.histogram(pt[m], PT, weights=w[m])[0]
+    for c in np.unique(pst):
+        m = sel & (pst == c)
+        ev[f"cls{int(c)}"] = np.histogram(pt[m], PT, weights=w[m])[0]
+    if axis is not None:
+        jeta, jphi = axis
+        dphi = np.abs((phi - jphi + np.pi) % (2 * np.pi) - np.pi)
+        ev["dphi"] = np.histogram2d(pt[sel], dphi[sel], [PT_BANDS, DPHI], weights=w[sel])[0]
+        ev["deta"] = np.histogram2d(pt[ch], (eta - jeta)[ch], [PT_BANDS, DETA], weights=w[ch])[0]
+    else:
+        ev["dphi"] = np.zeros((len(PT_BANDS) - 1, len(DPHI) - 1))
+        ev["deta"] = np.zeros((len(PT_BANDS) - 1, len(DETA) - 1))
+    return ev
+
+
+def unit_rows(F, u):
+    """Hadrons of unit u of a frag file: pid, pstat, p and the weight 1/n_samples."""
+    k0, k1 = F["uo"][u], F["uo"][u + 1]
+    a0, a1 = F["so"][k0], F["so"][k1]
+    ns = max(int(k1 - k0), 1)
+    return F["pid"][a0:a1], F["pst"][a0:a1], F["p"][a0:a1], np.full(a1 - a0, 1.0 / ns)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("base")
+    ap.add_argument("--group", required=True, choices=("real", "real24", "null", "e100", "pp"))
+    ap.add_argument("--seeds", default="967001-967004")
+    ap.add_argument("--exclude", default="", help="SEED:UNIT[,...] left out in every variant")
+    ap.add_argument("--variants", default=None, help="comma list (default: the group's)")
+    ap.add_argument("--out", required=True, help="output stem (.json, .npz)")
+    a = ap.parse_args(argv)
+    sys.path.insert(0, str(HERE.parent / "hadronization"))
+    from string_cone_diag import jets_of
+    G = groups()[a.group]
+    names = a.variants.split(",") if a.variants else list(G)
+    excl = {tuple(int(v) for v in x.split(":")) for x in a.exclude.split(",") if x}
+    lo, hi = (int(x) for x in a.seeds.split("-"))
+    keep = ("net_ch_mid", "spec", "spec_pos", "spec_neg", "netE", "netET", "neg_gt4_mid")
+    acc = {v: Acc(keep) for v in names}
+    extra = {v: {"left_E": [], "partners_n": [], "partners_E": [], "audit": {}, "dep_n": [], "dep_E": []} for v in names}
+    seeds, ev_ids = [], []
+    for seed in range(lo, hi + 1):
+        paths = {v: [(c[0], os.path.join(a.base, c[1].format(s=seed)), c[2]) for c in G[v]] for v in names}
+        missing = [p for v in names for _, p, _ in paths[v] if not os.path.exists(p)]
+        if missing:
+            print(f"models_compare.py: seed {seed} skipped, missing {missing[:3]}", file=sys.stderr)
+            continue
+        seeds.append(seed)
+        cache = {}
+        for v in names:
+            for kind, p, _ in paths[v]:
+                if p not in cache:
+                    cache[p] = read_frag(p) if kind == "frag" else dict(np.load(p))
+        axis_src = read_frag(os.path.join(a.base, S.format(d="PPH" if a.group == "pp" else "R2F", s=seed)))   # stored partons
+        n_units = min(min(F["n"] for p, F in cache.items() if p.endswith(".h5")), axis_src["n"])
+        for u in range(n_units):
+            if (seed, u) in excl:
+                continue
+            par = axis_src["par"][axis_src["po"][u]: axis_src["po"][u + 1]]
+            jets = jets_of(par)
+            axis = (float(jets[np.argmax(jets[:, 0])][1]), float(jets[np.argmax(jets[:, 0])][2])) if len(jets) else None
+            ev_ids.append((seed, u))
+            for v in names:
+                L = []
+                for kind, p, sel in paths[v]:
+                    X = cache[p]
+                    if kind == "frag":
+                        pid, pst, pp, w = unit_rows(X, u)
+                        if sel == "pos":
+                            m = pst > 0
+                            pid, pst, pp, w = pid[m], pst[m], pp[m], w[m]
+                        L.append((pid, pst, pp, np.where(pst < 0, -w, w)))
+                        aud = X["audit"]
+                        for k_, arr in aud.items():
+                            extra[v]["audit"].setdefault(k_, []).append(float(arr[u]))
+                    else:
+                        st = X["stats"]
+                        nsamp = max(int((st[:, 0] == u).sum()), 1)
+                        nret = int(X["n_return"])
+                        for src in sel:
+                            r = X[src]
+                            m = r[:, 0] == u
+                            sgn = 1.0 if STATUS[src] > 0 else -1.0
+                            L.append((r[m, 3].astype(np.int64), np.full(m.sum(), STATUS[src]), r[m, 4:8],
+                                      np.full(m.sum(), sgn / (nsamp * nret))))
+                        su = st[st[:, 0] == u]
+                        extra[v]["left_E"].extend(su[:, 10].tolist())
+                        if "soft_stats" in X and "soft" in sel:
+                            ss = X["soft_stats"]
+                            ss = ss[ss[:, 0] == u]
+                            extra[v]["dep_E"].append(float(ss[:, 2].mean()) if len(ss) else 0.0)
+                pid = np.concatenate([x[0] for x in L])
+                pst = np.concatenate([x[1] for x in L])
+                pp = np.concatenate([x[2] for x in L]).reshape(-1, 4)
+                w = np.concatenate([x[3] for x in L])
+                acc[v].add(event_stats(pid, pst, pp, w, axis))
+        # borrowed thermal partners of Hybrid (medium export) per (event, sample)
+        for v in names:
+            for kind, p, sel in paths[v]:
+                med = p.replace("_hadrons_jet_frag.h5", "_hybrid_medium.h5")
+                if kind == "frag" and os.path.exists(med) and (sel == "all" or v in ("A2",)):
+                    import h5py
+                    import hdf5plugin  # noqa: F401
+                    with h5py.File(med) as f:
+                        th = f["thermal"][:]
+                    for u in range(n_units):
+                        if (seed, u) in excl:
+                            continue
+                        tu = th[th[:, 0] == u]
+                        ns = max(len(np.unique(tu[:, 1])), 1) if len(tu) else 1
+                        extra[v]["partners_n"].append(len(tu) / ns)
+                        extra[v]["partners_E"].append(float(tu[:, 4].sum()) / ns)
+    if not seeds:
+        sys.exit("models_compare.py: no seed with every file")
+    out = {"group": a.group, "seeds": seeds, "excluded": sorted(excl), "events": acc[names[0]].n, "pt_edges": PT.tolist(),
+           "pt_bands": PT_BANDS.tolist(), "deta_edges": DETA.tolist(), "dphi_edges": DPHI.tolist(),
+           "components": {v: [list(map(str, c)) for c in G[v]] for v in names}, "variants": {}}
+    npz = {"events": np.array(ev_ids)}
+    for v in names:
+        A = acc[v]
+        o = {k: [A.get(k)[0].tolist(), A.get(k)[1].tolist()] for k in A.s}
+        E = extra[v]
+        if E["left_E"]:
+            le = np.array(E["left_E"])
+            o["left_E_mean_rms"] = [float(le.mean()), float(le.std())]
+            o["left_E_hist"] = np.histogram(le, np.linspace(-300, 300, 61))[0].tolist()
+        if E["partners_n"]:
+            o["partners_n"] = [float(np.mean(E["partners_n"])), float(np.std(E["partners_n"]) / np.sqrt(len(E["partners_n"])))]
+            o["partners_E"] = [float(np.mean(E["partners_E"])), float(np.std(E["partners_E"]) / np.sqrt(len(E["partners_E"])))]
+        if E["dep_E"]:
+            o["deposited_E"] = float(np.mean(E["dep_E"]))
+        if E["audit"]:
+            o["colour_audit_per_event"] = {k: float(np.mean(x)) for k, x in E["audit"].items()}
+            o["colour_audit_total"] = {k: float(np.sum(x)) for k, x in E["audit"].items()}
+            o["colour_audit_events_nonzero"] = {k: int(np.count_nonzero(x)) for k, x in E["audit"].items()}
+        out["variants"][v] = o
+        for k in A.keep:
+            npz[f"{v}/{k}"] = np.array(A.rows[k])
+    with open(a.out + ".json", "w") as f:
+        json.dump(out, f, indent=1)
+    np.savez_compressed(a.out + ".npz", **npz)
+    print(f"group {a.group}, seeds {seeds[0]}-{seeds[-1]} ({len(seeds)}), events {out['events']}"
+          + (f", excluded {sorted(excl)}" if excl else ""))
+    print(f"{'':6s}{'pos':>9s}{'neg':>9s}{'net ch|eta|<1':>16s}{'net E':>9s}{'net E_T':>9s}  net charged |eta|<1 in pT "
+          f"{PT[:9].tolist()}+")
+    for v in names:
+        A = acc[v]
+        m, e = A.get("net_ch_mid")
+        sp, se = A.get("spec")
+        spc = np.append(sp[:8], sp[8:].sum())
+        print(f"{v:6s}{A.get('pos')[0]:9.1f}{A.get('neg')[0]:9.1f}{m:9.2f} +-{e:5.2f}{A.get('netE')[0]:9.1f}"
+              f"{A.get('netET')[0]:9.1f}  " + " ".join(f"{x:6.2f}" for x in spc))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

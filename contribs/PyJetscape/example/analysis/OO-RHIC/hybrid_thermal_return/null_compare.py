@@ -169,7 +169,8 @@ def main(argv=None):
                             "reco_n": (t3u[:, 2] >= 2).sum() / ns, "reco_E": t3u[t3u[:, 2] >= 2, 4].sum() / ns})
                 # deposited share against all positive partons, by |eta_s| where handed in (sample 0)
                 p3 = T3["par"][T3["po"][u]:T3["po"][u + 1]]
-                pp = p3[p3[:, 2] >= 0]
+                # handed-in partons: the positive ones, or in a null run (suffix ...N) the positive copies of the holes
+                pp = p3[p3[:, 2] == -1] if a.suffix.endswith("N") else p3[p3[:, 2] >= 0]
                 es = 0.5 * np.log(np.clip(pp[:, 7] + pp[:, 10], 1e-12, None) / np.clip(pp[:, 7] - pp[:, 10], 1e-12, None))
                 dep["all_n"] += np.histogram(np.abs(es), ETA_S)[0]
                 dep["all_E"] += np.histogram(np.abs(es), ETA_S, weights=pp[:, 3])[0]

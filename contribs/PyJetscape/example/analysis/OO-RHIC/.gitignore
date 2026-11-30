@@ -10,3 +10,6 @@ refs/**/*.yaml
 refs/dau_200/*.pdf
 # physics results, kept local until public (phys_readme.md next to each README)
 phys_readme.md
+# executed comparison notebook and its HTML (results; rebuilt by build_models_notebook.py)
+hybrid_thermal_return/models_compare.ipynb
+hybrid_thermal_return/models_compare.html
