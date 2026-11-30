@@ -12,6 +12,9 @@ events with a medium), per unit of the cone's positive parton pT:
   partons in:  positive pass = shower partons (1) + thermal partons used; negative pass = holes + thermal holes + extras
   hadrons out: positive and negative hadrons in the cone (both from the job's *_hadrons_jet_frag.h5)
 
+and, over all samples, the mid-rapidity yields: charged hadrons at |eta| < 1 by pT, positive, negative and net; N_ch
+with pT > 0.2 GeV and the energy of all hadrons at |eta| < 1 (had_compare.py's per-event definitions).
+
 The thermal partons enter both passes identically, so at parton level they cancel in the cone; whether they cancel at
 hadron level is what out/in per pass shows.  Also: the thermal partons' distance to the jet axis, and the masses of the
 baryons stringprep() forms from junctions (HybridJunctionBaryon).
@@ -34,6 +37,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "hadronization"))
+sys.path.insert(0, str(HERE.parent))
 
 NEG = re.compile(r"HybridNegInput event (\d+) sample (\d+) kind (\w) reco (\d) fake (\d) id (-?\d+) p (\S+) (\S+) (\S+) (\S+)")
 JB = re.compile(r"HybridJunctionBaryon pass (\w+) event (\d+) sample (\d+) n (\d+) thermal (\d+) shth (\d+) id (-?\d+) "
@@ -42,11 +46,14 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 KINDS = ("h", "t_reco", "t_str", "x")
 JLO, JHI, R, JETA = 5.0, 12.0, 0.4, 0.6
 DRBINS = np.array([0, 0.2, 0.4, 0.8, 1.2, 2.0, 4.0, 1e9])
+YBINS = np.array([0, 0.2, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 1e9])   # pT bins of the mid-rapidity yields
 
 
 def parse_log(path):
     neg = collections.defaultdict(list)   # (event, sample) -> rows kind, E, px, py, pz
     jb = []
+    if not Path(path).exists():   # no <debug_bookkeeping> log: the yields only
+        return {}, jb
     with open(path, errors="replace") as f:
         for line in f:
             line = ANSI.sub("", line)
@@ -71,6 +78,19 @@ def one(h5):
     neg, jb = parse_log(log)
     d = I.read(h5)
     acc = collections.Counter()
+    # mid-rapidity yields over all samples: charged hadrons at |eta| < 1 by pT, positive and negative; N_ch (pT > 0.2)
+    # and the energy of all hadrons at |eta| < 1, as had_compare.py's per-event bookkeeping
+    import _paths  # noqa: F401
+    import oo_bias as B
+    hp = d["hp"].astype(float)
+    hpt, heta, _ = I.kin(hp)
+    mid = np.abs(heta) < 1.0
+    chm = mid & np.isin(np.abs(d["hid"]), B.charged_ids())
+    ypos = np.histogram(hpt[chm & (d["hst"] > 0)], YBINS)[0].astype(float)
+    yneg = np.histogram(hpt[chm & (d["hst"] < 0)], YBINS)[0].astype(float)
+    acc["y_samples"] = int(d["uo"][d["n"]])
+    acc["y_epos"] = hp[mid & (d["hst"] > 0), 0].sum()
+    acc["y_eneg"] = hp[mid & (d["hst"] < 0), 0].sum()
     drh = np.zeros((3, len(DRBINS) - 1))   # thermal pT (reco, str) and holes by dR to the jet axis, per jet
     check = []
     for u in range(d["n"]):
@@ -118,7 +138,7 @@ def one(h5):
                 for k in (0, 1, 2):
                     m = rows[:, 0] == k
                     drh[k] += np.histogram(tdr[m], DRBINS, weights=tpt[m])[0] / ns
-    return acc, drh, jb, (int(np.sum(check)), len(check))
+    return acc, drh, jb, (int(np.sum(check)), len(check)), np.array([ypos, yneg])
 
 
 def main(argv=None):
@@ -129,9 +149,11 @@ def main(argv=None):
     for d in a.dirs:
         files = sorted(glob.glob(str(Path(d).expanduser() / "*_hadrons_jet_frag.h5")))
         acc, drh, jb, ok, tot = collections.Counter(), np.zeros((3, len(DRBINS) - 1)), [], 0, 0
+        yl = np.zeros((2, len(YBINS) - 1))
         with ProcessPoolExecutor(a.j) as ex:
-            for c, h, j, (o, t) in ex.map(one, files):
+            for c, h, j, (o, t), y in ex.map(one, files):
                 acc.update(c)
+                yl += y
                 drh += h
                 jb += j
                 ok += o
@@ -156,6 +178,14 @@ def main(argv=None):
         lab = [f"{DRBINS[i]:g}-{DRBINS[i + 1]:g}" for i in range(len(DRBINS) - 1)]
         for k, name in ((0, "holes"), (1, "thermal reco"), (2, "thermal str")):
             print(f"   pT per jet by dR to the jet axis, {name:12s}: " + " ".join(f"{l}:{v / nj:.2f}" for l, v in zip(lab, drh[k])))
+        ns = max(acc["y_samples"], 1)
+        print(f"   mid-rapidity, per sample ({acc['y_samples']} samples): charged hadrons at |eta| < 1 by pT (GeV), "
+              "positive / negative / net")
+        for i in range(len(YBINS) - 1):
+            print(f"     {YBINS[i]:g}-{YBINS[i + 1]:g}: {yl[0, i] / ns:7.2f} {yl[1, i] / ns:7.2f} {(yl[0, i] - yl[1, i]) / ns:7.2f}")
+        p2, n2 = yl[0, 1:].sum() / ns, yl[1, 1:].sum() / ns
+        print(f"     N_ch (pT > 0.2): {p2:.2f} / {n2:.2f} / {p2 - n2:.2f}; energy of all hadrons at |eta| < 1: "
+              f"{acc['y_epos'] / ns:.1f} / {acc['y_eneg'] / ns:.1f} / {(acc['y_epos'] - acc['y_eneg']) / ns:.1f} GeV")
         if jb:
             J = np.array([r[7] for r in jb])
             pos = np.array([r[0] == "pos" for r in jb])
