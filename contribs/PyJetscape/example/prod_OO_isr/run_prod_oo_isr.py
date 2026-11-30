@@ -157,6 +157,24 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--events", type=int, default=10, help="events in this job (default 10)")
+    p.add_argument("--two-stage", action="store_true", dest="two_stage",
+                   help="the two-hydro chain (hybrid_thermal_return phase 5): a liquefier on Matter + LBT turns "
+                        "the holes and the positive light partons below --liquefier-ecut into droplets, a second "
+                        "MUSIC (MUSIC_2) evolves the same strings plus the droplets; the particlize file stores "
+                        "both surfaces (jet = MUSIC_2, bg = MUSIC), so the medium response is iSS(jet) - iSS(bg) "
+                        "(hadronize.py --tags bulk_jet,bulk_bg --correlated). Hybrid samples its thermal partons "
+                        "on MUSIC (the first hydro) and skips the liquefier's partons (X-SCAPE 127084c7). "
+                        "Needs --reuse 1 (with ISR the strings change every event)")
+    p.add_argument("--liquefier-ecut", type=float, default=2.0, dest="liquefier_ecut",
+                   help="--two-stage: <Liquefier><e_threshold> [GeV] (threshold_energy_switch 1; default 2.0)")
+    p.add_argument("--liquefier-frame", choices=("bjorken", "lab", "fluid"), default="fluid",
+                   dest="liquefier_frame",
+                   help="--two-stage: <CausalLiquefier><frame>, the frame of the droplets' causal diffusion "
+                        "(default fluid). The cut itself is always taken in the local cell's rest frame at the "
+                        "parton's position, at every energy-loss step (LiquefierBase)")
+    p.add_argument("--no-music2-restart", action="store_true", dest="no_music2_restart",
+                   help="--two-stage: MUSIC_2 runs from tau0 instead of restarting from MUSIC's checkpoint "
+                        "before the liquefier's tau_delay")
     p.add_argument("--reuse", type=int, default=1, metavar="N",
                    help="one MUSIC event per N jet events (setReuseHydro + <allowReuseWithISR> 1, X-SCAPE "
                         "with that opt-in): every event still runs 3dMCGlauber, the ISR, the hard scattering "
@@ -665,7 +683,9 @@ def job_xml(a, out_h5: str):
                                 "density (<use_eps_for_freeze_out>); Hybrid's Tc is MUSIC's "
                                 "<freezeout_temperature>")
         if _text(root, "Hydro/AddLiquefier") not in (None, "false"):
-            problems.append("<Hydro><AddLiquefier> must be false (one MUSIC run, no deposition)")
+            problems.append("<Hydro><AddLiquefier> must be false (the first MUSIC run has no deposition)")
+        if a.two_stage:
+            problems += add_second_stage(a, root, m)
     eloss = root.find("Eloss")
     if eloss is None:
         problems.append("need <Eloss>")
@@ -703,6 +723,8 @@ def job_xml(a, out_h5: str):
             _set_exact(root.find("JetHadronization"), "n_frag", a.n_frag)
     for tag in ("SoftParticlization", "Afterburner", "Liquefier", "RootBulkWriter",
                 "FastRootBulkWriter"):
+        if tag == "Liquefier" and a.two_stage:
+            continue
         if root.find(tag) is not None:
             problems.append(f"remove <{tag}>: iSS runs offline on the stored surface "
                             "(hadronize.py), and there is no deposition")
@@ -715,6 +737,45 @@ def job_xml(a, out_h5: str):
     path = os.path.splitext(out_h5)[0] + ".xml"
     tree.write(path)
     return path, root
+
+
+JET2_ID = "MUSIC_2"
+
+
+def add_second_stage(a, root, music1):
+    """--two-stage: the Au+Au jet production's <Liquefier> (config/AuAu_MCGlauber_MUSIC_0_10_jet.xml) with
+    e_threshold --liquefier-ecut and frame --liquefier-frame, <Eloss><AddLiquefier> true, and MUSIC_2 after <Eloss>
+    (its settings are MUSIC's, the first block; name, AddLiquefier and freeze_out_surface here). -> problems."""
+    import copy
+    import xml.etree.ElementTree as ET
+    problems = []
+    tmpl = ET.parse(os.path.join(rp.CONFIG, "AuAu_MCGlauber_MUSIC_0_10_jet.xml")).getroot()
+    liq = copy.deepcopy(tmpl.find("Liquefier"))
+    if liq is None or liq.find("CausalLiquefier") is None:
+        return ["--two-stage: the Au+Au jet XML has no <Liquefier><CausalLiquefier>"]
+    _set(liq, "threshold_energy_switch", 1)
+    _set(liq, "e_threshold", a.liquefier_ecut)
+    cl = liq.find("CausalLiquefier")
+    _set(cl, "frame", a.liquefier_frame)
+    dtau, music_dtau = float(_text(cl, "dtau")), rj.music_delta_tau(a.build)
+    if abs(dtau - music_dtau) > 1e-9:
+        problems.append(f"--two-stage: <CausalLiquefier><dtau> = {dtau} must equal MUSIC's Delta_Tau = {music_dtau}")
+    children = list(root)
+    eloss = root.find("Eloss")
+    if eloss is None:
+        return problems + ["--two-stage: no <Eloss>"]
+    _set(eloss, "AddLiquefier", "true")
+    _set(root.find("Hydro"), "AddLiquefier", "false")
+    root.insert(children.index(eloss), liq)             # the liquefier before the energy loss, as in the jet XML
+    h2 = ET.Element("Hydro")
+    ET.SubElement(h2, "AddLiquefier").text = "true"
+    m2 = ET.SubElement(h2, "MUSIC")
+    ET.SubElement(m2, "name").text = JET2_ID
+    ET.SubElement(m2, "freeze_out_surface").text = "1"
+    root.insert(list(root).index(eloss) + 1, h2)
+    _set(music1, "freeze_out_surface", 1)
+    _set(music1, "skip_surface", 0)
+    return problems
 
 
 def _set_exact(parent, tag, value):
@@ -994,6 +1055,10 @@ def main() -> int:
         sys.exit("run_prod_oo_isr.py: --reuse-particlize goes with --reuse N > 1")
     if a.aa_vacuum and not a.vacuum:
         sys.exit("run_prod_oo_isr.py: --aa-vacuum goes with --vacuum")
+    if a.two_stage:
+        if a.reuse != 1 or a.vacuum or a.bulk_hadrons or a.keep_primaries or a.no_particlize:
+            sys.exit("run_prod_oo_isr.py: --two-stage needs --reuse 1 and the particlize file, and goes "
+                     "without --vacuum, --bulk-hadrons, --keep-primaries")
     if a.vacuum:
         if a.bulk_hadrons:
             sys.exit("run_prod_oo_isr.py: --vacuum has no medium: no --bulk-hadrons")
@@ -1241,6 +1306,24 @@ def main() -> int:
     if a.vacuum and HYDRO_ID in tasks:
         sys.exit(f"run_prod_oo_isr.py: --vacuum, but the task list has {HYDRO_ID!r}")
     hydro, gun = tasks.get(HYDRO_ID), tasks[GUN_ID]
+    jet2 = None
+    if a.two_stage:
+        if JET2_ID not in tasks:
+            sys.exit(f"run_prod_oo_isr.py: --two-stage, but no task {JET2_ID!r}")
+        jet2 = tasks[JET2_ID]
+        jet2.set_dump_hydro_only(True)              # MUSIC_2 feeds nothing downstream but its surface
+        if hasattr(jet2, "set_store_evolution"):
+            jet2.set_store_evolution(False)
+        tau_delay = float(_text(root, "Liquefier/CausalLiquefier/tau_delay"))
+        if a.no_music2_restart or not hasattr(hydro, "set_checkpoint_tau"):
+            print(f"  2-stage  {JET2_ID} runs from tau0 (no restart)")
+        else:
+            hydro.set_checkpoint_tau(tau_delay)
+            jet2.set_restart_from(hydro)
+            print(f"  2-stage  {JET2_ID} starts from {HYDRO_ID}'s state before tau = {tau_delay:g} fm/c "
+                  "(the liquefier's tau_delay)")
+        print(f"  2-stage  liquefier e_threshold {a.liquefier_ecut:g} GeV (local rest frame, every step; holes "
+              f"always), diffusion frame {a.liquefier_frame}; Hybrid samples on {HYDRO_ID}'s surface")
     if "IsrManager" not in {t.GetId() for t in gun.GetTaskList()}:
         sys.exit("run_prod_oo_isr.py: the hard process has no IsrManager: this X-SCAPE "
                  "does not build the ISR chain from <Hard><ISR>")
@@ -1297,14 +1380,15 @@ def main() -> int:
     if out_particlize:
         from jetscape.particlize_h5 import ParticlizeH5Writer
         pwriter = ParticlizeH5Writer(
-            out_particlize, legs=("bg",), bg_id=HYDRO_ID, T_fo=provenance["T_fo"],
+            out_particlize, legs=("jet", "bg") if a.two_stage else ("bg",), bg_id=HYDRO_ID,
+            **({"jet_id": JET2_ID} if a.two_stage else {}), T_fo=provenance["T_fo"],
             pair_file=None if a.no_hydro_file else out_h5,
             extra_attrs={**{k: v for k, v in provenance.items() if k != "T_fo"},
                          "jet_frag_inline": "" if a.no_jet_hadrons
                          else os.path.basename(out_frag),
                          "bulk_bg_inline": os.path.basename(out_bulk) if out_bulk else ""},
             verbose=True)
-        pwriter.attach(jetscape, bg=hydro, manager=mgr)   # reads ./music_input: the job's
+        pwriter.attach(jetscape, bg=hydro, jet=jet2, manager=mgr)   # reads ./music_input: the job's
     from jetscape.hadrons_h5 import HadronH5Writer
     # the link the readers check (HadronFileReader, run_h5toROOT.py): every hadron file names
     # the file_uuid of its job's particlize file, as run_prod_jet.py's do
@@ -1458,6 +1542,16 @@ def main() -> int:
                                          seed=iss_seed, n_cells=n_cells, hydro_row=row, **ev)
                 bulk_n = len(bulk["pid"]) if n_cells else 0
                 ev["inline_iss_seed_bg"] = iss_seed
+            if jet2 is not None:
+                # what the liquefier took: droplets (energy incl. vertex mismatch) and the partons by pstat
+                from jetscape import liquefier_io
+                dr = liquefier_io.droplets(jet2.get_liquefier())
+                ev["n_droplets"], ev["E_droplets"] = int(len(dr)), float(dr[:, 4].sum()) if len(dr) else 0.0
+                fp_all = np.asarray(mgr.final_partons_numpy(), dtype=np.float64)
+                for code, nm in ((-11, "absorbed"), (-17, "absorbed_holes"), (-13, "missing")):
+                    m_ = fp_all[:, 2] == code if len(fp_all) else np.zeros(0, bool)
+                    ev[f"liq_n_{nm}"] = int(m_.sum())
+                    ev[f"liq_E_{nm}"] = float(fp_all[m_, 3].sum()) if m_.any() else 0.0
             if hydro_runs:
                 bg_first = k
             if pwriter is not None:
@@ -1493,6 +1587,8 @@ def main() -> int:
                                     seed=ev.get("jet_pythia_seed", 0), **ev, **audit,
                                     **({"bg_unit": k} if hadrons_only else {}))
             jetscape.ClearPerEvent()
+            if jet2 is not None:
+                jet2.clear_hydro_info_from_memory()
             wall = time.time() - t0
             if pwriter is not None:
                 pwriter.write_events(k, wall_s=wall)
