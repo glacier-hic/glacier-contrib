@@ -76,6 +76,8 @@ def main(argv=None):
     ap.add_argument("--rest-frame-norm", action="store_true", dest="rest_frame_norm")
     ap.add_argument("--calibrate", action="store_true",
                     help="per-region sampled/lab energy factor from iSS (thermal_return.calibrate_scale) instead of x0.95")
+    ap.add_argument("--eta-s-max", type=float, default=0.0, dest="eta_s_max",
+                    help="return only partners and holes with |eta_s| below this at their surface position (0: all)")
     ap.add_argument("--seed", type=int, default=841)
     ap.add_argument("--max-units", type=int, default=0, dest="max_units")
     ap.add_argument("--out", default=None)
@@ -132,6 +134,9 @@ def main(argv=None):
         for smp in np.unique(np.concatenate([thu[:, 1], hou[:, 1]])).astype(int) if len(thu) + len(hou) else []:
             tp = thu[thu[:, 1] == smp]
             hp = hou[hou[:, 1] == smp]
+            if a.eta_s_max > 0:
+                tp = tp[np.abs(TR.surface_position(tp[:, 8], tp[:, 9], tp[:, 10], tp[:, 11])[:, 3]) < a.eta_s_max]
+                hp = hp[np.abs(TR.surface_position(hp[:, 11], hp[:, 12], hp[:, 13], hp[:, 14])[:, 3]) < a.eta_s_max]
             partons = {}
             if len(tp):
                 # thermal: cols unit sample kind pid E px py pz t x y z mass status
@@ -190,7 +195,7 @@ def main(argv=None):
         hole=np.concatenate(out_rows["hole"]) if out_rows["hole"] else np.zeros((0, 8)),
         stats=np.array(stats, float).reshape(-1, 15), bias=np.concatenate(bias) if bias else np.zeros((0, 5)),
         calib=np.array(calib, float).reshape(-1, 6), calibrate=a.calibrate,
-        n_return=a.n_return, cs2=a.cs2, cap=a.cap, width=a.width, rest_frame_norm=a.rest_frame_norm,
+        eta_s_max=a.eta_s_max, n_return=a.n_return, cs2=a.cs2, cap=a.cap, width=a.width, rest_frame_norm=a.rest_frame_norm,
         stats_cols=np.array(["unit", "sample", "req_partner", "plan_partner", "req_hole", "plan_hole", "clipped",
                              "widened", "removed_partner_E", "removed_hole_E", "left_E", "left_px", "left_py",
                              "left_pz", "left_along_jet"]),
