@@ -55,6 +55,10 @@ hadronization dominates and the bulk hardly matters, then on STAR's charged jets
   and the surface element times τ (`<thermal_lab_flow>1`, `<thermal_surface_tau>1`; before, forward cells emitted
   mid-rapidity thermal partons, mid-rapidity got far too few and the forward surface too many);
   n<sub>frag</sub> 5 (part c) and 2 (part b). Its own negative hadrons are subtracted.
+- **Hybrid with both fixes and heavy junctions as strings** (the branch's defaults since X-SCAPE 1c61608e): as both
+  fixes, plus `<junction_baryon_mmax>2.0`: a junction that stringprep() cuts out of a junction network becomes one
+  baryon only up to an invariant mass of 2 GeV, a heavier one goes to Pythia as a Y-shaped string. Same partons and
+  n<sub>frag</sub>; its own negative hadrons are subtracted.
 - **p+p reference.** pp_ref, iColored in the same chain, tuned to p+p data, for all models. Hybrid also against its
   own vacuum p+p (R4d: `eCMforHadronization` 200, `<thermal_partons>0`), which is 1.1–1.3 of pp_ref.
 - **Data.** PHENIX π<sup>0</sup> 0–10 % (1208.2254), STAR π<sup>±</sup> 0–12 % (1110.0579), STAR (h<sup>+</sup> + h<sup>−</sup>)/2
@@ -80,24 +84,24 @@ def nb():
               "res = RC.load()\nprint('models with results:', list(res))\nRC.summary(res)"),
          md("## 1. Hard hadrons against data, with pp_ref as the p+p reference\nThe common denominator, which describes STAR's p+p "
             "π<sup>0</sup> and jets (`hybrid_had_pp.ipynb`)."),
-         code('RC.figure(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2"], '
+         code('RC.figure(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2", "hyb_fix3"], '
               '"Hard-hadron R_AA, run 1\' (b)+(c), all models over pp_ref (model results, not vetted)");'),
          md("Per bin: model R<sub>AA</sub> ± stat / data ± (stat ⊕ syst), then model / data and the effective number of "
             "Au+Au events in the bin."),
-         code('print("STAR (h+ + h-)/2, 0-5 %"); display(RC.table(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2"], "had_star"))\n'
-              'print("PHENIX pi0, 0-10 %"); display(RC.table(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2"], "pion"))\n'
-              'print("STAR pi+-, 0-12 %"); display(RC.table(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2"], "pion_star"))'),
+         code('print("STAR (h+ + h-)/2, 0-5 %"); display(RC.table(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2", "hyb_fix3"], "had_star"))\n'
+              'print("PHENIX pi0, 0-10 %"); display(RC.table(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2", "hyb_fix3"], "pion"))\n'
+              'print("STAR pi+-, 0-12 %"); display(RC.table(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2", "hyb_fix3"], "pion_star"))'),
          md("## 2. Charged jets against STAR, with pp_ref as the p+p reference\nSTAR's 0–10 % R<sub>AA</sub><sup>Pythia</sup>: "
             "filled stars are the bins STAR calls unbiased, open stars the ones still biased by the leading-track cut "
             "(the model has the same cut, so both compare). Bars: STAR's shape syst., boxes: correlated syst. Hybrid's "
             "positive-only jets subtract the parton holes × 2/3 instead of its negative hadrons."),
-         code('RC.jet_figure(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2"], '
+         code('RC.jet_figure(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2", "hyb_fix3"], '
               '"Charged-jet R_AA (STAR\'s definition), run 1\' (b)+(c), all models over pp_ref (model results, not vetted)");'),
          md("Per bin: model R<sub>AA</sub> ± stat / STAR (+ and − shape ⊕ correlated syst.), then model / data and "
             "n<sub>eff</sub>; \"b\" marks the biased bins."),
          code('for R in (0.2, 0.3, 0.4):\n'
               '    print(f"STAR charged jets R = {R}, 0-10 %")\n'
-              '    display(RC.jet_table(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2"], R))'),
+              '    display(RC.jet_table(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2", "hyb_fix3"], R))'),
          md("## 3. Hybrid against its own vacuum p+p\nHybrid's Au+Au over Hybrid's vacuum p+p (R4d), next to Hybrid over "
             "pp_ref. R4d is 1.1–1.3 of pp_ref for hadrons, so this R<sub>AA</sub> is lower by that factor: the size of "
             "Hybrid's vacuum difference. The same for the charged jets."),
@@ -123,7 +127,11 @@ def nb():
             "`hybrid_hard_tail.py`): decay products of junction baryons up to 20–26 GeV that Hybrid's stringprep() forms "
             "without a kinematic check. With the rule its R<sub>AA</sub> stays near the positive-only original-like; with "
             "all windows it rises at 10–16 GeV (STAR h<sup>±</sup> 12–15 GeV: 1.79 against 0.33; PHENIX π<sup>0</sup> "
-            "14–16 GeV: 6.1 against 0.47; charged jets R = 0.2, 14–16 GeV: 0.73 against 0.24)."),
+            "14–16 GeV: 6.1 against 0.47; charged jets R = 0.2, 14–16 GeV: 0.73 against 0.24).\n\n"
+            "With heavy junctions as strings (`hyb_fix3`) that rise is gone: with all windows STAR h<sup>±</sup> "
+            "12–15 GeV 0.35 (0.32 with the rule), PHENIX π<sup>0</sup> 14–16 GeV 0.41 (0.39), charged jets R = 0.2, "
+            "14–16 GeV 0.26 (0.26). Single PHENIX π<sup>0</sup> bins (9.5–10 and 18–20 GeV) still differ with all "
+            "windows, as they do for iCol-R."),
          code('RC.rule_figure(res, "Hard hadrons with the stitching rule and with all windows; Hybrid net and with its '
               'tail removed (model results, not vetted)");'),
          md("The charged jets (STAR's definition): Hybrid net, with the tail removed, and with the parton holes × 2/3 "
@@ -141,6 +149,9 @@ def nb():
             "h<sup>±</sup> 0.9–1.7 × data at 5–9 GeV, PHENIX π<sup>0</sup> 1.3–2.5 × at 5–12 GeV, STAR π<sup>±</sup> 0.95–1.3 ×); "
             "charged jets 0.55–1.05 × STAR for R = 0.2–0.4, below the original-like (0.75–1.3 ×). With all windows its "
             "hadrons and jets rise at 10–16 GeV: the junction baryons' hard positive tail (section 4).\n"
+            "- Hybrid with heavy junctions as strings, with the rule: the same as both fixes within errors (STAR "
+            "h<sup>±</sup> 0.85–1.8 × data at 5–9 GeV, PHENIX π<sup>0</sup> 1.2–3.2 × at 5–12 GeV, STAR π<sup>±</sup> 0.9–1.3 ×; "
+            "charged jets 0.53–1.04 × STAR). With all windows it now stays at these values above 10 GeV (section 4).\n"
             "- Hybrid original-like's charged jets (STAR's definition) hardly depend on its negative tail or on the rule.\n"
             "- For the jets, the hole subtraction differs between the models (hadron level vs parton holes × 2/3); "
             "STAR's p+p reference is PYTHIA, the model's is pp_ref, which describes STAR's p+p jets "

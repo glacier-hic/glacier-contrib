@@ -4,7 +4,7 @@ analysis/OO-RHIC/hybrid_had/make_hybrid_had_nbs.py -- writes the two notebooks o
 without outputs; run them, or `--execute`, which also writes executed copies with outputs and HTML to the
 git-ignored results/hybrid_had/):
 
-    hybrid_had_models_c.ipynb          iCol-R, Colorless with / without close-pair shift, Hybrid (three settings)
+    hybrid_had_models_c.ipynb          iCol-R, Colorless with / without close-pair shift, Hybrid (five settings)
     hybrid_vs_icol_closures_c.ipynb    Hybrid against iColored with its four colour closures
 
     python make_hybrid_had_nbs.py [--execute] [--only NAME]
@@ -155,10 +155,16 @@ def nb_models():
             "(`<thermal_lab_flow>1`, `<thermal_surface_tau>1`; before, v_z = tau u^eta / u^tau, about 0 at every "
             "eta_s, so forward cells emitted mid-rapidity thermal partons, and the missing tau and an extra gamma "
             "left mid-rapidity with far too few thermal partons and the forward surface with too many); the "
-            "original sampler stays available with both switches 0 (n_frag 5)\n\n"
+            "original sampler stays available with both switches 0 (n_frag 5)\n"
+            "- **Hybrid, both fixes, heavy junctions as strings**: as both fixes, plus `<junction_baryon_mmax>2.0` "
+            "(the default since X-SCAPE 1c61608e): a junction that stringprep() cuts out of a junction network becomes "
+            "one baryon only if its three partons' invariant mass is at most 2 GeV; a heavier one goes to Pythia as a "
+            "junction with three one-quark legs (a Y-shaped string, Hybrid's existing single-junction path). "
+            "`<junction_baryon_mmax>0` is the original. Part (c) ran with `<debug_bookkeeping>1`, which logs the "
+            "negative pass's input partons (n_frag 5)\n\n"
             "Both Hybrid settings sample their thermal partons on MUSIC's freeze-out surface (Tc = MUSIC's "
             "0.15 GeV; Matter and LBT stop at 0.16). Only Colorless has the close-pair shift.\n\n" + METHOD),
-         code('MODELS = ["icol", "cl_shift", "cl_noshift", "hyb_orig", "hyb_fix", "hyb_fix2", "hyb_remn"]\n'
+         code('MODELS = ["icol", "cl_shift", "cl_noshift", "hyb_orig", "hyb_fix", "hyb_fix2", "hyb_fix3", "hyb_remn"]\n'
               'CHECKS = ["icol_job", "icol_reco", "icol_negnear", "icol_negfar"]\nREF = "icol"\n' + SETUP),
          md("## 1. Bookkeeping at mid-rapidity\nPer event, |eta| < 1: charged multiplicity (pT > 0.2 GeV) and "
             "energy of the positive and negative hadrons and their difference."),
@@ -192,8 +198,39 @@ def nb_models():
          md("What the corrected sampler changes (|eta| < 1, per event, the bookkeeping table above; 5-7 / 7-9 GeV). The local negative pass alone keeps the positive hadrons (N_ch 62.0 / 72.0) and lowers the negative ones (63.3 -> 55.5 / 72.7 -> 63.9). With the corrected sampler as well, there are fewer positive charged hadrons (50.9 / 61.3) and more negative ones (61.1 / 72.9), so the net is -10.3 / -11.6. The energy at mid-rapidity, positive - negative, is 2.6 / 4.9 GeV, against 14.0 / 17.6 with the local pass alone, 10.4 / 13.9 with the original and 2.3 / 4.2 for iCol-R. In the cones of the parton jets (5-12 GeV, R = 0.4; `../hadronization/hybrid_locality.py --cone-classes`), per unit of the cone's parton pT: shower-thermal recombination (812) rises from 0.27 to 0.63, and the negative pass's strings with thermal holes (-822) from 0.59 to 0.76. The net goes from 0.40 to 0.36; the holes are 0.25.\n\n"
             "**A new hard tail.** `hybrid_hard_tail.py` counts the charged hadrons at |eta| < 1 above z = pT/pTHat 1, per 1000 samples in the 5-7 GeV window, positive / negative: original 0.33 / 2.95, local negative pass 0.30 / 0.00, both fixes 1.02 / 0.00. With both fixes, the positive ones above z = 1.5 (0.40) are all class 812, up to 15 GeV from pTHat 5.1 GeV. They are decay products of baryons that Hybrid's stringprep() forms from the three partons of a junction whose legs are shared with other junctions. There is no kinematic check, and the baryon's mass is the partons' invariant mass. Now that the thermal partons move with their cells, such a baryon can reach 20 GeV or more. A temporary print (seed 969013, 60 events) found three junction baryons above 3 GeV, of 3.4, 21 and 26 GeV. The 26 GeV one is a soft thermal u-bar and two u-bar at |pz| 12-13 GeV with pT < 0.3 GeV, one forward and one backward, nearly at rest. It is the parent of the campaign's back-to-back anti-proton and pi- of 13 GeV each in that event: their momenta add up to its own. Pythia decays such baryons isotropically. The R_AA notebook shows what this does with all windows."),
          code('import os, hybrid_hard_tail as HT\n'
-              'dirs = [str(H.HY / d) for d in ("run1p_c_orig", "run1p_c_fix", "run1p_c_fix2") if (H.HY / d).is_dir()]\n'
+              'dirs = [str(H.HY / d) for d in ("run1p_c_orig", "run1p_c_fix", "run1p_c_fix2", "run1p_c_fix3") if (H.HY / d).is_dir()]\n'
               'HT.main(["-j", str(min(12, os.cpu_count() or 1))] + dirs) if dirs else print("Hybrid part (c) samples not on this machine")'),
+         md("**Heavy junctions as strings** (`hyb_fix3`). Part (c), 80 files: 26,118 junction baryons, all in the "
+            "positive pass (0.33 per sample), none above 2 GeV (mass quantiles 10/50/90 %: 1.00 / 1.29 / 1.71 GeV). "
+            "The class-812 hadrons above z = 1.5 are gone (window 5-7 GeV, per 1000 samples: 0.40 with both fixes, "
+            "0.00 now; the scan above). The spectra and the cone are otherwise unchanged within errors. Reference: "
+            "both fixes."),
+         code('for mode, t in (("pos", "positive"), ("neg", "negative"), ("net", "positive - negative")):\n'
+              '    P.spectra_figure(data, ["hyb_fix2", "hyb_fix3"], "hyb_fix2", "pt_ch", "pt", "pT [GeV]", YPT, '
+              'mode=mode, ratio_ylim=(0.7, 1.3), '
+              'suptitle=f"Hybrid {t} hadrons: both fixes (reference) against heavy junctions as strings");'),
+         md("**The cone bookkeeping** (`hybrid_bookkeeping.py`, from part (c)'s `<debug_bookkeeping>1` log). Parton "
+            "jets 5-12 GeV (R = 0.4, |eta| < 0.6, 4296 jets), per unit of the cone's shower-parton pT:\n"
+            "- Into the positive pass go the shower partons (1) and the thermal partons it borrows (0.525: 0.325 "
+            "recombined, 0.200 as string ends); its hadrons carry 1.127 (out / in 0.74).\n"
+            "- Into the negative pass go the holes (0.246) and the same borrowed thermal partons as thermal holes "
+            "(0.525); its hadrons carry 0.766 (out / in 0.99).\n"
+            "- Net: partons 0.754 (= 1 - holes), hadrons 0.361.\n\n"
+            "The borrowed thermal partons enter both passes with the same pT, so they cancel in positive - negative. "
+            "A run without thermal partons on seeds 969001-969008 (`hybrid/diag_vacuum/`, `<thermal_partons>0`) "
+            "keeps 0.61 positive and 0.37 net, against 0.385 net with them on the same seeds: the thermal partons "
+            "change the net cone pT by about 0.01. The negative pass does not subtract more than the holes in the "
+            "cone; the net cone pT is what the positive pass keeps of the shower minus the holes.\n\n"
+            "The hadron counts do not cancel. Per sample, charged at |eta| < 1, positive / negative / net: N_ch "
+            "(pT > 0.2 GeV) 56.1 / 67.1 / -11.0; net by pT: +12.8 below 0.2 GeV, -0.3 at 0.2-0.5, -10.7 at 0.5-1.5, "
+            "+0.1 above 1.5 GeV; the energy at |eta| < 1 stays positive (84.3 / 80.7 / +3.7 GeV). On seeds "
+            "969001-969008 the thermal partons add 27 charged hadrons (pT > 0.2 GeV) to the positive pass and 45 to "
+            "the negative pass (without them the net N_ch is +6.7): the same partons, recombined with shower partons "
+            "in one pass and strung among themselves in the other, give different numbers of hadrons. The negative "
+            "net yield at 0.5-1.5 GeV comes from that, not from missing or extra energy."),
+         code('import hybrid_bookkeeping as HB\n'
+              'd = H.HY / "run1p_c_fix3"\n'
+              'HB.main(["-j", str(min(12, os.cpu_count() or 1)), str(d)]) if d.is_dir() else print("Hybrid part (c) fix3 samples not on this machine")'),
          *net_cells("iCol-R"),
          code('P.spectra_figure(data, ["icol", "icol_negnear"], REF, "pt_ch", "pt", "pT [GeV]", YPT, bottom="diff", '
               'suptitle="iCol-R positive - negative: random pairing against the old nearest pairing");'),
@@ -208,7 +245,7 @@ def nb_models():
               'logy=False, suptitle=f"charged jets R = {R}: pT,jet / pTHat (subtracted)");'),
          *jet_subtraction_cells((0.2, 0.4)),
          md("## 7. Hybrid: where its hadrons come from\nShare of each class among the positive charged hadrons (|eta| < 1)."),
-         code('P.composition_figure(data, ["hyb_orig", "hyb_fix", "hyb_fix2", "hyb_remn"], suptitle="HybridHadronization classes");'),
+         code('P.composition_figure(data, ["hyb_orig", "hyb_fix", "hyb_fix2", "hyb_fix3", "hyb_remn"], suptitle="HybridHadronization classes");'),
          md("## 8. Checks\niCol-R three ways: offline n_frag 10 (rehadronize_jets.py, from the stored input), in the job "
             "(n_frag 1) and rehadronize_icolored.py (closure reconnect, from the stored partons): the same model, "
             "ratios of the positive hadrons should be 1 within errors."),
