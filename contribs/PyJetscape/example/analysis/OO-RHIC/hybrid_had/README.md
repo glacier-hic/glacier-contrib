@@ -19,6 +19,8 @@ js-contrib branch `hybrid_hadronization`).
 | `cl_shift`, `cl_noshift` | Colorless with / without the close-pair shift, n<sub>frag</sub> 10 | `.../rehad/run1p/cl_*/c` |
 | `hyb_orig` | Hybrid as close to JETSCAPE's as here possible: no remnants (`--hybrid-remnants 0`), LBT's partons without colour tags (`--lbt-colour-tags 0`), `eCMforHadronization` 0; n<sub>frag</sub> 5 in the job | `~/prod/AuAu-RHIC_runs/hybrid/run1p_c_orig` |
 | `hyb_remn` | Hybrid with the real remnants and LBT's colour tags; n<sub>frag</sub> 5 | `.../hybrid/run1p_c_remn` |
+| `hyb_fix` | `hyb_orig` with the local negative pass (`<negative_pass_local>1`, X-SCAPE `8343be9f`; thermal sampler as before: `<thermal_lab_flow>0`, `<thermal_surface_tau>0`); n<sub>frag</sub> 5 | `.../hybrid/run1p_c_fix` (`run1p_bc_fix.sh`) |
+| `hyb_fix2` | both fixes, X-SCAPE `71575ff1`'s defaults: the local negative pass and the thermal-parton sampler corrected on the 3+1D surface (`<thermal_lab_flow>1`, `<thermal_surface_tau>1`); n<sub>frag</sub> 5; part (b) as well (`run1p_b_fix2`, n<sub>frag</sub> 2) | `.../hybrid/run1p_c_fix2` (`run1p_bc_fix2.sh`) |
 
 Both Hybrid samples: `prod_OO_isr/run_prod_oo_isr.py --jet-hadronization hybrid` with run 1′'s seeds
 and job settings (`~/prod/AuAu-RHIC_runs/hybrid/run1p_c_hybrid.sh`), so the partons are identical to
@@ -42,6 +44,8 @@ at rest (68 per event, all in the negative pass); Pythia collapses these tiny st
 and hands the excess mass to the untreated string with the largest invariant mass; a string that has taken
 recoil is picked again (its partons copied with status 72 a dozen times and more) and ends as hadrons with
 2–4 times its partons' energy.
+
+**Hard tails, counted** (`hybrid_hard_tail.py`: charged hadrons at |η| < 1 above z = p<sub>T</sub>/p<sub>T</sub>Hat 1 and 1.5, per window, sign and class). The local negative pass (`hyb_fix`) has no negative hadrons above z = 1. With the corrected thermal sampler (`hyb_fix2`), positive class-812 hadrons appear above z = 1, most in the 5–7 GeV window. They are decay products of baryons that `stringprep()` forms from the three partons of a junction whose legs are shared with other junctions (`Recombearly1`). There is no kinematic check, and the baryon's mass is the three partons' invariant mass. Once the thermal partons on those legs move with their cells, that mass can reach 20 GeV or more, and Pythia decays the baryon isotropically. Found with a temporary print (`hybrid/diag_heavy/`, seed 969013, 60 events): three junction baryons above 3 GeV, of 3.4, 21 and 26 GeV. The 26 GeV one is the parent of the campaign's back-to-back 13 GeV anti-proton and π<sup>−</sup> in that event.
 
 The notebooks show the positive hadrons first (the jet hadronization of the same partons; each model also
 adds medium partons of its own: iColored the partners, Hybrid the thermal partons), then the negative
@@ -102,14 +106,15 @@ ratios. Not an R<sub>AA</sub>: hadrons above ~5 GeV need the higher windows.
 | `had_compare.py` | per-event rows per model → `../results/hybrid_had/<model>.npz` (`python had_compare.py -j 6 [models]`; redoes a model when its file count changed) |
 | `had_plots.py` | figures and tables of the notebooks (spectra with ratio panels, z, particle ratios, Hybrid's classes) |
 | `make_hybrid_had_nbs.py` | writes the two notebooks (committed without outputs); `--execute` runs them into `../results/hybrid_had/` (with outputs, + HTML) |
-| `hybrid_had_models_c.ipynb` | iCol-R, CL+CPS, CL, Hybrid original-like, Hybrid with remnants; checks (iCol-R three ways) |
+| `hybrid_had_models_c.ipynb` | iCol-R, CL+CPS, CL, Hybrid original-like, with the local negative pass, with both fixes, Hybrid with remnants; checks (iCol-R three ways) |
 | `hybrid_vs_icol_closures_c.ipynb` | Hybrid against iColored's four closures (reconnect as reference) |
 | `pp_compare.py` | p+p (R4): per-event rows per model → `../results/hybrid_had/pp_<model>.npz` (`python pp_compare.py -j 8 [models]`), the stitching, paired bootstrap and figures of the p+p notebook |
 | `make_pp_had_nb.py` | writes `hybrid_had_pp.ipynb` (committed without outputs); `--execute` runs it into `../results/hybrid_had/` |
 | `hybrid_had_pp.ipynb` | p+p: pp_ref, iCol-R, CL+CPS, CL, Hybrid original-like on the same partons; all events / no fluid / with fluid |
 | `raa_compare.py` | Au+Au hard-hadron and charged-jet R<sub>AA</sub> of run 1′ parts (b) + (c) against PHENIX π<sup>0</sup>, STAR π<sup>±</sup>, STAR h<sup>±</sup> and STAR charged jets 0–10 % (R = 0.2, 0.3, 0.4): reads `../auau_calibration/auau_raa.py`'s results (`~/prod/AuAu-RHIC_runs/hybrid/raa_bc.sh` and `raa_negpt.sh` on the GB10), figures and per-bin tables, with and without the stitching rule |
 | `make_hybrid_had_raa_nb.py` | writes `hybrid_had_raa.ipynb` (committed without outputs); `--execute` runs it into `../results/hybrid_had/` |
-| `hybrid_had_raa.ipynb` | hard hadrons and charged jets (STAR's definition) for iCol-R (random-pairing negatives), CL+CPS and Hybrid original-like as is (net and positive only) over pp_ref; Hybrid also over its own vacuum p+p (R4d); Hybrid's hard negative tail and the stitching rule (`--neg-ptmax 4`, all windows) |
+| `hybrid_had_raa.ipynb` | hard hadrons and charged jets (STAR's definition) for iCol-R (random-pairing negatives), CL+CPS, Hybrid original-like as is (net and positive only) and Hybrid with both fixes over pp_ref; Hybrid also over its own vacuum p+p (R4d); Hybrid's hard negative tail and the stitching rule (`--neg-ptmax 4`, all windows) |
 | `eta_flow.py` | where the jet hadronization puts the jet's hadrons in η: dN/dη and dE/dη per model, and the charged hadrons around the leading parton jet in Δη, Au+Au (run 1′ part c) and p+p (R4 seeds), p<sub>T</sub>Hat 5–9 GeV → `../results/hybrid_had/eta_<system>_<model>.npz`, figures |
 | `make_hybrid_had_eta_nb.py` | writes `hybrid_had_eta.ipynb` (committed without outputs); `--execute` runs `eta_flow.py` and the notebook into `../results/hybrid_had/` |
+| `hybrid_hard_tail.py` | Hybrid's hard tail at mid-rapidity: charged hadrons above z = p<sub>T</sub>/p<sub>T</sub>Hat 0.8, 1, 1.5 per window, sign and class, per 1000 samples (`python hybrid_hard_tail.py <dir> ...`) |
 | `hybrid_had_eta.ipynb` | the close-pair shift in η, Au+Au against p+p: iCol-R / pp_ref, CL+CPS, CL, Hybrid |

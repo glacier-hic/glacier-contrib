@@ -47,6 +47,14 @@ hadronization dominates and the bulk hardly matters, then on STAR's charged jets
     (part c) and 2 (part b). Its own negative hadrons are subtracted, including their hard tail (the Pythia
     ministring cascade of its negative pass). The positive-only version shows what that tail does: real holes give
     almost nothing above 5 GeV.
+- **Hybrid with both fixes** (X-SCAPE hybrid_hadronization's defaults): the same settings and partons, (1) the local
+  negative pass (`<negative_pass_local>1`: the holes and thermal holes strung among themselves local in rapidity,
+  without recombination and without fake partons at rest, every thermal hole hadronized; no hard tail by
+  construction) and (2) the thermal-parton sampler corrected on MUSIC's 3+1D surface: the flow velocity converted
+  from Milne to the lab frame with the cell's η<sub>s</sub>, a cell's parton number from its rest-frame volume u·dσ,
+  and the surface element times τ (`<thermal_lab_flow>1`, `<thermal_surface_tau>1`; before, forward cells emitted
+  mid-rapidity thermal partons, mid-rapidity got far too few and the forward surface too many);
+  n<sub>frag</sub> 5 (part c) and 2 (part b). Its own negative hadrons are subtracted.
 - **p+p reference.** pp_ref, iColored in the same chain, tuned to p+p data, for all models. Hybrid also against its
   own vacuum p+p (R4d: `eCMforHadronization` 200, `<thermal_partons>0`), which is 1.1–1.3 of pp_ref.
 - **Data.** PHENIX π<sup>0</sup> 0–10 % (1208.2254), STAR π<sup>±</sup> 0–12 % (1110.0579), STAR (h<sup>+</sup> + h<sup>−</sup>)/2
@@ -72,24 +80,24 @@ def nb():
               "res = RC.load()\nprint('models with results:', list(res))\nRC.summary(res)"),
          md("## 1. Hard hadrons against data, with pp_ref as the p+p reference\nThe common denominator, which describes STAR's p+p "
             "π<sup>0</sup> and jets (`hybrid_had_pp.ipynb`)."),
-         code('RC.figure(res, ["icol", "clcps", "hyb", "hyb_pos"], '
+         code('RC.figure(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2"], '
               '"Hard-hadron R_AA, run 1\' (b)+(c), all models over pp_ref (model results, not vetted)");'),
          md("Per bin: model R<sub>AA</sub> ± stat / data ± (stat ⊕ syst), then model / data and the effective number of "
             "Au+Au events in the bin."),
-         code('print("STAR (h+ + h-)/2, 0-5 %"); display(RC.table(res, ["icol", "clcps", "hyb", "hyb_pos"], "had_star"))\n'
-              'print("PHENIX pi0, 0-10 %"); display(RC.table(res, ["icol", "clcps", "hyb", "hyb_pos"], "pion"))\n'
-              'print("STAR pi+-, 0-12 %"); display(RC.table(res, ["icol", "clcps", "hyb", "hyb_pos"], "pion_star"))'),
+         code('print("STAR (h+ + h-)/2, 0-5 %"); display(RC.table(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2"], "had_star"))\n'
+              'print("PHENIX pi0, 0-10 %"); display(RC.table(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2"], "pion"))\n'
+              'print("STAR pi+-, 0-12 %"); display(RC.table(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2"], "pion_star"))'),
          md("## 2. Charged jets against STAR, with pp_ref as the p+p reference\nSTAR's 0–10 % R<sub>AA</sub><sup>Pythia</sup>: "
             "filled stars are the bins STAR calls unbiased, open stars the ones still biased by the leading-track cut "
             "(the model has the same cut, so both compare). Bars: STAR's shape syst., boxes: correlated syst. Hybrid's "
             "positive-only jets subtract the parton holes × 2/3 instead of its negative hadrons."),
-         code('RC.jet_figure(res, ["icol", "clcps", "hyb", "hyb_pos"], '
+         code('RC.jet_figure(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2"], '
               '"Charged-jet R_AA (STAR\'s definition), run 1\' (b)+(c), all models over pp_ref (model results, not vetted)");'),
          md("Per bin: model R<sub>AA</sub> ± stat / STAR (+ and − shape ⊕ correlated syst.), then model / data and "
             "n<sub>eff</sub>; \"b\" marks the biased bins."),
          code('for R in (0.2, 0.3, 0.4):\n'
               '    print(f"STAR charged jets R = {R}, 0-10 %")\n'
-              '    display(RC.jet_table(res, ["icol", "clcps", "hyb", "hyb_pos"], R))'),
+              '    display(RC.jet_table(res, ["icol", "clcps", "hyb", "hyb_pos", "hyb_fix2"], R))'),
          md("## 3. Hybrid against its own vacuum p+p\nHybrid's Au+Au over Hybrid's vacuum p+p (R4d), next to Hybrid over "
             "pp_ref. R4d is 1.1–1.3 of pp_ref for hadrons, so this R<sub>AA</sub> is lower by that factor: the size of "
             "Hybrid's vacuum difference. The same for the charged jets."),
@@ -109,7 +117,13 @@ def nb():
             "soft negatives kept. Above 4 GeV this equals the positive-only hadrons by construction; cuts at 2 and "
             "3 GeV (`raa_negpt.sh`) give the same hadron bins.\n\n"
             "In the figures, filled markers and solid lines are with the rule (stat. errors), open markers and dotted "
-            "lines with all windows (`auau_raa.py` stores no error for those)."),
+            "lines with all windows (`auau_raa.py` stores no error for those).\n\n"
+            "Hybrid with both fixes has no hard negative tail but a hard positive one: shower-thermal (812) hadrons far "
+            "above their event's p<sub>T</sub>Hat, mostly in the 5–7 GeV window (`hybrid_had_models_c.ipynb`, "
+            "`hybrid_hard_tail.py`): decay products of junction baryons up to 20–26 GeV that Hybrid's stringprep() forms "
+            "without a kinematic check. With the rule its R<sub>AA</sub> stays near the positive-only original-like; with "
+            "all windows it rises at 10–16 GeV (STAR h<sup>±</sup> 12–15 GeV: 1.79 against 0.33; PHENIX π<sup>0</sup> "
+            "14–16 GeV: 6.1 against 0.47; charged jets R = 0.2, 14–16 GeV: 0.73 against 0.24)."),
          code('RC.rule_figure(res, "Hard hadrons with the stitching rule and with all windows; Hybrid net and with its '
               'tail removed (model results, not vetted)");'),
          md("The charged jets (STAR's definition): Hybrid net, with the tail removed, and with the parton holes × 2/3 "
@@ -122,8 +136,12 @@ def nb():
             "- Below about 5–6 GeV the bulk adds to the measured spectra; these model R<sub>AA</sub> are jet hadrons only.\n"
             "- Hybrid's net hadron R<sub>AA</sub> includes the hard negative tail of its negative pass and depends on "
             "the stitching rule (section 4); with all windows it is negative at 5–10 GeV. With the tail removed it "
-            "equals the positive-only R<sub>AA</sub>, close to what a fixed negative pass would give above 5 GeV.\n"
-            "- Hybrid's charged jets (STAR's definition) hardly depend on the tail or on the rule.\n"
+            "equals the positive-only R<sub>AA</sub>.\n"
+            "- Hybrid with both fixes, with the rule: hard hadrons close to the positive-only original-like (STAR "
+            "h<sup>±</sup> 0.9–1.7 × data at 5–9 GeV, PHENIX π<sup>0</sup> 1.3–2.5 × at 5–12 GeV, STAR π<sup>±</sup> 0.95–1.3 ×); "
+            "charged jets 0.55–1.05 × STAR for R = 0.2–0.4, below the original-like (0.75–1.3 ×). With all windows its "
+            "hadrons and jets rise at 10–16 GeV: the junction baryons' hard positive tail (section 4).\n"
+            "- Hybrid original-like's charged jets (STAR's definition) hardly depend on its negative tail or on the rule.\n"
             "- For the jets, the hole subtraction differs between the models (hadron level vs parton holes × 2/3); "
             "STAR's p+p reference is PYTHIA, the model's is pp_ref, which describes STAR's p+p jets "
             "(`hybrid_had_pp.ipynb`).\n"

@@ -11,7 +11,10 @@ data, for hybrid_had_raa.ipynb.  It reads auau_calibration/auau_raa.py's results
   - all against pp_ref (iColored, tuned to p+p data), Hybrid also against its own vacuum p+p (R4d:
     eCMforHadronization 200, <thermal_partons>0);
   - Hybrid with its negative hadrons above 4 GeV dropped (auau_raa.py --neg-ptmax 4, made by
-    ~/prod/AuAu-RHIC_runs/hybrid/raa_negpt.sh): the hard negative tail removed, the soft negatives kept.
+    ~/prod/AuAu-RHIC_runs/hybrid/raa_negpt.sh): the hard negative tail removed, the soft negatives kept;
+  - Hybrid with both fixes, X-SCAPE hybrid_hadronization's defaults (hybrid/run1p_{b,c}_fix2, run1p_bc_fix2.sh): the
+    local negative pass (no hard tail by construction) and the thermal-parton sampler corrected on the 3+1D surface
+    (lab flow velocity, rest-frame volume, surface element times tau); its own negative hadrons subtracted.
 Every result file also carries R_AA without the stitching rule (raa_norule, all windows): rule_table().
 
 Data: PHENIX pi0 0-10 % (PRC 87 034911, 1208.2254), STAR pi+- 0-12 % (PRL 108 072302, 1110.0579), STAR (h+ + h-)/2
@@ -44,6 +47,7 @@ MODELS = {
     "hyb_vac_pos": ("run1p_bc_hyb_orig_ppvac_posonly", "Hybrid positive only over Hybrid's vacuum p+p (R4d)",
                     "C8", "v", ":"),
     "hyb_cut4": ("run1p_bc_hyb_orig_negpt4", "Hybrid as is, negative hadrons above 4 GeV dropped", "C1", "s", "-."),
+    "hyb_fix2": ("run1p_bc_hyb_fix2", "Hybrid, both fixes (positive − negative)", "C6", "P", "-"),
 }
 #: observable: (auau_raa.py key, panel title)
 OBS = {"pion": ("pion", "π: model (π⁺+π⁻)/2, |η| < 0.35"),
@@ -245,7 +249,7 @@ def _rule_curve(ax, res, k, key, all_windows, label, color, marker, ls, mfc=None
     return x, y
 
 
-def rule_figure(res, title, models=("hyb", "hyb_cut4", "icol", "clcps")):
+def rule_figure(res, title, models=("hyb", "hyb_cut4", "hyb_fix2", "icol", "clcps")):
     """Hard hadrons in STAR's h+- (0-5 %) and pi+- (0-12 %) bins: each model with the stitching rule (filled markers,
     solid, stat. errors) and with all windows (open markers, dotted; no errors stored), against the data."""
     _, star = data()
@@ -299,7 +303,7 @@ def tail_jet_figure(res, title, radii=(0.2, 0.3, 0.4)):
         a_.plot([], [], "*", ms=10, color="k", label="STAR 0–10 %, unbiased")
         a_.plot([], [], "*", ms=10, color="k", mfc="white", label="STAR 0–10 %, biased by the leading-track cut")
         curves = {}
-        for i, k in enumerate(("hyb", "hyb_cut4", "hyb_pos")):
+        for i, k in enumerate(("hyb", "hyb_cut4", "hyb_pos", "hyb_fix2")):
             if k not in res:
                 continue
             _, lab, c, mk, _ = MODELS[k]

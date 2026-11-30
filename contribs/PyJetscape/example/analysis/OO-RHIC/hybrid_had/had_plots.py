@@ -13,9 +13,9 @@ import had_compare as H
 
 COLORS = {"icol": "#1f77b4", "icol_job": "#17becf", "icol_reco": "#1f77b4", "icol_rglobal": "#9467bd",
           "icol_thermal": "#8c564b", "icol_fake": "#7f7f7f", "cl_shift": "#2ca02c", "cl_noshift": "#98df8a",
-          "hyb_orig": "#d62728", "hyb_remn": "#ff7f0e"}
+          "hyb_orig": "#d62728", "hyb_remn": "#ff7f0e", "hyb_fix": "#e377c2", "hyb_fix2": "#9467bd"}
 MARKERS = {"icol": "o", "icol_job": "v", "icol_reco": "o", "icol_rglobal": "^", "icol_thermal": "s",
-           "icol_fake": "D", "cl_shift": "s", "cl_noshift": "D", "hyb_orig": "^", "hyb_remn": "v"}
+           "icol_fake": "D", "cl_shift": "s", "cl_noshift": "D", "hyb_orig": "^", "hyb_remn": "v", "hyb_fix": "P", "hyb_fix2": "X"}
 EDGES = {"pt": H.PT_EDGES, "z": H.Z_EDGES, "jet": H.JET_EDGES, "jetz": H.JZ_EDGES}
 COARSE_PT = np.array([1.0, 2.0, 3.0, 4.0, 6.0, 9.0])
 WIN_LABEL = {0: "pTHat 5-7 GeV", 1: "pTHat 7-9 GeV"}
