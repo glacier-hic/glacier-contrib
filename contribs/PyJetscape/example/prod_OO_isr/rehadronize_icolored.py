@@ -125,6 +125,20 @@ def parse_args(argv=None):
                         "partons and the holes leave open go to --colour-closure.  The fluid's response (the wake) is "
                         "not modelled.  partons/ keeps the originals.  Counted in units/deposited_partons, "
                         "units/deposited_energy.  Default none")
+    p.add_argument("--thermal-ends", action="store_true", dest="thermal_ends",
+                   help="in events with units/has_medium, close every colour line still open before iColored's "
+                        "closure (after --deposit-soft: the lines of the dropped partons and of the holes) with a soft "
+                        "thermal-like partner near the parton that carries the open tag, as HybridHadronization ends "
+                        "its strings on nearby thermal partons: massless d (open anticolour) or dbar (open colour), pT "
+                        "from a Gamma(2, 0.4 GeV) distribution, eta and phi offsets from Laplace distributions with "
+                        "scales 1.05 and 0.85 (medians 0.67 GeV, 0.73 and 0.59, as Hybrid's partners: "
+                        "hadronization/hybrid_locality.py).  Only lines carried by partons within the medium's "
+                        "rapidity range |eta| <= --thermal-ends-etamax get a partner, placed within that range; lines of "
+                        "forward partons are left to --colour-closure.  The partners are taken from the medium: they are also "
+                        "written to partons/ with pstat -2, so analyses can subtract them.  Counted in "
+                        "units/thermal_ends, units/thermal_end_energy.  Default off")
+    p.add_argument("--thermal-ends-etamax", type=float, default=3.0, dest="te_etamax",
+                   help="--thermal-ends: the medium's rapidity range |eta| (default 3)")
     p.add_argument("--seed", type=int, default=1, help="base seed of the fragmentation (default 1)")
     p.add_argument("--n-frag", type=int, default=1, dest="n_frag",
                    help="fragmentations per event (oversamples of the same partons; default 1). Sample 0 has the "
@@ -216,6 +230,49 @@ def deposit_soft(p_had, n_own, pstat_orig, ecut):
     return q[~drop], int(drop.sum()), float(q[drop, 3].sum())
 
 
+TE_PT_THETA, TE_ETA_B, TE_PHI_B = 0.4, 1.05, 0.85   # --thermal-ends: Gamma(2, theta) pT; Laplace eta, phi scales
+
+
+def thermal_ends(p_had, rng, etamax=3.0):
+    """--thermal-ends: p_had (N, 14) plus one soft thermal-like partner per open colour tag of its partons with
+    pstat >= 0 (an antiquark for an open colour, a quark for an open anticolour), placed near the parton carrying
+    the tag, both within |eta| <= etamax (the medium; tags of partons outside are left open for the closure).
+    Returns (partons for iColored, the partner rows)."""
+    from collections import Counter
+    kp = p_had[p_had[:, 2] >= 0]
+    col, acol = kp[:, 12].astype(np.int64), kp[:, 13].astype(np.int64)
+    cc, ca = Counter(int(c) for c in col if c), Counter(int(t) for t in acol if t)
+    ends = ([(c, True) for c in sorted(cc) for _ in range(cc[c] - ca.get(c, 0))]
+            + [(t, False) for t in sorted(ca) for _ in range(ca[t] - cc.get(t, 0))])
+    rows = []
+    for tag, is_col in ends:
+        src = kp[(kp[:, 12] == tag) if is_col else (kp[:, 13] == tag)][0]
+        pt0 = float(np.hypot(src[4], src[5]))
+        eta0 = float(np.arcsinh(src[6] / pt0)) if pt0 > 1e-9 else float(np.sign(src[6]) * 99.0)
+        if abs(eta0) > etamax:
+            continue
+        phi0 = float(np.arctan2(src[5], src[4]))
+        pt = rng.gamma(2.0, TE_PT_THETA)
+        for _ in range(50):                        # the medium's range: resample the eta offset
+            eta = eta0 + rng.laplace(0.0, TE_ETA_B)
+            if abs(eta) <= etamax:
+                break
+        eta = float(np.clip(eta, -etamax, etamax))
+        phi = phi0 + rng.laplace(0.0, TE_PHI_B)
+        r = np.zeros(14)
+        r[0], r[2] = src[0], 0
+        r[4], r[5], r[6] = pt * np.cos(phi), pt * np.sin(phi), pt * np.sinh(eta)
+        r[3] = pt * np.cosh(eta)
+        r[7:11] = src[7:11]
+        if is_col:
+            r[1], r[12], r[13] = -1, 0, tag
+        else:
+            r[1], r[12], r[13] = 1, tag, 0
+        rows.append(r)
+    te = np.array(rows).reshape(-1, 14)
+    return (np.vstack([p_had, te]) if len(te) else p_had), te
+
+
 def stored_remnants(p, inp):
     """The job's beam remnants from its stored Pythia input inp (hadronization_input/ of a run_prod_oo_isr.py
     file: what iColored handed Pythia AFTER its colour closure), as parton rows to add to the stored partons p
@@ -271,6 +328,8 @@ def main(argv=None) -> int:
         jh_stored = str(h.attrs.get("jet_hadronization_xml", ""))
     if a.strip_tags != "none" and "has_medium" not in units:
         sys.exit(f"rehadronize_icolored.py: --strip-tags needs units/has_medium in {src}")
+    if a.thermal_ends and "has_medium" not in units:
+        sys.exit(f"rehadronize_icolored.py: --thermal-ends needs units/has_medium in {src}")
     if a.deposit_soft is not None and ("has_medium" not in units or a.strip_tags != "none"):
         sys.exit(f"rehadronize_icolored.py: --deposit-soft needs units/has_medium in {src} and no --strip-tags")
     hf_in = None
@@ -315,7 +374,7 @@ def main(argv=None) -> int:
         import uuid
         key = hz.uuid_key(str(uuid.uuid5(uuid.NAMESPACE_URL, os.path.basename(src))))   # reproducible per source
         h = hz.Hadronizer(core, colorless=icolored, base_seed=a.seed, prod=key)   # hadronize_partons dispatches
-        meta = {**attrs, "source": os.path.basename(src), "rehadronized_from": src, "hadronization": "icolored", "colour_closure": a.closure, "beam_ends": a.beam_ends, "strip_tags": a.strip_tags, "deposit_soft": float(a.deposit_soft or 0.0),
+        meta = {**attrs, "source": os.path.basename(src), "rehadronized_from": src, "hadronization": "icolored", "colour_closure": a.closure, "beam_ends": a.beam_ends, "strip_tags": a.strip_tags, "deposit_soft": float(a.deposit_soft or 0.0), "thermal_ends": int(a.thermal_ends),
                 "hadronize_xml": had_text, "base_seed": a.seed, "seed_scheme": "production_file",
                 "hadrons_only": True, "legs": ["jet"], "music_input": "", "x_had": "none", "n_frag": a.n_frag,
                 **hz.tag_attrs("jet_frag", core, {}),
@@ -359,8 +418,17 @@ def main(argv=None) -> int:
                     if int(units["has_medium"][i]):
                         p_had, nd, ed = deposit_soft(p_had, len(p_i), pstat_i, a.deposit_soft)
                     sc = {**sc, "deposited_partons": nd, "deposited_energy": ed}
+                te = np.zeros((0, 14))
+                if a.thermal_ends:
+                    if int(units["has_medium"][i]):
+                        p_had, te = thermal_ends(p_had, np.random.default_rng(int(h.seed("jet_frag", i, 99999))), a.te_etamax)
+                    sc = {**sc, "thermal_ends": len(te), "thermal_end_energy": float(te[:, 3].sum())}
                 w = h.writers["jet_frag"]
-                kw = {"partons": p_i} if getattr(w, "_par", None) is not None else {}   # partons/: the originals
+                p_store = p_i
+                if len(te):                        # --thermal-ends: the partners, taken from the medium, as pstat -2
+                    te_s = te.copy(); te_s[:, 2] = -2
+                    p_store = np.vstack([p_i, te_s])
+                kw = {"partons": p_store} if getattr(w, "_par", None) is not None else {}   # partons/: the originals
                 frags, seed, k0, failed, aud = [], None, 0, 0, {}
                 for j in range(a.n_frag):
                     f_j, fail_j = None, 0

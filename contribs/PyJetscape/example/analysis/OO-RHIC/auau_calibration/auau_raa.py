@@ -122,7 +122,7 @@ def neg_file(path, neg_dir):
     return None
 
 
-def one_file(path, drop_shth=False, neg_dir=None, use_neg=False, drop_neg=False, neg_ptmax=None):
+def one_file(path, drop_shth=False, neg_dir=None, use_neg=False, drop_neg=False, neg_ptmax=None, parton_neg="default"):
     import h5py
     import hdf5plugin  # noqa: F401
     bf = path.replace("_jet_frag.h5", "_bulk_bg.h5")
@@ -140,6 +140,12 @@ def one_file(path, drop_shth=False, neg_dir=None, use_neg=False, drop_neg=False,
         pst = (h["hadrons/pstat"][: int(so[uo[-1]])] if "hadrons/pstat" in h
                else np.zeros(len(pa), int))
         neg = A.negative_partons(h, n)
+        if parton_neg == "thermal-ends":     # rehadronize_icolored.py --thermal-ends: its partners (pstat -2)
+            po_ = h["partons/offsets"][: n + 1]
+            pd_ = h["partons/data"][: po_[-1]]
+            k_ = pd_[:, 2] == -2
+            neg = (np.column_stack([np.repeat(np.arange(n), np.diff(po_))[k_], pd_[k_][:, 3:7]]) if k_.any()
+                   else np.zeros((0, 5)))
         # the medium an event's jet ran in: with hydro reuse (run_prod_jet_single.py --reuse, attribute reuse;
         # run_prod_oo_isr.py --reuse, units/hydro_event) events share a medium, so they are one error group
         if "units/hydro_event" in h:
@@ -264,10 +270,10 @@ def one_file(path, drop_shth=False, neg_dir=None, use_neg=False, drop_neg=False,
     return bins, sig, nacc, win, pthat, keep, out, bulk, grp
 
 
-def collect(fs, j, drop_shth=False, neg_dir=None, use_neg=False, drop_neg=False, neg_ptmax=None):
+def collect(fs, j, drop_shth=False, neg_dir=None, use_neg=False, drop_neg=False, neg_ptmax=None, parton_neg="default"):
     with ProcessPoolExecutor(max_workers=j) as ex:
-        res = list(ex.map(functools.partial(one_file, drop_shth=drop_shth, neg_dir=neg_dir,
-                                            use_neg=use_neg, drop_neg=drop_neg, neg_ptmax=neg_ptmax), fs))
+        res = list(ex.map(functools.partial(one_file, drop_shth=drop_shth, neg_dir=neg_dir, use_neg=use_neg,
+                                            drop_neg=drop_neg, neg_ptmax=neg_ptmax, parton_neg=parton_neg), fs))
     wl = sorted({w for r in res for w in r[0]})
     sig_n, nacc = np.zeros(len(wl)), np.zeros(len(wl))
     win, pth, keep, H, bulk, grp = [], [], [], {}, [], []
@@ -356,6 +362,10 @@ def main(argv=None):
                     help="hadron-level negatives (pstat < 0: Colorless, Hybrid, --neg-dir): use (default, positive "
                          "- negative) or drop (the positive hadrons only; jets then subtract the parton-level holes "
                          "+ partner copies x 2/3); drop adds _posonly to the output name")
+    ap.add_argument("--parton-neg", choices=("default", "thermal-ends"), default="default", dest="parton_neg",
+                    help="parton-level negatives of the Au+Au jets: default (holes + partner copies, x 2/3) or "
+                         "thermal-ends (rehadronize_icolored.py --thermal-ends partners, partons/ pstat -2, x 2/3: they "
+                         "come from the medium); thermal-ends adds _tesub to the output name")
     ap.add_argument("--neg-ptmax", type=float, default=None, dest="neg_ptmax",
                     help="keep only the negative hadrons up to this pT [GeV] and drop the harder ones (a diagnostic "
                          "of Hybrid's hard negative tail); adds _negpt<X> to the output name")
@@ -373,7 +383,7 @@ def main(argv=None):
         if missing:
             sys.exit(f"auau_raa.py: --neg-dir: no _hadrons_jet_neg.h5 for {len(missing)} of {len(fa)} Au+Au "
                      f"files, e.g. {missing[0]} (run prod_OO_isr/negative_hadrons.py)")
-    RA, na, _, wla, bulk = collect(fa, a.j, drop, a.neg_dir or None, use_neg, drop_neg, a.neg_ptmax)
+    RA, na, _, wla, bulk = collect(fa, a.j, drop, a.neg_dir or None, use_neg, drop_neg, a.neg_ptmax, a.parton_neg)
     if not fp:
         sys.exit("auau_raa.py: no p+p files")
     RP, npp, npk, wlp, _ = collect(fp, a.j, drop, drop_neg=drop_neg, neg_ptmax=a.neg_ptmax)
@@ -381,7 +391,7 @@ def main(argv=None):
     hole_hadrons = RA["rows"]["_hole_mode"].max() > 0
     out = {"family": a.family, "auau_events": na, "auau_files": len(fa), "auau_windows": wla,
            "pp_events": npp, "pp_events_in_cut": npk, "auau_glob": a.auau_glob, "pp_glob": a.pp_glob,
-           "hybrid_shth": a.hybrid_shth, "neg_dir": a.neg_dir, "negatives": a.negatives, "neg_ptmax": a.neg_ptmax,
+           "hybrid_shth": a.hybrid_shth, "neg_dir": a.neg_dir, "negatives": a.negatives, "neg_ptmax": a.neg_ptmax, "parton_neg": a.parton_neg,
            "hole_subtraction": "hadron level (pstat < 0 hadrons)" if hole_hadrons else
                                "parton level (holes + partner copies; charged x 2/3)",
            "min_entries": a.min_entries, "min_entries_on": a.min_on if a.min_entries > 0 else None, "raa": {}}
@@ -422,7 +432,7 @@ def main(argv=None):
                                for nm in ("pi", "K", "p")}}
     (ROOT / "results").mkdir(exist_ok=True)
     tag = (a.family + ("_noshth" if drop else "") + ("_neghad" if use_neg else "")
-           + ("_posonly" if drop_neg else "") + (f"_negpt{a.neg_ptmax:g}" if a.neg_ptmax is not None else ""))
+           + ("_posonly" if drop_neg else "") + (f"_negpt{a.neg_ptmax:g}" if a.neg_ptmax is not None else "") + ("_tesub" if a.parton_neg == "thermal-ends" else ""))
     fn = ROOT / "results" / (f"auau_raa_{tag}.json" if a.min_entries <= 0 else f"auau_raa_{tag}_min{a.min_entries}{'both' if a.min_on == 'both' else ''}.json")
     fn.write_text(json.dumps(out, indent=1))
     print(f"{a.family}: {na} Au+Au events ({len(fa)} files, windows {wla}); pp_ref {npp} events ({npk} in |y| < {YMAX:g}) -> {fn}")
