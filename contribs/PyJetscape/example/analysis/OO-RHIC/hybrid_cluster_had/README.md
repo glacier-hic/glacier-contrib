@@ -11,6 +11,12 @@ js-contrib branch `hybrid_cluster_hadro` (from `hybrid_hadronization` 700ec71). 
 step restricted to shower-thermal singlets by default. Phase 3 (negative clusters), gluon ends and
 baryons are not built.
 
+**Status (2026-11-29): frozen.** The cluster route is parked while the thermal return
+(`hybrid_thermal_return`) is studied. Working configuration if picked up again: `<cluster_step>1`,
+`<cluster_mmax>2.0`, `<drop_thermal_pairs>1`, `<cluster_partner>nearest`, `<cluster_negative>0`,
+isotropic, channel weights 1. The tuned weights (vector 0.3, heavy 0.1, strange 0.7) were a closure test,
+not a recommendation. The final picture and the open items are in `phys_readme.md`.
+
 **Model results, not vetted physics results.** The numbers of the mass spectrum are in the
 git-ignored `phys_readme.md` next to this file, as for the other OO-RHIC folders.
 
@@ -24,6 +30,15 @@ git-ignored `phys_readme.md` next to this file, as for the other OO-RHIC folders
 | `<cluster_strange_weight>` | -1 | weight of the popped s s̄ pair against u ū and d d̄ (1 each); < 0 = Pythia's `StringFlav:probStoUD` (0.217) |
 | `<cluster_thermal_pairs>` | 0 | 0 = the cluster step takes only singlets of one shower and one thermal parton; 1 = also two thermal partons (the behaviour of 46a6d37e, reproduced bit for bit) |
 | `<cluster_partner>` | nearest | phase 2: the thermal parton that repairs an open quark or antiquark end of a non-thermal parton: `nearest` (as before), `min_mass`, `comoving` (see below). Changes the hadrons also with `cluster_step` 0 |
+| `<drop_thermal_pairs>` | 0 | phase 3a: 1 = a plain two-parton thermal-thermal string leaves the positive pass and its two partons are not added as holes (the same partons leave both passes) |
+| `<cluster_negative>` | 0 | phase 3b (experimental, off in the working configuration): 1 = hole-hole pairs of the negative pass decay as clusters before its recombination (status −831/−832) |
+| `<cluster_direction>` | 0 | 1 = in the two-meson decay of a shower-thermal cluster the meson with the shower quark keeps its direction (Herwig's smearing) |
+| `<cluster_smear>` | 0.78 | the smearing of `<cluster_direction>` (cos θ = 1 + smear ln R); 0.78 not confirmed as a Herwig 7 default |
+| `<cluster_light>` | 0 | 1 = light pairs: strings below the lightest resonance window, one off-shell meson inside a window below `<cluster_one_hadron_mmax>`, else two mesons |
+| `<cluster_one_hadron_mmax>` | 1.3 | the one-meson limit of `<cluster_light>` (GeV) |
+| `<cluster_vector_weight>` | 1 | closure test: factor per vector meson in a two-meson channel's weight |
+| `<cluster_heavy_weight>` | 1 | closure test: factor per L=1 (or J=2) meson in a two-meson channel's weight |
+| `<debug_cluster_pairs>` | 0 | diagnostic, no hadron changes: N = each pair the cluster step takes is also hadronized N times as cluster and as Pythia string (HybridPairDiag) |
 
 The drivers pass them with `--xml-set`, e.g. `run_prod_oo_isr.py --jet-hadronization hybrid
 --xml-set JetHadronization/cluster_step=1`; no driver change was needed. The cluster hadrons carry
