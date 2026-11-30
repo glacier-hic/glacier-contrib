@@ -80,6 +80,11 @@ def summary(d, label):
             out.append(f"  {lab:10s} {len(m):6d} {len(m) / nev:7.2f} " +
                        " ".join(f"{x:7.3f}" for x in fr) +
                        f" {np.median(m) if len(m) else 0.:7.3f}")
+        shth = sel & (c == 1)
+        hard = shth & (d["emax"] > 10.)
+        out.append("  sh-th share below a cluster mass cut (all / hardest parton above 10 GeV): " + "; ".join(
+            f"{cut}: {np.mean(d['m'][shth] < cut) if shth.any() else 0:.3f} / "
+            f"{np.mean(d['m'][hard] < cut) if hard.any() else 0:.3f}" for cut in (1.5, 2.0, 2.5, 3.8)))
         out.append("  sh-th by the hardest parton's energy [GeV]:")
         for lo, hi in zip(EBINS[:-1], EBINS[1:]):
             s = sel & (c == 1) & (d["emax"] >= lo) & (d["emax"] < hi)
