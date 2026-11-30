@@ -78,6 +78,8 @@ def main(argv=None):
     ap.add_argument("--max-units", type=int, default=0, dest="max_units")
     ap.add_argument("--out", default=None)
     a = ap.parse_args(argv)
+    if a.out:
+        a.out = os.path.abspath(a.out)       # setup_iss changes the working directory
     import h5py
     import hdf5plugin  # noqa: F401
     from jetscape import thermal_return as TR
