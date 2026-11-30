@@ -35,9 +35,10 @@ CHARGED = np.array([211, 321, 2212, 3222, 3112, 3312, 3334, 11, 13])
 PT = np.array([0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 1e9])
 PT_DPHI = np.array([0, 0.25, 0.5, 0.75, 1, 1.5, 2])
 DPHI = np.linspace(0, np.pi, 9)
-POS_CLS = (811, 812, 821, 822)
+POS_CLS = (811, 812, 821, 822, 843)
 NEG_CLS = (-811, -812, -821, -822, -841, -842)
-RULES = ("R1", "R2", "T1", "T2")
+RULES = ("R1", "R2", "T1", "T2", "T3")
+ETA_S = np.array([0, 0.5, 1, 1.5, 2, 3, 4, 6])
 
 
 def read_frag(path):
@@ -107,6 +108,7 @@ def main(argv=None):
     ap.add_argument("--seeds", default="967001-967004")
     ap.add_argument("--tag", default="", help="return file tag (R2<SUFFIX>/<stem>_return<TAG>.npz)")
     ap.add_argument("--dphi", action="store_true")
+    ap.add_argument("--t3", default=None, help="T3 directory (e.g. T3M1_e2): its positives + its return (+843 -841 -842)")
     ap.add_argument("--json", default=None)
     a = ap.parse_args(argv)
     import h5py
@@ -116,6 +118,10 @@ def main(argv=None):
     lo, hi = (int(x) for x in a.seeds.split("-"))
     acc = {r: Acc() for r in RULES}
     part = Acc()
+    t3part = Acc()
+    dep = {"all_n": np.zeros(len(ETA_S) - 1), "all_E": np.zeros(len(ETA_S) - 1), "soft_n": np.zeros(len(ETA_S) - 1),
+           "soft_E": np.zeros(len(ETA_S) - 1)}
+    t3fakes = []
     seeds = []
     for seed in range(lo, hi + 1):
         d = {c: os.path.join(a.base, c + a.suffix, f"OO_isr_seed{seed}_hadrons_jet_frag.h5") for c in ("R1", "R2", "T1")}
@@ -129,13 +135,44 @@ def main(argv=None):
         ret = {"partner": R["partner"], "hole": R["hole"]}
         with h5py.File(os.path.join(a.base, "R2" + a.suffix, f"OO_isr_seed{seed}_hybrid_medium.h5")) as f:
             th = f["thermal"][:]
+        T3 = None
+        if a.t3:
+            t3f = os.path.join(a.base, a.t3, f"OO_isr_seed{seed}_hadrons_jet_frag.h5")
+            t3r = os.path.join(a.base, a.t3, f"OO_isr_seed{seed}_return{a.tag}.npz")
+            if not (os.path.exists(t3f) and os.path.exists(t3r)):
+                continue
+            T3 = read_frag(t3f)
+            R3 = np.load(t3r)
+            n3 = int(R3["n_return"])
+            with h5py.File(os.path.join(a.base, a.t3, f"OO_isr_seed{seed}_hybrid_medium.h5")) as f:
+                th3 = f["thermal"][:]
+                sf3 = f["soft"][:]
+            import re
+            lg = open(os.path.join(a.base, a.t3, f"run_seed{seed}.log"), errors="replace").read()
+            mm = re.search(r"fake partons \d+ \(([\d.]+) per event", re.sub(r"\x1b\[[0-9;]*m", "", lg))
+            t3fakes.append(float(mm.group(1)) if mm else np.nan)
         seeds.append(seed)
         X = D["R2"]
-        for u in range(X["n"]):
+        n_units = min([Y["n"] for Y in D.values()] + ([T3["n"]] if T3 is not None else []))
+        for u in range(n_units):
             par = X["par"][X["po"][u]:X["po"][u + 1]]
             jets = jets_of(par)
             axis_phi = float(jets[np.argmax(jets[:, 0])][2]) if len(jets) else None
             ns = X["uo"][u + 1] - X["uo"][u]
+            if T3 is not None:
+                t3u = th3[th3[:, 0] == u]
+                t3part.add({"str_n": (t3u[:, 2] == 1).sum() / ns, "str_E": t3u[t3u[:, 2] == 1, 4].sum() / ns,
+                            "reco_n": (t3u[:, 2] >= 2).sum() / ns, "reco_E": t3u[t3u[:, 2] >= 2, 4].sum() / ns})
+                # deposited share against all positive partons, by |eta_s| where handed in (sample 0)
+                p3 = T3["par"][T3["po"][u]:T3["po"][u + 1]]
+                pp = p3[p3[:, 2] >= 0]
+                es = 0.5 * np.log(np.clip(pp[:, 7] + pp[:, 10], 1e-12, None) / np.clip(pp[:, 7] - pp[:, 10], 1e-12, None))
+                dep["all_n"] += np.histogram(np.abs(es), ETA_S)[0]
+                dep["all_E"] += np.histogram(np.abs(es), ETA_S, weights=pp[:, 3])[0]
+                su = sf3[(sf3[:, 0] == u) & (sf3[:, 1] == 0)]
+                ess = 0.5 * np.log(np.clip(su[:, 7] + su[:, 10], 1e-12, None) / np.clip(su[:, 7] - su[:, 10], 1e-12, None))
+                dep["soft_n"] += np.histogram(np.abs(ess), ETA_S)[0]
+                dep["soft_E"] += np.histogram(np.abs(ess), ETA_S, weights=su[:, 3])[0]
             tu = th[th[:, 0] == u]
             part.add({"str_n": (tu[:, 2] == 1).sum() / ns, "str_E": tu[tu[:, 2] == 1, 4].sum() / ns,
                       "reco_n": (tu[:, 2] >= 2).sum() / ns, "reco_E": tu[tu[:, 2] >= 2, 4].sum() / ns})
@@ -163,6 +200,16 @@ def main(argv=None):
                 if "T1" in lists:
                     lists["T1"].append(rows["partner"])
                 lists["T2"] = [pos, rows["partner"], rows["hole"]]
+                if T3 is not None:
+                    kk = T3["uo"][u] + smp
+                    a0, a1 = T3["so"][kk], T3["so"][kk + 1]
+                    P3 = T3["pst"][a0:a1] > 0
+                    L3 = [(T3["pid"][a0:a1][P3], T3["pst"][a0:a1][P3], T3["p"][a0:a1][P3], np.ones(P3.sum()))]
+                    for src, st in (("partner", -841), ("hole", -842), ("soft", 843)):
+                        r = R3[src]
+                        m = (r[:, 0] == u) & (r[:, 1] == smp)
+                        L3.append((r[m, 3].astype(np.int64), np.full(m.sum(), st), r[m, 4:8], np.full(m.sum(), 1.0 / n3)))
+                    lists["T3"] = L3
                 for r, L in lists.items():
                     cat = [np.concatenate([x[i] for x in L]) for i in range(4)]
                     evs[r].append(event_stats(cat[0], cat[1], cat[2], cat[3], axis_phi))
@@ -182,6 +229,18 @@ def main(argv=None):
     pm = {k: part.get(k) for k in ("str_n", "str_E", "reco_n", "reco_E")}
     print("partners per sample: string {:.1f} ({:.1f} GeV), recombination {:.1f} ({:.1f} GeV)".format(
         pm["str_n"][0], pm["str_E"][0], pm["reco_n"][0], pm["reco_E"][0]))
+    if a.t3 and t3part.n:
+        q = {k: t3part.get(k)[0] for k in ("str_n", "str_E", "reco_n", "reco_E")}
+        print(f"T3 ({a.t3}): partners per sample: string {q['str_n']:.1f} ({q['str_E']:.1f} GeV), recombination "
+              f"{q['reco_n']:.1f} ({q['reco_E']:.1f} GeV); fake partons per event {np.nanmean(t3fakes):.2f}")
+        tot_n, tot_E = dep["soft_n"].sum() / max(dep["all_n"].sum(), 1), dep["soft_E"].sum() / max(dep["all_E"].sum(), 1)
+        print(f"  deposited share of the positive partons: {tot_n:.3f} of the number, {tot_E:.3f} of the energy; per "
+              f"|eta_s| (where handed in) {ETA_S.tolist()}:")
+        print("    number " + " ".join(f"{x:.3f}" for x in dep["soft_n"] / np.maximum(dep["all_n"], 1)))
+        print("    energy " + " ".join(f"{x:.3f}" for x in dep["soft_E"] / np.maximum(dep["all_E"], 1e-9)))
+        out_dep = {k: v.tolist() for k, v in dep.items()}
+    else:
+        out_dep = None
     lab = [f"{PT[i]:g}-{PT[i + 1]:g}" if PT[i + 1] < 1e8 else f">{PT[i]:g}" for i in range(len(PT) - 1)]
     print("\nnet charged at |eta| < 1 per event, pT bins [GeV]: " + " ".join(f"{x:>14s}" for x in lab))
     for r in rules:
@@ -191,7 +250,8 @@ def main(argv=None):
             m, e = acc[r].get(f"spec{c}")
             if np.any(np.abs(m) > 0.005):
                 print(f"       {c:+5d}     " + " ".join(f"{v:7.2f}+-{s:<5.2f}" for v, s in zip(m, e)))
-    out = {"suffix": a.suffix, "seeds": seeds, "events": acc["R2"].n,
+    out = {"suffix": a.suffix, "seeds": seeds, "events": acc["R2"].n, "t3": a.t3, "deposit": out_dep,
+           "t3_fakes": float(np.nanmean(t3fakes)) if t3fakes else None,
            "partners": {k: [float(x) for x in v] for k, v in pm.items()}}
     for r in rules:
         out[r] = {k: [np.asarray(acc[r].get(k)[0]).tolist(), np.asarray(acc[r].get(k)[1]).tolist()] for k in acc[r].s}
