@@ -224,6 +224,9 @@ void bind_hadronization(py::module_ &m) {
         d["holes"] = rows(h->HoleExport(), HybridHadronization::HoleExportCols);
 #ifdef HYBRID_HAS_SOFT_EXPORT
         d["soft"] = rows(h->SoftExport(), HybridHadronization::SoftExportCols);
+#ifdef HYBRID_HAS_KEPT_EXPORT
+        d["kept"] = rows(h->KeptExport(), HybridHadronization::SoftExportCols);
+#endif
 #endif
         return d;
       },

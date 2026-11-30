@@ -85,6 +85,11 @@ def main(argv=None):
                          "kernel region, sampled as extra +844 / -844 hadrons (thermal_return.dipole_field)")
     ap.add_argument("--dipole-width", type=float, default=1.0, dest="dipole_width",
                     help="factor on the kernel widths for the momentum part only (larger: smaller du)")
+    ap.add_argument("--share-event-sources", action="store_true", dest="share_event_sources",
+                    help="return the holes and the deposited (soft) partons once per event and use those hadrons for "
+                         "every fragmentation sample (they are the same partons in every sample; only the partners "
+                         "differ): about 1/3 fewer iSS calls with n_frag 2; the samples' medium parts are then fully "
+                         "correlated. The holes' and soft partons' lists are checked to be identical across samples")
     ap.add_argument("--seed", type=int, default=841)
     ap.add_argument("--max-units", type=int, default=0, dest="max_units")
     ap.add_argument("--out", default=None)
@@ -142,6 +147,7 @@ def main(argv=None):
         thu = th[th[:, 0] == u]
         hou = ho[ho[:, 0] == u]
         sou = so[so[:, 0] == u]
+        shared = None                      # --share-event-sources: the first sample's hole / soft return
         for smp in (np.unique(np.concatenate([thu[:, 1], hou[:, 1], sou[:, 1]])).astype(int)
                     if len(thu) + len(hou) + len(sou) else []):
             tp = thu[thu[:, 1] == smp]
@@ -165,10 +171,30 @@ def main(argv=None):
                 ext = cs * np.clip(sp[:, 11] - sp[:, 7], 0, None) if cs > 0 else None
                 partons["soft"] = {"E": sp[:, 3], "pos": TR.surface_position(sp[:, 11], sp[:, 12], sp[:, 13], sp[:, 14]),
                                    "sig_extra": ext}
-            res = TR.kernel_fractions(blocks, partons, ks)
+            reuse = a.share_event_sources and shared is not None
+            if reuse:
+                # the same holes and soft partons as the first sample (checked); only the partners are returned here
+                h0, s0 = shared["hp"], shared["sp"]
+                if not (np.array_equal(h0[:, 2:], hp[:, 2:]) and np.array_equal(s0[:, 2:], sp[:, 2:])):
+                    sys.exit(f"return_job.py: unit {u}: --share-event-sources, but sample {smp}'s holes or soft "
+                             "partons differ from the first sample's")
+                run_partons = {k: v for k, v in partons.items() if k == "partner"}
+            else:
+                run_partons = partons
+            res = TR.kernel_fractions(blocks, run_partons, ks)
             seed = (a.seed * 1000003 + u * 101 + int(smp)) % 2000000000
             sidx = {"soft": sorted(res.fraction).index("hole")} if (a.soft_seed_as_hole and "hole" in res.fraction) else None
             rem = TR.sample_removed(core, iss, blocks, res, seed, a.n_return, dec, seed_index=sidx)
+            if a.share_event_sources:
+                if reuse:
+                    for k in ("hole", "soft"):
+                        if k in shared["rem"]:
+                            rem[k] = shared["rem"][k]
+                            res.requested[k] = shared["req"][k]
+                            res.planned[k] = shared["plan"][k]
+                else:
+                    shared = {"hp": hp, "sp": sp, "rem": {k: rem[k] for k in ("hole", "soft") if k in rem},
+                              "req": dict(res.requested), "plan": dict(res.planned)}
             if len(sp):
                 r = rem.get("soft")
                 pin = sp[:, 3:7].sum(0)
@@ -250,7 +276,7 @@ def main(argv=None):
         soft=np.concatenate(out_rows["soft"]) if out_rows["soft"] else np.zeros((0, 8)),
         dipole_pos=np.concatenate(out_rows["dipole_pos"]) if out_rows["dipole_pos"] else np.zeros((0, 8)),
         dipole_neg=np.concatenate(out_rows["dipole_neg"]) if out_rows["dipole_neg"] else np.zeros((0, 8)),
-        dipole=a.dipole, dipole_width=a.dipole_width,
+        dipole=a.dipole, dipole_width=a.dipole_width, share_event_sources=a.share_event_sources,
         dipole_stats=np.array(dip_stats, float).reshape(-1, 21),
         dipole_stats_cols=np.array(["unit", "sample", "left0_E", "left0_px", "left0_py", "left0_pz", "left1_E", "left1_px",
                                     "left1_py", "left1_pz", "left0_along_jet", "left1_along_jet", "n_primaries",

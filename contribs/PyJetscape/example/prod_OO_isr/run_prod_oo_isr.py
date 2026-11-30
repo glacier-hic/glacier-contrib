@@ -1702,6 +1702,7 @@ def main() -> int:
                           "z", "mass"],
                 "soft": ["unit", "sample", "pid", "E", "px", "py", "pz", "t0", "x0", "y0", "z0", "t", "x", "y",
                          "z", "mass", "Estar", "vx", "vy", "vz"]}
+        cols["kept"] = cols["soft"]          # the in-fluid partons that stay (<deposit_soft_ecut>, KeptExport)
         with h5py.File(out_medium, "w") as f:
             for key, parts in medium_rows.items():
                 arr = np.concatenate(parts) if parts else np.zeros((0, len(cols[key])))
