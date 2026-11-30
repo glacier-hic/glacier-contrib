@@ -81,6 +81,9 @@ ICOLORED_XML = """<JetHadronization>
 AUDIT_KEYS = ("partons", "holes", "hole_energy", "unpaired_col", "unpaired_acol", "duplicate_tags",
               "relabelled_tags", "reconnected", "reconnected_cross", "partners", "partner_energy", "fakes",
               "fake_energy", "retries", "reseeded", "failed")
+#: ... and with a surface closure
+SURFACE_AUDIT_KEYS = ("deposited", "deposited_energy", "medium_ends", "beam_ends", "bridged", "bridged_cross",
+                      "surface_partners", "surface_partner_energy", "medium_unclosed")
 #: other seeds tried when Pythia cannot fragment an event
 MAX_RESEED = 5
 ATTR_KEYS = ("pthat_bins", "pthat_bin_sigma_gen", "pthat_bin_sigma_err", "pthat_bin_n_accepted",
@@ -95,8 +98,31 @@ def parse_args(argv=None):
     p.add_argument("jet_frag", help="a <stem>_hadrons_jet_frag.h5 with partons/")
     p.add_argument("--out", required=True, help="the new jet_frag file")
     p.add_argument("--colour-closure", default="fake", dest="closure",
-                   choices=("none", "fake", "reconnect", "reconnect_global", "thermal"),
-                   help="iColored <colour_closure> (default fake)")
+                   choices=("none", "fake", "reconnect", "reconnect_global", "thermal", "surface", "surface_bridge",
+                            "reconnect_surface"),
+                   help="iColored <colour_closure> (default fake). surface, surface_bridge, reconnect_surface: the "
+                        "surface closure (stage D; needs --surface-from): the partons a Hybrid deposition run took out "
+                        "are not hadronized, and every colour line of a surviving parton that ends in the medium (on a "
+                        "deposited parton or a hole) gets a thermal partner sampled on the event's freeze-out surface "
+                        "(HybridHadronization's sampler, thermal_partons_sample) near the parton's exit point; "
+                        "surface_bridge first joins lines that run through deposited gluons back to a surviving "
+                        "parton, reconnect_surface first joins medium ends within a shower by smallest mass.  Beam "
+                        "ends keep reconnect's chain.  The partners are written as 'thermal' (kind 1) to "
+                        "<out stem>_hybrid_medium.h5 with the deposition run's holes, soft and kept, and its surfaces "
+                        "are linked as <out stem>_particlize.h5, so return_job.py returns them (-841)")
+    p.add_argument("--surface-from", default=None, dest="surface_from", metavar="STEM",
+                   help="surface closures: the Hybrid deposition run with the same events (<deposit_soft_ecut>, "
+                        "--hybrid-medium-export, --reuse-particlize): STEM_hybrid_medium.h5 (soft: deposited, kept: "
+                        "exit points) and STEM_particlize.h5 (surfaces).  The input jet_frag is a run with LBT colour "
+                        "tags and identical kinematics (checked per event: pTHat, and every deposited / kept row "
+                        "matched to exactly one stored parton)")
+    p.add_argument("--surface-null", action="store_true", dest="surface_null",
+                   help="surface closures, null test: the input partons become LBT's holes and a positive copy of "
+                        "each with its hole's colour tags (Hybrid's <null_test_holes>); --surface-from is the Hybrid "
+                        "null deposition run")
+    p.add_argument("--thermal-seed", type=int, default=None, dest="thermal_seed",
+                   help="surface closures: base seed of the thermal partons (one sampling per hydro run and "
+                        "fragmentation sample; default from the source's prod_seed attribute or 1)")
     p.add_argument("--colour-duplicates", default="fail", dest="duplicates", choices=("fail", "relabel"),
                    help="iColored <colour_duplicates> (default fail, as in production)")
     p.add_argument("--beam-ends", default="none", dest="beam_ends", choices=("none", "sqrts6", "stored"),
@@ -303,6 +329,53 @@ def stored_remnants(p, inp):
     return rows, len(rows), float(P[rem, 0].sum()), len(open_t), sum(t not in hole_tags for t in open_t)
 
 
+SOFT_COLS = 20   # hybrid_medium soft / kept: unit sample pid E px py pz t0 x0 y0 z0 t x y z mass Estar vx vy vz
+
+
+def match_rows(p, rows, cand):
+    """Index into p (N, 14 FINAL_PARTON_COLUMNS) of each medium-export row (pid, E, px, py, pz, t0, x0, y0, z0 against
+    pid, E, px, py, pz, t, x, y, z), among the rows cand; -1 if none, -2 if more than one (models_prestep.match)."""
+    key_p = np.column_stack([p[:, 1], p[:, 3:11]])
+    key_s = np.column_stack([rows[:, 2], rows[:, 3:7], rows[:, 7:11]])
+    idx = np.full(len(rows), -1)
+    ci = np.flatnonzero(cand)
+    for k, r in enumerate(key_s):
+        d = np.abs(key_p[ci] - r).max(axis=1)
+        hit = ci[d <= 1e-6 * np.maximum(1.0, np.abs(r).max())]
+        idx[k] = hit[0] if len(hit) == 1 else (-1 if len(hit) == 0 else -2)
+    return idx
+
+
+def surface_input(p, soft_u, kept_u, null=False):
+    """The surface closure's input for one event: p (N, 14) the stored tagged partons (with null: LBT's holes and a
+    positive copy of each with its hole's tags); soft_u / kept_u the deposition run's rows of this event, sample 0
+    (the selection is the same in every sample, checked).  Returns (partons with t, x, y, z = the exit point for the
+    kept ones, removed flags)."""
+    q = p.copy()
+    if null:
+        h = q[q[:, 2] == -1]
+        c = h.copy()
+        c[:, 2] = 0
+        q = np.vstack([h, c])
+    removed = np.zeros(len(q), np.int32)
+    cand = q[:, 2] >= 0
+    for name, rows in (("soft", soft_u), ("kept", kept_u)):
+        r0 = rows[rows[:, 1] == 0]
+        for smp in np.unique(rows[:, 1]):
+            if smp and not np.array_equal(rows[rows[:, 1] == smp][:, 2:], r0[:, 2:]):
+                raise ValueError(f"the {name} rows of samples 0 and {int(smp)} differ")
+        idx = match_rows(q, r0, cand)
+        if (idx < 0).any() or len(np.unique(idx)) != len(idx):
+            raise ValueError(f"{int((idx == -1).sum())} {name} rows without a parton, {int((idx == -2).sum())} "
+                             f"ambiguous, {len(idx) - len(np.unique(idx))} matched twice")
+        if name == "soft":
+            removed[idx] = 1
+        else:
+            q[idx, 7:11] = r0[:, 11:15]          # the exit point (t, x, y, z where it leaves the fluid)
+        cand[idx] = False
+    return q, removed
+
+
 def main(argv=None) -> int:
     a = parse_args(argv)
     import h5py
@@ -342,6 +415,32 @@ def main(argv=None) -> int:
             ecm = float(ET.fromstring(jh_stored).findtext("eCMforHadronization").strip())
         except (ET.ParseError, AttributeError, ValueError):
             pass
+
+    surf = a.closure in ("surface", "surface_bridge", "reconnect_surface")
+    audit_keys = AUDIT_KEYS + (SURFACE_AUDIT_KEYS if surf else ())
+    if surf:
+        if not a.surface_from:
+            sys.exit("rehadronize_icolored.py: --colour-closure " + a.closure + " needs --surface-from")
+        if a.strip_tags != "none" or a.deposit_soft is not None or a.thermal_ends or a.beam_ends == "sqrts6":
+            sys.exit("rehadronize_icolored.py: the surface closures go without --strip-tags, --deposit-soft, "
+                     "--thermal-ends, --beam-ends sqrts6")
+        from jetscape.particlize_h5 import ParticlizeFile
+        sstem = os.path.abspath(a.surface_from)
+        with h5py.File(sstem + "_hybrid_medium.h5") as f:
+            med = {k: f[k][:] for k in f}
+            med_attrs = {k: dict(f[k].attrs) for k in f}
+            med_root = dict(f.attrs)
+        with h5py.File(sstem + "_hadrons_jet_frag.h5") as f:
+            pth_dep = f["units/pthat"][: int(f.attrs["nunits_written"])]
+        if len(pth_dep) != n or not np.allclose(pth_dep, units["pthat"]):
+            sys.exit(f"rehadronize_icolored.py: {sstem} has other events than {src} (pTHat per event differs)")
+        pfile = ParticlizeFile(sstem + "_particlize.h5")
+        ev_bg = np.asarray(pfile.events("bg_unit"))
+        with h5py.File(sstem + "_particlize.h5") as f:
+            t_fo = float(np.float32(f.attrs["T_fo"]))       # Hybrid's Tc: the hydro's (float) freeze-out T
+        tseed = a.thermal_seed if a.thermal_seed is not None else int(attrs.get("prod_seed", 1) or 1)
+        thermal_cache = {}
+        partner_rows = []
 
     had = ET.fromstring(ICOLORED_XML)
     had.find("colour_closure").text = a.closure
@@ -419,6 +518,16 @@ def main(argv=None) -> int:
                         p_had, nd, ed = deposit_soft(p_had, len(p_i), pstat_i, a.deposit_soft)
                     sc = {**sc, "deposited_partons": nd, "deposited_energy": ed}
                 te = np.zeros((0, 14))
+                rem_i = None
+                if surf:
+                    bgu = int(ev_bg[i])
+                    try:
+                        p_had, rem_i = surface_input(p_i, med["soft"][med["soft"][:, 0] == i],
+                                                     med["kept"][med["kept"][:, 0] == i], null=a.surface_null)
+                    except ValueError as err:
+                        sys.exit(f"rehadronize_icolored.py: unit {i}: {err}")
+                    if a.surface_null:
+                        p_i = p_had.copy()               # partons/: the null input (holes and copies)
                 if a.thermal_ends:
                     if int(units["has_medium"][i]):
                         p_had, te = thermal_ends(p_had, np.random.default_rng(int(h.seed("jet_frag", i, 99999))), a.te_etamax)
@@ -435,6 +544,21 @@ def main(argv=None) -> int:
                     for k in range(MAX_RESEED + 1):
                         seed_k = int(h.seed("jet_frag", i, 100 * j + k))
                         try:
+                            if surf:
+                                if (bgu, j) not in thermal_cache:
+                                    if len(thermal_cache) > 8:
+                                        thermal_cache.clear()
+                                    cells = np.asarray(pfile.surface_unit("bg", bgu), np.float32)
+                                    thermal_cache[(bgu, j)] = core.thermal_partons_sample(
+                                        cells, int((tseed * 1000003 + bgu * 1009 + j) % 4000000000), t_fo)
+                                f_j = core.hadronize_partons_surface(icolored, p_had, rem_i, thermal_cache[(bgu, j)],
+                                                                     seed_k)
+                                pr = f_j.pop("partners")
+                                if len(pr):
+                                    partner_rows.append(np.column_stack([
+                                        np.full(len(pr), i), np.full(len(pr), j), np.ones(len(pr)), pr[:, 0],
+                                        pr[:, 5:9], pr[:, 10:14], pr[:, 9], np.zeros(len(pr))]))
+                                break
                             f_j = core.hadronize_partons(icolored, p_had, seed_k) if len(p_had) else hz._empty_hadrons()
                             break
                         except RuntimeError as err:
@@ -454,7 +578,7 @@ def main(argv=None) -> int:
                 w.append_unit(frags, ini_i, **kw, unit=i, event=i, seed=seed, n_partons=len(p_i), **sc)
                 aud["reseeded"] = k0
                 aud["failed"] = failed
-                audits.append([float(aud.get(k_, 0)) for k_ in AUDIT_KEYS])
+                audits.append([float(aud.get(k_, 0)) for k_ in audit_keys])
                 ps = np.asarray(frags[0]["pstat"]) if len(frags[0]["pid"]) else np.zeros(0)
                 n_neg += int((ps == -1).sum()); n_pos += int((ps != -1).sum())
             h.set_attrs({"nevents": n, "complete_job": True})
@@ -462,12 +586,36 @@ def main(argv=None) -> int:
             h.close(complete=True)
     finally:
         os.chdir(cwd)
-    A = np.array(audits).reshape(-1, len(AUDIT_KEYS))
+    A = np.array(audits).reshape(-1, len(audit_keys))
     with h5py.File(out, "a") as f:                     # the colour audit per event, next to the event record
-        for k, col in zip(AUDIT_KEYS, A.T):
+        for k, col in zip(audit_keys, A.T):
             f.create_dataset(f"units/colour_{k}", data=col)
-        f.attrs["colour_audit_mean"] = json.dumps({k: float(c.mean()) for k, c in zip(AUDIT_KEYS, A.T)})
-    m = dict(zip(AUDIT_KEYS, A.mean(0)))
+        f.attrs["colour_audit_mean"] = json.dumps({k: float(c.mean()) for k, c in zip(audit_keys, A.T)})
+    m = dict(zip(audit_keys, A.mean(0)))
+    if surf:
+        # the partners in Hybrid's medium format, with the deposition run's holes, soft and kept; its surfaces
+        # linked next to it, so return_job.py returns partners (-841), holes (-842) and soft (+843)
+        ostem = out.replace("_hadrons_jet_frag.h5", "")
+        th = np.vstack(partner_rows) if partner_rows else np.zeros((0, 14))
+        with h5py.File(ostem + "_hybrid_medium.h5", "w") as f:
+            for k, v in med_root.items():
+                f.attrs[k] = v
+            f.attrs["jet_frag"] = os.path.basename(out)
+            f.attrs["surface_closure"] = (f"iColored <colour_closure> {a.closure} on {src}; holes, soft, kept from "
+                                          f"{sstem}_hybrid_medium.h5; thermal = the surface partners (kind 1)")
+            for k, v in med.items():
+                d = f.create_dataset(k, data=th if k == "thermal" else v)
+                for ak, av in med_attrs[k].items():
+                    d.attrs[ak] = av
+        link = ostem + "_particlize.h5"
+        if os.path.lexists(link):
+            os.remove(link)
+        os.symlink(sstem + "_particlize.h5", link)
+        print(f"rehadronize_icolored.py: surface closure {a.closure}: per event removed {m['deposited']:.1f} "
+              f"({m['deposited_energy']:.1f} GeV), medium ends {m['medium_ends']:.2f}, beam ends {m['beam_ends']:.2f}, "
+              f"medium pairs joined {m['bridged']:.2f} (across showers {m['bridged_cross']:.2f}), thermal partners "
+              f"{m['surface_partners']:.2f} ({m['surface_partner_energy']:.2f} GeV), medium ends to fallbacks "
+              f"{m['medium_unclosed']:.3f}; -> {ostem}_hybrid_medium.h5")
     print(f"rehadronize_icolored.py: {os.path.basename(src)} -> {out}: {n} events, "
           f"{n_pos / max(n, 1):.1f} hadrons per event; closure {a.closure}: open ends "
           f"{m['unpaired_col'] + m['unpaired_acol']:.1f}, reconnected {m['reconnected']:.1f} "

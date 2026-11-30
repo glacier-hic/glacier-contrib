@@ -603,6 +603,71 @@ void bind_hadronization(py::module_ &m) {
       "n_partons_out and the seed used.",
       py::arg("module"), py::arg("partons"), py::arg("seed") = py::none());
 
+#ifdef ICOLORED_HAS_SURFACE_CLOSURE
+  m.attr("ICOLORED_HAS_SURFACE_CLOSURE") = true;
+  m.def(
+      "hadronize_partons_surface",
+      [](std::shared_ptr<JetScapeTask> module,
+         py::array_t<double, py::array::c_style | py::array::forcecast> partons,
+         py::array_t<int, py::array::c_style | py::array::forcecast> removed, py::dict thermal,
+         py::object seed) {
+        auto ic = find_module<iColoredHadronization>(module);
+        if (!ic)
+          throw std::invalid_argument("no iColoredHadronization found in " + module->GetId());
+        if (partons.ndim() != 2 || partons.shape(1) < kFinalPartonNCols)
+          throw std::invalid_argument(
+              "hadronize_partons_surface: need an (N, 14) array, columns FINAL_PARTON_COLUMNS");
+        auto a = partons.unchecked<2>();
+        auto r = removed.unchecked<1>();
+        if (r.shape(0) != a.shape(0))
+          throw std::invalid_argument("hadronize_partons_surface: removed needs one entry per parton");
+        std::vector<iColoredHadronization::SurfaceParton> in;
+        for (py::ssize_t i = 0; i < a.shape(0); ++i) {
+          const double px = a(i, kColPx), py_ = a(i, kColPy), pz = a(i, kColPz);
+          in.push_back({(int)a(i, kColShower), (int)a(i, kColPid), (int)a(i, kColPstat),
+                        (int)a(i, kColCol), (int)a(i, kColAcol), px, py_, pz,
+                        std::sqrt(px * px + py_ * py_ + pz * pz), a(i, kColT), a(i, kColX),
+                        a(i, kColY), a(i, kColZ), r(i)});
+        }
+        auto tpid = thermal["pid"].cast<py::array_t<int, py::array::c_style | py::array::forcecast>>();
+        auto tp = thermal["p"].cast<py::array_t<double, py::array::c_style | py::array::forcecast>>();
+        auto tx = thermal["x"].cast<py::array_t<double, py::array::c_style | py::array::forcecast>>();
+        auto ap = tpid.unchecked<1>();
+        auto pp = tp.unchecked<2>();
+        auto xx = tx.unchecked<2>();
+        std::vector<iColoredHadronization::ThermalParton> th;
+        th.reserve(ap.shape(0));
+        for (py::ssize_t i = 0; i < ap.shape(0); ++i)
+          th.push_back({ap(i), pp(i, 0), pp(i, 1), pp(i, 2), pp(i, 3), xx(i, 0), xx(i, 1),
+                        xx(i, 2), xx(i, 3)});
+        if (!seed.is_none())
+          ic->SetNextRandomSeed(seed.cast<unsigned int>());
+        std::vector<std::shared_ptr<Hadron>> hOut;
+        ic->HadronizeSurface(in, th, hOut);
+        py::dict d = hadrons_to_dict(hOut);
+        d["seed"] = (long long)ic->GetLastRandomSeed();
+        const auto &P = ic->GetLastSurfacePartners();
+        std::vector<double> rows;
+        for (const auto &q : P)
+          for (double v : {double(q.id), double(q.col), double(q.acol), double(q.thermal_index),
+                           double(q.carrier_pid), q.e, q.px, q.py, q.pz, q.m, q.t, q.x, q.y, q.z})
+            rows.push_back(v);
+        d["partners"] = vector_to_numpy(std::move(rows), {(py::ssize_t)P.size(), (py::ssize_t)14});
+        return d;
+      },
+      "iColoredHadronization's surface closure (<colour_closure> surface, surface_bridge, "
+      "reconnect_surface) on stored partons: partons (N, 14) FINAL_PARTON_COLUMNS with t, x, y, z "
+      "the point where each leaves the fluid; removed (N,) 1 for deposited partons (not "
+      "hadronized, their tags mark the lines that end in the medium; holes pstat -1 likewise); "
+      "thermal: thermal_partons_sample's dict. Returns the hadron dict, the seed and 'partners' "
+      "(M, 14): pid, col, acol, thermal index, carrier pid, E, px, py, pz, m, t, x, y, z. The "
+      "audit: jet_hadronization_colour_audit.",
+      py::arg("module"), py::arg("partons"), py::arg("removed"), py::arg("thermal"),
+      py::arg("seed") = py::none());
+#else
+  m.attr("ICOLORED_HAS_SURFACE_CLOSURE") = false;
+#endif
+
   m.def(
       "jet_hadronization_last_random_seed",
       [](std::shared_ptr<JetScapeTask> module) {
@@ -732,6 +797,17 @@ void bind_hadronization(py::module_ &m) {
         d["fake_energy"] = a.fake_energy;
         d["retries"] = a.retries;
 #endif
+#ifdef ICOLORED_HAS_SURFACE_CLOSURE
+        d["deposited"] = a.deposited;
+        d["deposited_energy"] = a.deposited_energy;
+        d["medium_ends"] = a.medium_ends;
+        d["beam_ends"] = a.beam_ends;
+        d["bridged"] = a.bridged;
+        d["bridged_cross"] = a.bridged_cross;
+        d["surface_partners"] = a.surface_partners;
+        d["surface_partner_energy"] = a.surface_partner_energy;
+        d["medium_unclosed"] = a.medium_unclosed;
+#endif
         return d;
       },
       "iColoredHadronization: the colour audit of the last event (PLAN_lbt_colour_tags.md, "
@@ -766,6 +842,17 @@ void bind_hadronization(py::module_ &m) {
         d["fakes"] = t.fakes;
         d["fake_energy"] = t.fake_energy;
         d["retries"] = t.retries;
+#ifdef ICOLORED_HAS_SURFACE_CLOSURE
+        d["deposited"] = t.deposited;
+        d["deposited_energy"] = t.deposited_energy;
+        d["medium_ends"] = t.medium_ends;
+        d["beam_ends"] = t.beam_ends;
+        d["bridged"] = t.bridged;
+        d["bridged_cross"] = t.bridged_cross;
+        d["surface_partners"] = t.surface_partners;
+        d["surface_partner_energy"] = t.surface_partner_energy;
+        d["medium_unclosed"] = t.medium_unclosed;
+#endif
         return d;
       },
       "iColoredHadronization: the colour audits added up over the run (events hadronized, "
