@@ -13,13 +13,25 @@ Model results, not vetted. Findings are kept in a local, git-ignored `phys_readm
 
 | phase | what | status |
 |---|---|---|
-| 0 | groundwork: build, baseline recipe, surface storage next to Hybrid, the iSS cell convention, thinning tests, status codes, decay settings | in progress |
-| 1 | Hybrid (C++): a switch for what its own negative pass handles (everything = today, LBT holes only, nothing); export of the used thermal partons per fragmentation sample and of the surface positions of LBT holes; PyJetscape getter; the driver writes them | |
-| 2 | Python module: energy-normalised kernel per parton, summed per cell and capped; one iSS call on the weighted cells; negative hadron list with its own status; leftover four-momentum per event | |
-| 3 | partners returned thermally, LBT holes still through Pythia, against today's negative pass on the same events | |
-| 4 | LBT holes returned thermally too | |
+| 0 | groundwork: build, baseline recipe, surface storage next to Hybrid, the iSS cell convention, thinning tests, status codes, decay settings | done |
+| 1 | Hybrid (C++): `<negative_pass_content>` (all = today, lbt = LBT holes only, none), `<negative_pass_own_stream>` (positive hadrons independent of the negative pass); export of the used thermal partons per fragmentation sample and of LBT's holes at their surface position (`HybridHadronization::ThermalExport/HoleExport`, `core.hybrid_medium_export`, driver `--hybrid-medium-export`); `--reuse-particlize` (surfaces stored with `--reuse`) | done |
+| 2 | `jetscape.thermal_return`: energy-normalised block kernel per parton, summed per block and capped (widened, then clipped); one iSS call per source on the weighted cells; Hybrid's Pythia decays; statuses -841 (partners) / -842 (holes); leftover four-momentum; `calibrate_scale` (opt-in, sampled/lab energy per region) | done |
+| 3 | R1 (original pass), R2 (local pass), T1 (partners returned, LBT holes through the local pass), T1o (same, original pass), on the same events | running |
+| 4 | T2: partners and LBT holes returned (holes widened by c_s (t - t0), c_s^2 = 0.2) | running |
+| 3'-4' | the same with Hybrid's thermal partons fixed (`<thermal_lab_flow>1`, `<thermal_surface_tau>1`): R1F, R2F, T1F, T2 from R2F | running |
 | 5 | two hydros with the liquefier | |
 | 6 | systematics, data | |
+
+## Hybrid's thermal partons on a Milne surface (switches, default off)
+
+MUSIC hands the surface with Milne u^mu (u^tau, u^x, u^y, tau u^eta) and d3sigma_mu without a factor tau (iSS multiplies
+by it). `ThermalPartonSampler::sample_3p1d` converts position and dsigma to Cartesian, but boosts with umu[1..3]/umu[0]
+(the velocity relative to the Bjorken frame; v_z ~ 0 at every eta_s), forms the weight as gamma dsigma'_0 - v.dsigma'
+from the rest-frame dsigma' (too large by gamma when the cell's normal lies along the flow), and leaves out tau.
+`<JetHadronization><thermal_lab_flow>1`: lab velocity and the invariant weight u.dsigma = dsigma'_0;
+`<thermal_surface_tau>1`: dsigma times tau. Both 0 reproduce the original bit for bit. With both on the thermal partons
+follow n(T) V cell by cell (10,977 per sampling against 10,956 from n V; 7,379 as is) and are thermal in their cell's
+rest frame (|p*| 0.49 GeV at every eta_s).
 
 ## Rules
 
@@ -32,6 +44,11 @@ Model results, not vetted. Findings are kept in a local, git-ignored `phys_readm
 |---|---|
 | `README.md` | this file |
 | `surface_thinning.py` | phase 0 on one stored surface: the iSS cell convention (summed comoving and lab energy against the sampled hadrons) and the thinning tests with correlated sampling (uniform; block-constant local; the removed part sampled alone; cell-by-cell for contrast) |
+| `return_module_tests.py` | `jetscape.thermal_return` on one stored surface with test partons: removed against requested energy, linearity, the cap, nothing added, reproducible seeds, species after Hybrid's decays |
+| `return_job.py` | phases 3-4 for one R2 job: partners and LBT holes returned from its stored surfaces (`<stem>_return<TAG>.npz`); `--n-return`, `--cs2`, `--cap`, `--width`, `--rest-frame-norm`, `--calibrate`, `--eta-s-max` |
+| `compare_configs.py` | R1, R2, T1, T1o, T2 on paired events: positive / negative hadrons, net charged (all, \|eta\| < 1), energy account, species, spectra, the return's closure and leftover, the rest-frame bias; checks that the positives are identical; `--suffix F` for the fixed set |
+| `baseline_compare.py` | Hybrid as is against the fixed thermal partons (e.g. R2 against R2F): thermal partons, partners by kind and eta_s, fakes, retries, energy factor, hadron classes, time, memory, \|eta\| < 1 spectra |
+| `partner_frame.py` | the used thermal partners in their surface cell's rest frame: \|p*\|, y - eta_s, <cos theta*> along the jet, per \|eta_s\| (the test of the thermal-parton fix) |
 
 ## Phase 0 recipe
 
@@ -41,3 +58,18 @@ run_one_w2022.sh SEED OUTDIR GPU [options]`. `run_prod_oo_isr.py --reuse N` (N >
 reuses the hydro stores no surface; `surface_reuse1/` is a 2-event job with `--reuse 1` for the surface checks.
 
     python surface_thinning.py /data/AuAu-RHIC_phys/hybrid_thermal_return/surface_reuse1/OO_isr_seed967101_particlize.h5 --unit 0
+
+## Phases 1-4 recipe (RTX)
+
+Same recipe, tags off, remnants off, eCM 0, n_frag 2, seeds 967001-967024, `--hybrid-medium-export`,
+`<negative_pass_own_stream>1` (identical positives in every configuration). `run_cfg.sh CFG SEED GPU` with CFG R1
+(`negative_pass_local 0`, content all), R2 (local 1, all, `--reuse-particlize`), T1 (local 1, lbt), T1o (local 0, lbt),
+N0 (none), V0 (original defaults); `FLOW=1` the fixed thermal partons (build `build_gpu_flow`, bindings in
+`X-SCAPE-thermal/pyflow`, run through `pyflow/run_flow.py`, since `prod_AuAu_0_10/run_prod.py` puts
+`PyJetscape/python` first on `sys.path`), outdir `<CFG>F`; `FLOW=off` that build with both switches 0 (`<CFG>Z`).
+Returns: `return_campaign.sh [return_job options]` (`DIR=R2F`, `TAG=_n10` ...).
+
+    python return_job.py R2/OO_isr_seed967001_particlize.h5                       # T1, T2 of the as-is set (x 0.95)
+    python return_job.py R2F/OO_isr_seed967001_particlize.h5 --calibrate          # the fixed set
+    python compare_configs.py /data/AuAu-RHIC_phys/hybrid_thermal_return [--suffix F --cfgs R1,R2,T1]
+    python baseline_compare.py /data/AuAu-RHIC_phys/hybrid_thermal_return R1 R1F R2 R2F
