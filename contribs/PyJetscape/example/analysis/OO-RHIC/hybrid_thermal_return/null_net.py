@@ -101,6 +101,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--set", action="append", required=True)
     ap.add_argument("-j", type=int, default=6)
+    ap.add_argument("--window", type=int, default=None, help="index of the window for the *_top numbers (default: the highest)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     res = {"bands": BANDS, "sets": {}}
@@ -113,7 +114,7 @@ def main(argv=None):
             print(f"null_net.py {name}: no files with returns")
             continue
         wm = SP.window_weights(frags)
-        top = max(wm)
+        top = max(wm) if a.window is None else a.window
         with Pool(a.j) as pool:
             Q = pool.map(per_file, [(f, ret, wm, top) for f in frags])
         o = {"files": len(frags), "top_window": top}

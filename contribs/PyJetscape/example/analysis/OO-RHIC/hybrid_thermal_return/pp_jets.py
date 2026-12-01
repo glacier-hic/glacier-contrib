@@ -14,7 +14,9 @@ Decays as in the files: pi0 decayed (its photons are visible particles of the fu
 K0S final; n, K0L final (visible, as in the hard tune).
 Errors: jackknife over files.
 
-    python pp_jets.py 'FILES' --name NAME --out OUT.json [-j 6]
+    python pp_jets.py 'FILES' ['EXT_FILES'] --name NAME --out OUT.json [-j 6]
+Several globs combine sets generated with different pTHat window lists (windows matched by their edges, ppwin.py); per
+bin the share of every window (share_per_window, share_lowest, share_highest) is the completeness diagnostic.
 Model code, not vetted.
 """
 
@@ -30,6 +32,7 @@ from multiprocessing import Pool
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ppwin  # noqa: E402
 import star_ppi as SP  # noqa: E402
 
 DATA = "/home/putschke/prod_test/js-contrib/contribs/PyJetscape/example/analysis/OO-RHIC/data/data.json"
@@ -50,7 +53,7 @@ def edges_ch():
 
 
 def one(args):
-    path, wmap = args
+    path, wloc, gloc, nw = args
     import awkward as ak
     import fastjet
     import h5py
@@ -66,13 +69,20 @@ def one(args):
     nsamp = np.diff(uo)
     k_of = np.repeat(np.arange(int(uo[-1])), np.diff(so[: uo[-1] + 1]))                 # sample index of each hadron row
     unit_of_sample = np.repeat(np.arange(n), nsamp)
-    w_sample = np.array([wmap[pbin[u]] for u in unit_of_sample]) / np.maximum(nsamp[unit_of_sample], 1)
+    w_sample = np.array([wloc[pbin[u]] for u in unit_of_sample]) / np.maximum(nsamp[unit_of_sample], 1)
+    g_sample = np.array([gloc[pbin[u]] for u in unit_of_sample], int)
     pt, eta, phi = SP.kin(np.where(ok[:, None], P, 0.0))
     charged = np.isin(np.abs(PID), SP.CHARGED)
-    out = {"full_eta0": np.zeros(len(EF) - 1), "full_eta1": np.zeros(len(EF) - 1)}
+    out = {"full_eta0": np.zeros((nw, len(EF) - 1)), "full_eta1": np.zeros((nw, len(EF) - 1))}
     for R in RS:
-        out[f"ch_R{R}_nocut"] = np.zeros(len(EC[R]) - 1)
-        out[f"ch_R{R}_lead5"] = np.zeros(len(EC[R]) - 1)
+        out[f"ch_R{R}_nocut"] = np.zeros((nw, len(EC[R]) - 1))
+        out[f"ch_R{R}_lead5"] = np.zeros((nw, len(EC[R]) - 1))
+
+    def fill(key, x, edges, smp):
+        for g in range(nw):
+            m = g_sample[smp] == g
+            if m.any():
+                out[key][g] += np.histogram(x[m], edges, weights=w_sample[smp][m])[0]
     ns = int(uo[-1])                                   # samples in the file
 
     def cluster(keep, R, min_pt):
@@ -116,7 +126,7 @@ def one(args):
         ptc = jpt - area * rho
         for name, lo, hi in (("full_eta0", 0.0, 0.5), ("full_eta1", 0.5, 0.9)):
             sel = has_ch & (np.abs(jeta) >= lo) & (np.abs(jeta) < hi)
-            out[name] += np.histogram(ptc[sel], EF, weights=w_sample[js[sel]])[0]
+            fill(name, ptc[sel], EF, js[sel])
     # charged jets (STAR)
     keepC = ok & charged & (pt > 0.2) & (np.abs(eta) < 1)
     for R in RS:
@@ -137,29 +147,32 @@ def one(args):
         lead = np.zeros(J)
         np.maximum.at(lead, cjet, pt[idx[off[js[cjet]] + cidx]])
         sel = np.abs(jeta) < 1 - R
-        out[f"ch_R{R}_nocut"] += np.histogram(jpt[sel], EC[R], weights=w_sample[js[sel]])[0]
+        fill(f"ch_R{R}_nocut", jpt[sel], EC[R], js[sel])
         s5 = sel & (lead > 5.0)
-        out[f"ch_R{R}_lead5"] += np.histogram(jpt[s5], EC[R], weights=w_sample[js[s5]])[0]
+        fill(f"ch_R{R}_lead5", jpt[s5], EC[R], js[s5])
     return out
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("files")
+    ap.add_argument("files", nargs="+", help="one or more globs (windows matched by their edges, ppwin.py)")
     ap.add_argument("--name", required=True)
     ap.add_argument("-j", type=int, default=6)
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    files = sorted(glob.glob(a.files))
-    wmap = SP.window_weights(files)
+    files = ppwin.expand(a.files)
+    windows, wgt, lmap = ppwin.table(files)
+    nw = len(windows)
     with Pool(a.j) as pool:
-        parts = pool.map(one, [(f, wmap) for f in files])
+        parts = pool.map(one, [(f, wgt[lmap[f]], lmap[f], nw) for f in files])
     EF, EC = edges_full(), edges_ch()
     nf = len(parts)
-    res = {"name": a.name, "files": len(files), "obs": {}}
+    res = {"name": a.name, "files": len(files), "windows": windows, "window_weight": wgt.tolist(), "obs": {}}
     for k in parts[0]:
-        X = np.array([q[k] for q in parts])
+        XW = np.array([q[k] for q in parts])                      # files x windows x bins
+        X = XW.sum(1)
         tot = X.sum(0)
+        tw = XW.sum(0)
         jk = np.array([tot - X[i] for i in range(nf)])
         if k.startswith("full"):
             e = EF; deta = 1.0 if k == "full_eta0" else 0.8; conv = 1e9 / (np.diff(e) * deta)      # mb -> pb, per GeV per unit eta
@@ -167,7 +180,9 @@ def main(argv=None):
             R = float(k.split("_")[1][1:]); e = EC[R]; conv = 1.0 / (np.diff(e) * 2 * (1 - R))     # mb/GeV per unit eta
         val = tot * conv
         err = np.sqrt((nf - 1) / nf * ((jk - jk.mean(0)) ** 2).sum(0)) * conv
-        res["obs"][k] = {"edges": e.tolist(), "value": val.tolist(), "err": err.tolist()}
+        sh = tw / np.maximum(tot, 1e-300)
+        res["obs"][k] = {"edges": e.tolist(), "value": val.tolist(), "err": err.tolist(), "share_lowest": sh[0].tolist(),
+                         "share_highest": sh[-1].tolist(), "share_per_window": sh.tolist()}
     with open(a.out, "w") as f:
         json.dump(res, f, indent=1)
     print(f"pp_jets.py {a.name}: {len(files)} files; full eta0 " + " ".join(f"{x:.3g}" for x in res["obs"]["full_eta0"]["value"][:6]))

@@ -53,6 +53,57 @@ def wmean(r, e, m):
     return float((r[ok] * w).sum() / w.sum()), float(1 / np.sqrt(w.sum()))
 
 
+def first_run(c, ok):
+    """(lo, hi) edges of the longest contiguous run of bins with ok (bin centres c)."""
+    best, cur = None, None
+    for i, k in enumerate(ok):
+        if k:
+            cur = (cur[0], i) if cur else (i, i)
+            if best is None or cur[1] - cur[0] > best[1] - best[0]:
+                best = cur
+        else:
+            cur = None
+    return best
+
+
+def missing_est(sw):  # superseded by the calibrated edge-share criterion; kept for ppx_check.py
+    """estimated share of the windows not generated, per bin, from the per-window shares sw (windows x bins): below the
+    lowest window s0^2 / s1, above the highest s_-1^2 / s_-2 (geometric continuation of the step between the two outermost
+    windows on each side; s0 itself where s1 = 0)."""
+    sw = np.asarray(sw, float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        lo = np.where(sw[1] > 0, sw[0] ** 2 / sw[1], sw[0])
+        hi = np.where(sw[-2] > 0, sw[-1] ** 2 / sw[-2], sw[-1])
+    return np.minimum(lo, 1.0), np.minimum(hi, 1.0)
+
+
+def complete_ranges(PV, PJ, crit_lo, crit_hi, top):
+    """complete pT range per observable: bins where, in every set, the lowest generated window gives less than crit_lo and
+    the highest less than crit_hi of the yield, and the bin lies below the highest pTHat edge (top). Calibrated on the 7-40
+    sets against their 5-80 extension (ppx_check.py): with 0.15 / 0.5 the windows actually missing gave at most 2.6 %
+    (below) and 4.1 % (above) in any set and observable. The longest contiguous run, as bin edges (upper edge 1e9 when it
+    reaches the last bin of a hadron spectrum). Also returns missing_est (kept for reference)."""
+    out, est = {}, {}
+    for key in ("h", "pi", "pi0"):
+        o0 = PV[SETS[0][0]]["obs"][key]
+        lo_ = np.array(o0["pt_lo"]); hi_ = np.array(o0["pt_hi"])
+        sw = [np.array(PV[s]["obs"][key]["share_per_window"]) for s, *_ in SETS]
+        sl = np.max([w[0] for w in sw], 0); sh = np.max([w[-1] for w in sw], 0)
+        ok = (sl < crit_lo) & (sh < crit_hi) & (hi_ <= top) & (lo_ >= 2.0) & (np.array(o0["model"]) > 0)
+        r = first_run(0.5 * (lo_ + hi_), ok)
+        out[key] = (float(lo_[r[0]]), float(hi_[r[1]]) if r[1] < len(lo_) - 1 else 1e9)
+        est[key] = {"share_lowest_max": sl.tolist(), "share_highest_max": sh.tolist()}
+    for key in PJ[SETS[0][0]]["obs"]:
+        o0 = PJ[SETS[0][0]]["obs"][key]
+        e = np.array(o0["edges"])
+        sw = [np.array(PJ[s]["obs"][key]["share_per_window"]) for s, *_ in SETS]
+        sl = np.max([w[0] for w in sw], 0); sh = np.max([w[-1] for w in sw], 0)
+        r = first_run(0.5 * (e[1:] + e[:-1]), (sl < crit_lo) & (sh < crit_hi) & (e[1:] <= top) & (np.array(o0["value"]) > 0))
+        out[key] = (float(e[r[0]]), float(e[r[1] + 1]))
+        est[key] = {"share_lowest_max": sl.tolist(), "share_highest_max": sh.tolist()}
+    return out, est
+
+
 def main(argv=None):
     import matplotlib
     matplotlib.use("Agg")
@@ -61,11 +112,22 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--res", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--vd", default="pp_vs_data", help="results subdirectory of the pp_vs_data.py outputs")
+    ap.add_argument("--jd", default="pp_jets", help="results subdirectory of the pp_jets.py outputs")
+    ap.add_argument("--old-summary", default=None, help="pp_summary.json of the 7-40 run: a second row per set in the table")
+    ap.add_argument("--notes", default=None, help="HTML file inserted as the page's notes (replaces the default paragraph)")
+    ap.add_argument("--crit-lo", type=float, default=0.15, help="complete where the lowest window gives less than this")
+    ap.add_argument("--crit-hi", type=float, default=0.5, help="... and the highest window less than this (every set)")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     plt.rcParams.update({"font.size": 11, "axes.titlesize": 11, "legend.fontsize": 9})
-    PV = {s: json.load(open(f"{a.res}/pp_vs_data/{s}.json")) for s, *_ in SETS}
-    PJ = {s: json.load(open(f"{a.res}/pp_jets/{s}.json")) for s, *_ in SETS}
+    PV = {s: json.load(open(f"{a.res}/{a.vd}/{s}.json")) for s, *_ in SETS}
+    PJ = {s: json.load(open(f"{a.res}/{a.jd}/{s}.json")) for s, *_ in SETS}
+    WIN = PV[SETS[0][0]].get("windows", [[7, 9], [9, 11], [11, 14], [14, 18], [18, 23], [23, 30], [30, 40]])
+    WLAB = f"{WIN[0][0]:g}-{WIN[-1][1]:g}"
+    cr, MISS = complete_ranges(PV, PJ, a.crit_lo, a.crit_hi, WIN[-1][1])
+    COMPLETE.update(cr)
+    print("pp_figure.py: windows", WLAB, "complete ranges", {k: v for k, v in COMPLETE.items()})
     OLDR = json.load(open(f"{a.res}/pp_vs_data/old_refs.json"))["samples"]
     data_jet = json.load(open("/home/putschke/prod_test/js-contrib/contribs/PyJetscape/example/analysis/OO-RHIC/data/data.json"))
     CHK = json.load(open("/home/putschke/prod_test/js-contrib/contribs/PyJetscape/example/analysis/OO-RHIC/results/pp_ref_check.json"))["samples"]
@@ -102,7 +164,7 @@ def main(argv=None):
                 axx.axvspan(hi, xhi, color="0.85", lw=0, zorder=0)
             axx.set_xlim(xlo, xhi)
         ax0.set_yscale("log"); ax0.set_ylabel(ylab); ax0.set_title(TITLE[key])
-        ax0.text(0.98, 0.95, NORM[key] + "\nshaded: incomplete (pTHat windows 7-40 GeV)", transform=ax0.transAxes, ha="right", va="top", fontsize=8)
+        ax0.text(0.98, 0.95, NORM[key] + f"\nshaded: incomplete (pTHat windows {WLAB} GeV)", transform=ax0.transAxes, ha="right", va="top", fontsize=8)
         ax2.set_xlabel("pT (GeV)" if key in ("h", "pi", "pi0") else "jet pT (GeV)")
         plt.setp(ax0.get_xticklabels(), visible=False); plt.setp(ax1.get_xticklabels(), visible=False)
 
@@ -122,7 +184,7 @@ def main(argv=None):
               "1/(2 pi pT) d2N/dpT dy (NSD) [GeV^-2]" if key != "pi0" else "E d3sigma/dp3 [mb GeV^-2]")
         for s, *_ in SETS:
             o = PV[s]["obs"][key]; cc = 0.5 * (np.array(o["pt_lo"]) + np.array(o["pt_hi"]))
-            summary.setdefault(s, {})[key] = wmean(o["ratio"], o["ratio_err"], cc >= COMPLETE[key][0])
+            summary.setdefault(s, {})[key] = wmean(o["ratio"], o["ratio_err"], (cc >= COMPLETE[key][0]) & (cc < COMPLETE[key][1]))
     fig.legend(handles=legend_handles, loc="center left", bbox_to_anchor=(0.81, 0.5), frameon=False)
     fig.savefig(f"{a.out}/pp_A_hadrons.png", dpi=200, bbox_inches="tight"); plt.close(fig)
 
@@ -134,7 +196,7 @@ def main(argv=None):
         val = np.asarray(d["value"]); err = np.hypot(np.asarray(d["stat"]), np.asarray(d["sys"]))
         gs = outer[i].subgridspec(3, 1, height_ratios=[2.2, 1, 1], hspace=0.05)
         models = {s: (np.array(PJ[s]["obs"][key]["value"]), np.array(PJ[s]["obs"][key]["err"])) for s, *_ in SETS}
-        panel(fig, gs, key, c, 6.0, 50.0, val, err, models, {}, "d2sigma/dpT deta [pb/GeV]")
+        panel(fig, gs, key, c, 6.0, float(e[-1, 1]), val, err, models, {}, "d2sigma/dpT deta [pb/GeV]")
         cm = (c >= COMPLETE[key][0]) & (c < COMPLETE[key][1])
         for s, *_ in SETS:
             v, ee = models[s]
@@ -177,7 +239,15 @@ def main(argv=None):
             plt.setp(ax0.get_xticklabels(), visible=False); plt.setp(ax1.get_xticklabels(), visible=False)
             for s, *_ in SETS:
                 v = np.array(PJ[s]["obs"][k]["value"]); ee = np.array(PJ[s]["obs"][k]["err"])
-                summary[s][f"chjet_R{R}_{tag}_over_pythia8"] = wmean(v / ref, np.hypot(ee / ref, v * refe / ref ** 2), c >= 10)
+                ck_ = COMPLETE[f"ch_R{R}_{cut}"]
+                summary[s][f"chjet_R{R}_{tag}_over_pythia8"] = wmean(v / ref, np.hypot(ee / ref, v * refe / ref ** 2),
+                                                                     (c >= max(10, ck_[0])) & (c < ck_[1]))
+            for axx in (ax0, ax1, ax2):
+                lo, hi = COMPLETE[f"ch_R{R}_{cut}"]
+                axx.axvspan(e[0], lo, color="0.85", lw=0, zorder=0)
+                if hi < e[-1]:
+                    axx.axvspan(hi, e[-1], color="0.85", lw=0, zorder=0)
+                axx.set_xlim(e[0], e[-1])
         fig.legend(handles=legend_handles[:-1], loc="center left", bbox_to_anchor=(0.81, 0.5), frameon=False)
         fig.savefig(f"{a.out}/pp_C_chjets_{tag}.png", dpi=200, bbox_inches="tight"); plt.close(fig)
 
@@ -192,7 +262,7 @@ def main(argv=None):
             if k in OLDKEY:
                 rows = OLDR[o]["obs"][OLDKEY[k]]
                 cc = np.array([(r["lo"] + r["hi"]) / 2 for r in rows])
-                v, e = wmean([r["ratio"] for r in rows], [r["ratio_err"] for r in rows], cc >= COMPLETE[k][0])
+                v, e = wmean([r["ratio"] for r in rows], [r["ratio_err"] for r in rows], (cc >= COMPLETE[k][0]) & (cc < COMPLETE[k][1]))
                 summary.setdefault(o, {})[k] = (v, e)
                 ax.errorbar(j + (3.7 if o == "pp_ref" else 4.5) * 0.075, v, e, fmt=mk, color=col, ms=7, mfc="none" if o == "pythia8_detroit_ic" else col)
     ax.axhline(1, color="k", lw=0.6); ax.axhspan(0.88, 1.12, color="k", alpha=0.07)
@@ -202,7 +272,10 @@ def main(argv=None):
     hs += [Line2D([], [], color=c, marker=mk, ls="", label=lab) for lab, mk, c in OLD.values()]
     ax.legend(handles=hs, loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False)
     ax.set_title("p+p 200 GeV: which hadronization describes the data (grey band: +-12 %)")
-    fig.tight_layout(); fig.savefig(f"{a.out}/pp_D_summary.png", dpi=200); plt.close(fig)
+    fig.tight_layout(); fig.savefig(f"{a.out}/pp_D_summary.png", dpi=200, bbox_inches="tight"); plt.close(fig)
+    summary["_complete"] = {k: list(v) for k, v in COMPLETE.items()}
+    summary["_edge_shares_max_over_sets"] = MISS
+    summary["_windows"] = WIN
     json.dump(summary, open(f"{a.out}/pp_summary.json", "w"), indent=1)
 
     # HTML
@@ -211,11 +284,35 @@ def main(argv=None):
     cols = [k for k, _ in keys] + ["chjet_R0.3_all_over_pythia8", "chjet_R0.3_lead5_over_pythia8"]
     heads = [l.replace("\n", " ") for _, l in keys] + ["ch. jets R=0.3 / PYTHIA 8", "ch. jets R=0.3 lead>5 / PYTHIA 8"]
     rows = ""
+    OS = json.load(open(a.old_summary)) if a.old_summary else {}
+
+    def cells(sm):
+        return "".join(f"<td>{sm[k][0]:.2f} &plusmn; {sm[k][1]:.2f}</td>" if k in sm else "<td>&ndash;</td>" for k in cols)
     for s in [x[0] for x in SETS] + list(OLD):
-        cells = "".join(f"<td>{summary.get(s, {}).get(k, (float('nan'),))[0]:.2f} &plusmn; {summary.get(s, {}).get(k, (0, float('nan')))[1]:.2f}</td>"
-                        if k in summary.get(s, {}) else "<td>&ndash;</td>" for k in cols)
-        rows += f"<tr><th>{names[s]} <span class=s>[{s}]</span></th>{cells}</tr>\n"
+        rows += f"<tr><th>{names[s]} <span class=s>[{s}]</span></th>{cells(summary.get(s, {}))}</tr>\n"
+        if s in OS and s not in OLD:
+            rows += f"<tr class=o><th>&nbsp;&nbsp;7-40 GeV windows (before)</th>{cells(OS[s])}</tr>\n"
     img = lambda f: base64.b64encode(open(f"{a.out}/{f}", "rb").read()).decode()  # noqa: E731
+    def rng(k):
+        lo, hi = COMPLETE[k]
+        return f"from {lo:g} GeV" if hi > 1e8 else f"{lo:g}-{hi:g} GeV"
+    rng_txt = (f"charged hadrons {rng('h')}, pions {rng('pi')}, PHENIX pi0 {rng('pi0')}, full jets |eta| < 0.5 {rng('full_eta0')}, "
+               f"0.5-0.9 {rng('full_eta1')}" + "".join(f", charged jets R = {R} {rng(f'ch_R{R}_nocut')} (lead > 5: "
+                                                         f"{rng(f'ch_R{R}_lead5')})" for R in (0.2, 0.3, 0.4) if f"ch_R{R}_nocut" in COMPLETE))
+    nwin = len(WIN)
+    intro = (f"Same partons for all sets (PythiaIsrGun, pp200_isr_rhictune.xml, {nwin} pTHat windows {WLAB} GeV: "
+             + ", ".join(f"{w[0]:g}-{w[1]:g}" for w in WIN) + "; iColored tuned = the same events with the real 3dMCGlauber "
+             "beam remnants). Fixed per-window weights (sigma_w / N_w, windows matched by their edges), jackknife errors over "
+             f"the files ({PV[SETS[0][0]]['files']} per set) as bands. Solid: 200 GeV / with remnants; dashed: eCM 0 / without "
+             "remnants. Grey: old tuned reference (pp_ref, 70k events, windows 5-80) and PYTHIA 8 (detroit, iColored chain) from "
+             f"the hard tune. Shaded x-ranges: incomplete, i.e. in some set the lowest window ({WIN[0][0]:g}-{WIN[0][1]:g} GeV) "
+             f"gives {a.crit_lo:g} or more of the bin, or the highest ({WIN[-1][0]:g}-{WIN[-1][1]:g} GeV) {a.crit_hi:g} or more, "
+             f"or the bin reaches beyond {WIN[-1][1]:g} GeV. Calibrated on the 7-40 sets against this extension: with these "
+             "thresholds the windows actually missing gave at most 2.6 % (below) and 4.1 % (above) in any set and observable. "
+             "Model results, not vetted.")
+    notes = open(a.notes).read() if a.notes else ""
+    old_txt = (" Rows '7-40 GeV windows (before)': the same sets with the seven windows 7-40 GeV only, averaged over that "
+               "run's own complete range.") if a.old_summary else ""
     html = f"""<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>p+p reference vs data</title><style>
 :root{{--bg:#fff;--fg:#111;--mut:#666;--line:#ddd}}
@@ -223,18 +320,15 @@ def main(argv=None):
 body{{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif;margin:0 auto;max-width:1400px;padding:16px}}
 img{{width:100%;height:auto;border:1px solid var(--line);margin:8px 0 20px}} table{{border-collapse:collapse;font-size:14px;width:100%;overflow-x:auto;display:block}}
 td,th{{border:1px solid var(--line);padding:4px 8px;text-align:right;white-space:nowrap}} th{{text-align:left}} .s{{color:var(--mut);font-weight:normal}}
-p.n{{color:var(--mut);font-size:13px}}</style></head><body>
+p.n{{color:var(--mut);font-size:13px}} tr.o th,tr.o td{{color:var(--mut);font-size:12px}} div.notes{{border-left:3px solid var(--line);padding:2px 12px;margin:12px 0}}</style></head><body>
 <h1>p+p 200 GeV reference: every hadronization against data</h1>
-<p class=n>Same partons for all sets (PythiaIsrGun, pp200_isr_rhictune.xml, seven pTHat windows 7-40 GeV, 100k events per window;
-iColored tuned = the same events with the real 3dMCGlauber beam remnants). Fixed per-window weights (sigma_w / N_w), jackknife errors
-over 100 seeds as bands. Solid: 200 GeV / with remnants; dashed: eCM 0 / without remnants. Grey: old tuned reference (pp_ref, 70k
-events, windows 5-80) and PYTHIA 8 (detroit, iColored chain) from the hard tune. Shaded x-ranges: incomplete because only pTHat
-7-40 GeV is generated (hadrons below 8.5 / 9 GeV; full jets below 9.7 and above 31.4 GeV). Model results, not vetted.</p>
+<p class=n>{intro}</p>
+{notes}
 <h2>Summary: model / data in the complete range</h2><table><tr><th>set</th>{"".join(f"<th>{h}</th>" for h in heads)}</tr>
 {rows}</table>
-<p class=n>Weighted means over the complete range (hadrons from 8.5 GeV, pions and PHENIX from 9 / 8.5 GeV, full jets 9.7-31.4 GeV). Charged
-jets: model / PYTHIA 8 detroit from 10 GeV (no measured p+p spectrum; STAR's charged-jet R_AA uses PYTHIA 6 as reference).
-Normalisations not in the errors: sigma_NSD 30 mb (+-12 %), PHENIX 9.7 %, STAR jets 5.6 %.</p>
+<p class=n>Weighted means over the complete range ({rng_txt}). Charged
+jets: model / PYTHIA 8 detroit from 10 GeV inside the complete range (no measured p+p spectrum; STAR's charged-jet R_AA uses
+PYTHIA 6 as reference). Normalisations not in the errors: sigma_NSD 30 mb (+-12 %), PHENIX 9.7 %, STAR jets 5.6 %.{old_txt}</p>
 <img alt="summary" src="data:image/png;base64,{img('pp_D_summary.png')}">
 <h2>A. Hadrons</h2><img alt="hadrons" src="data:image/png;base64,{img('pp_A_hadrons.png')}">
 <h2>B. Full jets (STAR, R = 0.5)</h2><p class=n>Hard-tune definition: all visible final particles (pi0 decayed, its photons
