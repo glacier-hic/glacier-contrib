@@ -90,6 +90,10 @@ def main(argv=None):
                          "every fragmentation sample (they are the same partons in every sample; only the partners "
                          "differ): about 1/3 fewer iSS calls with n_frag 2; the samples' medium parts are then fully "
                          "correlated. The holes' and soft partons' lists are checked to be identical across samples")
+    ap.add_argument("--fast", action="store_true",
+                    help="the validated speed-ups (return_opt_handover): E_REF 0.02 importance thinning, FAST_BLOCKS, "
+                         "KERNEL_CACHE, BATCH; the thinning generator reseeded from each (event, sample) return seed, "
+                         "so a rerun reproduces the file")
     ap.add_argument("--seed", type=int, default=841)
     ap.add_argument("--max-units", type=int, default=0, dest="max_units")
     ap.add_argument("--out", default=None)
@@ -99,6 +103,8 @@ def main(argv=None):
     import h5py
     import hdf5plugin  # noqa: F401
     from jetscape import thermal_return as TR
+    if a.fast:
+        TR.E_REF, TR.FAST_BLOCKS, TR.KERNEL_CACHE, TR.BATCH = 0.02, True, {}, True
     from jetscape.particlize_h5 import ParticlizeFile
     src = os.path.abspath(a.particlize)
     stem = src.replace("_particlize.h5", "")
@@ -144,6 +150,8 @@ def main(argv=None):
             tree = cKDTree(cells[:, :4] * scl)
             cur_bg = bgu
         axis = leading_jet_axis(par[po[u]:po[u + 1]])
+        if getattr(TR, 'KERNEL_CACHE', None) is not None:
+            TR.KERNEL_CACHE.clear()        # the cache serves the samples of one event
         thu = th[th[:, 0] == u]
         hou = ho[ho[:, 0] == u]
         sou = so[so[:, 0] == u]
@@ -183,8 +191,10 @@ def main(argv=None):
                 run_partons = partons
             res = TR.kernel_fractions(blocks, run_partons, ks)
             seed = (a.seed * 1000003 + u * 101 + int(smp)) % 2000000000
+            if a.fast:
+                TR._THIN_RNG = np.random.default_rng(seed + 7919)   # reproducible thinning per (event, sample)
             sidx = {"soft": sorted(res.fraction).index("hole")} if (a.soft_seed_as_hole and "hole" in res.fraction) else None
-            rem = TR.sample_removed(core, iss, blocks, res, seed, a.n_return, dec, seed_index=sidx)
+            rem = (TR.sample_removed_batched if getattr(TR, 'BATCH', False) else TR.sample_removed)(core, iss, blocks, res, seed, a.n_return, dec, seed_index=sidx)
             if a.share_event_sources:
                 if reuse:
                     for k in ("hole", "soft"):

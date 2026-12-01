@@ -52,7 +52,10 @@ BULK = "{d}/OO_isr_seed{s}_hadrons_bulk_{leg}.h5"
 PST_OVERRIDE = {}        # path -> class code of a "plus"/"minus" component (default 851: medium response)
 MOD = "MOD/{v}_seed{s}_hadrons_jet_frag.h5"
 #: the file whose stored partons give the leading parton jet (the axis), per group (default R2F, PPH for pp)
-AXIS = {"stageD": S.format(d="H", s="{s}"), "stageD_null": S.format(d="H", s="{s}"),
+AXIS = {"heavyend_fast": S.format(d="H", s="{s}"), "heavyend_fast_null2": S.format(d="H", s="{s}"),
+        "heavyend_fast_null1": S.format(d="H", s="{s}"), "heavyend": S.format(d="H", s="{s}"), "heavyend_null2": S.format(d="H", s="{s}"),
+        "heavyend_null1": S.format(d="H", s="{s}"),
+        "stageD": S.format(d="H", s="{s}"), "stageD_null": S.format(d="H", s="{s}"),
         "stageD_pp": "PH/pp_isr_vacuum_seed{s}_hadrons_jet_frag.h5"}
 
 
@@ -140,7 +143,47 @@ def groups():
     PP = "{d}/pp_isr_vacuum_seed{s}_hadrons_jet_frag.h5"
     sdp = {"PH": [("frag", PP.format(d="PH", s="{s}"), "all")], "PHR": [("frag", PP.format(d="PHR", s="{s}"), "all")],
            "PPC": [("frag", MOD.format(v="PPC", s="{s}"), "all")], "PPE": [("frag", MOD.format(v="PPE", s="{s}"), "all")]}
-    return {"stageD": sd, "stageD_null": sdn, "stageD_pp": sdp, "run1null": run1null, "p5": P5, "cut2": cut2, "p5vsB2": {**P5, "B2": real["B2"], "B": real["B"], "D": real["D"],
+    # heavy far end (GB10, BASE = ~/prod/heavyend, its H/ HN/ ICT/ linked to ~/prod/stageD): A<E> spectator ends
+    # borrowed and returned, B beam-like ends, AS<E> anchored string (files MOD/D<E>); references IB and Colorless D
+    he = {"IB": [("frag", "../stageD/MOD/IB_seed{s}_hadrons_jet_frag.h5", "all"),
+                 ("ret", "../stageD/MOD/IB_seed{s}_return.npz", T3)],
+          "D": [("frag", "../stageD/MOD/D_seed{s}_hadrons_jet_frag.h5", "all"),
+                ("ret", RET.format(d="H", s="{s}"), ("hole", "soft"))]}
+    for v in ("A1", "A2", "A3", "A4", "A5", "A10", "A20", "AM2", "AM3"):
+        he[v] = [("frag", MOD.format(v=v, s="{s}"), "all"), ("ret", f"MOD/{v}_seed{{s}}_return.npz", T3)]
+    he["B"] = [("frag", MOD.format(v="B", s="{s}"), "all"), ("ret", RET.format(d="H", s="{s}"), ("hole", "soft"))]
+    for e in (20, 40):
+        he[f"AS{e}"] = [("frag", MOD.format(v=f"D{e}", s="{s}"), "all"),
+                        ("ret", RET.format(d="H", s="{s}"), ("hole", "soft"))]
+    hen = {}
+    for tag, src in (("null2", "../../stageD/MOD"), ("null1", "../../stageD_null1/MOD")):
+        hen[tag] = {"IB": [("frag", src + "/IBn_seed{s}_hadrons_jet_frag.h5", "all"),
+                           ("ret", src + "/IBn_seed{s}_return.npz", T3)],
+                    "D": [("frag", src + "/Dn_seed{s}_hadrons_jet_frag.h5", "all"),
+                          ("ret", RET.format(d="HN", s="{s}"), ("hole", "soft"))],
+                    **{v: [("frag", MOD.format(v=v, s="{s}"), "all"), ("ret", f"MOD/{v}_seed{{s}}_return.npz", T3)]
+                       for v in ("A2", "A3")},
+                    "B": [("frag", MOD.format(v="B", s="{s}"), "all"),
+                          ("ret", RET.format(d="HN", s="{s}"), ("hole", "soft"))]}
+    # the same with the fast-code returns (return_job.py --fast) on both sides: ~/prod/heavyend/fast/<tag>_seed<s>
+    FR = "/home/putschke/prod/heavyend/fast/{t}_seed{{s}}_return.npz"
+    hef = {"IB": [he["IB"][0], ("ret", FR.format(t="IB"), T3)],
+           "D": [he["D"][0], ("ret", FR.format(t="H"), ("hole", "soft"))],
+           "B": [he["B"][0], ("ret", FR.format(t="H"), ("hole", "soft"))]}
+    for v in ("A1", "A2", "A3", "A4", "A5", "A10", "A20", "AM2", "AM3"):
+        hef[v] = [he[v][0], ("ret", FR.format(t=v), T3)]
+    for e in (20, 40):
+        hef[f"AS{e}"] = [he[f"AS{e}"][0], ("ret", FR.format(t="H"), ("hole", "soft"))]
+    henf = {}
+    for tag, k in (("null2", "2"), ("null1", "1")):
+        g = hen[tag]
+        henf[tag] = {"IB": [g["IB"][0], ("ret", FR.format(t=f"IBn{k}"), T3)],
+                     "D": [g["D"][0], ("ret", FR.format(t=f"HN{k}"), ("hole", "soft"))],
+                     "B": [g["B"][0], ("ret", FR.format(t=f"HN{k}"), ("hole", "soft"))],
+                     **{v: [g[v][0], ("ret", FR.format(t=f"{v}n{k}"), T3)] for v in ("A2", "A3")}}
+    return {"heavyend_fast": hef, "heavyend_fast_null2": henf["null2"], "heavyend_fast_null1": henf["null1"],
+            "heavyend": he, "heavyend_null2": hen["null2"], "heavyend_null1": hen["null1"],
+            "stageD": sd, "stageD_null": sdn, "stageD_pp": sdp, "run1null": run1null, "p5": P5, "cut2": cut2, "p5vsB2": {**P5, "B2": real["B2"], "B": real["B"], "D": real["D"],
                                                       "F": real["F"], "A2": real["A2"]}, "kvar": kvar, "dipole": dip,
             "dipole_null": {"e100_plain": [("frag", S.format(d="T3M1_null_e100", s="{s}"), "all"),
                                            ("ret", RET.format(d="T3M1_null_e100", s="{s}"), T3)],
@@ -244,7 +287,7 @@ def unit_rows(F, u):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("base")
-    ap.add_argument("--group", required=True, choices=("stageD", "stageD_null", "stageD_pp", "real", "real24", "null", "e100", "pp", "run1null", "kvar", "dipole", "dipole_null", "p5", "p5vsB2", "cut2"))
+    ap.add_argument("--group", required=True, choices=("heavyend_fast", "heavyend_fast_null2", "heavyend_fast_null1", "heavyend", "heavyend_null2", "heavyend_null1", "stageD", "stageD_null", "stageD_pp", "real", "real24", "null", "e100", "pp", "run1null", "kvar", "dipole", "dipole_null", "p5", "p5vsB2", "cut2"))
     ap.add_argument("--seeds", default="967001-967004")
     ap.add_argument("--exclude", default="", help="SEED:UNIT[,...] left out in every variant")
     ap.add_argument("--variants", default=None, help="comma list (default: the group's)")

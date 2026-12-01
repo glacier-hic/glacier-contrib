@@ -87,7 +87,13 @@ class Blocks:
         dtau, dx, deta = ks.block
         key = np.stack([np.floor(cells[:, SURF["tau"]] / dtau), np.floor(cells[:, SURF["x"]] / dx),
                         np.floor(cells[:, SURF["y"]] / dx), np.floor(cells[:, SURF["eta"]] / deta)], 1).astype(np.int64)
-        _, of_cell = np.unique(key, axis=0, return_inverse=True)
+        if FAST_BLOCKS:
+            k0 = key - key.min(0)                      # non-negative; tau most significant: the order of unique(axis=0)
+            span = k0.max(0) + 1
+            packed = ((k0[:, 0] * span[1] + k0[:, 1]) * span[2] + k0[:, 2]) * span[3] + k0[:, 3]
+            _, of_cell = np.unique(packed, return_inverse=True)
+        else:
+            _, of_cell = np.unique(key, axis=0, return_inverse=True)
         of_cell = of_cell.ravel()
         nb = int(of_cell.max()) + 1
         elab, erest = cell_lab_energy(cells)
@@ -188,11 +194,22 @@ def kernel_fractions(blocks: Blocks, partons: dict, ks: KernelSettings):
                 if ext > 0:
                     se = np.hypot(se, ext / max(tau, 1e-6))
                 sta = np.hypot(ks.sigma_tau, ext) * s
-                d2 = (((cen[:, 1] - x) ** 2 + (cen[:, 2] - y) ** 2) / st ** 2 + (cen[:, 3] - eta) ** 2 / se ** 2
-                      + (cen[:, 0] - tau) ** 2 / sta ** 2)
-                near = np.flatnonzero(d2 < ks.reach ** 2)
-                w = np.exp(-0.5 * d2[near])
-                norm = float((w * Eb[near]).sum())
+                ck = None
+                if KERNEL_CACHE is not None:
+                    ck = (id(blocks), float(tau), float(x), float(y), float(eta), float(st), float(se), float(sta))
+                    hit = KERNEL_CACHE.get(ck)
+                else:
+                    hit = None
+                if hit is None:
+                    d2 = (((cen[:, 1] - x) ** 2 + (cen[:, 2] - y) ** 2) / st ** 2 + (cen[:, 3] - eta) ** 2 / se ** 2
+                          + (cen[:, 0] - tau) ** 2 / sta ** 2)
+                    near = np.flatnonzero(d2 < ks.reach ** 2)
+                    w = np.exp(-0.5 * d2[near])
+                    norm = float((w * Eb[near]).sum())
+                    if ck is not None:
+                        KERNEL_CACHE[ck] = (near, w, norm)
+                else:
+                    near, w, norm = hit
                 if norm <= 0 or len(near) == 0:
                     rows.append((near, np.zeros(len(near))))
                     continue
@@ -224,9 +241,38 @@ def kernel_fractions(blocks: Blocks, partons: dict, ks: KernelSettings):
     return ReturnResult(res_frac, requested, planned, clipped, len(widened), rounds)
 
 
+FAST_BLOCKS = False
+KERNEL_CACHE = None   # dict: per-parton kernel rows reused across calls (holes and soft partons are identical in every sample)
+LAM_REF = 0.0     # > 0: Poisson thinning of the cells by their fraction (first test version)
+E_REF = 0.0       # > 0: importance thinning by expected energy: a cell whose expected returned energy f * E_cell is
+                  # below E_REF [GeV] is kept with probability f * E_cell / E_REF at the weight that restores its
+                  # mean emission (E_REF / E_cell); cells above E_REF keep their weight f. Mean emission unchanged;
+                  # every kept cell emits at most about E_REF on average, far below one hadron
+_THIN_RNG = np.random.default_rng(20261130)
+N_CELLS_PASSED = []
+
+
 def weighted_cells(blocks: Blocks, frac_block):
     """The cells of the blocks with a removed fraction, ds x that fraction (float32, iSS's layout)."""
     fc = frac_block[blocks.of_cell]
+    if E_REF > 0:
+        if getattr(blocks, "_ecell", None) is None:
+            blocks._ecell = np.clip(cell_lab_energy(blocks.cells)[0], 0.0, None)
+        ec = blocks._ecell
+        lamE = fc * ec
+        q = np.where(ec > 0, np.minimum(lamE / E_REF, 1.0), np.minimum(fc, 1.0))   # cells without energy: by fraction
+        sel = (fc > 0) & (_THIN_RNG.random(len(fc)) < q)
+        w = fc[sel] / np.maximum(q[sel], 1e-300)
+        out = blocks.cells[sel].copy()
+        out[:, SURF["ds0"]:SURF["ds3"] + 1] *= w[:, None]
+        N_CELLS_PASSED.append(int(sel.sum()))
+        return out.astype(np.float32)
+    if LAM_REF > 0:
+        sel = (fc > 0) & (_THIN_RNG.random(len(fc)) < np.minimum(fc / LAM_REF, 1.0))
+        out = blocks.cells[sel].copy()
+        out[:, SURF["ds0"]:SURF["ds3"] + 1] *= np.maximum(fc[sel], LAM_REF)[:, None]
+        N_CELLS_PASSED.append(int(sel.sum()))
+        return out.astype(np.float32)
     sel = fc > 0
     out = blocks.cells[sel].copy()
     out[:, SURF["ds0"]:SURF["ds3"] + 1] *= fc[sel, None]
@@ -476,4 +522,53 @@ def sample_removed(core, iss, blocks, res: ReturnResult, seed, n_samples=1, deca
             cnt = np.asarray(h["sample_counts"], int)
             out[src] = {"pid": np.asarray(h["pid"], np.int64), "p": np.asarray(h["p"], float),
                         "sample": np.repeat(np.arange(len(cnt)), cnt)}
+    return out
+
+
+TAG_DY = 2.0e-3      # fm: tag offset per list in y (grid spacing of the surface cells is about 0.3 fm)
+
+
+def sample_removed_batched(core, iss, blocks, res: ReturnResult, seed, n_samples=1, decayer=None, seed_index=None):
+    """sample_removed with ONE iSS call for all sources: the per-call overhead of iSS (about 46 ms) is paid once.
+    Returns the same structure. Needs n_samples == 1 (the primaries of one sample) and a decayer."""
+    if n_samples != 1 or decayer is None or seed_index:
+        return sample_removed(core, iss, blocks, res, seed, n_samples, decayer, seed_index)
+    from scipy.spatial import cKDTree
+    srcs = sorted(res.fraction.items())
+    parts, owner = [], []
+    for j, (src, fb) in enumerate(srcs):
+        c = weighted_cells(blocks, fb)
+        if len(c):
+            c = c.copy()
+            c[:, SURF["y"]] += np.float32(TAG_DY * (j + 1))
+            parts.append(c)
+            owner.append(np.full(len(c), j))
+    empty = {"pid": np.zeros(0, np.int64), "p": np.zeros((0, 4)), "sample": np.zeros(0, np.int64)}
+    out = {src: dict(empty) for src, _ in srcs}
+    if not parts:
+        return out
+    cells = np.ascontiguousarray(np.concatenate(parts))
+    owner = np.concatenate(owner)
+    s = int(seed) * 2
+    core.soft_sample_cells(iss, cells, s, 1)
+    prim = core.soft_primaries_numpy(iss)
+    if prim is None:
+        raise RuntimeError("thermal_return: no iSS primaries (set <keep_primaries> in iSS's XML block)")
+    pid = np.asarray(prim["pid"])
+    if len(pid) == 0:
+        return out
+    p4 = np.asarray(prim["p"], float)
+    x4 = np.asarray(prim["x"], float)
+    pos = surface_position(x4[:, 0], x4[:, 1], x4[:, 2], x4[:, 3])
+    # match on (tau, x, y, eta) with y scaled up so that the tag separates the lists unambiguously
+    scale = np.array([1.0, 1.0, 100.0, 1.0])
+    d, k = cKDTree(cells[:, :4].astype(float) * scale).query(pos * scale)
+    if d.max() > 0.05:
+        raise RuntimeError(f"thermal_return: batched return, a primary is {d.max():.3g} from every passed cell")
+    own = owner[k]
+    for j, (src, _) in enumerate(srcs):
+        m = own == j
+        decayer.reseed(s * 1009 + j)
+        q, pp = decayer.decay(pid[m], p4[m])
+        out[src] = {"pid": q, "p": pp, "sample": np.zeros(len(q), np.int64)}
     return out
