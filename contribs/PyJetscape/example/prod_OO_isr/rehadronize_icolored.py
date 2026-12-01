@@ -81,7 +81,8 @@ ICOLORED_XML = """<JetHadronization>
 AUDIT_KEYS = ("partons", "holes", "hole_energy", "unpaired_col", "unpaired_acol", "duplicate_tags",
               "relabelled_tags", "reconnected", "reconnected_cross", "partners", "partner_energy", "fakes",
               "fake_energy", "retries", "reseeded", "failed", "failed_samples", "reseeded_samples",
-              "stranded_deposited", "stranded_hadrons")
+              "stranded_deposited", "stranded_hadrons", "end_partners", "end_partner_energy",
+              "anchor_debris_E", "anchor_E", "anchor_back_E", "anchor_back_pz", "anchor_kept_frac", "anchor_debris_n")
 #: stranded_deposited / stranded_hadrons: survivors taken off a string Pythia could not fragment (--stranded),
 #: deposited through the surface (surface closures) or made into one hadron each (all samples of the event)
 #: reseeded / failed: fragmentation sample 0 (its seeds tried, no hadrons); failed_samples / reseeded_samples: over
@@ -125,6 +126,28 @@ def parse_args(argv=None):
                    help="surface closures, null test: the input partons become LBT's holes and a positive copy of "
                         "each with its hole's colour tags (Hybrid's <null_test_holes>); --surface-from is the Hybrid "
                         "null deposition run")
+    p.add_argument("--surface-partner", default="thermal", choices=("thermal", "spectator", "beam"),
+                   dest="surface_partner",
+                   help="surface closures, what a medium end is tied to: thermal (default, closure B: the nearest "
+                        "unused thermal parton of the conjugate kind); spectator: a parton at the parton's exit "
+                        "point, at rest in the exit cell's frame (kept table velocity; lab rest outside the fluid) "
+                        "with energy --spectator-energy, light flavour u or d at random, borrowed from the fluid "
+                        "(exported as a partner, returned); beam: a beam-like parton (d / dbar, E = |pz| = sqrt(s)/6 "
+                        "on the parton's side), not borrowed (not exported)")
+    p.add_argument("--spectator-energy", type=float, default=5.0, dest="spectator_energy",
+                   help="--surface-partner spectator: its energy in the exit cell's rest frame [GeV]")
+    p.add_argument("--spectator-mode", default="massive", choices=("massive", "massless"), dest="spectator_mode",
+                   help="massive (default): a quark of mass E_end at rest in the cell frame (p = E_end u); massless: "
+                        "energy E_end in the cell frame, pointing away from the parton's own direction there")
+    p.add_argument("--anchor-side-y", type=float, default=None, dest="anchor_side_y",
+                   help="anchored string (implies --surface-partner spectator, local test): the spectator ends are "
+                        "anchors, neither borrowed nor returned; the hadrons of an anchored string with rapidity "
+                        "along the string axis (string rest frame, along its non-anchor partons) below this are "
+                        "dropped as debris; the energy handed back (debris minus anchors) is recorded per event "
+                        "(units/colour_anchor_*), not returned")
+    p.add_argument("--anchor-frame", default="anchor", choices=("anchor", "string"), dest="anchor_frame",
+                   help="--anchor-side-y: the rapidity is measured in the anchors' rest frame (default; the exit "
+                        "cell's) or in the string's rest frame")
     p.add_argument("--stranded", default="auto", choices=("auto", "off"),
                    help="a sample Pythia cannot fragment after every reseed (a survivor on a string below threshold): "
                         "auto (default) takes the survivors of the lightest colour singlet of the failed record off "
@@ -400,6 +423,46 @@ def stranded_rows(inp, p_had, eligible):
     return sorted(set(best))
 
 
+def spectator_list(p_had, rem, kept_u, mode, e_end, rng, ecm=200.0, beam=False):
+    """--surface-partner spectator / beam: a candidate quark and antiquark at the exit point of every surviving
+    parton (distance 0, so the closure ties that parton's medium ends to them), in the thermal-list format."""
+    surv = np.where((p_had[:, 2] >= 0) & (rem == 0))[0]
+    k0 = kept_u[kept_u[:, 1] == 0] if len(kept_u) else np.zeros((0, 20))
+    pid, P, X = [], [], []
+    for k in surv:
+        q = p_had[k]
+        v = np.zeros(3)
+        if len(k0):
+            d = np.abs(k0[:, 3:7] - q[3:7]).sum(1)
+            j = int(np.argmin(d))
+            if d[j] < 1e-6 * max(q[3], 1e-9):
+                v = k0[j, 17:20].astype(float)
+        for kind in (1, -1):
+            if beam:
+                f, e = 1, ecm / 6.0
+                p4 = np.array([e, 0.0, 0.0, e if q[6] >= 0 else -e])
+            else:
+                f = int(rng.integers(1, 3))
+                v2 = min(float(v @ v), 0.999999)
+                g = 1.0 / np.sqrt(1.0 - v2)
+                if mode == "massive":
+                    p4 = e_end * np.r_[g, g * v]
+                else:   # massless, in the cell frame opposite to the parton's direction there
+                    pq = q[4:7]
+                    vp = v @ pq
+                    pstar = pq + ((g - 1) * vp / v2 if v2 > 0 else 0.0) * v - g * q[3] * v
+                    n = -pstar / max(np.sqrt(pstar @ pstar), 1e-12)
+                    ps = e_end * n
+                    vps = v @ ps
+                    plab = ps + ((g - 1) * vps / v2 if v2 > 0 else 0.0) * v + g * e_end * v
+                    p4 = np.r_[g * (e_end + vps), plab]
+            pid.append(kind * f)
+            P.append(p4)
+            X.append(q[7:11])
+    return {"pid": np.asarray(pid, np.int32), "p": np.asarray(P, float).reshape(-1, 4),
+            "x": np.asarray(X, float).reshape(-1, 4)}
+
+
 def surface_input(p, soft_u, kept_u, null=False):
     """The surface closure's input for one event: p (N, 14) the stored tagged partons (with null: LBT's holes and a
     positive copy of each with its hole's tags); soft_u / kept_u the deposition run's rows of this event, sample 0
@@ -432,6 +495,8 @@ def surface_input(p, soft_u, kept_u, null=False):
 
 def main(argv=None) -> int:
     a = parse_args(argv)
+    if a.anchor_side_y is not None:
+        a.surface_partner = "spectator"
     import h5py
     import hdf5plugin  # noqa: F401
     from jetscape import hadronizer as hz
@@ -521,6 +586,9 @@ def main(argv=None) -> int:
     had = ET.fromstring(ICOLORED_XML)
     had.find("colour_closure").text = a.closure
     had.find("colour_duplicates").text = a.duplicates
+    if a.anchor_side_y is not None:
+        ET.SubElement(had, "anchor_side_y").text = f"{a.anchor_side_y:g}"
+        ET.SubElement(had, "anchor_frame").text = "1" if a.anchor_frame == "anchor" else "0"
     if a.store_input or a.stranded != "off":     # --stranded needs the record of the failed attempt
         ET.SubElement(had, "store_input").text = "1"
     if ecm:
@@ -607,6 +675,7 @@ def main(argv=None) -> int:
                     sc = {**sc, "deposited_partons": nd, "deposited_energy": ed}
                 te = np.zeros((0, 14))
                 rem_i = None
+                spec = None
                 if surf:
                     bgu = int(ev_bg[i])
                     try:
@@ -614,6 +683,11 @@ def main(argv=None) -> int:
                                                      med["kept"][med["kept"][:, 0] == i], null=a.surface_null)
                     except ValueError as err:
                         sys.exit(f"rehadronize_icolored.py: unit {i}: {err}")
+                    if a.surface_partner != "thermal":   # per-event candidates at the survivors' exit points
+                        spec = spectator_list(p_had, rem_i, med["kept"][med["kept"][:, 0] == i], a.spectator_mode,
+                                              a.spectator_energy,
+                                              np.random.default_rng(int(h.seed("jet_frag", i, 77777))),
+                                              ecm or 200.0, a.surface_partner == "beam")
                     if a.surface_null:
                         p_i = p_had.copy()               # partons/: the null input (holes and copies)
                 if a.thermal_ends:
@@ -628,8 +702,11 @@ def main(argv=None) -> int:
                 kw = {"partons": p_store} if getattr(w, "_par", None) is not None else {}   # partons/: the originals
                 frags, seed, k0, failed, aud = [], None, 0, 0, {}
                 failed_all, reseeded_all, n_str_dep, n_str_had = 0, 0, 0, 0
+                n_spec, e_spec = 0, 0.0
+                anc_E = anc_A = anc_back = anc_back_pz = anc_kept = anc_ndeb = 0.0
                 for j in range(a.n_frag):
                     f_j, fail_j = None, 0
+                    pr_last = np.zeros((0, 14))
                     for k in range(MAX_RESEED + 1):
                         seed_k = int(h.seed("jet_frag", i, 100 * j + k))
                         if os.environ.get("JS_STRING_DIAG"):   # local string diagnostic: the key of this call
@@ -642,10 +719,13 @@ def main(argv=None) -> int:
                                     cells = np.asarray(pfile.surface_unit("bg", bgu), np.float32)
                                     thermal_cache[(bgu, j)] = core.thermal_partons_sample(
                                         cells, int((tseed * 1000003 + bgu * 1009 + j) % 4000000000), t_fo)
-                                f_j = core.hadronize_partons_surface(icolored, p_had, rem_i, thermal_cache[(bgu, j)],
-                                                                     seed_k)
+                                th_j = thermal_cache[(bgu, j)] if spec is None else spec
+                                f_j = core.hadronize_partons_surface(icolored, p_had, rem_i, th_j, seed_k)
                                 pr = f_j.pop("partners")
-                                if len(pr):
+                                n_spec += len(pr) if spec is not None else 0
+                                e_spec += float(pr[:, 5].sum()) if (spec is not None and len(pr)) else 0.0
+                                pr_last = pr
+                                if len(pr) and a.surface_partner != "beam" and a.anchor_side_y is None:
                                     partner_rows.append(np.column_stack([
                                         np.full(len(pr), i), np.full(len(pr), j), np.ones(len(pr)), pr[:, 0],
                                         pr[:, 5:9], pr[:, 10:14], pr[:, 9], np.zeros(len(pr))]))
@@ -703,10 +783,14 @@ def main(argv=None) -> int:
                             seed_k = int(h.seed("jet_frag", i, 100 * j + 50 + r))
                             try:
                                 if surf:
-                                    f_j = core.hadronize_partons_surface(icolored, p_j, rem_j,
-                                                                         thermal_cache[(bgu, j)], seed_k)
+                                    th_j = thermal_cache[(bgu, j)] if spec is None else spectator_list(
+                                        p_j, rem_j, med["kept"][med["kept"][:, 0] == i], a.spectator_mode,
+                                        a.spectator_energy, np.random.default_rng(int(h.seed("jet_frag", i, 77777))),
+                                        ecm or 200.0, a.surface_partner == "beam")
+                                    f_j = core.hadronize_partons_surface(icolored, p_j, rem_j, th_j, seed_k)
                                     pr = f_j.pop("partners")
-                                    if len(pr):
+                                    pr_last = pr
+                                    if len(pr) and a.surface_partner != "beam" and a.anchor_side_y is None:
                                         partner_rows.append(np.column_stack([
                                             np.full(len(pr), i), np.full(len(pr), j), np.ones(len(pr)), pr[:, 0],
                                             pr[:, 5:9], pr[:, 10:14], pr[:, 9], np.zeros(len(pr))]))
@@ -737,6 +821,21 @@ def main(argv=None) -> int:
                                            **({"mass": np.r_[np.asarray(f_j["mass"]), m].astype(np.float32)}
                                               if "mass" in f_j else {})}
                                     n_str_had += 1
+                    if a.anchor_side_y is not None and not fail_j and len(f_j["pid"]):
+                        pst = np.asarray(f_j["pstat"])
+                        deb = pst == -9
+                        P4 = np.asarray(f_j["p"], float).reshape(-1, 4)
+                        d4 = P4[deb].sum(0)
+                        a4 = pr_last[:, 5:9].sum(0) if len(pr_last) else np.zeros(4)
+                        surv = (p_had[:, 2] >= 0) & ((rem_i == 0) if rem_i is not None else True)
+                        anc_E += d4[0] / a.n_frag
+                        anc_A += a4[0] / a.n_frag
+                        anc_back += (d4[0] - a4[0]) / a.n_frag
+                        anc_back_pz += (d4[3] - a4[3]) / a.n_frag
+                        anc_kept += P4[~deb, 0].sum() / max(p_had[surv, 3].sum(), 1e-9) / a.n_frag
+                        anc_ndeb += int(deb.sum()) / a.n_frag
+                        f_j = {k_: (np.asarray(v_)[~deb] if hasattr(v_, "__len__") and len(v_) == len(deb) else v_)
+                               for k_, v_ in f_j.items()}
                     failed_all += fail_j
                     reseeded_all += int(k > 0)
                     if j == 0:                     # sample 0: the seed, retries and colour audit of the event
@@ -753,6 +852,10 @@ def main(argv=None) -> int:
                 aud["reseeded_samples"] = reseeded_all
                 aud["stranded_deposited"] = n_str_dep
                 aud["stranded_hadrons"] = n_str_had
+                aud["end_partners"] = n_spec / max(a.n_frag, 1)
+                aud["end_partner_energy"] = e_spec / max(a.n_frag, 1)
+                aud.update({"anchor_debris_E": anc_E, "anchor_E": anc_A, "anchor_back_E": anc_back,
+                            "anchor_back_pz": anc_back_pz, "anchor_kept_frac": anc_kept, "anchor_debris_n": anc_ndeb})
                 audits.append([float(aud.get(k_, 0)) for k_ in audit_keys])
                 ps = np.asarray(frags[0]["pstat"]) if len(frags[0]["pid"]) else np.zeros(0)
                 n_neg += int((ps == -1).sum()); n_pos += int((ps != -1).sum())
