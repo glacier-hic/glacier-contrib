@@ -148,6 +148,11 @@ def parse_args(argv=None):
     p.add_argument("--anchor-frame", default="anchor", choices=("anchor", "string"), dest="anchor_frame",
                    help="--anchor-side-y: the rapidity is measured in the anchors' rest frame (default; the exit "
                         "cell's) or in the string's rest frame")
+    p.add_argument("--end-hadron-back", action="store_true", dest="end_hadron_back",
+                   help="with --surface-partner spectator (local test, A2R): the hadron holding each spectator end "
+                        "(iColored <end_hadron_back>) is taken out and handed back to the fluid: its four-momentum "
+                        "becomes a soft row at the end's exit point (returned +1); the end itself stays borrowed "
+                        "(-1). Per end: <out stem>_endback.npz (hadron, end, hadron - end)")
     p.add_argument("--stranded", default="auto", choices=("auto", "off"),
                    help="a sample Pythia cannot fragment after every reseed (a survivor on a string below threshold): "
                         "auto (default) takes the survivors of the lightest colour singlet of the failed record off "
@@ -539,6 +544,7 @@ def main(argv=None) -> int:
     surf = a.closure in ("surface", "surface_bridge", "reconnect_surface")
     n_out, src_of = n, np.arange(n)          # output unit -> source (tagged) unit; differs only with a surface run
     stranded_soft = []
+    endback_rows = []
     audit_keys = AUDIT_KEYS + (SURFACE_AUDIT_KEYS if surf else ())
     if surf:
         if not a.surface_from:
@@ -582,10 +588,15 @@ def main(argv=None) -> int:
         thermal_cache = {}
         partner_rows = []
         stranded_soft = []                   # --stranded: survivors deposited (soft rows, the failing sample)
+        endback_rows = []                    # --end-hadron-back: per end (unit, sample, pid, n, hadron, end, diff, ...)
 
     had = ET.fromstring(ICOLORED_XML)
     had.find("colour_closure").text = a.closure
     had.find("colour_duplicates").text = a.duplicates
+    if a.end_hadron_back:
+        if a.surface_partner != "spectator":
+            sys.exit("rehadronize_icolored.py: --end-hadron-back needs --surface-partner spectator")
+        ET.SubElement(had, "end_hadron_back").text = "1"
     if a.anchor_side_y is not None:
         ET.SubElement(had, "anchor_side_y").text = f"{a.anchor_side_y:g}"
         ET.SubElement(had, "anchor_frame").text = "1" if a.anchor_frame == "anchor" else "0"
@@ -821,6 +832,45 @@ def main(argv=None) -> int:
                                            **({"mass": np.r_[np.asarray(f_j["mass"]), m].astype(np.float32)}
                                               if "mass" in f_j else {})}
                                     n_str_had += 1
+                    if a.end_hadron_back and not fail_j and len(f_j["pid"]):
+                        pst = np.asarray(f_j["pstat"]).astype(np.int64)
+                        mk = pst <= -800000000
+                        if mk.any():
+                            P4 = np.asarray(f_j["p"], float).reshape(-1, 4)
+                            X4 = np.asarray(f_j["x"], float).reshape(-1, 4)
+                            pid0 = -pst[mk] - 800000000 - 10000000
+                            keys = [tuple(np.round(x, 5)) for x in X4[mk]]
+                            ends = pr_last if len(pr_last) else np.zeros((0, 14))
+                            kt = med["kept"]
+                            kt = kt[(kt[:, 0] == i) & (kt[:, 1] == 0)]
+                            for key in dict.fromkeys(keys):
+                                sel = np.array([k_ == key for k_ in keys])
+                                h4 = P4[mk][sel].sum(0)
+                                xe = np.array(key)
+                                e4 = np.zeros(4)
+                                if len(ends):
+                                    d = np.abs(ends[:, 10:14] - xe).sum(1)
+                                    jj = int(np.argmin(d))
+                                    if d[jj] < 1e-3:
+                                        e4 = ends[jj, 5:9]
+                                q = p_had[(np.abs(p_had[:, 7:11] - xe).sum(1) < 1e-3) & (p_had[:, 2] >= 0)]
+                                nq = q[0, 4:7] / max(np.sqrt((q[0, 4:7] ** 2).sum()), 1e-12) if len(q) else np.zeros(3)
+                                v = np.zeros(3)
+                                if len(kt):
+                                    dk = np.abs(kt[:, 11:15] - xe).sum(1)
+                                    if dk.min() < 1e-3:
+                                        v = kt[int(np.argmin(dk)), 17:20].astype(float)
+                                v2 = min(float(v @ v), 0.999999)
+                                g = 1.0 / np.sqrt(1.0 - v2)
+                                estar = g * (h4[0] - v @ h4[1:])
+                                m = np.sqrt(max(h4[0] ** 2 - (h4[1:] ** 2).sum(), 0.0))
+                                stranded_soft.append(np.r_[i, j, int(pid0[sel][0]), h4, xe, xe, m, estar, v])
+                                endback_rows.append(np.r_[i, j, int(pid0[sel][0]), int(sel.sum()), h4, e4, h4 - e4,
+                                                          (h4[1:] - e4[1:]) @ nq, np.hypot(h4[1], h4[2]),
+                                                          0.5 * np.log(max(h4[0] + h4[3], 1e-12) / max(h4[0] - h4[3], 1e-12)),
+                                                          estar])
+                            f_j = {k_: (np.asarray(v_)[~mk] if hasattr(v_, "__len__") and len(v_) == len(mk) else v_)
+                                   for k_, v_ in f_j.items()}
                     if a.anchor_side_y is not None and not fail_j and len(f_j["pid"]):
                         pst = np.asarray(f_j["pstat"])
                         deb = pst == -9
@@ -890,6 +940,10 @@ def main(argv=None) -> int:
                 d = f.create_dataset(k, data=th if k == "thermal" else v)
                 for ak, av in med_attrs[k].items():
                     d.attrs[ak] = av
+        if a.end_hadron_back:
+            np.savez(ostem + "_endback.npz", rows=np.asarray(endback_rows, float).reshape(-1, 20),
+                     cols=np.array(["unit", "sample", "primary_pid", "n_final", "hE", "hpx", "hpy", "hpz", "eE", "epx",
+                                    "epy", "epz", "dE", "dpx", "dpy", "dpz", "dp_along_parton", "h_pt", "h_y", "h_Estar"]))
         link = ostem + "_particlize.h5"
         if os.path.lexists(link):
             os.remove(link)
