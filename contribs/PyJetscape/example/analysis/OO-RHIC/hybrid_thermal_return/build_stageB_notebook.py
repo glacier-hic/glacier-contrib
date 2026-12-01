@@ -4,8 +4,10 @@
     python build_stageB_notebook.py
     jupyter nbconvert --to notebook --execute --inplace stageB.ipynb
     jupyter nbconvert --to html stageB.ipynb
-The notebook reads results/{star_ppi,raa,jet}/*.json, results/reco_share_vs_pthat.json and
-results/failed_events_common199.txt below BASE (star_ppi.py, stageB_raa.py, stageB_jet.py, failed_events.py).
+The notebook reads results/{pp_vs_data,star_ppi,raa,jet,check200R}/*.json, results/reco_share_vs_pthat.json and
+results/failed_events_common199.txt below BASE (pp_vs_data.py, star_ppi.py, stageB_raa.py, stageB_jet.py,
+failed_events.py). Execute with: python -m jupyter nbconvert --Exporter.preprocessors=[] --to notebook --execute
+--inplace stageB.ipynb (a machine-wide nbconvert config may list missing preprocessors).
 """
 import nbformat as nbf
 from pathlib import Path
@@ -24,7 +26,7 @@ RTX campaign `/data/AuAu-RHIC_phys/hybrid_thermal_return`. **Model results, not 
 | module | Au+Au files | medium part | p+p reference |
 |---|---|---|---|
 | Hybrid | T3F_hs_e2 (eCM 0, junction fix on) | own returns | Hybrid 200 GeV + remnants (PPHS200R, the reference), eCM 0 (PPHS, variant) |
-| HR: Hybrid without recombination | T3F_hs_e2_HR (merged build 8da5937c) | own returns | **none without recombination yet**: shown against PPHS200R |
+| HR: Hybrid without recombination | T3F_hs_e2_HR (merged build 8da5937c) | own returns | Hybrid without recombination, 200 GeV + remnants (PPHS200RNR), eCM 0 (PPHSNR, variant) |
 | Colorless 200 / 0 | MOD_HS/HD200, HD (offline, cps0) | Hybrid's holes + deposited | Colorless 200 (PPHSC200) / 0 (PPHSC) |
 | iColored as is | MOD_HS/HF (reconnect) | Hybrid's holes + deposited | iColored (PPHSE) |
 | IB / IC: iColored surface closure B (main) / C | MOD_E2 | own partners + Hybrid's holes + deposited (shared) | iColored (PPHSE) |
@@ -38,6 +40,8 @@ RTX campaign `/data/AuAu-RHIC_phys/hybrid_thermal_return`. **Model results, not 
   at analysis level (every feed-down proton and pion counted). STAR does not correct but cuts DCA < 1 cm: between the two.
 - **Not modelled**: STAR's BEMC high-tower trigger (E_T > 3.4 GeV); STAR's 9 GeV jet threshold is at detector level.
 - Errors: jackknife over seeds (files) in each sample.
+
+Order: **0. the p+p reference** (every p+p set against STAR p+p data), then the Au+Au sections.
 """)
 
 code("""import json, os
@@ -50,10 +54,83 @@ J = lambda p: json.load(open(p))
 CFG = ['R0.2_c2.0', 'R0.3_c2.0', 'R0.4_c2.0', 'R0.3_c3.0']
 STAR_PPI = {'pp': [0.125, 0.127, 0.138], 'AA': [0.133, 0.124, 0.137],
             'pp_err': [0.0072, 0.0057, 0.0057], 'AA_err': [0.0122, 0.0183, 0.0313]}
-PP = {'Hybrid 200R': 'PPHS200R', 'Hybrid 0': 'PPHS', 'Colorless 200': 'PPHSC200', 'Colorless 0': 'PPHSC', 'iColored': 'PPHSE'}
+PP = {'Hybrid 200R': 'PPHS200R', 'Hybrid 0': 'PPHS', 'Hybrid no reco 200R': 'PPHS200RNR', 'Hybrid no reco 0': 'PPHSNR',
+      'Colorless 200': 'PPHSC200', 'Colorless 0': 'PPHSC', 'iColored': 'PPHSE'}
+PP = {k: v for k, v in PP.items() if os.path.exists(f'{R}/star_ppi/{v}.json')}
 AA = {'Hybrid': 'Hybrid', 'HR (no reco)': 'HR', 'Colorless 200': 'HD200', 'Colorless 0': 'HD', 'iColored as is': 'HF',
       'IB (closure B)': 'IB', 'IC (closure C)': 'IC'}
 plt.rcParams.update({'figure.dpi': 110, 'font.size': 9})""")
+
+md("""## 0. The p+p reference against STAR p+p data
+
+Every p+p set hadronizes **the same partons** (PythiaIsrGun, pp200_isr_rhictune.xml, seven pTHat windows, 100k events
+per window), so differences between the sets are hadronization only. Data: STAR (h+ + h-)/2, |eta| < 0.5, NSD
+(PRL 91, 172302; HEPData ins619063 Figure 1) and STAR (pi+ + pi-)/2, |y| < 0.5, NSD (PRL 108, 072302; HEPData
+ins930463 Figure 1.1). Model: d sigma / dpT deta = sum over windows sigma_w / N_w x counts, divided by
+**sigma_NSD = 30 mb** (STAR's; its +-12 % is not in the errors). **Truncation**: only pTHat 7-40 GeV and no
+underlying event in the jet_frag hadrons, so the model is incomplete below about 8.5 GeV (charged) and 9 GeV (pions),
+where the lowest window still carries more than ~15 % of a bin (shaded).""")
+
+code("""PPD = {'Hybrid 200R': 'PPHS200R', 'Hybrid 0': 'PPHS', 'Hybrid no reco 200R': 'PPHS200RNR', 'Hybrid no reco 0': 'PPHSNR',
+       'Colorless 200': 'PPHSC200', 'Colorless 0': 'PPHSC', 'iColored': 'PPHSE'}
+PPD = {k: J(f'{R}/pp_vs_data/{v}.json') for k, v in PPD.items() if os.path.exists(f'{R}/pp_vs_data/{v}.json')}
+TRUNC = {'h': 8.5, 'pi': 9.0}
+fig, axs = plt.subplots(2, 2, figsize=(12, 7), gridspec_kw={'height_ratios': [2, 1.2]}, sharex='col')
+for col, (key, title) in enumerate((('h', '(h+ + h-)/2, |eta| < 0.5'), ('pi', '(pi+ + pi-)/2, |y| < 0.5'))):
+    o0 = next(iter(PPD.values()))['obs'][key]
+    c = 0.5 * (np.array(o0['pt_lo']) + np.array(o0['pt_hi']))
+    axs[0, col].errorbar(c, o0['data'], o0['data_err'], fmt='*', color='k', ms=7, label='STAR p+p (NSD)', zorder=5)
+    for lab, d in PPD.items():
+        o = d['obs'][key]
+        axs[0, col].plot(c, o['model'], '-', lw=1.2, label=lab)
+        axs[1, col].errorbar(c, o['ratio'], o['ratio_err'], fmt='o-', ms=3, label=lab)
+    for ax in axs[:, col]:
+        ax.axvspan(0, TRUNC[key], color='gray', alpha=0.15)
+    axs[0, col].set_yscale('log'); axs[0, col].set_title(title); axs[0, col].set_xlim(2, 15)
+    axs[1, col].axhline(1, color='gray', lw=0.5); axs[1, col].set_ylim(0, 4); axs[1, col].set_xlabel('pT (GeV)')
+axs[0, 0].set_ylabel('1/(2 pi pT) d2N/dpT deta (NSD, GeV^-2)'); axs[1, 0].set_ylabel('model / data')
+axs[0, 0].legend(fontsize=7); axs[1, 0].text(2.2, 3.5, 'shaded: model truncated by the lowest pTHat window', fontsize=7)
+plt.tight_layout()""")
+
+md("""Model against model (the truncation is common to all sets, so this is valid below 8 GeV too): each p+p set over
+Colorless 200.""")
+
+code("""fig, axs = plt.subplots(1, 2, figsize=(12, 3.4))
+for ax, key in zip(axs, ('h', 'pi')):
+    ref = np.array(PPD['Colorless 200']['obs'][key]['model'])
+    o0 = PPD['Colorless 200']['obs'][key]; c = 0.5 * (np.array(o0['pt_lo']) + np.array(o0['pt_hi']))
+    for lab, d in PPD.items():
+        if lab != 'Colorless 200':
+            ax.plot(c, np.array(d['obs'][key]['model']) / ref, 'o-', ms=3, label=f'{lab} / Colorless 200')
+    ax.axhline(1, color='gray', lw=0.5); ax.set_xlim(1, 15); ax.set_ylim(0, 3.5); ax.set_xlabel('pT (GeV)')
+    ax.set_title({'h': 'charged', 'pi': 'pions'}[key])
+axs[0].legend(fontsize=7); plt.tight_layout()""")
+
+code("""rows = []
+for lab, d in PPD.items():
+    for key, lo in (('h', 8.5), ('pi', 9.0)):
+        o = d['obs'][key]; c = 0.5 * (np.array(o['pt_lo']) + np.array(o['pt_hi'])); m = c >= lo - 1e-9
+        cm = 0.5 * (c[1:] + c[:-1]); ms = cm >= 7.0
+        rows.append([lab, key, ' '.join(f"{x:.1f}:{r:.2f}+-{e:.2f}" for x, r, e in zip(c[m], np.array(o['ratio'])[m], np.array(o['ratio_err'])[m])),
+                     ' '.join(f"{x:.1f}:{y:+.2f}" for x, y in zip(cm[ms], np.array(o['slope_model'])[ms]))])
+for key in ('h', 'pi'):
+    o = next(iter(PPD.values()))['obs'][key]; c = 0.5 * (np.array(o['pt_lo']) + np.array(o['pt_hi'])); cm = 0.5 * (c[1:] + c[:-1]); ms = cm >= 7.0
+    rows.append(['STAR data', key, '', ' '.join(f"{x:.1f}:{y:+.2f}" for x, y in zip(cm[ms], np.array(o['slope_data'])[ms]))])
+pd.DataFrame(rows, columns=['set', 'species', 'model/data in the complete range (pT:ratio)', 'local slope d ln Y / dpT (pT:slope)'])""")
+
+md("""In-jet p/pi in p+p (STAR's selection, 2-5 GeV) for every set against STAR's p+p values.""")
+
+code("""rows = []
+for lab, f in PP.items():
+    j = J(f'{R}/star_ppi/{f}.json')
+    rows.append([lab] + [f"{j['configs'][c]['avg_yield']:.3f} +- {j['configs'][c]['avg_yield_err']:.3f} (fd {j['configs'][c]['avg_yield_fd']:.3f})" for c in CFG[:3]])
+rows.append(['STAR p+p'] + [f"{a:.3f} +- {b:.3f}" for a, b in zip(STAR_PPI['pp'], STAR_PPI['pp_err'])])
+pd.DataFrame(rows, columns=['p+p set', 'R=0.2', 'R=0.3', 'R=0.4'])""")
+
+md("""**References used below.** Hybrid: Au+Au at eCM 0 against p+p at 200 GeV with remnants (PPHS200R; the agreed
+reference, closer to the p+p data than eCM 0, and Hybrid Au+Au moves little with the setting: section 2b, 20-seed
+check); eCM 0 shown as the variant. HR: against the no-recombination p+p (PPHS200RNR; PPHSNR as the variant).
+Colorless 200 / 0 against Colorless 200 / 0. iColored as is, IB and IC against iColored p+p.""")
 
 md("""## 1. In-jet p/pi (STAR, arXiv:2606.06551)
 
@@ -86,7 +163,7 @@ for i, c in enumerate(CFG[:3]):
     ax = axs[i]
     x = 0
     ticks = []
-    for (lab_aa, f_aa), lab_pp in zip(AA.items(), ['Hybrid 200R', 'Hybrid 200R', 'Colorless 200', 'Colorless 0', 'iColored', 'iColored', 'iColored']):
+    for (lab_aa, f_aa), lab_pp in zip(AA.items(), ['Hybrid 200R', 'Hybrid no reco 200R' if 'Hybrid no reco 200R' in PP else 'Hybrid 200R', 'Colorless 200', 'Colorless 0', 'iColored', 'iColored', 'iColored']):
         p = f'{R}/star_ppi/AA_{f_aa}_med_excl.json'
         if not os.path.exists(p):
             continue
@@ -163,7 +240,7 @@ md("""## 2. Hadron R_AA against STAR, and identified spectra
 Hard event only (jet_frag hadrons + the medium part; no bulk): valid from about 4 GeV on.
 (h+ + h-)/2, |eta| < 0.5 against STAR 0-5 % (nucl-ex/0305015); pi+-, |y| < 0.5 against STAR 0-12 % (1110.0579).""")
 
-code("""MODS = [('Hybrid vs 200R', 'Hybrid_ppH200R'), ('Hybrid vs eCM 0', 'Hybrid_ppH0'), ('HR vs 200R', 'HR_ppH200R'),
+code("""MODS = [('Hybrid vs 200R', 'Hybrid_ppH200R'), ('Hybrid vs eCM 0', 'Hybrid_ppH0'), ('HR vs no-reco 200R', 'HR_ppH200RNR'),
         ('Colorless 200', 'HD200_ppC200'), ('Colorless 0', 'HD_ppC0'), ('iColored as is', 'HF_ppE'),
         ('IB', 'IB_ppE'), ('IC', 'IC_ppE')]
 fig, axs = plt.subplots(1, 2, figsize=(12, 4))
@@ -213,12 +290,33 @@ for ax, t in zip(axs, ('p/pi, hard event + medium (dashed: p+p)', 'K/pi')):
     ax.set_xlim(0.5, 10); ax.set_ylim(0, 0.6); ax.set_xlabel('pT (GeV)'); ax.set_title(t)
 axs[0].legend(fontsize=6); plt.tight_layout()""")
 
+md("""### 2b. Check: Hybrid Au+Au at 200 GeV with remnants (20-seed subset, NOT high statistics)
+T3F_hs_e2_200R: the first 20 common seeds (5,600 events), same build, partons, holes and deposited lists as
+T3F_hs_e2, hadronized with eCMforHadronization 200 and beam remnants (3dMCGlauber's remnant momentum). Errors are large
+(low-window weights with 800 events per window).""")
+
+code("""C = R + '/check200R'
+rows = []
+for lab, f in (('Au+Au 200R vs p+p 200R', 'raa_AA200R_ppH200R'), ('Au+Au eCM 0 vs p+p 200R', 'raa_AA0_ppH200R'), ('Au+Au eCM 0 vs p+p eCM 0', 'raa_AA0_ppH0')):
+    o = J(f'{C}/{f}.json'); b = np.array(o['bins']['had_star']); h = o['obs']['had_star']
+    rows.append([lab] + [f"{h['raa'][i]:.2f} +- {h['err'][i]:.2f}" for i in range(len(b) - 1) if b[i] in (4.4, 6.0, 8.0) or abs(b[i] - 4.4) < 0.05])
+st = J(f'{C}/raa_AA0_ppH0.json')['star']['had_star_0-5']
+rows.append(['STAR 0-5 %'] + [f"{p['value']:.2f}" for p in st if abs(p['lo'] - 4.4) < 0.05 or p['lo'] in (6.0, 8.0)])
+P2 = J(f'{C}/paired_ratio.json')['had_star']; b = np.array(P2['bins'])
+rows.append(['paired Au+Au 200R / Au+Au eCM 0'] + [f"{P2['ratio'][i]:.2f} +- {P2['err'][i]:.2f}" for i in range(len(b) - 1) if b[i] in (6.0, 8.0) or abs(b[i] - 4.4) < 0.05])
+display(pd.DataFrame(rows, columns=['hadron R_AA, 20 seeds', '4.4 GeV', '6.0 GeV', '8.0 GeV']))
+rows = []
+for lab, f in (('Au+Au 200R', 'ppi_AA200R'), ('Au+Au eCM 0', 'ppi_AA0')):
+    j = J(f'{C}/{f}.json')
+    rows.append([lab] + [f"{j['configs'][c]['avg_yield']:.3f} +- {j['configs'][c]['avg_yield_err']:.3f}" for c in CFG[:3]])
+pd.DataFrame(rows, columns=['in-jet p/pi, 20 seeds, + medium', 'R=0.2', 'R=0.3', 'R=0.4'])""")
+
 md("""## 3. Charged-jet R_AA (STAR, PRC 102, 054913: R_AA^Pythia, Au+Au with a 5 GeV leading track / p+p without)
 Return hadrons within dr < R are added to the jet's four-momentum with their signed weights (one return sample per
 fragmentation sample unless stated).""")
 
 code("""JM = [('Hybrid jet hadrons vs 200R', 'Hybrid_jet_ppH200R'), ('Hybrid + medium vs 200R', 'Hybrid_ret1_ppH200R'),
-      ('Hybrid + medium vs 0', 'Hybrid_ret1_ppH0'), ('HR + medium vs 200R', 'HR_ret1_ppH200R'),
+      ('Hybrid + medium vs 0', 'Hybrid_ret1_ppH0'), ('HR + medium vs no-reco 200R', 'HR_ret1_ppH200RNR'),
       ('Colorless 200', 'HD200_ret1_ppC200'), ('Colorless 0', 'HD_ret1_ppC0'), ('iColored as is', 'HF_ret1_ppE'),
       ('IB', 'IB_ret1_ppE'), ('IC', 'IC_ret1_ppE')]
 fig, axs = plt.subplots(1, 3, figsize=(13, 3.8), sharey=True)
@@ -288,8 +386,8 @@ for s in map(int, open(f'{R}/seeds_common199.txt').read().split()):
             cnt[v][pb[u]] += 1
 pd.DataFrame({k: [f'{c} ({c / t:.2%})' for c, t in zip(v, tot)] for k, v in cnt.items()}, index=win).T""")
 
-md("""Open items (2026-12-01): the Hybrid reference/setting question (Hybrid Au+Au at eCM 0 against p+p 200R, or a Hybrid
-Au+Au subset at 200R), and a p+p reference without recombination for HR.""")
+md("""Status (2026-12-01): the Hybrid reference is p+p 200R (section 0 and 2b); HR uses the no-recombination p+p.
+Model results, not vetted.""")
 
 nb = nbf.v4.new_notebook()
 nb["cells"] = cells
