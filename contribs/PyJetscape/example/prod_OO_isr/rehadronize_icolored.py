@@ -126,14 +126,18 @@ def parse_args(argv=None):
                    help="surface closures, null test: the input partons become LBT's holes and a positive copy of "
                         "each with its hole's colour tags (Hybrid's <null_test_holes>); --surface-from is the Hybrid "
                         "null deposition run")
-    p.add_argument("--surface-partner", default="thermal", choices=("thermal", "spectator", "beam"),
+    p.add_argument("--remnant-shower", default="new", choices=("new", "beam"), dest="remnant_shower",
+                   help="--beam-ends stored: the remnant rows' shower index: new (default, one more shower) or beam "
+                        "(-1, as the job's iColored has them: always to Pythia, counted as remnants)")
+    p.add_argument("--surface-partner", default="thermal", choices=("thermal", "spectator", "beam", "none"),
                    dest="surface_partner",
                    help="surface closures, what a medium end is tied to: thermal (default, closure B: the nearest "
                         "unused thermal parton of the conjugate kind); spectator: a parton at the parton's exit "
                         "point, at rest in the exit cell's frame (kept table velocity; lab rest outside the fluid) "
                         "with energy --spectator-energy, light flavour u or d at random, borrowed from the fluid "
                         "(exported as a partner, returned); beam: a beam-like parton (d / dbar, E = |pz| = sqrt(s)/6 "
-                        "on the parton's side), not borrowed (not exported)")
+                        "on the parton's side), not borrowed (not exported); none: no partner, the medium ends go to "
+                        "the reconnect chain like the beam ends (iColored as is, with the surface bookkeeping)")
     p.add_argument("--spectator-energy", type=float, default=5.0, dest="spectator_energy",
                    help="--surface-partner spectator: its energy in the exit cell's rest frame [GeV]")
     p.add_argument("--spectator-mode", default="massive", choices=("massive", "massless"), dest="spectator_mode",
@@ -441,7 +445,7 @@ def stranded_rows(inp, p_had, eligible):
     return sorted(set(best))
 
 
-def spectator_list(p_had, rem, kept_u, mode, e_end, rng, ecm=200.0, beam=False):
+def spectator_list(p_had, rem, kept_u, mode, e_end, rng, ecm=200.0, beam=False, v_over=None):
     """--surface-partner spectator / beam: a candidate quark and antiquark at the exit point of every surviving
     parton (distance 0, so the closure ties that parton's medium ends to them), in the thermal-list format."""
     surv = np.where((p_had[:, 2] >= 0) & (rem == 0))[0]
@@ -450,7 +454,9 @@ def spectator_list(p_had, rem, kept_u, mode, e_end, rng, ecm=200.0, beam=False):
     for k in surv:
         q = p_had[k]
         v = np.zeros(3)
-        if len(k0):
+        if v_over is not None and k in v_over:     # a remnant whose partner was deposited: that exit cell
+            v = v_over[k]
+        elif len(k0):
             d = np.abs(k0[:, 3:7] - q[3:7]).sum(1)
             j = int(np.argmin(d))
             if d[j] < 1e-6 * max(q[3], 1e-9):
@@ -643,7 +649,18 @@ def main(argv=None) -> int:
             sys.exit("rehadronize_icolored.py: the surface closures go without --strip-tags, --deposit-soft, "
                      "--thermal-ends, --beam-ends sqrts6")
         from jetscape.particlize_h5 import ParticlizeFile
-        sstem = os.path.abspath(a.surface_from)
+        no_medium = a.surface_from == "none"      # p+p check: no deposition run, no fluid, no medium export
+        sstem = os.path.abspath(a.surface_from) if not no_medium else None
+    if surf and no_medium:
+        med = {"holes": np.zeros((0, 16)), "soft": np.zeros((0, 20)), "kept": np.zeros((0, 20)),
+               "thermal": np.zeros((0, 14))}
+        med_attrs, med_root = {}, {}
+        n_out, src_of = n, np.arange(n)
+        pfile, ev_bg, t_fo = None, np.zeros(n, int), 0.15
+        tseed = a.thermal_seed if a.thermal_seed is not None else int(attrs.get("prod_seed", 1) or 1)
+        thermal_cache, partner_rows, stranded_soft, endback_rows = {}, [], [], []
+        drag_rows, drag_trees = [], {}
+    elif surf:
         with h5py.File(sstem + "_hybrid_medium.h5") as f:
             med = {k: f[k][:] for k in f}
             med_attrs = {k: dict(f[k].attrs) for k in f}
@@ -760,6 +777,8 @@ def main(argv=None) -> int:
                     sc = {**sc, "beam_ends": nb, "beam_end_energy": eb, "open_tags_before": n_open}
                 elif a.beam_ends == "stored":
                     rows, nb, eb, n_open, n_bad = stored_remnants(p_i, hf_in.hadronization_input(int(unit_ids[ti])))
+                    if a.remnant_shower == "beam" and len(rows):
+                        rows[:, 0] = -1                  # as the job's iColored: shower -1 = beam remnants
                     p_had = np.vstack([p_i, rows]) if len(rows) else p_i
                     sc = {**sc, "beam_ends": nb, "beam_end_energy": eb, "open_tags_before": n_open,
                           "open_tags_not_holes": n_bad}
@@ -781,16 +800,83 @@ def main(argv=None) -> int:
                 if surf:
                     bgu = int(ev_bg[i])
                     try:
-                        p_had, rem_i = surface_input(p_i, med["soft"][med["soft"][:, 0] == i],
+                        p_had, rem_i = surface_input(p_had if a.beam_ends == "stored" else p_i,
+                                                     med["soft"][med["soft"][:, 0] == i],
                                                      med["kept"][med["kept"][:, 0] == i], null=a.surface_null)
                     except ValueError as err:
                         sys.exit(f"rehadronize_icolored.py: unit {i}: {err}")
-                    if a.surface_partner != "thermal":   # per-event candidates at the survivors' exit points
+                    if a.beam_ends == "stored" and not a.surface_null:   # lines to remnants / remnants' partner gone
+                        nrem = int(a.beam_ends == "stored") and len(rows)
+                        isr = np.zeros(len(p_had), bool)
+                        if nrem:
+                            isr[len(p_had) - nrem:] = True
+                        alive = (p_had[:, 2] >= 0) & (rem_i == 0) & ~isr
+                        gone = ((p_had[:, 2] == -1) | (rem_i == 1)) & ~isr
+                        rc = set(p_had[isr, 12].astype(int)) - {0}
+                        ra = set(p_had[isr, 13].astype(int)) - {0}
+                        jc, ja = set(p_had[alive, 12].astype(int)) - {0}, set(p_had[alive, 13].astype(int)) - {0}
+                        gc, ga = set(p_had[gone, 12].astype(int)) - {0}, set(p_had[gone, 13].astype(int)) - {0}
+                        sc = {**sc, "lines_to_remnants": len(rc & ja) + len(ra & jc),
+                              "remnant_lines_to_medium": len(rc & ga) + len(ra & gc)}
+                    v_rem = {}
+                    if a.beam_ends == "stored" and not a.surface_null and nrem:
+                        # a remnant line whose partner was deposited ends in the fluid there: the remnant is put at
+                        # that partner's exit point (soft table) with its cell velocity, so its medium end sits there
+                        so_u = med["soft"][(med["soft"][:, 0] == i) & (med["soft"][:, 1] == 0)]
+                        gone_rows = np.where(rem_i == 1)[0]
+                        for rr in np.where(isr)[0]:
+                            tags = {int(p_had[rr, 12]), int(p_had[rr, 13])} - {0}
+                            for kk in gone_rows:
+                                if not ({int(p_had[kk, 12]), int(p_had[kk, 13])} & tags) or not len(so_u):
+                                    continue
+                                d = np.abs(so_u[:, 3:7] - p_had[kk, 3:7]).sum(1)
+                                jj = int(np.argmin(d))
+                                if d[jj] < 1e-6 * max(p_had[kk, 3], 1e-9):
+                                    p_had[rr, 7:11] = so_u[jj, 11:15]
+                                    v_rem[int(rr)] = so_u[jj, 17:20].astype(float)
+                                    break
+                        # a remnant line that ends on a hole: the hole's position at Tc (holes table), the flow of the
+                        # nearest freeze-out cell there
+                        ho_u = med["holes"][(med["holes"][:, 0] == i) & (med["holes"][:, 1] == 0)]
+                        hole_rows = np.where((p_had[:, 2] == -1) & ~isr)[0]
+                        for rr in np.where(isr)[0]:
+                            if int(rr) in v_rem or not len(ho_u) or pfile is None:
+                                continue
+                            tags = {int(p_had[rr, 12]), int(p_had[rr, 13])} - {0}
+                            for kk in hole_rows:
+                                if not ({int(p_had[kk, 12]), int(p_had[kk, 13])} & tags):
+                                    continue
+                                d = np.abs(ho_u[:, 3:7] - p_had[kk, 3:7]).sum(1)
+                                jj = int(np.argmin(d))
+                                if d[jj] >= 1e-6 * max(abs(p_had[kk, 3]), 1e-9):
+                                    continue
+                                xe = ho_u[jj, 11:15].astype(float)
+                                if bgu not in drag_trees:
+                                    drag_trees.clear()
+                                    cc = np.asarray(pfile.surface_unit("bg", bgu), float)
+                                    from scipy.spatial import cKDTree
+                                    drag_trees[bgu] = (cc, cKDTree(np.c_[cc[:, 0], cc[:, 1], cc[:, 2], cc[:, 0] * cc[:, 3]]))
+                                cc, tr = drag_trees[bgu]
+                                tau = np.sqrt(max(xe[0] ** 2 - xe[3] ** 2, 1e-12))
+                                eta = np.arctanh(np.clip(xe[3] / max(xe[0], 1e-12), -0.999999, 0.999999))
+                                _, ic = tr.query([tau, xe[1], xe[2], tau * eta])
+                                c = cc[ic]
+                                ut = np.cosh(eta) * c[8] + np.sinh(eta) * c[11]
+                                uz = np.sinh(eta) * c[8] + np.cosh(eta) * c[11]
+                                p_had[rr, 7:11] = xe
+                                v_rem[int(rr)] = np.array([c[9], c[10], uz]) / ut
+                                break
+                        sc = {**sc, "remnants_moved_to_exit": len(v_rem)}
+                    if a.surface_partner == "none":     # R: no partner, medium ends to the reconnect chain
+                        spec = {"pid": np.zeros(0, np.int32), "p": np.zeros((0, 4)), "x": np.zeros((0, 4))}
+                    elif a.surface_partner != "thermal":   # per-event candidates at the survivors' exit points
                         spec = spectator_list(p_had, rem_i, med["kept"][med["kept"][:, 0] == i], a.spectator_mode,
                                               a.spectator_energy,
                                               np.random.default_rng(int(h.seed("jet_frag", i, 77777))),
-                                              ecm or 200.0, a.surface_partner == "beam")
+                                              ecm or 200.0, a.surface_partner == "beam", v_over=v_rem)
                     if a.drag is not None or a.drag_kappa is not None:   # drag before fragmentation (local test)
+                        if pfile is None:
+                            drag_trees[bgu] = (None, None)
                         if bgu not in drag_trees:
                             drag_trees.clear()
                             cc = np.asarray(pfile.surface_unit("bg", bgu), float)
@@ -832,7 +918,7 @@ def main(argv=None) -> int:
                             os.environ["JS_SD_KEY"] = f"{i} {j} {k}"
                         try:
                             if surf:
-                                if (bgu, j) not in thermal_cache:
+                                if spec is None and (bgu, j) not in thermal_cache:
                                     if len(thermal_cache) > 8:
                                         thermal_cache.clear()
                                     cells = np.asarray(pfile.surface_unit("bg", bgu), np.float32)
@@ -1028,7 +1114,7 @@ def main(argv=None) -> int:
             f.create_dataset(f"units/colour_{k}", data=col)
         f.attrs["colour_audit_mean"] = json.dumps({k: float(c.mean()) for k, c in zip(audit_keys, A.T)})
     m = dict(zip(audit_keys, A.mean(0)))
-    if surf:
+    if surf and not no_medium:
         # the partners in Hybrid's medium format, with the deposition run's holes, soft and kept; its surfaces
         # linked next to it, so return_job.py returns partners (-841), holes (-842) and soft (+843)
         ostem = out.replace("_hadrons_jet_frag.h5", "")

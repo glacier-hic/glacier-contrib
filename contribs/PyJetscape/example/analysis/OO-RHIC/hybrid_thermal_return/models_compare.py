@@ -52,7 +52,10 @@ BULK = "{d}/OO_isr_seed{s}_hadrons_bulk_{leg}.h5"
 PST_OVERRIDE = {}        # path -> class code of a "plus"/"minus" component (default 851: medium response)
 MOD = "MOD/{v}_seed{s}_hadrons_jet_frag.h5"
 #: the file whose stored partons give the leading parton jet (the axis), per group (default R2F, PPH for pp)
-AXIS = {"heavyend_fast": S.format(d="H", s="{s}"), "heavyend_fast_null2": S.format(d="H", s="{s}"),
+AXIS = {"remnants_fast": S.format(d="H", s="{s}"), "remnants_fast_null2": S.format(d="H", s="{s}"),
+        "remnants_fast_null1": S.format(d="H", s="{s}"),
+        "pp_tuned": "/home/putschke/prod/remnants/PPI/pp_isr_vacuum_seed{s}_hadrons_jet_frag.h5",
+        "heavyend_fast": S.format(d="H", s="{s}"), "heavyend_fast_null2": S.format(d="H", s="{s}"),
         "heavyend_fast_null1": S.format(d="H", s="{s}"), "heavyend": S.format(d="H", s="{s}"), "heavyend_null2": S.format(d="H", s="{s}"),
         "heavyend_null1": S.format(d="H", s="{s}"),
         "stageD": S.format(d="H", s="{s}"), "stageD_null": S.format(d="H", s="{s}"),
@@ -185,7 +188,27 @@ def groups():
                      **{v: [g[v][0], ("ret", FR.format(t=f"{v}n{k}"), T3)] for v in ("A2", "A3")},
                      **{v: [("frag", MOD.format(v=v, s="{s}"), "all"), ("ret", FR.format(t=f"{v}n{k}"), T3)]
                         for v in ("A2S2", "A2D2")}}
-    return {"heavyend_fast": hef, "heavyend_fast_null2": henf["null2"], "heavyend_fast_null1": henf["null1"],
+    # remnants (GB10, BASE ~/prod/remnants, H/ ICT/ linked to stageD): R, RA2, RA2S2 with the stored beam remnants,
+    # C200 Colorless eCM 200; references from heavyend; fast returns everywhere
+    HE, RF = "/home/putschke/prod/heavyend", "/home/putschke/prod/remnants/fast/{t}_seed{{s}}_return.npz"
+    rf = {"IB": hef["IB"], "D": hef["D"], "A2": [(("frag", HE + "/MOD/A2_seed{s}_hadrons_jet_frag.h5", "all")),
+                                                 hef["A2"][1]],
+          "A2S2": [("frag", HE + "/MOD/A2S2_seed{s}_hadrons_jet_frag.h5", "all"), hef["A2S2"][1]],
+          "C200": [("frag", MOD.format(v="C200", s="{s}"), "all"), ("ret", FR.format(t="H"), ("hole", "soft"))]}
+    for v in ("R", "RA2", "RA2S2"):
+        rf[v] = [("frag", MOD.format(v=v, s="{s}"), "all"), ("ret", RF.format(t=v), T3)]
+    rfn = {}
+    for tag, k in (("null2", "2"), ("null1", "1")):
+        g = henf[tag]
+        rfn[tag] = {"IB": g["IB"], "D": g["D"],
+                    "A2": [("frag", f"{HE}/{tag}/MOD/A2_seed{{s}}_hadrons_jet_frag.h5", "all"), g["A2"][1]],
+                    "A2S2": [("frag", f"{HE}/{tag}/MOD/A2S2_seed{{s}}_hadrons_jet_frag.h5", "all"), g["A2S2"][1]],
+                    **{v: [("frag", MOD.format(v=v, s="{s}"), "all"), ("ret", RF.format(t=f"{v}n{k}"), T3)]
+                       for v in ("RA2", "RA2S2")}}
+    ppt = {"T": [("frag", "/home/putschke/prod/remnants/ppcheck/T_seed{s}_hadrons_jet_frag.h5", "all")],
+           "PPE": [("frag", "/home/putschke/prod/stageD/MOD/PPE_seed{s}_hadrons_jet_frag.h5", "all")]}
+    return {"remnants_fast": rf, "remnants_fast_null2": rfn["null2"], "remnants_fast_null1": rfn["null1"],
+            "pp_tuned": ppt, "heavyend_fast": hef, "heavyend_fast_null2": henf["null2"], "heavyend_fast_null1": henf["null1"],
             "heavyend": he, "heavyend_null2": hen["null2"], "heavyend_null1": hen["null1"],
             "stageD": sd, "stageD_null": sdn, "stageD_pp": sdp, "run1null": run1null, "p5": P5, "cut2": cut2, "p5vsB2": {**P5, "B2": real["B2"], "B": real["B"], "D": real["D"],
                                                       "F": real["F"], "A2": real["A2"]}, "kvar": kvar, "dipole": dip,
@@ -291,7 +314,7 @@ def unit_rows(F, u):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("base")
-    ap.add_argument("--group", required=True, choices=("heavyend_fast", "heavyend_fast_null2", "heavyend_fast_null1", "heavyend", "heavyend_null2", "heavyend_null1", "stageD", "stageD_null", "stageD_pp", "real", "real24", "null", "e100", "pp", "run1null", "kvar", "dipole", "dipole_null", "p5", "p5vsB2", "cut2"))
+    ap.add_argument("--group", required=True, choices=("remnants_fast", "remnants_fast_null2", "remnants_fast_null1", "pp_tuned", "heavyend_fast", "heavyend_fast_null2", "heavyend_fast_null1", "heavyend", "heavyend_null2", "heavyend_null1", "stageD", "stageD_null", "stageD_pp", "real", "real24", "null", "e100", "pp", "run1null", "kvar", "dipole", "dipole_null", "p5", "p5vsB2", "cut2"))
     ap.add_argument("--seeds", default="967001-967004")
     ap.add_argument("--exclude", default="", help="SEED:UNIT[,...] left out in every variant")
     ap.add_argument("--variants", default=None, help="comma list (default: the group's)")
