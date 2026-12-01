@@ -80,7 +80,9 @@ ICOLORED_XML = """<JetHadronization>
 #: the per-event colour audit (jet_hadronization_colour_audit), stored as units/colour_<key>
 AUDIT_KEYS = ("partons", "holes", "hole_energy", "unpaired_col", "unpaired_acol", "duplicate_tags",
               "relabelled_tags", "reconnected", "reconnected_cross", "partners", "partner_energy", "fakes",
-              "fake_energy", "retries", "reseeded", "failed")
+              "fake_energy", "retries", "reseeded", "failed", "failed_samples", "reseeded_samples")
+#: reseeded / failed: fragmentation sample 0 (its seeds tried, no hadrons); failed_samples / reseeded_samples: over
+#: every sample of the event (samples written with no hadrons, samples that needed another seed)
 #: ... and with a surface closure
 SURFACE_AUDIT_KEYS = ("deposited", "deposited_energy", "medium_ends", "beam_ends", "bridged", "bridged_cross",
                       "surface_partners", "surface_partner_energy", "medium_unclosed")
@@ -539,6 +541,7 @@ def main(argv=None) -> int:
                     p_store = np.vstack([p_i, te_s])
                 kw = {"partons": p_store} if getattr(w, "_par", None) is not None else {}   # partons/: the originals
                 frags, seed, k0, failed, aud = [], None, 0, 0, {}
+                failed_all, reseeded_all = 0, 0
                 for j in range(a.n_frag):
                     f_j, fail_j = None, 0
                     for k in range(MAX_RESEED + 1):
@@ -568,6 +571,8 @@ def main(argv=None) -> int:
                             if k == MAX_RESEED:
                                 fail_j = 1
                                 f_j = hz._empty_hadrons()
+                    failed_all += fail_j
+                    reseeded_all += int(k > 0)
                     if j == 0:                     # sample 0: the seed, retries and colour audit of the event
                         seed, k0, failed = seed_k, k, fail_j
                         aud = {} if fail_j else dict(core.jet_hadronization_colour_audit(icolored))
@@ -578,6 +583,8 @@ def main(argv=None) -> int:
                 w.append_unit(frags, ini_i, **kw, unit=i, event=i, seed=seed, n_partons=len(p_i), **sc)
                 aud["reseeded"] = k0
                 aud["failed"] = failed
+                aud["failed_samples"] = failed_all
+                aud["reseeded_samples"] = reseeded_all
                 audits.append([float(aud.get(k_, 0)) for k_ in audit_keys])
                 ps = np.asarray(frags[0]["pstat"]) if len(frags[0]["pid"]) else np.zeros(0)
                 n_neg += int((ps == -1).sum()); n_pos += int((ps != -1).sum())
@@ -621,7 +628,7 @@ def main(argv=None) -> int:
           f"{m['unpaired_col'] + m['unpaired_acol']:.1f}, reconnected {m['reconnected']:.1f} "
           f"(+{m['reconnected_cross']:.1f} across showers), partners {m['partners']:.1f} ({m['partner_energy']:.1f} GeV), "
           f"fakes {m['fakes']:.1f} ({m['fake_energy']:.1f} GeV), retries {m['retries']:.2f}, duplicate tags "
-          f"{m['duplicate_tags']:.2f}, events reseeded {int((A[:, AUDIT_KEYS.index('reseeded')] > 0).sum())}, failed (no hadrons) {int(A[:, AUDIT_KEYS.index('failed')].sum())}, holes {m['holes']:.1f} ({m['hole_energy']:.1f} GeV, not hadronized) per event")
+          f"{m['duplicate_tags']:.2f}, events reseeded {int((A[:, AUDIT_KEYS.index('reseeded')] > 0).sum())}, failed (no hadrons) {int(A[:, AUDIT_KEYS.index('failed')].sum())} (sample 0; all samples: {int(A[:, AUDIT_KEYS.index('failed_samples')].sum())} of {n * a.n_frag} without hadrons, {int(A[:, AUDIT_KEYS.index('reseeded_samples')].sum())} reseeded), holes {m['holes']:.1f} ({m['hole_energy']:.1f} GeV, not hadronized) per event")
     return 0
 
 
