@@ -5,6 +5,8 @@ example/analysis/OO-RHIC/hybrid_thermal_return/pp_vs_data.py
 The p+p reference spectra against measured p+p at 200 GeV (refs/star_auau200_hadrons/star_hadron_raa.json):
   pp_hadron: STAR nucl-ex/0305015 (PRL 91, 172302) Fig. 1, (h+ + h-)/2, |eta| < 0.5, NSD, 1/(2 pi pT) d2N/dpT deta
   pp_pion:   STAR 1110.0579 (PRL 108, 072302) Fig. 1, (pi+ + pi-)/2, |y| < 0.5, NSD, 1/(2 pi pT) d2N/dpT dy
+  pi0:       PHENIX PRD 76, 051106 (ins749394), pi0 |eta| < 0.35, E d3sigma/dp3 (mb GeV^-2; the tune's data), against
+             (pi+ + pi-)/2 at |y| < 0.35 (the pi0 are decayed in the files); no sigma_NSD needed
 Model: the hard-event hadrons (jet_frag) of one p+p module, d sigma / dpT deta = sum_windows sigma_w / N_w sum_events
 dN/dpT deta (mb), converted to the NSD invariant yield with sigma_NSD = 30 mb (STAR's): E d3N/dp3 = d sigma /
 (2 pi pT dpT deta) / 30 mb. Only hard scatterings with pTHat in 7-40 GeV are generated (no MPI or underlying event in
@@ -33,6 +35,13 @@ import star_ppi as SP  # noqa: E402
 import stageB_raa as SR  # noqa: E402
 
 SIGMA_NSD = 30.0   # mb
+PHENIX = "/home/putschke/prod_test/js-contrib/contribs/PyJetscape/example/analysis/OO-RHIC/data/data.json"   # hard_tune data
+
+
+def phenix_edges(path=PHENIX):
+    d = json.load(open(path))["phenix_pi0"]
+    e = d["edges"]
+    return np.array([x[0] for x in e] + [e[-1][1]]), d
 
 
 def one(args):
@@ -51,18 +60,22 @@ def one(args):
     bad = ~np.isfinite(P).all(1)
     P[bad] = 0.0
     PID[bad] = 0
-    out = {"h": np.zeros((7, len(hb) - 1)), "pi": np.zeros((7, len(pb) - 1))}
+    xb, _ = phenix_edges()
+    out = {"h": np.zeros((7, len(hb) - 1)), "pi": np.zeros((7, len(pb) - 1)), "pi0": np.zeros((7, len(xb) - 1))}
     pt, eta, _ = SP.kin(P)
     ap = np.abs(PID)
     ch = np.isin(ap, SP.CHARGED) & (np.abs(eta) < 0.5)
-    pim = (ap == 211) & (np.abs(SR.rap(P, 0.13957)) < 0.5)
+    ypi = np.abs(SR.rap(P, 0.13957))
+    pim = (ap == 211) & (ypi < 0.5)
+    pim35 = (ap == 211) & (ypi < 0.35)          # PHENIX pi0 proxy: (pi+ + pi-)/2, |y| < 0.35 (pi0 decayed in the files)
     for u in range(n):
-        ew = sig[u] / wmap[pbin[u]]
+        ew = wmap[pbin[u]]
         a0, a1 = so[uo[u]], so[uo[u + 1]]
         ns = max(int(uo[u + 1] - uo[u]), 1)
         s = slice(a0, a1)
         out["h"][pbin[u]] += ew / ns * np.histogram(pt[s][ch[s]], hb)[0] / 2
         out["pi"][pbin[u]] += ew / ns * np.histogram(pt[s][pim[s]], pb)[0] / 2
+        out["pi0"][pbin[u]] += ew / ns * np.histogram(pt[s][pim35[s]], xb)[0] / 2
     return out
 
 
@@ -77,18 +90,17 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     files = sorted(glob.glob(a.files))
-    wmap = {}
-    for f in files:
-        with h5py.File(f) as h:
-            n = int(h.attrs["nunits_written"])
-            for b, c in zip(*np.unique(h["units/pthat_bin"][:n].astype(int), return_counts=True)):
-                wmap[b] = wmap.get(b, 0) + c
+    wmap = SP.window_weights(files)              # per-window sigma_w / N_w
     with Pool(a.j) as pool:
         parts = pool.map(one, [(f, wmap) for f in files])
     j = json.load(open(SR.REF))
     res = {"name": a.name, "files": len(files), "sigma_nsd_mb": SIGMA_NSD, "norm_range": a.norm_range, "obs": {}}
     nf = len(parts)
-    for key, ref in (("h", "pp_hadron"), ("pi", "pp_pion")):
+    xb, ph = phenix_edges()
+    j["phenix_pi0"] = {"source": ph["ref"] + " (hard_tune data.json; normalisation +-9.7 % not in the errors)",
+                       "points": [{"lo": float(xb[i]), "hi": float(xb[i + 1]), "value": float(ph["value"][i]),
+                                   "stat_syst": float(np.hypot(ph["stat"][i], ph["sys"][i]))} for i in range(len(xb) - 1)]}
+    for key, ref in (("h", "pp_hadron"), ("pi", "pp_pion"), ("pi0", "phenix_pi0")):
         pts = j[ref]["points"]
         lo = np.array([p["lo"] for p in pts]); hi = np.array([p["hi"] for p in pts])
         c = 0.5 * (lo + hi); dpt = hi - lo
@@ -97,6 +109,8 @@ def main(argv=None):
         X = np.array([q[key] for q in parts])                      # files x windows x bins
         tot = X.sum((0, 1))
         conv = 1.0 / (2 * np.pi * c * dpt * SIGMA_NSD)               # mb per bin -> NSD invariant yield
+        if key == "pi0":
+            conv = 1.0 / (2 * np.pi * c * dpt * 0.7)                 # mb per bin -> E d3sigma/dp3 (mb GeV^-2), |y| < 0.35
         model = tot * conv
         jk = np.array([(tot - X[i].sum(0)) * conv for i in range(nf)])
         merr = np.sqrt((nf - 1) / nf * ((jk - jk.mean(0)) ** 2).sum(0))

@@ -32,6 +32,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 from multiprocessing import Pool
 
@@ -80,6 +81,31 @@ def feed_down(pid, p, w, rng):
         w = np.concatenate([w, w[m] * br, w[m] * br])
         w[np.where(m)[0]] *= (1 - br)          # the undecayed rest keeps the mother (not a p or pi)
     return pid, p, w
+
+
+
+def window_weights(files, excl=None):
+    """Per-window event weight sigma_w / N_w. sigma_w: the mean over the files of each file's final generated cross
+    section of window w (the last event's units/sigma_gen in that window = Pythia's sigmaGen at the end of the job =
+    the job json's pthat_bin_sigma_gen; the per-event units/sigma_gen is Pythia's running estimate and must not be
+    used as a weight). N_w: the events of window w in all files, the excluded ones (excl: seed -> units) left out."""
+    import h5py
+    import hdf5plugin  # noqa: F401
+    excl = excl or {}
+    sig, cnt = {}, {}
+    for f in files:
+        m = re.search(r"seed(\d+)", os.path.basename(f))
+        sd = int(m.group(1)) if m else -1
+        with h5py.File(f) as h:
+            n = int(h.attrs["nunits_written"])
+            pb = h["units/pthat_bin"][:n].astype(int)
+            sg = h["units/sigma_gen"][:n]
+        for b in np.unique(pb):
+            sig.setdefault(int(b), []).append(float(sg[pb == b][-1]))
+        keep = np.array([u not in excl.get(sd, set()) for u in range(n)], bool)
+        for b, c in zip(*np.unique(pb[keep], return_counts=True)):
+            cnt[int(b)] = cnt.get(int(b), 0) + int(c)
+    return {b: float(np.mean(sig[b])) / cnt[b] for b in cnt}
 
 
 def kin(p):
@@ -197,7 +223,7 @@ def one_file(args):
     for u in range(n):
         if u in skip_units:
             continue
-        ew = sig[u] / wmap[pbin[u]]
+        ew = wmap[pbin[u]]
         k0, k1 = uo[u], uo[u + 1]
         ns = max(int(k1 - k0), 1)
         for k in range(k0, k1):
@@ -295,15 +321,7 @@ def main(argv=None):
                 excl.setdefault(sd, set()).add(un)
     import h5py
     import hdf5plugin  # noqa: F401
-    wmap = {}
-    for f in files:
-        sd = int(re.search(r"seed(\d+)", os.path.basename(f)).group(1))
-        with h5py.File(f) as h:
-            n = int(h.attrs["nunits_written"])
-            pb = h["units/pthat_bin"][:n].astype(int)
-            keepu = np.array([u not in excl.get(sd, set()) for u in range(n)], bool)
-            for b, c in zip(*np.unique(pb[keepu], return_counts=True)):
-                wmap[b] = wmap.get(b, 0) + c
+    wmap = window_weights(files, excl)          # per-window sigma_w / N_w
     # every file's sigma_gen per window is its own estimate; averaged implicitly (sum of sigma_i / N_total)
     with Pool(a.j) as pool:
         rs = tuple(a.return_sources.split(","))

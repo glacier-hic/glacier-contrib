@@ -12,7 +12,8 @@ Colorless's own positive hadrons; no negative hadrons, no return, no medium resp
 for leading partons with pT > 10 GeV and 5-10 GeV. Samples are averaged per event; errors are standard errors over
 events. For Hybrid also z_lead by the class of the leading hadron.
 
-Pairs (same partons): pp (GH = PPH, GC = MOD/PPC; partons PPH), cut2 (B2 = T3M1_e2, D2 = MOD/D2; the list after B2's
+Pairs (same partons): pp (GH = PPR, GC = MOD/PPRC; partons PPR: p+p with the Au+Au hard block, config/pp200_isr_rhictune.xml;
+the earlier PPH used pp200_isr_vacuum.xml, results kept as models_z_vacxml.*), cut2 (B2 = T3M1_e2, D2 = MOD/D2; the list after B2's
 deposition = MOD/D2's stored partons), p5 (P5H = P5_e2.0, P5C = MOD/P5C; P5's partons with pstat >= 0).
 Version: junction fix off (the files predate 1c61608e). Model results, not vetted.
 
@@ -35,12 +36,12 @@ HYB_CLASSES = (811, 812, 821, 822)
 S = "{d}/OO_isr_seed{s}_hadrons_jet_frag.h5"
 MOD = "MOD/{v}_seed{s}_hadrons_jet_frag.h5"
 PAIRS = {
-    "pp": {"seeds": range(967001, 967005), "partons": S.format(d="PPH", s="{s}"),
-           "H": ("GH", S.format(d="PPH", s="{s}")), "C": ("GC", MOD.format(v="PPC", s="{s}"))},
-    "pp200": {"seeds": range(967001, 967005), "partons": S.format(d="PPH", s="{s}"),
-              "H": ("GH200", S.format(d="PPH200", s="{s}")), "C": ("GC200", MOD.format(v="PPC200", s="{s}"))},
-    "pp200R": {"seeds": range(967001, 967005), "partons": S.format(d="PPH", s="{s}"),
-               "H": ("GH200R", S.format(d="PPH200R", s="{s}")), "C": ("GC200", MOD.format(v="PPC200", s="{s}"))},
+    "pp": {"seeds": range(967001, 967005), "partons": S.format(d="PPR", s="{s}"),
+           "H": ("GH", S.format(d="PPR", s="{s}")), "C": ("GC", MOD.format(v="PPRC", s="{s}"))},
+    "pp200": {"seeds": range(967001, 967005), "partons": S.format(d="PPR", s="{s}"),
+              "H": ("GH200", S.format(d="PPR200", s="{s}")), "C": ("GC200", MOD.format(v="PPRC200", s="{s}"))},
+    "pp200R": {"seeds": range(967001, 967005), "partons": S.format(d="PPR", s="{s}"),
+               "H": ("GH200R", S.format(d="PPR200R", s="{s}")), "C": ("GC200", MOD.format(v="PPRC200", s="{s}"))},
     "cut2_200": {"seeds": range(967001, 967005), "partons": MOD.format(v="D2", s="{s}"),
                  "H": ("B2", S.format(d="T3M1_e2", s="{s}")), "C": ("D2_200", MOD.format(v="D2_200", s="{s}"))},
     "p5_200": {"seeds": range(967001, 967009), "partons": S.format(d="P5_e2.0", s="{s}"),

@@ -88,7 +88,7 @@ def one_file(args):
     for u in range(n):
         if u in skip:
             continue
-        ew = sig[u] / wmap[pbin[u]]
+        ew = wmap[pbin[u]]
         k0, k1 = uo[u], uo[u + 1]
         ns = max(int(k1 - k0), 1)
         for k in range(k0, k1):
@@ -123,15 +123,7 @@ def one_file(args):
 def run(files, ret, srcs, excl, j):
     import h5py
     import hdf5plugin  # noqa: F401
-    wmap = {}
-    for f in files:
-        sd = int(re.search(r"seed(\d+)", os.path.basename(f)).group(1))
-        with h5py.File(f) as h:
-            n = int(h.attrs["nunits_written"])
-            pb = h["units/pthat_bin"][:n].astype(int)
-            keep = np.array([u not in excl.get(sd, set()) for u in range(n)], bool)
-            for b, c in zip(*np.unique(pb[keep], return_counts=True)):
-                wmap[b] = wmap.get(b, 0) + c
+    wmap = SP.window_weights(files, excl)       # per-window sigma_w / N_w
     with Pool(j) as pool:
         parts = pool.map(one_file, [(f, wmap, ret, srcs, excl) for f in files])
     errs = [q["error"] for q in parts if "error" in q]

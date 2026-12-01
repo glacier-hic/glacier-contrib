@@ -19,11 +19,14 @@ Model results from the RTX campaign `/data/AuAu-RHIC_phys/hybrid_thermal_return`
 |---|---|---|
 | **Two-hydro** (wake) | liquefier at 2 GeV, second MUSIC with the sources, medium response = iSS(with jet) - iSS(background), common seeds | 800 (8 seeds x 100, a new background every event) |
 | **Stand-in** | one hydro; partons below 2 GeV in the exit cell's rest frame and all holes returned as thermal hadrons from the surface | 1120 (4 seeds x 280) |
-| p+p | vacuum, same window | 20 000 |
+| p+p | vacuum, same window, same hard-process settings as Au+Au | 20 000 |
+
+**p+p reference, redone 30 Nov 2026, 15:48:** the p+p reference now has the hard-process settings of the Au+Au runs (PDF set 20, alpha_s 0.152; file `pp200_isr_rhictune.xml`). An earlier version of this notebook used a reference with Pythia's default PDF and coupling (set 13, 0.130). The change moves the p+p spectra by -3 % at 1 to 3 GeV and +3 to +12 % above 6 GeV, and the ratios of Au+Au to p+p above 3 GeV by 2 % at most (per bin 5 to 12 % lower at 6 to 20 GeV). The old reference is kept in the results folder as `models_pp_vacxml.*` and `models_z_vacxml.*`. Eleven p+p Hybrid hadrons (in 20,000 events) have a non-finite four-momentum and are left out.
 
 Each chain is hadronized with **Hybrid** (solid lines, filled circles) and with **Colorless** (dashed lines, open squares) on its own partons.
 The two chains are independent samples; errors are standard errors over events and are combined in quadrature in ratios.
-All yields are net (positive minus negative) charged hadrons per event at |eta| < 1 unless stated.""")
+**Net** means hadrons with weight +1 minus hadrons with weight -1. The weight marks hadrons that have to be subtracted (holes, borrowed thermal partners); it is not the electric charge.
+All yields are net yields of electrically charged hadrons, both signs together, per event at |eta| < 1 unless stated.""")
 
 code("""import json, numpy as np, matplotlib as mpl, matplotlib.pyplot as plt
 from IPython.display import Markdown, display
@@ -245,8 +248,10 @@ md("""What the shapes show (ranges as in the table):
 
 md("""## 6. Suppression and enhancement relative to p+p
 
+The p+p reference has the same hard-process settings as the Au+Au runs (redone 30 Nov, see the top).
+
 Net Au+Au yield divided by the p+p yield of the same module in the same window, per event. This is one window of hard scatterings, not an R_AA.
-Both chains give the same suppression above 3 GeV (about 0.5 to 0.55). Below that the two-hydro chain has its enhancement at 0.75 to 2 GeV, the stand-in below 0.5 GeV.""")
+Both chains give the same suppression above 3 GeV (0.54 with Hybrid, 0.48 to 0.52 with Colorless). Below that the two-hydro chain has its enhancement at 0.75 to 2 GeV, the stand-in below 0.5 GeV.""")
 
 code("""fig, ax = plt.subplots(1, 2, figsize=(12.5, 4.3))
 for n, ref in (('B2', 'GH'), ('D2', 'GC'), ('P5H', 'GH'), ('P5C', 'GC')):
@@ -278,10 +283,11 @@ for lab, lo, hi in (('Colorless - Hybrid, total', 0, 20), ('below 1.5 GeV', 0, 1
 t.append(f"| Colorless / Hybrid above 3 GeV | {band('P5C', 3, 20)[0] / band('P5H', 3, 20)[0]:.2f} | {band('D2', 3, 20)[0] / band('B2', 3, 20)[0]:.2f} |")
 display(Markdown('\\n'.join(t)))""")
 
-md("""## 7b. Hybrid over Colorless at high pT: mostly a vacuum property
+md("""## 7b. Hybrid over Colorless at high pT, with hadronization energy 0
 
 The ratio Hybrid / Colorless on the same partons, in vacuum and in both chains. With hard scatterings fixed at 20 to 22 GeV, a hadron above about 8 GeV carries most of its parton's momentum, so the high-pT end of this ratio is the leading-fragment region.
-Hybrid is harder than Colorless already in p+p, by up to about 45 % at 12 to 20 GeV; the stand-in follows the vacuum ratio and the two-hydro chain lies a little above it.""")
+Hybrid is harder than Colorless already in p+p, by up to about 45 % at 12 to 20 GeV; the stand-in follows the vacuum ratio and the two-hydro chain lies a little above it.
+This holds for hadronization energy 0 in vacuum. With the standard p+p setting of 200 GeV the vacuum difference largely goes away (section 7d), and what remains in Au+Au is mostly a medium property of Hybrid.""")
 
 code("""fig, ax = plt.subplots(1, 2, figsize=(12.5, 4.2)); m = pc > 1.4
 t = ['| pT bin [GeV] | p+p | stand-in | two-hydro |', '|---|---|---|---|']; cols = {}
@@ -303,7 +309,7 @@ ax[1].set_title("Hybrid's hadrons above 3 GeV by origin"); ax[1].legend(loc='upp
 fig.tight_layout(); display(Markdown('Hybrid / Colorless per pT bin:\\n\\n' + '\\n'.join(t)))""")
 
 md("""- In vacuum Hybrid's hard hadrons are almost all plain string hadrons; in the medium three quarters come from strings closed with a thermal partner and about a fifth from recombination of shower partons. The few per cent missing from the two-hydro bar are the medium part above 3 GeV.
-- For a ratio to p+p the vacuum part of the difference cancels, since each module is divided by its own p+p: above 3 GeV that ratio is 0.54 (Hybrid) against 0.49 (Colorless) in the two-hydro chain and 0.54 against 0.53 in the stand-in.
+- For a ratio to p+p the vacuum part of the difference cancels, since each module is divided by its own p+p: above 3 GeV that ratio is 0.54 (Hybrid) against 0.48 (Colorless) in the two-hydro chain and 0.54 against 0.52 in the stand-in.
 - The direct test of the cause follows in section 7c.""")
 
 md("""## 7c. Direct test: the momentum fraction of the leading hadron
@@ -343,7 +349,7 @@ display(Markdown('\\n'.join(t)))""")
 md("""What the test shows:
 
 - **The difference is in the leading hadron.** With Hybrid the leading hadron takes a larger share of its parton's momentum: the probability of z_lead above 0.6 is about 1.4 times that of Colorless in vacuum and about 1.6 to 1.7 times in the medium (partons above 10 GeV).
-- **The momentum kept in the cone differs much less:** 3 % in vacuum and 5 to 11 % in the medium. Hybrid does not create momentum; it shares the parton's momentum among fewer, harder hadrons.
+- **The momentum kept in the cone differs much less:** 2 % in vacuum and 5 to 11 % in the medium. Hybrid does not create momentum; it shares the parton's momentum among fewer, harder hadrons.
 - **In the medium the effect is carried by strings closed with a thermal partner** (80 to 90 % of Hybrid's leading hadrons). Such a string is short and light, so its first hadron keeps most of the parton's momentum. Colorless pairs the few surviving partons with each other, which gives longer strings, a softer leading hadron and more soft hadrons.
 - **In vacuum the same tendency exists without thermal partons:** Hybrid's own string building gives a harder leading hadron than Colorless's pairing.
 
@@ -401,10 +407,10 @@ display(Markdown('\\n'.join(t)))""")
 
 md("""What this shows:
 
-- **In vacuum the high-z difference between the modules shrinks with beam ends,** and it is Hybrid that moves: at 12 to 20 GeV its yield drops by about 16 % and the ratio to Colorless goes from 1.46 to 1.22. Colorless in p+p hardly changes, because it adds a remnant parton in only 0.3 of the events. Fake partons at ±33 GeV and the real beam remnants give the same result for Hybrid.
+- **In vacuum the high-z difference between the modules shrinks with beam ends,** and it is Hybrid that moves: at 12 to 20 GeV its yield drops by about 15 % and the ratio to Colorless goes from 1.43 to 1.23. Colorless in p+p hardly changes, because it adds a remnant parton in only 0.3 of the events. Fake partons at ±33 GeV and the real beam remnants give the same result for Hybrid within a few per cent.
 - **In Au+Au the setting moves Colorless,** which needs a remnant parton in 0.7 to 0.8 of the events: its yield above 3 GeV drops by 4 to 8 %, and by a quarter to a third at 12 to 20 GeV. Hybrid in the medium has no fake partons to move.
-- **The ratio to p+p above 3 GeV changes by a few per cent either way:** Hybrid +3 % (its p+p reference gets softer), Colorless -3 to -7 %. With 200 GeV the modules differ by 0.55 against 0.47 to 0.49, with 0 GeV by 0.54 against 0.49 to 0.53.
-- So part of what looked like a vacuum property of the modules is the choice to hadronize p+p without beam ends, and the remaining difference at high z (ratio about 1.2) is there under either setting.""")
+- **The ratio to p+p above 3 GeV changes by a few per cent either way:** Hybrid +3 % (its p+p reference gets softer), Colorless -3 to -7 %. With 200 GeV the modules differ by 0.55 against 0.46 to 0.48, with 0 GeV by 0.54 against 0.48 to 0.52.
+- **So the difference is mostly a medium property of Hybrid, not a vacuum property of the modules.** In vacuum with beam ends the yields above 3 GeV agree within 2 % and the leading-hadron ratio P(z_lead > 0.6) is 1.20 +- 0.03. In the medium it is 1.6 to 1.7 against Colorless at 0 GeV and about 2.0 against Colorless at 200 GeV. What looked like a vacuum property in section 7b was largely the choice to hadronize p+p without beam ends. The medium part is carried by Hybrid's short strings closed on a thermal partner (section 7c).""")
 
 code("""t = ['| stand-in, cut 2 GeV, seed 967001 only (161 leading partons above 10 GeV) | 0 GeV | 200 GeV |', '|---|---|---|']
 a, b = Z['pairs']['cut2_s1'], Z['pairs']['cut2_200H_s1']
@@ -433,6 +439,103 @@ t.append('| thermal partners borrowed per sample | ' + ' | '.join((f"{V[n]['part
 t.append('| leftover energy of the surface return, rms [GeV] | ' + ' | '.join((f"{V[n]['left_E_mean_rms'][1]:.1f}" if 'left_E_mean_rms' in V[n] else '-') for n in ('P5H', 'P5C', 'B2', 'D2')) + ' |')
 display(Markdown('\\n'.join(t)))""")
 
+md("""## 9. iColored on the same window
+
+iColored does not appear in sections 1 to 8, because it has no two-hydro result: with a liquefier its colour lines are cut, and its README marks that case as not validated. It does have stand-in results, and they are collected here in two parts that must not be mixed.
+
+- **9a, RTX set:** iColored as it is, with deposition at 2 GeV, on the same 1120 events and partons as the stand-in curves above.
+- **9b, GB10 set:** the new closure for colour lines cut by deposition (variants B, A, C) and Hybrid without recombination, from the stage D runs on the GB10. That set has its own Hybrid, Colorless and p+p references, made on the same machine; its numbers are compared only with each other.
+
+"As it is" means: iColored follows the LBT colour tags, and an open colour line is closed by its fallbacks (joins inside a shower, joins across showers, soft end partons).""")
+
+code("""ICOL, AQUA, YELLOW = '#6a4ce2', '#00b894', '#f2a600'
+STY['F2'] = dict(color=ICOL, ls='-.', marker='^', mfc=ICOL, label='stand-in, iColored as is')
+fig, ax = plt.subplots(1, 3, figsize=(15, 4.3)); m = pc > 0
+for n in ('B2', 'D2', 'F2'):
+    y, e = g(n, 'spec'); eb(ax[0], pc, y / w, e / w, n)
+ax[0].set_yscale('log'); ax[0].set_xlim(0, 20); ax[0].set_xlabel('pT [GeV]'); ax[0].set_ylabel('net dN/dpT per event [1/GeV]'); ax[0].set_title('9a. Net charged spectrum, stand-in (RTX set)'); ax[0].legend()
+for n in ('D2', 'F2'):
+    a, ea = g(n, 'spec'); b, eb_ = g('B2', 'spec'); r, er = ratio(a, ea, b, eb_); eb(ax[1], pc, r, er, n)
+ax[1].axhline(1, color='#c2c2c2', lw=0.8, zorder=0); ax[1].set_xscale('log'); ax[1].set_ylim(0.4, 1.8); ax[1].set_xlabel('pT [GeV]'); ax[1].set_ylabel('module / Hybrid'); ax[1].set_title('Ratio to Hybrid, same partons'); ax[1].legend()
+for n, ref in (('B2', 'GH'), ('D2', 'GC'), ('F2', 'GE')):
+    a, ea = g(n, 'spec'); b, eb_ = g(ref, 'spec'); r, er = ratio(a, ea, b, eb_); eb(ax[2], pc, r, er, n)
+ax[2].axhline(1, color='#c2c2c2', lw=0.8, zorder=0); ax[2].set_xscale('log'); ax[2].set_ylim(0, 2.0); ax[2].set_xlabel('pT [GeV]'); ax[2].set_ylabel('Au+Au net / p+p of the same module'); ax[2].set_title('Ratio to p+p'); ax[2].legend()
+fig.tight_layout()
+def pband(n, lo, hi):
+    return band(n, lo, hi, 'spec_p')[0] / band(n, lo, hi, 'spec_pi')[0]
+t = ['| RTX set, 1120 events, cut 2 GeV | Hybrid | Colorless | iColored as is |', '|---|---|---|---|']
+T3 = (('B2', 'GH'), ('D2', 'GC'), ('F2', 'GE'))
+t.append('| net charged, all pT | ' + ' | '.join(f"{V[n]['net_ch_mid'][0]:.2f} ± {V[n]['net_ch_mid'][1]:.2f}" for n, r in T3) + ' |')
+for lab_, lo, hi in (('below 0.5 GeV', 0, 0.5), ('0.75 to 3 GeV', 0.75, 3), ('above 3 GeV', 3, 20)):
+    t.append(f'| {lab_} | ' + ' | '.join('%.2f ± %.2f' % band(n, lo, hi) for n, r in T3) + ' |')
+t.append('| ratio to p+p above 3 GeV | ' + ' | '.join(f'{band(n, 3, 20)[0] / band(r, 3, 20)[0]:.2f}' for n, r in T3) + ' |')
+t.append('| net p/pi at 1 to 3 GeV | ' + ' | '.join(f'{pband(n, 1, 3):.3f}' for n, r in T3) + ' |')
+t.append('| jet part (the module\\'s own hadrons) | ' + ' | '.join(f"{(col(n, 'spec') - col(n, 'cls843') - col(n, 'cls-842') - col(n, 'cls-841')).sum():.2f}" for n, r in T3) + ' |')
+t.append('| net energy per event [GeV] | ' + ' | '.join(f"{V[n]['netE'][0]:.1f}" for n, r in T3) + ' |')
+display(Markdown('\\n'.join(t)))""")
+
+md("""**9a in words.** With deposition iColored as it is gives about 8 % fewer hadrons in total than Hybrid and about 10 % more above 3 GeV. Its jet part is the smallest of the three, because fewer and harder hadrons come out of its strings; the medium part is the same for all three by construction (same deposited partons and holes), except for Hybrid's partner return. The errors in the ratios are those of independent samples, although the three share events.""")
+
+code("""SD = next((d for d in (RES + '/../from_gb10_stageD', 'data/stageD', os.path.expanduser('~/prod/stageD/results')) if os.path.exists(d + '/stageD.json')), None)
+if SD is None:
+    display(Markdown('**9b: the stage D result files of the GB10 were not found** (looked for `from_gb10_stageD/stageD.json` next to the results folder and for `data/stageD/`).'))
+else:
+    D = json.load(open(SD + '/stageD.json')); DP = json.load(open(SD + '/stageD_pp.json')); DZ = json.load(open(SD + '/stageD_z.json'))
+    assert D['pt_edges'] == P5['pt_edges'], 'stage D uses other pT bins'
+    DV = {**D['variants'], **DP['variants']}
+    dg = lambda n, k: (np.array(DV[n][k], float)[0], np.array(DV[n][k], float)[1])
+    dc = lambda n, k: np.array(DV[n][k], float)[0] if k in DV[n] else np.zeros(len(pc))
+    def dband(n, lo, hi, key='spec'):
+        y, e = dg(n, key); mm = (ed[:-1] >= lo) & (ed[1:] <= hi); return y[mm].sum(), np.sqrt((e[mm] ** 2).sum())
+    NAMES = {'H': 'Hybrid', 'HR': 'Hybrid, no recombination', 'D': 'Colorless', 'F': 'iColored as is', 'IB': 'iColored, closure B (main)', 'IA': 'iColored, closure A (bridge)', 'IC': 'iColored, closure C (reconnect)'}
+    REF = {'H': 'PH', 'HR': 'PHR', 'D': 'PPC', 'F': 'PPE', 'IB': 'PPE', 'IA': 'PPE', 'IC': 'PPE'}
+    SS = {'H': dict(color=ORANGE, ls='-', marker='o', mfc=ORANGE), 'HR': dict(color=INK, ls=':', marker='D', mfc='white'), 'D': dict(color=ORANGE, ls='--', marker='s', mfc='white'),
+          'F': dict(color=ICOL, ls='-.', marker='^', mfc=ICOL), 'IB': dict(color=AQUA, ls='-', marker='v', mfc=AQUA), 'IC': dict(color=YELLOW, ls='--', marker='P', mfc='white')}
+    fig, ax = plt.subplots(1, 3, figsize=(15, 4.4)); dx = {'HR': 0.96, 'D': 0.98, 'F': 1.0, 'IB': 1.02, 'IC': 1.04, 'H': 0.94}
+    for n in ('HR', 'D', 'F', 'IB', 'IC'):
+        a, ea = dg(n, 'spec'); b, eb_ = dg('H', 'spec'); r, er = ratio(a, ea, b, eb_)
+        ax[0].errorbar(pc * dx[n], r, er, capsize=0, elinewidth=0.9, markeredgecolor=SS[n]['color'], label=NAMES[n], **SS[n])
+    ax[0].axhline(1, color='#c2c2c2', lw=0.8, zorder=0); ax[0].set_xscale('log'); ax[0].set_ylim(0.4, 2.0); ax[0].set_xlabel('pT [GeV]'); ax[0].set_ylabel('variant / Hybrid'); ax[0].set_title('9b. Ratio to Hybrid (GB10 set)'); ax[0].legend(fontsize=8)
+    for n in ('H', 'HR', 'D', 'F', 'IB', 'IC'):
+        a, ea = dg(n, 'spec'); b, eb_ = dg(REF[n], 'spec'); r, er = ratio(a, ea, b, eb_)
+        ax[1].errorbar(pc * dx[n], r, er, capsize=0, elinewidth=0.9, markeredgecolor=SS[n]['color'], label=NAMES[n], **SS[n])
+    ax[1].axhline(1, color='#c2c2c2', lw=0.8, zorder=0); ax[1].set_xscale('log'); ax[1].set_ylim(0, 2.0); ax[1].set_xlabel('pT [GeV]'); ax[1].set_ylabel('Au+Au net / p+p of the same module'); ax[1].set_title('Ratio to p+p (GB10 set)'); ax[1].legend(fontsize=8)
+    medium = lambda n: dc(n, 'cls843') + dc(n, 'cls-842') + dc(n, 'cls-841')
+    mlow = pc < 4.5
+    for n in ('H', 'HR', 'D', 'F', 'IB', 'IC'):
+        ax[2].plot(pc[mlow], ((dc(n, 'spec') - medium(n)) / w)[mlow], label=NAMES[n], **SS[n])
+    ax[2].set_xlabel('pT [GeV]'); ax[2].set_ylabel('jet part, net dN/dpT per event [1/GeV]'); ax[2].set_title("Jet part: the module's own hadrons"); ax[2].legend(fontsize=8)
+    fig.tight_layout()
+    order = ('H', 'HR', 'D', 'F', 'IB', 'IA', 'IC')
+    t = ['| GB10 set, 1120 events, cut 2 GeV | net charged | jet part | medium part | above 3 GeV | ratio to p+p above 3 GeV | net p/pi at 1 to 3 GeV | partners per event | net energy [GeV] |', '|---|---|---|---|---|---|---|---|---|']
+    for n in order:
+        v = DV[n]; med = medium(n).sum(); hi = dband(n, 3, 20); pp3 = dband(REF[n], 3, 20)[0]
+        par = f"{v['partners_n'][0]:.1f} ({v['partners_E'][0]:.1f} GeV)" if 'partners_n' in v and v['partners_n'][0] > 0 else 'none'
+        t.append(f"| {NAMES[n]} | {v['net_ch_mid'][0]:.2f} ± {v['net_ch_mid'][1]:.2f} | {dc(n, 'spec').sum() - med:.2f} | {med:.2f} | {hi[0]:.2f} ± {hi[1]:.2f} | {hi[0] / pp3:.2f} | "
+                 f"{dband(n, 1, 3, 'spec_p')[0] / dband(n, 1, 3, 'spec_pi')[0]:.3f} | {par} | {v['netE'][0]:.1f} |")
+    t += ['', '| colour closure, per event | open ends to the beam | open ends to the medium | medium ends joined in pairs | thermal partners from the surface | joins across showers | soft end partons |', '|---|---|---|---|---|---|---|']
+    for n in ('F', 'IB', 'IA', 'IC'):
+        a = DV[n]['colour_audit_per_event']
+        if n == 'F':
+            t.append(f"| {NAMES[n]} | not separated: {a['unpaired_col'] + a['unpaired_acol']:.2f} open ends | | none | none | {a['reconnected_cross']:.2f} (and {a['reconnected']:.2f} inside a shower) | {a['fakes']:.2f} |")
+        else:
+            t.append(f"| {NAMES[n]} | {a['beam_ends']:.2f} | {a['medium_ends']:.2f} | {(a['medium_ends'] - a['surface_partners']) / 2:.2f} | {a['surface_partners']:.2f} ({a['surface_partner_energy']:.1f} GeV) | {a['reconnected_cross']:.2f} | {a['fakes']:.2f} |")
+    t += ['', '| leading hadron, leading partons above 10 GeV | n | mean z_lead | P(z_lead > 0.6) |', '|---|---|---|---|']
+    for n in order:
+        zq = DZ['models'][n]['pt10']; t.append(f"| {NAMES[n]} | {zq['n_partons']} | {zq['zlead_mean'][0]:.3f} ± {zq['zlead_mean'][1]:.3f} | {zq['zlead_gt06'][0]:.3f} ± {zq['zlead_gt06'][1]:.3f} |")
+    display(Markdown('\\n'.join(t)))""")
+
+md("""**9b in words.**
+
+- **The closure does what it was built for.** In variant B every colour line that ends in the medium gets a thermal partner from the surface (about 4 per event, 5 GeV), and none goes to a fallback. Events that still need a join across showers or a soft end parton fall from 97 % to 49 % (stage D tables); what remains are the open ends that point to the beam, about 1.2 per event.
+- **The yields barely move.** Total and hard part of closure B equal those of iColored as it is. About one hadron per event moves from the medium part to the jet part, and the leading hadron becomes harder. The one visible change in the spectrum is the hardest bin: at 12 to 20 GeV closure B has 0.061 ± 0.005 hadrons per event against 0.034 ± 0.004 for iColored as it is.
+- **A equals B in practice** (0.07 pairs joined per event). C joins about one pair per event, uses half the partners and gives 4 % fewer hadrons.
+- **Hybrid without recombination** has the same total as Hybrid and about 8 % more hadrons above 3 GeV.
+- **The modules still differ:** closure B gives 9 % fewer hadrons than Hybrid in total and 13 % more above 3 GeV; Colorless gives 6 % more in total and 10 % fewer above 3 GeV.
+- **The null test in this set is near-trivial:** at a cut of 2 GeV almost nothing survives deposition in the null events, so all variants give the same value (-0.34 ± 0.15). A null test at 1 GeV has not been run.
+
+The GB10 Hybrid agrees with the RTX Hybrid of section 1 (13.65 ± 0.19 against 13.76 ± 0.19), but the two sets are separate machines and are not combined. Model results, not vetted.""")
+
 md("""## Reading
 
 1. **Same total, same hard part.** Net charged yield and the yield above 3 GeV agree between the chains within about 3 %.
@@ -441,6 +544,8 @@ md("""## Reading
 4. **The wake is more strongly correlated with the dijet.** At 0.5 to 1.5 GeV it has about 40 % more yield on the near side, 70 % more on the away side and a third of the stand-in's yield around 90 degrees; below 0.5 GeV the stand-in has a higher, flatter pedestal.
 5. **The difference is in the medium part.** Hybrid's own hadrons are fewer in the two-hydro chain because the liquefier leaves it fewer partons; the spectrum shape and chemistry follow the medium part.
 6. **Module dependence is second order below 3 GeV** but about 15 % above 3 GeV in the two-hydro chain. Hybrid's leading hadron keeps more of its parton's momentum than Colorless's, in vacuum already and more so with thermal partners (section 7c).
+
+7. **iColored (section 9).** With deposition iColored as it is gives about 8 % fewer hadrons than Hybrid and about 10 % more above 3 GeV. The new closure for colour lines cut by deposition removes the fallbacks for medium ends and leaves the yields unchanged (GB10 set, compared only within itself). There is no iColored result for the two-hydro chain.
 
 Limits: one window of hard scatterings, independent samples of 800 and 1120 events, a new background per event in the two-hydro chain and one per 20 events in the stand-in, net energy 95 against 90 GeV not yet understood.""")
 

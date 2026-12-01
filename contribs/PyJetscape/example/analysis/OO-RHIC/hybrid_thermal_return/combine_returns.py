@@ -28,11 +28,14 @@ def main(argv=None):
     ap.add_argument("partner")
     ap.add_argument("base")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--own", default="partner", help="sources taken from the first file (partner or partner,soft); the "
+                                                       "rest from BASE")
     a = ap.parse_args(argv)
     P, B = np.load(a.partner), np.load(a.base)
     src = sorted(P["sources"].tolist()) if "sources" in P.files else None
-    if src != ["partner"]:
-        sys.exit(f"combine_returns.py: {a.partner} was returned with sources {src}, not partner alone")
+    own = sorted(a.own.split(","))
+    if src != own:
+        sys.exit(f"combine_returns.py: {a.partner} was returned with sources {src}, not {own}")
     if int(P["n_return"]) != int(B["n_return"]):
         sys.exit(f"combine_returns.py: n_return {int(P['n_return'])} vs {int(B['n_return'])}")
     for k in ("cs2", "cap", "width", "calibrate", "rest_frame_norm"):
@@ -52,18 +55,18 @@ def main(argv=None):
     if len(pu) and pu.max() > bu.max():
         sys.exit("combine_returns.py: the partner file has units beyond the base file's")
     np.savez_compressed(
-        a.out, partner=P["partner"], hole=B["hole"], soft=B["soft"],
+        a.out, partner=P["partner"], hole=B["hole"], soft=(P if "soft" in own else B)["soft"],
         dipole_pos=np.zeros((0, 8)), dipole_neg=np.zeros((0, 8)), dipole=False,
-        soft_stats=B["soft_stats"], soft_stats_cols=B["soft_stats_cols"],
+        soft_stats=(P if "soft" in own else B)["soft_stats"], soft_stats_cols=B["soft_stats_cols"],
         stats=st, stats_cols=B["stats_cols"], bias=P["bias"], calib=P["calib"],
         n_return=P["n_return"], cs2=P["cs2"], cap=P["cap"], width=P["width"], calibrate=P["calibrate"],
         rest_frame_norm=P["rest_frame_norm"], eta_s_max=P["eta_s_max"],
-        cell_thin_eref=P["cell_thin_eref"],
-        hole_soft_cell_thin_eref=B["cell_thin_eref"] if "cell_thin_eref" in B.files else 0.0,
+        cell_thin_eref=P["cell_thin_eref"] if "cell_thin_eref" in P.files else -1.0,   # -1: return_job --fast (E_REF 0.02 inside)
+        hole_soft_cell_thin_eref=B["cell_thin_eref"] if "cell_thin_eref" in B.files else -1.0,
         share_event_sources=False, sources=np.array(["partner", "hole", "soft"]),
         combined_from=np.array([a.partner, a.base]), hadron_cols=B["hadron_cols"])
-    print(f"combine_returns.py: {a.out}: partners {len(P['partner'])} rows (eref {float(P['cell_thin_eref'])}), holes "
-          f"{len(B['hole'])}, soft {len(B['soft'])} (eref {float(B['cell_thin_eref']) if 'cell_thin_eref' in B.files else 0.0}); "
+    print(f"combine_returns.py: {a.out}: partners {len(P['partner'])} rows, holes {len(B['hole'])}, soft "
+          f"{len((P if 'soft' in own else B)['soft'])} (own {','.join(own)}); "
           f"{len(keys)} (unit, sample) rows")
     return 0
 

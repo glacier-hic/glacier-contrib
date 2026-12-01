@@ -21,8 +21,10 @@ Groups (directories below BASE; MOD/ holds the re-hadronized files of models_pre
   real24  A1, A, A2, C, E, E2 on more seeds
   null    the same rules on the null events: A, A2, B (cut 2: T3M1_null_e2), C, D, E2, F (cut 2)
   e100    B with cut 100 GeV on the null events (exact cancellation; seed 967001)
-  pp      p+p 200 GeV in vacuum, the same window (run_prod_oo_isr.py --vacuum): GH Hybrid (no thermal partons),
+  pp      p+p 200 GeV in vacuum, the same window, config/pp200_isr_rhictune.xml (the Au+Au hard block: PDF:pSet 20,
+          alpha_s 0.152; the Au+Au Matter settings) with --vacuum: GH Hybrid (no thermal partons),
           GC Colorless, GE iColored, on the same partons
+  pp_vacxml  the same with config/pp200_isr_vacuum.xml (the hard tune's chain: no PDF:pSet 20 / alpha_s 0.152), superseded
 Writes OUT.json (means, errors, settings) and OUT.npz (per-event arrays per variant). Model results, not vetted.
 """
 
@@ -128,7 +130,15 @@ def groups():
                                             ("ret", RETT.format(d="T3M1_null_e100", s="{s}", t="_dip"),
                                              T3 + ("dipole_pos", "dipole_neg"))]},
             "real": real, "real24": {k: real[k] for k in ("A1", "A", "A2", "C", "E", "E2")}, "null": null,
-            "pp": {"GH": [("frag", S.format(d="PPH", s="{s}"), "all")],
+            "pp": {"GH": [("frag", S.format(d="PPR", s="{s}"), "all")],
+                   "GC": [("frag", MOD.format(v="PPRC", s="{s}"), "all")],
+                   "GE": [("frag", MOD.format(v="PPRE", s="{s}"), "all")],
+                   # eCMforHadronization 200 (beam ends at +-sqrt(s)/6): Hybrid with fake partons (GH200) and with
+                   # the real beam remnants (GH200R), Colorless (GC200)
+                   "GH200": [("frag", S.format(d="PPR200", s="{s}"), "all")],
+                   "GH200R": [("frag", S.format(d="PPR200R", s="{s}"), "all")],
+                   "GC200": [("frag", MOD.format(v="PPRC200", s="{s}"), "all")]},
+            "pp_vacxml": {"GH": [("frag", S.format(d="PPH", s="{s}"), "all")],
                    "GC": [("frag", MOD.format(v="PPC", s="{s}"), "all")],
                    "GE": [("frag", MOD.format(v="PPE", s="{s}"), "all")],
                    # eCMforHadronization 200 (beam ends at +-sqrt(s)/6): Hybrid with fake partons (GH200) and with
@@ -149,6 +159,14 @@ def read_frag(path):
         m = int(so[uo[-1]])
         d = {"n": n, "so": so, "uo": uo, "pid": f["hadrons/pid"][:m], "pst": f["hadrons/pstat"][:m],
              "p": f["hadrons/p"][:m].astype(np.float64)}
+        # hadrons with a non-finite four-momentum (rare Hybrid corner case, e.g. p+p eCM 0): zero weight, counted
+        bad = ~np.isfinite(d["p"]).all(axis=1)
+        if bad.any():
+            print(f"models_compare.py: {os.path.basename(path)}: {int(bad.sum())} hadron(s) with a non-finite "
+                  "four-momentum left out", file=sys.stderr)
+            d["p"][bad] = 0.0
+            d["pid"] = d["pid"].copy()
+            d["pid"][bad] = 0           # pid 0: not charged, not a species; p = 0: no pT, no energy
         if "partons/offsets" in f:
             d["po"] = f["partons/offsets"][: n + 1]
             d["par"] = f["partons/data"][: d["po"][-1]].astype(np.float64)
@@ -224,7 +242,7 @@ def unit_rows(F, u):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("base")
-    ap.add_argument("--group", required=True, choices=("real", "real24", "null", "e100", "pp", "run1null", "kvar", "dipole", "dipole_null", "p5", "p5vsB2", "cut2"))
+    ap.add_argument("--group", required=True, choices=("real", "real24", "null", "e100", "pp", "run1null", "kvar", "dipole", "dipole_null", "p5", "p5vsB2", "cut2", "pp_vacxml"))
     ap.add_argument("--seeds", default="967001-967004")
     ap.add_argument("--exclude", default="", help="SEED:UNIT[,...] left out in every variant")
     ap.add_argument("--variants", default=None, help="comma list (default: the group's)")
@@ -253,7 +271,7 @@ def main(argv=None):
             for kind, p, _ in paths[v]:
                 if p not in cache:
                     cache[p] = read_frag(p) if kind == "frag" else dict(np.load(p))
-        axis_src = read_frag(os.path.join(a.base, S.format(d="PPH" if a.group == "pp" else "R2F", s=seed)))   # stored partons
+        axis_src = read_frag(os.path.join(a.base, S.format(d={"pp": "PPR", "pp_vacxml": "PPH"}.get(a.group, "R2F"), s=seed)))   # stored partons
         n_units = min(min(F["n"] for p, F in cache.items() if p.endswith(".h5")), axis_src["n"])
         for u in range(n_units):
             if (seed, u) in excl:
