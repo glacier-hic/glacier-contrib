@@ -80,12 +80,15 @@ ICOLORED_XML = """<JetHadronization>
 #: the per-event colour audit (jet_hadronization_colour_audit), stored as units/colour_<key>
 AUDIT_KEYS = ("partons", "holes", "hole_energy", "unpaired_col", "unpaired_acol", "duplicate_tags",
               "relabelled_tags", "reconnected", "reconnected_cross", "partners", "partner_energy", "fakes",
-              "fake_energy", "retries", "reseeded", "failed", "failed_samples", "reseeded_samples")
+              "fake_energy", "retries", "reseeded", "failed", "failed_samples", "reseeded_samples",
+              "stranded_deposited", "stranded_hadrons")
+#: stranded_deposited / stranded_hadrons: survivors taken off a string Pythia could not fragment (--stranded),
+#: deposited through the surface (surface closures) or made into one hadron each (all samples of the event)
 #: reseeded / failed: fragmentation sample 0 (its seeds tried, no hadrons); failed_samples / reseeded_samples: over
 #: every sample of the event (samples written with no hadrons, samples that needed another seed)
 #: ... and with a surface closure
 SURFACE_AUDIT_KEYS = ("deposited", "deposited_energy", "medium_ends", "beam_ends", "bridged", "bridged_cross",
-                      "surface_partners", "surface_partner_energy", "medium_unclosed")
+                      "surface_partners", "surface_partner_energy", "medium_unclosed", "tagged_missing")
 #: other seeds tried when Pythia cannot fragment an event
 MAX_RESEED = 5
 ATTR_KEYS = ("pthat_bins", "pthat_bin_sigma_gen", "pthat_bin_sigma_err", "pthat_bin_n_accepted",
@@ -122,6 +125,13 @@ def parse_args(argv=None):
                    help="surface closures, null test: the input partons become LBT's holes and a positive copy of "
                         "each with its hole's colour tags (Hybrid's <null_test_holes>); --surface-from is the Hybrid "
                         "null deposition run")
+    p.add_argument("--stranded", default="auto", choices=("auto", "off"),
+                   help="a sample Pythia cannot fragment after every reseed (a survivor on a string below threshold): "
+                        "auto (default) takes the survivors of the lightest colour singlet of the failed record off "
+                        "the string and hadronizes the rest again (up to 3 times); with a surface closure they are "
+                        "deposited (added to the soft export of that sample, returned through the surface), "
+                        "otherwise each becomes one hadron with its three-momentum (pi+, pi-, pi0 by flavour). "
+                        "off: the sample is written without hadrons, as before")
     p.add_argument("--thermal-seed", type=int, default=None, dest="thermal_seed",
                    help="surface closures: base seed of the thermal partons (one sampling per hydro run and "
                         "fragmentation sample; default from the source's prod_seed attribute or 1)")
@@ -348,6 +358,48 @@ def match_rows(p, rows, cand):
     return idx
 
 
+#: a stranded survivor made into one hadron: the hadron for its flavour (up-type quark -> pi+, down-type -> pi-,
+#: gluon -> pi0, antiquarks conjugate), with the parton's three-momentum
+STRANDED_HADRON = {1: -211, 2: 211, 3: -211, 4: 211, 5: -211, 21: 111}
+M_HADRON = {211: 0.13957, 111: 0.134977}
+
+
+def stranded_rows(inp, p_had, eligible):
+    """The rows of p_had (where eligible) on the lightest colour singlet of the last Pythia input (the
+    record that could not be fragmented, iColored <store_input>), traced along the colour lines."""
+    pid, col, acol, P = (np.asarray(inp[k]) for k in ("pid", "col", "acol", "p"))
+    if not len(pid):
+        return []
+    at_acol = {int(t): q for q, t in enumerate(acol) if t > 0}
+    seen = np.zeros(len(pid), bool)
+    chains = []
+    starts = [q for q in range(len(pid)) if col[q] > 0 and acol[q] == 0] + list(range(len(pid)))
+    for q0 in starts:
+        if seen[q0] or col[q0] == 0:
+            continue
+        ch, q = [], q0
+        while q is not None and not seen[q]:
+            seen[q] = True
+            ch.append(q)
+            q = at_acol.get(int(col[q])) if col[q] > 0 else None
+        chains.append(ch)
+    el = np.where(eligible)[0]
+    best, best_m = [], np.inf
+    for ch in chains:
+        rows = []
+        for q in ch:
+            d = np.abs(p_had[el, 4:7] - P[q, 1:4]).sum(1)
+            if len(d) and d.min() < 1e-6 * max(np.abs(P[q, 1:4]).sum(), 1e-9):
+                rows.append(int(el[int(np.argmin(d))]))
+        if not rows:
+            continue
+        s4 = P[ch].sum(0)
+        m = np.sqrt(max(s4[0] ** 2 - (s4[1:] ** 2).sum(), 0.0))
+        if m < best_m:
+            best, best_m = rows, m
+    return sorted(set(best))
+
+
 def surface_input(p, soft_u, kept_u, null=False):
     """The surface closure's input for one event: p (N, 14) the stored tagged partons (with null: LBT's holes and a
     positive copy of each with its hole's tags); soft_u / kept_u the deposition run's rows of this event, sample 0
@@ -400,6 +452,7 @@ def main(argv=None) -> int:
         attrs = {k: h.attrs[k] for k in ATTR_KEYS if k in h.attrs}
         ecm = hz.collision_ecm(str(h.attrs.get("prod_user_xml", "")))
         unit_ids = h["units/unit"][:n] if "units/unit" in h else np.arange(n)
+        ev_src = h["units/event"][:n] if "units/event" in h else np.arange(n)
         jh_stored = str(h.attrs.get("jet_hadronization_xml", ""))
     if a.strip_tags != "none" and "has_medium" not in units:
         sys.exit(f"rehadronize_icolored.py: --strip-tags needs units/has_medium in {src}")
@@ -419,6 +472,8 @@ def main(argv=None) -> int:
             pass
 
     surf = a.closure in ("surface", "surface_bridge", "reconnect_surface")
+    n_out, src_of = n, np.arange(n)          # output unit -> source (tagged) unit; differs only with a surface run
+    stranded_soft = []
     audit_keys = AUDIT_KEYS + (SURFACE_AUDIT_KEYS if surf else ())
     if surf:
         if not a.surface_from:
@@ -433,9 +488,27 @@ def main(argv=None) -> int:
             med_attrs = {k: dict(f[k].attrs) for k in f}
             med_root = dict(f.attrs)
         with h5py.File(sstem + "_hadrons_jet_frag.h5") as f:
-            pth_dep = f["units/pthat"][: int(f.attrs["nunits_written"])]
-        if len(pth_dep) != n or not np.allclose(pth_dep, units["pthat"]):
+            n_dep = int(f.attrs["nunits_written"])
+            pth_dep = f["units/pthat"][:n_dep]
+            ev_dep = f["units/event"][:n_dep] if "units/event" in f else np.arange(n_dep)
+            units_dep = {k: f[f"units/{k}"][:n_dep] for k in UNIT_KEYS if f"units/{k}" in f}
+        # the tagged events paired with the deposition run's by event number (a tagged run can lack an event its
+        # in-job iColored could not hadronize); the output follows the deposition run's units, so the medium
+        # export and the linked surfaces stay aligned; a unit without a tagged event is written empty and flagged
+        # (units/colour_tagged_missing), its medium rows dropped
+        if n_dep == n and np.array_equal(ev_dep, ev_src):
+            src_of = np.arange(n)
+        else:
+            pos = {int(e): q for q, e in enumerate(ev_src)}
+            src_of = np.array([pos.get(int(e), -1) for e in ev_dep])
+            n_extra = n - int((src_of >= 0).sum())
+            print(f"rehadronize_icolored.py: {src} has {n} events, {sstem} {n_dep}: paired by event number, "
+                  f"{int((src_of < 0).sum())} without a tagged event (written empty), {n_extra} tagged events "
+                  f"not in the deposition run (dropped)", file=sys.stderr)
+        ok = src_of >= 0
+        if not np.allclose(pth_dep[ok], units["pthat"][src_of[ok]]):
             sys.exit(f"rehadronize_icolored.py: {sstem} has other events than {src} (pTHat per event differs)")
+        n_out = n_dep
         pfile = ParticlizeFile(sstem + "_particlize.h5")
         ev_bg = np.asarray(pfile.events("bg_unit"))
         with h5py.File(sstem + "_particlize.h5") as f:
@@ -443,11 +516,12 @@ def main(argv=None) -> int:
         tseed = a.thermal_seed if a.thermal_seed is not None else int(attrs.get("prod_seed", 1) or 1)
         thermal_cache = {}
         partner_rows = []
+        stranded_soft = []                   # --stranded: survivors deposited (soft rows, the failing sample)
 
     had = ET.fromstring(ICOLORED_XML)
     had.find("colour_closure").text = a.closure
     had.find("colour_duplicates").text = a.duplicates
-    if a.store_input:
+    if a.store_input or a.stranded != "off":     # --stranded needs the record of the failed attempt
         ET.SubElement(had, "store_input").text = "1"
     if ecm:
         had.find("eCMforHadronization").text = f"{ecm:g}"
@@ -486,12 +560,24 @@ def main(argv=None) -> int:
         n_neg = n_pos = 0
         audits = []
         try:
-            for i in range(n):
-                p_i = par[po[i]: po[i + 1]].copy()
+            for i in range(n_out):
+                ti = int(src_of[i])               # the tagged event of output unit i (-1: none)
+                if ti < 0:                        # a deposition-run event the tagged run lacks: empty, flagged
+                    sc = {k: (v[i].item() if hasattr(v[i], "item") else v[i]) for k, v in units_dep.items()}
+                    w = h.writers["jet_frag"]
+                    kw = {"partons": np.zeros((0, 14))} if getattr(w, "_par", None) is not None else {}
+                    if a.store_input:
+                        kw["hadronization_input"] = np.zeros((0, 8))
+                    ini0 = np.zeros((0, ini.shape[1])) if ini is not None else None
+                    w.append_unit([hz._empty_hadrons() for _ in range(a.n_frag)], ini0, **kw, unit=i, event=i,
+                                  seed=0, n_partons=0, **sc)
+                    audits.append([1.0 if k_ == "tagged_missing" else 0.0 for k_ in audit_keys])
+                    continue
+                p_i = par[po[ti]: po[ti + 1]].copy()
                 pstat_i = p_i[:, 2].copy()          # as stored (PythiaIsrGun's 1000 kept apart for --strip-tags)
                 p_i[p_i[:, 2] == 1000, 2] = 0     # PythiaIsrGun's label (iColored takes every pstat >= 0 anyway)
-                ini_i = ini[io[i]: io[i + 1]] if ini is not None else None
-                sc = {k: (v[i].item() if hasattr(v[i], "item") else v[i]) for k, v in units.items()}
+                ini_i = ini[io[ti]: io[ti + 1]] if ini is not None else None
+                sc = {k: (v[ti].item() if hasattr(v[ti], "item") else v[ti]) for k, v in units.items()}
                 # Pythia can fail to fragment a configuration (e.g. a ministring below threshold); iColored
                 # then throws (with closure fake it does not retry itself).  Retry with up to MAX_RESEED other
                 # seeds (h.seed of sample 1, 2, ...), counted per event in units/colour_reseeded; duplicate
@@ -503,7 +589,7 @@ def main(argv=None) -> int:
                     p_had, nb, eb, n_open = add_beam_ends(p_i, ecm or 200.0)
                     sc = {**sc, "beam_ends": nb, "beam_end_energy": eb, "open_tags_before": n_open}
                 elif a.beam_ends == "stored":
-                    rows, nb, eb, n_open, n_bad = stored_remnants(p_i, hf_in.hadronization_input(int(unit_ids[i])))
+                    rows, nb, eb, n_open, n_bad = stored_remnants(p_i, hf_in.hadronization_input(int(unit_ids[ti])))
                     p_had = np.vstack([p_i, rows]) if len(rows) else p_i
                     sc = {**sc, "beam_ends": nb, "beam_end_energy": eb, "open_tags_before": n_open,
                           "open_tags_not_holes": n_bad}
@@ -511,12 +597,12 @@ def main(argv=None) -> int:
                     p_had = p_i
                 if a.strip_tags != "none":
                     ns = 0
-                    if int(units["has_medium"][i]):
+                    if int(units["has_medium"][ti]):
                         p_had, ns = strip_tags(p_had, len(p_i), pstat_i, a.strip_tags)
                     sc = {**sc, "stripped_partons": ns}
                 if a.deposit_soft is not None:
                     nd, ed = 0, 0.0
-                    if int(units["has_medium"][i]):
+                    if int(units["has_medium"][ti]):
                         p_had, nd, ed = deposit_soft(p_had, len(p_i), pstat_i, a.deposit_soft)
                     sc = {**sc, "deposited_partons": nd, "deposited_energy": ed}
                 te = np.zeros((0, 14))
@@ -531,7 +617,7 @@ def main(argv=None) -> int:
                     if a.surface_null:
                         p_i = p_had.copy()               # partons/: the null input (holes and copies)
                 if a.thermal_ends:
-                    if int(units["has_medium"][i]):
+                    if int(units["has_medium"][ti]):
                         p_had, te = thermal_ends(p_had, np.random.default_rng(int(h.seed("jet_frag", i, 99999))), a.te_etamax)
                     sc = {**sc, "thermal_ends": len(te), "thermal_end_energy": float(te[:, 3].sum())}
                 w = h.writers["jet_frag"]
@@ -541,7 +627,7 @@ def main(argv=None) -> int:
                     p_store = np.vstack([p_i, te_s])
                 kw = {"partons": p_store} if getattr(w, "_par", None) is not None else {}   # partons/: the originals
                 frags, seed, k0, failed, aud = [], None, 0, 0, {}
-                failed_all, reseeded_all = 0, 0
+                failed_all, reseeded_all, n_str_dep, n_str_had = 0, 0, 0, 0
                 for j in range(a.n_frag):
                     f_j, fail_j = None, 0
                     for k in range(MAX_RESEED + 1):
@@ -573,6 +659,84 @@ def main(argv=None) -> int:
                             if k == MAX_RESEED:
                                 fail_j = 1
                                 f_j = hz._empty_hadrons()
+                    if fail_j and a.stranded != "off":
+                        # --stranded: take the survivors of the lightest colour singlet of the failed record off
+                        # the string (this sample only) and hadronize the rest again
+                        p_j, rem_j, extra = p_had, rem_i, []
+                        for r in range(3):
+                            try:
+                                inp = core.hadronization_input_numpy(icolored)
+                            except Exception:   # noqa: BLE001
+                                break
+                            elig = (p_j[:, 2] >= 0) & ((rem_j == 0) if rem_j is not None else True)
+                            rows = stranded_rows(inp, p_j, elig)
+                            if not rows:
+                                break
+                            dep, had = [], []
+                            for rr in rows:
+                                km = None
+                                if surf:            # its exit row (kept table, this sample) becomes a soft row
+                                    kt = med["kept"]
+                                    kt = kt[(kt[:, 0] == i) & (kt[:, 1] == j)]
+                                    if len(kt):
+                                        d = np.abs(kt[:, 3:7] - p_j[rr, 3:7]).sum(1)
+                                        if d.min() < 1e-6 * max(p_j[rr, 3], 1e-9):
+                                            km = kt[int(np.argmin(d))]
+                                (dep if km is not None else had).append((rr, km))
+                            if dep:
+                                rem_j = rem_j.copy()
+                                for rr, km in dep:
+                                    rem_j[rr] = 1
+                                    extra.append(("soft", km))
+                            for rr, _ in had:
+                                q = p_j[rr]
+                                hid = STRANDED_HADRON.get(abs(int(q[1])), 111) * (1 if q[1] > 0 or q[1] == 21 else -1)
+                                hid = 111 if abs(hid) == 111 else hid
+                                m = M_HADRON[abs(hid)]
+                                extra.append(("hadron", (hid, np.r_[np.sqrt(m * m + (q[4:7] ** 2).sum()), q[4:7]],
+                                                         np.r_[q[7:11]], m)))
+                            if had:
+                                keep = np.ones(len(p_j), bool)
+                                keep[[rr for rr, _ in had]] = False
+                                p_j = p_j[keep]
+                                rem_j = rem_j[keep] if rem_j is not None else None
+                            seed_k = int(h.seed("jet_frag", i, 100 * j + 50 + r))
+                            try:
+                                if surf:
+                                    f_j = core.hadronize_partons_surface(icolored, p_j, rem_j,
+                                                                         thermal_cache[(bgu, j)], seed_k)
+                                    pr = f_j.pop("partners")
+                                    if len(pr):
+                                        partner_rows.append(np.column_stack([
+                                            np.full(len(pr), i), np.full(len(pr), j), np.ones(len(pr)), pr[:, 0],
+                                            pr[:, 5:9], pr[:, 10:14], pr[:, 9], np.zeros(len(pr))]))
+                                else:
+                                    f_j = (core.hadronize_partons(icolored, p_j, seed_k) if len(p_j)
+                                           else hz._empty_hadrons())
+                                fail_j = 0
+                                break
+                            except RuntimeError as err:
+                                print(f"rehadronize_icolored.py: unit {i}, sample {j}, stranded {r}: {err}",
+                                      file=sys.stderr)
+                                if "Pythia could not hadronize" not in str(err):
+                                    raise
+                        if fail_j:
+                            f_j = hz._empty_hadrons()
+                        else:
+                            for kind, x in extra:
+                                if kind == "soft":
+                                    km = x.copy()
+                                    stranded_soft.append(km)
+                                    n_str_dep += 1
+                                else:
+                                    hid, p4, x4, m = x
+                                    f_j = {"pid": np.r_[np.asarray(f_j["pid"]), hid].astype(np.int32),
+                                           "pstat": np.r_[np.asarray(f_j["pstat"]), 0].astype(np.int32),
+                                           "p": np.vstack([np.asarray(f_j["p"]).reshape(-1, 4), p4]).astype(np.float32),
+                                           "x": np.vstack([np.asarray(f_j["x"]).reshape(-1, 4), x4]).astype(np.float32),
+                                           **({"mass": np.r_[np.asarray(f_j["mass"]), m].astype(np.float32)}
+                                              if "mass" in f_j else {})}
+                                    n_str_had += 1
                     failed_all += fail_j
                     reseeded_all += int(k > 0)
                     if j == 0:                     # sample 0: the seed, retries and colour audit of the event
@@ -587,10 +751,12 @@ def main(argv=None) -> int:
                 aud["failed"] = failed
                 aud["failed_samples"] = failed_all
                 aud["reseeded_samples"] = reseeded_all
+                aud["stranded_deposited"] = n_str_dep
+                aud["stranded_hadrons"] = n_str_had
                 audits.append([float(aud.get(k_, 0)) for k_ in audit_keys])
                 ps = np.asarray(frags[0]["pstat"]) if len(frags[0]["pid"]) else np.zeros(0)
                 n_neg += int((ps == -1).sum()); n_pos += int((ps != -1).sum())
-            h.set_attrs({"nevents": n, "complete_job": True})
+            h.set_attrs({"nevents": n_out, "complete_job": True})
         finally:
             h.close(complete=True)
     finally:
@@ -612,7 +778,12 @@ def main(argv=None) -> int:
             f.attrs["jet_frag"] = os.path.basename(out)
             f.attrs["surface_closure"] = (f"iColored <colour_closure> {a.closure} on {src}; holes, soft, kept from "
                                           f"{sstem}_hybrid_medium.h5; thermal = the surface partners (kind 1)")
+            miss = np.where(src_of < 0)[0]
             for k, v in med.items():
+                if k != "thermal" and len(miss) and v.ndim == 2 and len(v):
+                    v = v[~np.isin(v[:, 0], miss)]
+                if k == "soft" and stranded_soft:     # --stranded: the survivors deposited in a failing sample
+                    v = np.vstack([v, np.asarray(stranded_soft, dtype=v.dtype)])
                 d = f.create_dataset(k, data=th if k == "thermal" else v)
                 for ak, av in med_attrs[k].items():
                     d.attrs[ak] = av
