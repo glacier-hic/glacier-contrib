@@ -546,6 +546,8 @@ def main(argv=None) -> int:
                     f_j, fail_j = None, 0
                     for k in range(MAX_RESEED + 1):
                         seed_k = int(h.seed("jet_frag", i, 100 * j + k))
+                        if os.environ.get("JS_STRING_DIAG"):   # local string diagnostic: the key of this call
+                            os.environ["JS_SD_KEY"] = f"{i} {j} {k}"
                         try:
                             if surf:
                                 if (bgu, j) not in thermal_cache:

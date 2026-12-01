@@ -365,7 +365,9 @@ class Hadronizer:
         """Colorless on ``partons`` once per seed into ``tag`` (default ``jet_frag``; and the
         partons into its ``partons/``, if the writer has one) -> the fragmentations."""
         samples = []
-        for seed in seeds:
+        for j, seed in enumerate(seeds):
+            if os.environ.get("JS_STRING_DIAG"):   # local string diagnostic: the key of this call
+                os.environ["JS_SD_KEY"] = f"{unit} {j} 0"
             if len(partons):
                 samples.append(self.core.hadronize_partons(self.colorless, partons, int(seed)))
             else:
