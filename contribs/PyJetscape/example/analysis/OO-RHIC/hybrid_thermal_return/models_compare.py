@@ -195,7 +195,7 @@ def groups():
                                                  hef["A2"][1]],
           "A2S2": [("frag", HE + "/MOD/A2S2_seed{s}_hadrons_jet_frag.h5", "all"), hef["A2S2"][1]],
           "C200": [("frag", MOD.format(v="C200", s="{s}"), "all"), ("ret", FR.format(t="H"), ("hole", "soft"))]}
-    for v in ("R", "RA2", "RA2S2"):
+    for v in ("R", "RA2", "RA2S2", "RA2S2j"):
         rf[v] = [("frag", MOD.format(v=v, s="{s}"), "all"), ("ret", RF.format(t=v), T3)]
     rfn = {}
     for tag, k in (("null2", "2"), ("null1", "1")):

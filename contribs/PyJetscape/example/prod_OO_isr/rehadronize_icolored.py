@@ -129,6 +129,11 @@ def parse_args(argv=None):
     p.add_argument("--remnant-shower", default="new", choices=("new", "beam"), dest="remnant_shower",
                    help="--beam-ends stored: the remnant rows' shower index: new (default, one more shower) or beam "
                         "(-1, as the job's iColored has them: always to Pythia, counted as remnants)")
+    p.add_argument("--remnant-medium-ends", default="end", choices=("end", "chain"), dest="remnant_medium_ends",
+                   help="--beam-ends stored with a surface closure: a remnant line whose partner was deposited or is "
+                        "a hole gets a medium end like any other (end, default), or is closed as in R (chain): its tag "
+                        "on the remnant is replaced by a fresh one, so the line is an ordinary open beam end for the "
+                        "reconnect chain and nothing is borrowed for it")
     p.add_argument("--surface-partner", default="thermal", choices=("thermal", "spectator", "beam", "none"),
                    dest="surface_partner",
                    help="surface closures, what a medium end is tied to: thermal (default, closure B: the nearest "
@@ -816,8 +821,18 @@ def main(argv=None) -> int:
                         ra = set(p_had[isr, 13].astype(int)) - {0}
                         jc, ja = set(p_had[alive, 12].astype(int)) - {0}, set(p_had[alive, 13].astype(int)) - {0}
                         gc, ga = set(p_had[gone, 12].astype(int)) - {0}, set(p_had[gone, 13].astype(int)) - {0}
+                        med_tags = gc | ga        # as the closure: any tag of a deposited parton or a hole
                         sc = {**sc, "lines_to_remnants": len(rc & ja) + len(ra & jc),
-                              "remnant_lines_to_medium": len(rc & ga) + len(ra & gc)}
+                              "remnant_lines_to_medium": len(rc & med_tags) + len(ra & med_tags)}
+                        n_retag = 0
+                        if a.remnant_medium_ends == "chain":   # remnant lines into the medium: fresh tags, no end
+                            fresh = int(np.abs(p_had[:, 12:14]).max()) + 1000
+                            for rr in np.where(isr)[0]:
+                                if int(p_had[rr, 12]) in med_tags:
+                                    p_had[rr, 12] = fresh; fresh += 1; n_retag += 1
+                                if int(p_had[rr, 13]) in med_tags:
+                                    p_had[rr, 13] = fresh; fresh += 1; n_retag += 1
+                        sc = {**sc, "remnant_lines_retagged": n_retag}
                     v_rem = {}
                     if a.beam_ends == "stored" and not a.surface_null and nrem:
                         # a remnant line whose partner was deposited ends in the fluid there: the remnant is put at
