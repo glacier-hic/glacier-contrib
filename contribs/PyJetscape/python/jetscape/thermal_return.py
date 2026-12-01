@@ -78,6 +78,7 @@ class Blocks:
     energy: np.ndarray        # (nb,) lab energy x e_scale (only positive-energy cells)
     energy_rest: np.ndarray   # (nb,) comoving energy sum(e V)
     eta_cell: float
+    ecell: np.ndarray = None  # (ncells,) lab energy per cell (>= 0), for the importance thinning in weighted_cells
 
     @classmethod
     def build(cls, cells, ks: KernelSettings, eta_cell=None, cell_scale=None):
@@ -99,7 +100,7 @@ class Blocks:
                         ("tau", "x", "y", "eta")], 1) / np.maximum(E, 1e-30)[:, None]
         eta_cell = float(eta_cell) if eta_cell else deta
         return cls(cells, of_cell, cen, Es,
-                   np.bincount(of_cell, weights=np.clip(erest, 0.0, None), minlength=nb), eta_cell)
+                   np.bincount(of_cell, weights=np.clip(erest, 0.0, None), minlength=nb), eta_cell, w)
 
 
 CALIB_ETA = (0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 1e9)
@@ -224,9 +225,24 @@ def kernel_fractions(blocks: Blocks, partons: dict, ks: KernelSettings):
     return ReturnResult(res_frac, requested, planned, clipped, len(widened), rounds)
 
 
-def weighted_cells(blocks: Blocks, frac_block):
-    """The cells of the blocks with a removed fraction, ds x that fraction (float32, iSS's layout)."""
+def weighted_cells(blocks: Blocks, frac_block, rng=None, e_ref=0.0):
+    """The cells of the blocks with a removed fraction, ds x that fraction (float32, iSS's layout).
+    e_ref > 0 (GeV): importance thinning by expected energy (iSS's cost goes with the cell count, not the hadrons): a
+    cell is kept with probability q = min(f E_cell / e_ref, 1) (min(f, 1) for cells without lab energy) and its ds
+    scaled by f / q, so every cell's mean emission is unchanged and no kept cell emits much more than e_ref of energy.
+    rng: numpy Generator (seeded by the caller for reproducible returns)."""
     fc = frac_block[blocks.of_cell]
+    if e_ref > 0:
+        if blocks.ecell is None:
+            blocks.ecell = np.clip(cell_lab_energy(blocks.cells)[0], 0.0, None)
+        ec = blocks.ecell
+        q = np.where(ec > 0, np.minimum(fc * ec / e_ref, 1.0), np.minimum(fc, 1.0))
+        rng = rng if rng is not None else np.random.default_rng()
+        sel = (fc > 0) & (rng.random(len(fc)) < q)
+        w = fc[sel] / np.maximum(q[sel], 1e-300)
+        out = blocks.cells[sel].copy()
+        out[:, SURF["ds0"]:SURF["ds3"] + 1] *= w[:, None]
+        return out.astype(np.float32)
     sel = fc > 0
     out = blocks.cells[sel].copy()
     out[:, SURF["ds0"]:SURF["ds3"] + 1] *= fc[sel, None]
@@ -441,7 +457,7 @@ def sample_dipole(core, iss, blocks: Blocks, field: DipoleField, seed, n_samples
     return out
 
 
-def sample_removed(core, iss, blocks, res: ReturnResult, seed, n_samples=1, decayer=None, seed_index=None):
+def sample_removed(core, iss, blocks, res: ReturnResult, seed, n_samples=1, decayer=None, seed_index=None, e_ref=0.0):
     """One iSS call per source on its weighted cells -> {source: dict(pid, p (n, 4), sample (n,))}. With a decayer the
     iSS primaries (undecayed; <keep_primaries> must be on in iSS's XML block) are decayed by Pythia. seed_index:
     {source: j} overrides the per-source seed index (default: the source's position in sorted order), e.g. to give
@@ -451,7 +467,7 @@ def sample_removed(core, iss, blocks, res: ReturnResult, seed, n_samples=1, deca
     for j, (src, fb) in enumerate(sorted(res.fraction.items())):
         if seed_index and src in seed_index:
             j = seed_index[src]
-        cells = weighted_cells(blocks, fb)
+        cells = weighted_cells(blocks, fb, rng=np.random.default_rng((int(seed) * 2 + j) * 7919 + 17), e_ref=e_ref)
         if len(cells) == 0:
             out[src] = {"pid": np.zeros(0, np.int64), "p": np.zeros((0, 4)), "sample": np.zeros(0, np.int64)}
             continue
