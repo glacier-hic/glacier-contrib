@@ -361,7 +361,7 @@ def thermal_ends(p_had, rng, etamax=3.0):
     return (np.vstack([p_had, te]) if len(te) else p_had), te
 
 
-def stored_remnants(p, inp):
+def stored_remnants(p, inp, exclude=None):
     """The job's beam remnants from its stored Pythia input inp (hadronization_input/ of a run_prod_oo_isr.py
     file: what iColored handed Pythia AFTER its colour closure), as parton rows to add to the stored partons p
     (N, 14).  inp = the jet partons (pstat >= 0, matched by momentum; the closure may have retagged them), the
@@ -377,7 +377,11 @@ def stored_remnants(p, inp):
     on_hole = {key(r[4:7]) for r in holes}
     # the closure's 1 GeV soft end partons (a job event that needed the fake fallback): E = |p| = 1 along the beam
     fake = (np.abs(P[:, 0] - 1.0) < 1e-9) & (np.hypot(P[:, 1], P[:, 2]) < 1e-9)
-    rem = np.array([key(q[1:4]) not in kept and key(q[1:4]) not in on_hole for q in P], bool) & ~fake
+    # exclude: momenta (k, 3) taken out before (models_prestep --mode deposit_*: <input>.removed.npz) -- they are
+    # still in the stored input but are deposited partons, not remnants
+    gone = {key(q) for q in exclude} if exclude is not None and len(exclude) else set()
+    rem = np.array([key(q[1:4]) not in kept and key(q[1:4]) not in on_hole and key(q[1:4]) not in gone for q in P],
+                   bool) & ~fake
     shower = (p[:, 0].max() + 1) if len(p) else 0
     rows = np.zeros((int(rem.sum()), 14))
     rows[:, 0], rows[:, 1], rows[:, 2] = shower, np.asarray(inp["pid"])[rem], 0
@@ -631,6 +635,9 @@ def main(argv=None) -> int:
     if a.deposit_soft is not None and ("has_medium" not in units or a.strip_tags != "none"):
         sys.exit(f"rehadronize_icolored.py: --deposit-soft needs units/has_medium in {src} and no --strip-tags")
     hf_in = None
+    removed_in = None
+    if a.beam_ends == "stored" and os.path.exists(src + ".removed.npz"):   # a prestep input: its deposited partons
+        removed_in = np.asarray(np.load(src + ".removed.npz")["removed"], float)
     if a.beam_ends == "stored":
         from jetscape.hadrons_h5 import HadronFile
         hf_in = HadronFile(src)
@@ -781,7 +788,9 @@ def main(argv=None) -> int:
                     p_had, nb, eb, n_open = add_beam_ends(p_i, ecm or 200.0)
                     sc = {**sc, "beam_ends": nb, "beam_end_energy": eb, "open_tags_before": n_open}
                 elif a.beam_ends == "stored":
-                    rows, nb, eb, n_open, n_bad = stored_remnants(p_i, hf_in.hadronization_input(int(unit_ids[ti])))
+                    rows, nb, eb, n_open, n_bad = stored_remnants(
+                        p_i, hf_in.hadronization_input(int(unit_ids[ti])),
+                        removed_in[removed_in[:, 0] == int(unit_ids[ti]), 3:6] if removed_in is not None else None)
                     if a.remnant_shower == "beam" and len(rows):
                         rows[:, 0] = -1                  # as the job's iColored: shower -1 = beam remnants
                     p_had = np.vstack([p_i, rows]) if len(rows) else p_i
