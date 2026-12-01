@@ -172,6 +172,8 @@ def groups():
            "B": [he["B"][0], ("ret", FR.format(t="H"), ("hole", "soft"))]}
     for v in ("A1", "A2", "A3", "A4", "A5", "A10", "A20", "AM2", "AM3"):
         hef[v] = [he[v][0], ("ret", FR.format(t=v), T3)]
+    for v in ("A2D1", "A2D2", "A2D3", "A2S1", "A2S2", "AM1"):      # drag (A2 + Delta, size rule) and AM1
+        hef[v] = [("frag", MOD.format(v=v, s="{s}"), "all"), ("ret", FR.format(t=v), T3)]
     for e in (20, 40):
         hef[f"AS{e}"] = [he[f"AS{e}"][0], ("ret", FR.format(t="H"), ("hole", "soft"))]
     henf = {}
@@ -180,7 +182,9 @@ def groups():
         henf[tag] = {"IB": [g["IB"][0], ("ret", FR.format(t=f"IBn{k}"), T3)],
                      "D": [g["D"][0], ("ret", FR.format(t=f"HN{k}"), ("hole", "soft"))],
                      "B": [g["B"][0], ("ret", FR.format(t=f"HN{k}"), ("hole", "soft"))],
-                     **{v: [g[v][0], ("ret", FR.format(t=f"{v}n{k}"), T3)] for v in ("A2", "A3")}}
+                     **{v: [g[v][0], ("ret", FR.format(t=f"{v}n{k}"), T3)] for v in ("A2", "A3")},
+                     **{v: [("frag", MOD.format(v=v, s="{s}"), "all"), ("ret", FR.format(t=f"{v}n{k}"), T3)]
+                        for v in ("A2S2", "A2D2")}}
     return {"heavyend_fast": hef, "heavyend_fast_null2": henf["null2"], "heavyend_fast_null1": henf["null1"],
             "heavyend": he, "heavyend_null2": hen["null2"], "heavyend_null1": hen["null1"],
             "stageD": sd, "stageD_null": sdn, "stageD_pp": sdp, "run1null": run1null, "p5": P5, "cut2": cut2, "p5vsB2": {**P5, "B2": real["B2"], "B": real["B"], "D": real["D"],

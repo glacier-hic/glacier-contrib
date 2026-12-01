@@ -153,6 +153,19 @@ def parse_args(argv=None):
                         "(iColored <end_hadron_back>) is taken out and handed back to the fluid: its four-momentum "
                         "becomes a soft row at the end's exit point (returned +1); the end itself stays borrowed "
                         "(-1). Per end: <out stem>_endback.npz (hadron, end, hadron - end)")
+    p.add_argument("--drag", type=float, default=None,
+                   help="surface closures (local test): every surviving parton loses this momentum [GeV] along its "
+                        "direction before fragmentation, deposited at its exit point (soft row, returned +1); "
+                        "deposited whole if its rest-frame energy would fall below 2 GeV")
+    p.add_argument("--drag-kappa", type=float, default=None, dest="drag_kappa",
+                   help="instead of --drag: Delta = kappa [GeV/fm] * L, L = --drag-shell / |cos theta| (parton against "
+                        "the surface normal, cell rest frame), capped at --drag-lmax; Delta = 0 for partons never in "
+                        "the fluid")
+    p.add_argument("--drag-shell", type=float, default=1.0, dest="drag_shell")
+    p.add_argument("--drag-lmax", type=float, default=4.0, dest="drag_lmax")
+    p.add_argument("--drag-ecut", type=float, default=2.0, dest="drag_ecut",
+                   help="--drag: a parton whose rest-frame energy falls below this is deposited whole (the deposition "
+                        "run's <deposit_soft_ecut>; default 2 GeV)")
     p.add_argument("--stranded", default="auto", choices=("auto", "off"),
                    help="a sample Pythia cannot fragment after every reseed (a survivor on a string below threshold): "
                         "auto (default) takes the survivors of the lightest colour singlet of the failed record off "
@@ -468,6 +481,82 @@ def spectator_list(p_had, rem, kept_u, mode, e_end, rng, ecm=200.0, beam=False):
             "x": np.asarray(X, float).reshape(-1, 4)}
 
 
+def _boost_to(v, p4):
+    """p4 (E, px, py, pz) into the frame moving with velocity v (3,)."""
+    v2 = float(v @ v)
+    if v2 <= 0:
+        return np.asarray(p4, float)
+    g = 1.0 / np.sqrt(1.0 - min(v2, 0.999999))
+    vp = float(v @ p4[1:])
+    return np.r_[g * (p4[0] - vp), p4[1:] + ((g - 1) * vp / v2 - g * p4[0]) * v]
+
+
+def drag_apply(p_had, rem, kept_u, fixed, kappa, shell, lmax, cells, tree, ecut=2.0):
+    """--drag / --drag-kappa: before fragmentation every surviving parton loses Delta along its own direction
+    (massless, on shell); Delta goes to the fluid as a soft row at the exit point (the four-momentum Delta (1, n));
+    if the parton's rest-frame energy (lab energy outside the fluid) would fall below ecut, it is deposited whole.
+    Delta = fixed, or kappa * L with L = shell / |cos theta| (theta: parton direction against the surface normal of
+    the nearest freeze-out cell, both in the cell rest frame), capped at lmax; partons not in the kept table (never
+    in the fluid): Delta = 0 with the rule. Returns (partons, removed, soft rows without sample, per-parton stats)."""
+    q, r = p_had.copy(), rem.copy()
+    k0 = kept_u[kept_u[:, 1] == 0] if len(kept_u) else np.zeros((0, 20))
+    soft, stats = [], []
+    for k in np.where((q[:, 2] >= 0) & (r == 0))[0]:
+        pv = q[k, 4:7].copy()
+        pa = float(np.sqrt(pv @ pv))
+        if pa <= 0:
+            continue
+        n = pv / pa
+        x = q[k, 7:11].copy()
+        kr = None
+        if len(k0):
+            d = np.abs(k0[:, 11:15] - x).sum(1)
+            j = int(np.argmin(d))
+            if d[j] < 1e-6 * max(np.abs(x).sum(), 1.0):
+                kr = k0[j]
+        v = kr[17:20].astype(float) if kr is not None else np.zeros(3)
+        cos_t, L = np.nan, np.nan
+        if fixed is not None:
+            delta = fixed
+        elif kr is None:
+            delta = 0.0
+        else:
+            t, z = x[0], x[3]
+            tau = np.sqrt(max(t * t - z * z, 1e-12))
+            eta = np.arctanh(np.clip(z / max(t, 1e-12), -0.999999, 0.999999))
+            _, ic = tree.query([tau, x[1], x[2], tau * eta])
+            c = cells[ic]
+            d0, d1, d2, d3 = c[4], c[5], c[6], c[7]
+            nt = np.cosh(eta) * d0 - np.sinh(eta) * d3 / tau
+            nz = -np.sinh(eta) * d0 + np.cosh(eta) * d3 / tau
+            N = np.array([nt, -d1, -d2, -nz])                      # contravariant normal (lab)
+            ns = _boost_to(v, N)[1:]
+            ps = _boost_to(v, np.r_[pa, pv])[1:]
+            nn, pn = np.sqrt(ns @ ns), np.sqrt(ps @ ps)
+            cos_t = float(ns @ ps / (nn * pn)) if nn > 1e-9 * max(abs(N[0]), 1e-12) and pn > 0 else 0.0
+            L = min(shell / max(abs(cos_t), 1e-12), lmax)
+            delta = kappa * L
+        if delta <= 0:
+            stats.append([k, 0.0, L, cos_t, 0, int(kr is not None), pa])
+            continue
+        p_new = max(pa - delta, 0.0)
+        e_after = _boost_to(v, np.r_[p_new, n * p_new])[0] if kr is not None else p_new
+        whole = e_after < ecut
+        if whole:                     # deposited whole: its own row (the kept row if it has one)
+            row = kr.copy() if kr is not None else np.r_[0, 0, q[k, 1], q[k, 3:7], x, x, 0.0, q[k, 3], 0, 0, 0]
+            r[k] = 1
+            dep = pa
+        else:
+            dp4 = np.r_[delta, n * delta]
+            row = np.r_[0, 0, 21, dp4, x, x, 0.0, _boost_to(v, dp4)[0], v]
+            q[k, 4:7] = n * p_new
+            q[k, 3] = p_new
+            dep = delta
+        soft.append(row)
+        stats.append([k, dep, L, cos_t, int(whole), int(kr is not None), pa])
+    return q, r, soft, np.asarray(stats, float).reshape(-1, 7)
+
+
 def surface_input(p, soft_u, kept_u, null=False):
     """The surface closure's input for one event: p (N, 14) the stored tagged partons (with null: LBT's holes and a
     positive copy of each with its hole's tags); soft_u / kept_u the deposition run's rows of this event, sample 0
@@ -545,6 +634,7 @@ def main(argv=None) -> int:
     n_out, src_of = n, np.arange(n)          # output unit -> source (tagged) unit; differs only with a surface run
     stranded_soft = []
     endback_rows = []
+    drag_rows, drag_trees = [], {}
     audit_keys = AUDIT_KEYS + (SURFACE_AUDIT_KEYS if surf else ())
     if surf:
         if not a.surface_from:
@@ -589,6 +679,7 @@ def main(argv=None) -> int:
         partner_rows = []
         stranded_soft = []                   # --stranded: survivors deposited (soft rows, the failing sample)
         endback_rows = []                    # --end-hadron-back: per end (unit, sample, pid, n, hadron, end, diff, ...)
+        drag_rows, drag_trees = [], {}       # --drag / --drag-kappa: per parton (unit, row, deposit, L, cos, whole, fluid, p)
 
     had = ET.fromstring(ICOLORED_XML)
     had.find("colour_closure").text = a.closure
@@ -699,6 +790,23 @@ def main(argv=None) -> int:
                                               a.spectator_energy,
                                               np.random.default_rng(int(h.seed("jet_frag", i, 77777))),
                                               ecm or 200.0, a.surface_partner == "beam")
+                    if a.drag is not None or a.drag_kappa is not None:   # drag before fragmentation (local test)
+                        if bgu not in drag_trees:
+                            drag_trees.clear()
+                            cc = np.asarray(pfile.surface_unit("bg", bgu), float)
+                            from scipy.spatial import cKDTree
+                            drag_trees[bgu] = (cc, cKDTree(np.c_[cc[:, 0], cc[:, 1], cc[:, 2], cc[:, 0] * cc[:, 3]]))
+                        cc, tr = drag_trees[bgu]
+                        p_had, rem_i, dsoft, dst = drag_apply(p_had, rem_i, med["kept"][med["kept"][:, 0] == i],
+                                                              a.drag, a.drag_kappa, a.drag_shell, a.drag_lmax, cc, tr,
+                                                              ecut=a.drag_ecut)
+                        for jj in range(a.n_frag):
+                            for row in dsoft:
+                                rr = np.asarray(row, float).copy()
+                                rr[0], rr[1] = i, jj
+                                stranded_soft.append(rr)
+                        if len(dst):
+                            drag_rows.append(np.c_[np.full(len(dst), i), dst])
                     if a.surface_null:
                         p_i = p_had.copy()               # partons/: the null input (holes and copies)
                 if a.thermal_ends:
@@ -940,6 +1048,9 @@ def main(argv=None) -> int:
                 d = f.create_dataset(k, data=th if k == "thermal" else v)
                 for ak, av in med_attrs[k].items():
                     d.attrs[ak] = av
+        if a.drag is not None or a.drag_kappa is not None:
+            np.savez(ostem + "_drag.npz", rows=np.vstack(drag_rows) if drag_rows else np.zeros((0, 8)),
+                     cols=np.array(["unit", "row", "deposit_E", "L", "cos_theta", "whole", "in_fluid", "p_before"]))
         if a.end_hadron_back:
             np.savez(ostem + "_endback.npz", rows=np.asarray(endback_rows, float).reshape(-1, 20),
                      cols=np.array(["unit", "sample", "primary_pid", "n_final", "hE", "hpx", "hpy", "hpz", "eE", "epx",
