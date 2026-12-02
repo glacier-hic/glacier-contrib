@@ -20,5 +20,16 @@ drivers in `../prod_*` take their defaults from here (`run_prod.CONFIG`); pass a
 | `OO_5360_jet.xml`, `NeNe_5360_jet.xml` | O+O and Ne+Ne 5.36 TeV 0–10 % with a jet (b < 2.09 / 2.41 fm, the 0–10 % of minimum-bias 3dMCGlauber; ¹⁶O / PGCM ²⁰Ne tables): `PbPb_0_10_jet.xml`'s set, untuned for small systems, `<extraHard><pTHatMin>` 10 GeV ([PLAN_multi_hard.md](../../../../docs/Plans/PLAN_multi_hard.md) §3.9). `b_max` 20: minimum bias. Name the files with `TAG_PREFIX=OO_5360_seed` / `NeNe_5360_seed` (or `--out`) | `run_prod_jet.py` with `grid_oo.yaml` |
 | `grid_oo.yaml` | output grid, O+O and Ne+Ne (default of `run_prod_oo_isr.py`) | |
 
+**Energy loss in the two-stage XMLs** (`AuAu_MCGlauber_MUSIC_0_10_jet.xml`, `PbPb_0_10_jet.xml`,
+`PbPb_0_30_ZJet.xml`, `OO_5360_jet.xml`, `NeNe_5360_jet.xml`): JETSCAPE's AA22 Type 3 setting since
+2026-12-02 (arXiv:2204.01163, Table II: Matter `QhatParametrizationType` 5, α_s 0.3, `qhatA` 10,
+`qhatB` 100, `vir_factor` 0.25, Q0 2 GeV; LBT α_s 0.3; `hydro_Tc` 0.16), as in
+`AuAu_JS_tune_AA22_3d.xml`; before, q̂ type 1 with α_s 0.25: samples from before and after are not
+combinable. The Au+Au file also has the RHIC bulk tune's 3dMCGlauber parameters since then. Not
+validated in the two-stage chain (AA22 was tuned without a liquefier, on a 2+1D medium); the
+energy loss starts at MUSIC's τ0 (0.424 fm/c), not AA22's 0.6 fm/c. Their p+p reference is PP19:
+`run_prod_vacuum.py` given one of these files runs Matter in vacuum with Q0 2 GeV, not PP19's
+1 GeV, so pass a PP19 XML (200 GeV: `../analysis/AuAu-RHIC/refs/pp19_200.xml`).
+
 Each job writes the XML it ran next to its output (`<stem>.xml`) and stores it in its files
 (`prod_user_xml`), so a file always records what it was made with.

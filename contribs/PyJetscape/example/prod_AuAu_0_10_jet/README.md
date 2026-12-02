@@ -1812,9 +1812,16 @@ In short:
   (`CausalLiquefier.cc`). `run_prod_jet.py` refuses a mismatch. From `late_tau_switch` on, MUSIC
   passes its new step to the liquefier itself ([MUSIC's late time step](#musics-late-time-step-default)):
   `dtau` stays 0.02. `dx/dy/deta` are only printed by the C++.
-- **Liquefier and energy-loss parameters** are those of FastHydro's
-  `AuAu_FastHydro_tune_0_10_wake.xml` (`tau_delay` 1 fm, Matter + LBT with α_s 0.25, Q0 2
-  GeV), so MUSIC pairs and FastHydro wake files can be compared directly.
+- **Liquefier parameters** are those of FastHydro's `AuAu_FastHydro_tune_0_10_wake.xml`
+  (`tau_delay` 1 fm). **The energy loss** is JETSCAPE's AA22 setting since 2026-12-02
+  (arXiv:2204.01163 Table II, Type 3: Matter `QhatParametrizationType` 5, α_s 0.3, `qhatA` 10,
+  `qhatB` 100, `vir_factor` 0.25, Q0 2 GeV; LBT α_s 0.3), in all two-stage XMLs; before, Matter + LBT
+  with α_s 0.25 and q̂ type 1, as FastHydro's wake file (pairs made before and after are not
+  combinable, and the comparison with FastHydro's wake files no longer holds for the energy loss).
+  Not validated in this chain; the p+p reference that belongs to it is PP19 (`run_prod_vacuum.py`
+  with this XML runs Matter in vacuum with Q0 2 GeV, not PP19's 1 GeV: pass a PP19 XML,
+  `../analysis/AuAu-RHIC/refs/pp19_200.xml` at 200 GeV). The Au+Au XML also has the RHIC bulk
+  tune's 3dMCGlauber parameters since then (as `../config/AuAu_JS_tune_AA22_3d.xml`).
 - **Late droplets are lost.** Once the string sources are done, MUSIC stops at freeze-out,
   whether or not droplets are still due. Anything depositing later never reaches MUSIC_2;
   `diag/E_droplets_late` says how much.

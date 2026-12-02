@@ -1,4 +1,22 @@
 <?xml version="1.0"?>
+<!-- JETSCAPE's AA22 energy loss (arXiv:2204.01163, Table II: MATTER + LBT, Type 3): Matter
+     QhatParametrizationType 5, alphas 0.3, qhatA 10, qhatB 100, vir_factor 0.25, Q0 2.0, hydro_Tc
+     0.16; Lbt alphas 0.3.  The paper uses the same parameters at 200 GeV, 2.76 and
+     5.02 TeV.  Its p+p reference is PP19 (arXiv:1910.05481) at 5.36 TeV: Matter in
+     vacuum with Q0 1 GeV and vir_factor 0.25, Pythia's ISR and MPI on, FSR off, Colorless.  NOTE:
+     run_prod_vacuum.py given this file runs Matter in vacuum with this file's Q0 2.0, which is not
+     PP19; pass a PP19 XML instead (none tracked yet at 5.36 TeV; analysis/AuAu-RHIC/refs/pp19_200.xml is the 200 GeV one).
+     CHANGED 2026-12-02 from QhatParametrizationType 1 with alphas 0.25 (Matter and Lbt): samples
+     made before and after are not combinable.
+     AA22 was tuned with recoils and holes and Colorless hadronization on a 2+1D medium (TRENTo +
+     VISHNU), without a liquefier or a second hydro leg; in this two-stage chain (liquefier, jet
+     hydro leg) it is not validated.  For this LHC system there is no comparison with data on our
+     media at all.  Model results with this file are not vetted.
+     Differences from Table II: the energy loss starts with the hydro, at MUSIC's tau0 (0.424
+     fm/c here; X-SCAPE replaces <Eloss><tStart> by the hydro's start time, Matter at each point's
+     own proper time, tStart_at_point 1), not at the paper's tau_0 = 0.6 fm/c; the medium is
+     3dMCGlauber + 3D MUSIC, not the paper's.  The older comments below (FastHydro's Eloss settings,
+     an unchanged MCGlauber) predate this change. -->
 <!-- O+O 5.36 TeV, 0-10 % (b < 2.09 fm), two-stage jet production with the event's other
      hard scatterings (js-contrib docs/Plans/PLAN_multi_hard.md, decisions D10-D12, 2026-10-30).
      Made from PbPb_0_10_jet.xml (the production Pb+Pb set, D11) with: O nuclei from 3dMCGlauber's
@@ -352,8 +370,15 @@
       <brick_med> 0 </brick_med>
       <hydro_Tc> 0.16 </hydro_Tc>
       <qhat0> -2.0 </qhat0>
-      <alphas> 0.25 </alphas>
-      <QhatParametrizationType> 1 </QhatParametrizationType>
+      <!-- JETSCAPE's AA22 Type 3 (arXiv:2204.01163 Table II, eqs. 24-27; since 2026-12-02, was
+           QhatParametrizationType 1 with alphas 0.25): q-hat with running coupling times f(Q^2)
+           (qhatA 10, qhatB 100), alpha_s^fix 0.3, Q_sw = Q0 2 GeV, T_c = hydro_Tc 0.16, initial
+           virtuality <= pT^2/4 (vir_factor 0.25) -->
+      <alphas> 0.3 </alphas>
+      <QhatParametrizationType> 5 </QhatParametrizationType>
+      <vir_factor> 0.25 </vir_factor>
+      <qhatA> 10 </qhatA>
+      <qhatB> 100 </qhatB>
     </Matter>
 
     <Lbt>
@@ -362,7 +387,7 @@
       <in_vac> 0 </in_vac>
       <only_leading> 0 </only_leading>
       <hydro_Tc> 0.16 </hydro_Tc>
-      <alphas> 0.25 </alphas>
+      <alphas> 0.3 </alphas>   <!-- AA22 (2204.01163 Table II); was 0.25 before 2026-12-02 -->
       <run_alphas> 1 </run_alphas>
     </Lbt>
   </Eloss>

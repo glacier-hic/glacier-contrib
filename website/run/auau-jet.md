@@ -28,7 +28,9 @@ jets (`--reuse N`, or several pT̂ windows with `--pthat-bins`): MUSIC_1 runs on
 background, MUSIC_2 once per jet. MUSIC_2 also starts from MUSIC_1's saved state just before
 the first droplet can deposit (τ ≈ 1 fm/c), with bit-identical output; this is on by default.
 The physics settings (EOS, liquefier, Matter and LBT) are discussed in
-[The physics](../about/physics.md).
+[The physics](../about/physics.md). The energy loss is JETSCAPE's AA22 Type 3 setting
+(arXiv:2204.01163) since 2026-12-02, q̂ type 1 with α_s 0.25 before; samples from before and after
+are not combinable.
 
 ## 1. Checks before a campaign
 

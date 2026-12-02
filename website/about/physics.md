@@ -110,7 +110,11 @@ The hard scattering comes from PYTHIA 8 ([arXiv:1410.3012](https://arxiv.org/abs
   partons pass \(|y| < Y\). Rejected events are regenerated before any shower or hydro, and the
   stored cross sections are corrected by the kept/tried fraction.
 - **A pp reference:** `run_prod_vacuum.py` runs the same PythiaGun and MATTER in vacuum, with
-  no medium.
+  no medium. The reference that belongs to the AA22 energy loss is JETSCAPE's PP19
+  ([arXiv:1910.05481](https://arxiv.org/abs/1910.05481): MATTER in vacuum down to
+  \(Q_0\) = 1 GeV); given a two-stage XML, `run_prod_vacuum.py` takes that file's MATTER with
+  \(Q_0\) = 2 GeV instead, so pass a PP19 XML for the reference (at 200 GeV
+  `analysis/AuAu-RHIC/refs/pp19_200.xml`; none tracked yet at the LHC energies).
 - **The event's other hard scatterings (optional):** `--extra-hard` adds
   \(N \sim\) Poisson\((N_{\rm coll}\,\sigma(\hat p_T > p_0)/\sigma_{NN})\) more, each at
   its own binary collision: section [15](#15-the-events-other-hard-scatterings).
@@ -133,17 +137,31 @@ low virtuality.
   on-shell partons with elastic scatterings and medium-induced radiation. It takes over below
   \(Q_0\). The switch between the two is arbitrated by `<mutex>ON</mutex>`; MATTER comes first in
   the XML because it sets the virtuality LBT takes over at.
-- **Couplings and \(\hat q\).** Both use \(\alpha_s\) = 0.25; LBT runs its coupling
-  (`run_alphas` 1). MATTER's \(\hat q\) has the HTL form with one running and one fixed coupling
-  and no virtuality dependence (`QhatParametrizationType` 1):
+- **Couplings and \(\hat q\): JETSCAPE's AA22 setting** (arXiv:2204.01163, Table II, "Type 3"),
+  in all two-stage XMLs since 2026-12-02 and in the one-leg `config/AuAu_JS_tune_AA22_3d.xml`:
+  \(\alpha_s^{\rm fix}\) = 0.3 in MATTER and LBT (LBT runs its coupling, `run_alphas` 1), and
+  MATTER's \(\hat q\) is the HTL form with one running and one fixed coupling times a
+  virtuality factor (`QhatParametrizationType` 5, `qhatA` 10, `qhatB` 100):
 
     \[
     \hat q = C_A\,\frac{42\,\zeta(3)}{\pi}\;\alpha_s^{\rm run}(2ET)\,\alpha_s^{\rm fix}\,T^3
-    \ln\frac{2ET}{m_D^2},\qquad m_D^2 = \frac{4\pi\alpha_s^{\rm fix}\,T^2\,(6+N_f)}{6},\; N_f = 3.
+    \ln\frac{2ET}{m_D^2}\; f(Q^2),\qquad
+    f(Q^2) = \frac{1 + 10\ln^2 Q_{\rm sw}^2 + 100\ln^4 Q_{\rm sw}^2}{1 + 10\ln^2 Q^2 + 100\ln^4 Q^2}
+    \;(Q^2 > Q_{\rm sw}^2),\quad 1 \text{ otherwise},
     \]
 
+  with \(m_D^2 = 4\pi\alpha_s^{\rm fix}T^2(6+N_f)/6\), \(N_f\) = 3, \(Q_{\rm sw} = Q_0\) = 2 GeV and the
+  initial virtuality limited by \(p_T^2/4\) (`vir_factor` 0.25). Before 2026-12-02 the two-stage
+  XMLs had \(\alpha_s\) = 0.25 without the virtuality factor (`QhatParametrizationType` 1, the
+  paper's Type 2); samples made before and after are not combinable. AA22 was tuned with recoils,
+  holes and Colorless on a 2+1D medium without a liquefier; in the two-stage chain it is not
+  validated, and at the LHC energies there is no comparison on these media.
+
 - **Where the medium acts.** Both modules interact only where \(T \ge\) 160 MeV (`hydro_Tc`),
-  and only from the hydro start time on. The time step is 0.1 fm/c, up to 20 fm/c (Au+Au,
+  and only from the hydro start time on: MUSIC's \(\tau_0\) = 0.424 fm/c, which replaces
+  `<Eloss><tStart>` (MATTER at each point's own proper time, `tStart_at_point` 1). AA22's own
+  start is \(\tau_0\) = 0.6 fm/c; the paper finds the \(R_{AA}\) insensitive to it between 0.3
+  and 0.9 fm/c (its Fig. 9). The time step is 0.1 fm/c, up to 20 fm/c (Au+Au,
   Pb+Pb) or 50 fm/c (O+O).
 - **Recoils and holes.** MATTER runs with `recoil_on` 1 and LBT always produces them: a
   scattering kicks a medium parton out (the recoil) and leaves a hole, a negative-energy parton
@@ -298,6 +316,11 @@ fit: the productions freeze out at T_fo = 150 MeV rather than on the paper's ene
 pass it to MUSIC, and no afterburner runs after iSS. The Pb+Pb, Z+jet, O+O and Ne+Ne inputs use
 the RHIC set unchanged; the paper's Pb+Pb 5.02 TeV refit (Table V: e_sw = 0.120 GeV/fm³,
 T ≈ 136 MeV, and y_loss(y = 10) = 2.800) is not applied.
+Since 2026-12-02 the Au+Au two-stage XML (`AuAu_MCGlauber_MUSIC_0_10_jet.xml`) uses instead the
+string parameters of this project's RHIC bulk tune, as `config/AuAu_JS_tune_AA22_3d.xml` (the
+Au+Au validation's medium): BG 5.0, shadowing factor 0.45, rapidity-loss nodes 1.6 / 2.15 / 2.15 /
+2.15 with variance 0.45 (the MAP values above: 3.96, 0.0, 1.61 / 1.685 / 1.685 / 2.95, 0.682);
+MUSIC's settings are unchanged.
 
 | | setting |
 |---|---|
