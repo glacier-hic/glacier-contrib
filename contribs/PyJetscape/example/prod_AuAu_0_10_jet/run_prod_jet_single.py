@@ -67,7 +67,7 @@ file keeps (iSS still samples everything).
 
     python run_prod_jet_single.py --events 20 --seed 1 --reuse 20 --bulk-hadrons --bulk-eta-max 1.5 ...
     python run_prod_jet_single.py --bulk-only --events 10 --seed 1 --bulk-oversample 5 \\
-        --user-xml ../analysis/AuAu-RHIC/auau_run1.xml
+        --user-xml ../config/AuAu_JS_tune_AA22_3d.xml
 """
 
 from __future__ import annotations

@@ -18,12 +18,12 @@ hadronization variants: those studies are on branch `oo_rhic_run` (`analysis/OO-
 | hard process | PythiaGun, 200 GeV, `HardQCD:all`, Pythia's ISR and MPI on, FSR off, p̂<sub>T</sub> windows from 5 GeV | the same |
 | energy loss | MATTER (Q0 2 GeV, recoils) + LBT with JETSCAPE's Type 3 settings (arXiv:2204.01163: QhatParametrizationType 5, α<sub>s</sub> 0.3, q̂A 10, q̂B 100, LBT α<sub>s</sub> 0.3) | MATTER in vacuum to Q0 1 GeV (`refs/pp19_200.xml`) |
 | hadronization | Colorless (close-pair shift at its default 1), π⁰, η and resonances decayed, weakly decaying strange hadrons not (`refs/hadronize_pp19_icdecays.xml`); the medium's holes in Colorless's negative pass | the same |
-| driver | `prod_AuAu_0_10_jet/run_prod_jet_single.py` with `auau_run1_args.txt` (user XML `auau_run1.xml`) | `prod_AuAu_0_10_jet/run_prod_vacuum.py` |
+| driver | `prod_AuAu_0_10_jet/run_prod_jet_single.py` with `auau_run1_args.txt` (user XML `config/AuAu_JS_tune_AA22_3d.xml`) | `prod_AuAu_0_10_jet/run_prod_vacuum.py` |
 
 The two hard processes are the same by construction: PythiaGun itself sets `PartonLevel:ISR = on`,
 `PartonLevel:MPI = on`, `PromptPhoton:all = on` and the FSR from `<FSR_on>` (0 in both) before the XML's
 lines, and neither job changes the PDF or the tune, so the explicit ISR and MPI lines of `pp19_200.xml`
-repeat the defaults; `auau_run1.xml` writes the same two lines for Au+Au (run 1's job XMLs had only
+repeat the defaults; `config/AuAu_JS_tune_AA22_3d.xml` writes the same two lines for Au+Au (run 1's job XMLs had only
 `HardQCD:all = on`; the job XML is otherwise unchanged, and the partons of a remade run-1 job are bit
 identical to the stored ones, see below). Pythia's ISR here is the initial-state shower inside Pythia's hard
 event, with no momentum taken from the medium's strings; its MPI add soft partons to the hard event, which
@@ -140,7 +140,7 @@ The medium of this chain does not respond to the jet (no liquefier, no second hy
 are the unmodified background event. Two ways to get them, both iSS in the job on MUSIC's freeze-out surface
 (`config/hadronize.xml`'s iSS settings, those of `hadronize.py`), both writing `<stem>_hadrons_bulk_bg.h5`:
 
-- **Bulk samples alone**: `run_bulk.sh` runs run 1's medium (`auau_run1.xml`: its string and hydro settings,
+- **Bulk samples alone**: `run_bulk.sh` runs run 1's medium (`config/AuAu_JS_tune_AA22_3d.xml`: its string and hydro settings,
   b < 4.7 fm), MUSIC, the surface and iSS, and writes the bulk hadrons only (`run_prod_jet_single.py
   --bulk-only`: no hard process, no energy loss; one unit per hydro event with `--oversample` samples).
   `./run_bulk.sh --out DIR quick` is one job of two hydro events, `./run_bulk.sh --out DIR 300` 300 hydro
@@ -209,8 +209,8 @@ extension, made on the GB10, is reproduced exactly.
 |---|---|
 | `run_validation.sh` | the launcher: run 1 (a, b, c), PP19 (pp19, pp19ext), Pythia 8, quick test; `--bulk` for the bulk hadrons |
 | `run_bulk.sh` | bulk samples of run 1's medium and nothing more (`run_prod_jet_single.py --bulk-only`), quick test and size |
-| `auau_run1.xml` | run 1's user XML: `config/AuAu_MCGlauber_MUSIC_0_10_jet.xml` with run 1's settings in place (the RHIC bulk tune's 3dMCGlauber parameters, b < 4.7 fm, the MUSIC grid, Type 3, Pythia's ISR and MPI lines explicit) |
-| `auau_run1_args.txt` | the remaining arguments of `run_prod_jet_single.py` (the user XML, the parton rapidity cut, the hadronization XML, the acceptance) |
+| `../../config/AuAu_JS_tune_AA22_3d.xml` | run 1's user XML (moved to `config/` so that it can be used directly): `config/AuAu_MCGlauber_MUSIC_0_10_jet.xml` with run 1's settings in place (the RHIC bulk tune's 3dMCGlauber parameters, b < 4.7 fm, the MUSIC grid, JETSCAPE's Type 3 MATTER + LBT, Pythia's ISR and MPI lines explicit) |
+| `auau_run1_args.txt` | run 1's driver options for `run_prod_jet_single.py` (the user XML above, the parton rapidity cut, the hadronization XML, the acceptance); the physics settings are all in the XML |
 | `auau_raa.py`, `pp_ref_check.py` | the Au+Au R<sub>AA</sub> and the p+p comparison → `results/` |
 | `auau_validation.ipynb` | the notebook, tracked with its outputs (the figures of the stored samples); further executed copies go to `results/` (git-ignored) |
 | `results/auau_raa_run1.json`, `results/pp_ref_check.json` | the tracked results of the stored samples (the rest of `results/` is git-ignored) |

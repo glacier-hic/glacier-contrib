@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # analysis/AuAu-RHIC/run_bulk.sh -- bulk samples of run 1's medium, and nothing more: central Au+Au 200 GeV
-# with run 1's string and hydro settings (auau_run1.xml: 3dMCGlauber with the RHIC bulk tune, b < 4.7 fm,
+# with run 1's string and hydro settings (config/AuAu_JS_tune_AA22_3d.xml: 3dMCGlauber with the RHIC bulk tune, b < 4.7 fm,
 # MUSIC), MUSIC's freeze-out surface, iSS in the job -> the bulk hadrons, one unit per hydro event
 # (<stem>_hadrons_bulk_bg.h5, jetscape.hadrons_h5).  No hard process, no energy loss, no analysis.
 #
@@ -24,7 +24,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EX="$(cd "$HERE/../.." && pwd)"
 OUT=${OUT:-}; XB=${XSCAPE_BUILD:-}; J=6; PER=10; OVER=1; SEED0=950001; ETA=; DRY=0; SIZE=
-usage() { sed -n '2,21p' "$0"; exit 2; }
+usage() { sed -n '2,22p' "$0"; exit 2; }
 extra=()
 while [ $# -gt 0 ]; do
   case $1 in
@@ -51,7 +51,7 @@ else
   NJOBS=$(( (SIZE + PER - 1) / PER )); DIR=$OUT/bulk
   [ $((NJOBS * PER)) -eq "$SIZE" ] || echo "note: $NJOBS jobs x $PER = $((NJOBS * PER)) hydro events"
 fi
-args=(--bulk-only --bulk-oversample "$OVER" --user-xml "$HERE/auau_run1.xml" --seed-registry none)
+args=(--bulk-only --bulk-oversample "$OVER" --user-xml "$EX/config/AuAu_JS_tune_AA22_3d.xml" --seed-registry none)
 [ -n "$XB" ] && args+=(--build "$XB")
 [ -n "$ETA" ] && args+=(--bulk-eta-max "$ETA")
 cmd=(../prod_AuAu_0_10/run_jobs.sh -j "$J" --mps --stagger 10 "$NJOBS" "$PER" "$SEED0" "$DIR"

@@ -131,11 +131,16 @@ MUSIC's freeze-out surface -> iSS (in the job; default)         -> <stem>_hadron
   subtraction, decay the bulk's π⁰, η, Σ⁰ the same way first or use species both treat alike.
 
 ```bash
-# JETSCAPE's MATTER+LBT default (2204.01163, Type 3) on the RHIC-tune Au+Au 0-10 % medium: the settings of
-# the Au+Au validation (run 1), tracked in ../analysis/AuAu-RHIC/auau_run1_args.txt and auau_run1.xml (b < 4.7 fm included)
+# JETSCAPE's MATTER+LBT Type 3 setting (2204.01163) on the RHIC-tune Au+Au 0-10 % medium (b < 4.7 fm):
+# ../config/AuAu_JS_tune_AA22_3d.xml holds all physics settings; jet file and bulk file
+python run_prod_jet_single.py --events 200 --seed 1 --reuse 20 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+    --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
+    --parton-ymax 1 --parton-y-mode any --eta-max 1.5 --outdir OUT
+# exactly as the Au+Au validation's run 1 (its driver options in ../analysis/AuAu-RHIC/auau_run1_args.txt:
+# the same plus the validation's hadronization XML; no bulk file)
 python run_prod_jet_single.py --events 200 --seed 942001 --reuse 20 \
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
-    $(cat ../analysis/AuAu-RHIC/auau_run1_args.txt) --no-bulk-hadrons --outdir OUT   # as run 1: no bulk file
+    $(cat ../analysis/AuAu-RHIC/auau_run1_args.txt) --no-bulk-hadrons --outdir OUT
 python run_prod_jet_single.py --events 1 --seed 1 --dry-run      # check, print the plan
 ```
 

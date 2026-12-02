@@ -9,6 +9,7 @@ drivers in `../prod_*` take their defaults from here (`run_prod.CONFIG`); pass a
 |---|---|---|
 | `AuAu_MCGlauber_MUSIC_0_10_fast.xml` | Au+Au 200 GeV 0–10 %, hydro only | `../prod_AuAu_0_10/run_prod.py` |
 | `AuAu_MCGlauber_MUSIC_0_10_jet.xml` | Au+Au 200 GeV 0–10 % with a jet (PythiaGun, Matter + LBT, liquefier, two MUSIC legs) | `../prod_AuAu_0_10_jet/run_prod_jet.py`, `run_prod_vacuum.py` (its pp reference) |
+| `AuAu_JS_tune_AA22_3d.xml` | Au+Au 200 GeV 0–10 % (b < 4.7 fm) with a jet: JETSCAPE's Type 3 MATTER + LBT settings (arXiv:2204.01163) on 3dMCGlauber with the RHIC bulk tune and 3D MUSIC, PythiaGun, for Colorless; the user XML of the Au+Au validation's run 1 ([`../analysis/AuAu-RHIC/`](../analysis/AuAu-RHIC/README.md)), its p+p reference there in `refs/pp19_200.xml` | `../prod_AuAu_0_10_jet/run_prod_jet_single.py` (one hydro leg) |
 | `PbPb_0_10_jet.xml` | Pb+Pb 5.02 TeV 0–10 % with a jet: the Au+Au jet XML through [README_2stage §9](../../../../docs/README_2stage.md)'s recipe | `run_prod_jet.py` |
 | `PbPb_0_30_ZJet.xml` | Pb+Pb 5.02 TeV 0–30 % Z+jet (the CMS class): `PbPb_0_10_jet.xml` with `b_max` 8.57 fm and a Z+jet `<PythiaGun>` (`<trigger>Z`; [PLAN_ZJET_CMS10x.md](../../../../docs/Plans/PLAN_ZJET_CMS10x.md)) | `run_prod_jet.py`, `run_prod_vacuum.py`, `utils/zjet/` |
 | `OO_MCGlauber_MUSIC_isr.xml` | O+O with ISR (PythiaIsrGun + iMATTER), Matter + LBT, iColored with the colour closure | `../prod_OO_isr/run_prod_oo_isr.py` |

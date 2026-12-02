@@ -409,14 +409,12 @@ MUSIC's freeze-out surface -> iSS, in the job (default)  -> <stem>_hadrons_bulk_
   only (`--no-bulk-hadrons`); the bulk default costs about 28 % of that.
 
 ```bash
-# JETSCAPE's MATTER + LBT Type 3 setting (arXiv:2204.01163) in a 0-10 % Au+Au medium;
+# JETSCAPE's MATTER + LBT Type 3 setting (arXiv:2204.01163) in the RHIC-tune 0-10 % Au+Au medium,
+# all physics settings in config/AuAu_JS_tune_AA22_3d.xml;
 # writes the jet file and the bulk file (add --no-bulk-hadrons for the jet file only)
-python run_prod_jet_single.py --events 200 --seed 1 --reuse 20 \
+python run_prod_jet_single.py --events 200 --seed 1 --reuse 20 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
-    --parton-ymax 1 --parton-y-mode any --eta-max 1.5 \
-    --xml-set Eloss/Matter/QhatParametrizationType=5 --xml-set Eloss/Matter/alphas=0.3 \
-    --xml-set Eloss/Matter/qhatA=10 --xml-set Eloss/Matter/qhatB=100 --xml-set Eloss/Lbt/alphas=0.3 \
-    --outdir OUT
+    --parton-ymax 1 --parton-y-mode any --eta-max 1.5 --outdir OUT
 python run_prod_jet_single.py --events 1 --seed 1 --dry-run     # check the XML, print the plan
 ```
 

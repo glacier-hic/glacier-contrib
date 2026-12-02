@@ -18,7 +18,8 @@
 #   pythia   standalone Pythia 8 with iColored's decays: default (Monash) 8 x 20000, seeds 993000-, and
 #            Detroit 8 x 20000, seeds 994000-, windows 5-80 (10)
 #   all      a b c pp19 pp19ext;   quick: one small job of a, pp19, pythia into OUT/quick
-# Au+Au: prod_AuAu_0_10_jet/run_prod_jet_single.py with auau_run1_args.txt (b < 4.7 fm, Type 3: Matter
+# Au+Au: prod_AuAu_0_10_jet/run_prod_jet_single.py with auau_run1_args.txt (user XML
+# config/AuAu_JS_tune_AA22_3d.xml: b < 4.7 fm, Type 3: Matter
 # QhatParametrizationType 5, alpha_s 0.3, qhatA 10, qhatB 100, LBT alpha_s 0.3; Colorless with iColored's
 # decays, close_pair_shift at its default 1) through prod_AuAu_0_10/run_jobs.sh (GPU, CUDA MPS).
 # p+p: prod_AuAu_0_10_jet/run_prod_vacuum.py with refs/pp19_200.xml and refs/hadronize_pp19_icdecays.xml

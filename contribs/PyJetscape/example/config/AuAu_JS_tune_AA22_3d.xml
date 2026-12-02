@@ -2,17 +2,28 @@
 <jetscape>
 
   <!--
-  analysis/AuAu-RHIC/auau_run1.xml: the user XML of the one-stage Au+Au validation (run 1), for
-  prod_AuAu_0_10_jet/run_prod_jet_single.py with auau_run1_args.txt.  It is
-  config/AuAu_MCGlauber_MUSIC_0_10_jet.xml with run 1's settings in place (they were xml-set options of the
-  stored jobs): the RHIC bulk tune's 3dMCGlauber parameters (BG 5.0, shadowing 0.45, the yloss nodes
-  1.6 / 2.15 / 2.15 / 2.15, variance 0.45), b < 4.7 fm, the MUSIC grid +-13 fm, Matter vir_factor 0.25 and
-  JETSCAPE's Type 3 (QhatParametrizationType 5, alpha_s 0.3, qhatA 10, qhatB 100), LBT alpha_s 0.3.
+  config/AuAu_JS_tune_AA22_3d.xml: JETSCAPE's Type 3 MATTER + LBT settings (arXiv:2204.01163: q-hat
+  parametrization QhatParametrizationType 5, alpha_s 0.3 in Matter and LBT, qhatA 10, qhatB 100, Matter
+  vir_factor 0.25, Q0 2 GeV) on 3dMCGlauber with the RHIC bulk tune (BG 5.0, shadowing 0.45, the yloss
+  nodes 1.6 / 2.15 / 2.15 / 2.15, variance 0.45) and 3D MUSIC (grid +-13 fm), central Au+Au at 200 GeV
+  (b < 4.7 fm, the geometric 0-10 %), hard process from PythiaGun, for Colorless hadronization.  The user XML
+  of the one-stage Au+Au validation (run 1) in analysis/AuAu-RHIC (README there: the samples, the
+  comparison with STAR, PHENIX and JETSCAPE's published curve, the stored-seed check).
+
+  Run it with the one-leg driver, prod_AuAu_0_10_jet/run_prod_jet_single.py, from prod_AuAu_0_10_jet/ (the
+  command to copy is in its README, "One hydro leg"; an XML comment cannot hold the options' double dashes):
+  user-xml ../config/AuAu_JS_tune_AA22_3d.xml, reuse 20, pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,
+  30-40,40-55,55-80, parton-ymax 1, parton-y-mode any, eta-max 1.5, and for the validation's hadronization
+  hadronize-xml ../analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml (run 1's driver options:
+  analysis/AuAu-RHIC/auau_run1_args.txt).  The bulk hadrons are written by default (no-bulk-hadrons for jets
+  only).  Its p+p reference: analysis/AuAu-RHIC/refs/pp19_200.xml (JETSCAPE's PP19) with
+  prod_AuAu_0_10_jet/run_prod_vacuum.py.
+
   The plain-Glauber chain: no ISR shower module (PythiaGun, not PythiaIsrGun), no hard-momentum subtraction
-  (Subtract_hard_momentum 0), MCGlauber strings from all collisions (generateOnlyPositions 0).
-  PythiaGun's Pythia: X-SCAPE's PythiaGun sets PartonLevel:ISR = on and PartonLevel:MPI = on itself, before
-  these lines, and the FSR from <FSR_on> (0: Matter does the final-state shower); the two lines below only
-  state it, as refs/pp19_200.xml (the p+p reference) does.
+  (Subtract_hard_momentum 0), MCGlauber strings from all collisions (generateOnlyPositions 0).  PythiaGun's
+  Pythia: X-SCAPE's PythiaGun sets PartonLevel:ISR = on and PartonLevel:MPI = on itself, before these lines,
+  and the FSR from <FSR_on> (0: Matter does the final-state shower); the two lines below only state it, as
+  analysis/AuAu-RHIC/refs/pp19_200.xml does.  Model results with it are not vetted.
 -->
   <!-- General settings -->
   <nEvents> 10 </nEvents>
