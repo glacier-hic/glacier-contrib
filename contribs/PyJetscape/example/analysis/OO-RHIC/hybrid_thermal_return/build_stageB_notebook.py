@@ -30,7 +30,7 @@ thermal return (holes -842, partners -841, deposited +843). RTX campaign `/data/
 | Colorless 200 / 0 | MOD_HS/HD200, HD (cps0) | Hybrid's holes + deposited | Colorless 200 (PPHSC200) / 0 (PPHSC) |
 | HF: iColored as is | MOD_HS/HF (reconnect) | Hybrid's holes + deposited | **iColored tuned, real remnants (PPHSER)**; PPHSE (no remnants) as a labelled variant |
 | HFR: iColored, stored remnants | MOD_HS_ER2 | Hybrid's holes + deposited | PPHSER |
-| R, R+A2, R+A2S2j: the mixed closure | MIX_hs (ICT_hs with stored remnants + T3F_hs_e2 surfaces) | own partners (fast) + Hybrid's holes + deposited (R+A2S2j: own soft) | PPHSER |
+| R, R+A2: the mixed closure | MIX_hs (ICT_hs with stored remnants + T3F_hs_e2 surfaces) | own partners (fast) + Hybrid's holes + deposited | PPHSER |
 | IB, A2, AM2: the heavy end (no remnants) | HEAVY_hs | own fast returns | PPHSER (the "no remnants" limit) |
 
 - **Seeds**: the 199 common seeds; p+p 100 seeds x 1000 events per window per set (the same partons in every p+p set).
@@ -44,7 +44,7 @@ thermal return (holes -842, partners -841, deposited +843). RTX campaign `/data/
 
 md("""## What the labels mean
 
-The six closure labels (IB, A2, AM2; R, R+A2, R+A2S2j) are all **iColored** for the Au+Au jet partons, rehadronized
+The five closure labels (IB, A2, AM2; R, R+A2) are all **iColored** for the Au+Au jet partons, rehadronized
 offline from the same events (`rehadronize_icolored.py --colour-closure surface`, with the Hybrid run's surfaces and
 deposits). The deposited partons and the holes are taken out of the event before hadronization. That leaves colour lines
 open, and the labels differ in two ways:
@@ -71,27 +71,20 @@ iColored's own reconnection and fake partners (0.52 per event).
 **Mixed closure, real stored remnants (section 1).** Each colour line is closed according to where it ends. A line that
 reaches a remnant or a surviving parton is closed as in tuned iColored. Only a line whose partner went into the fluid can
 get a medium end. In p+p no line ends in the fluid, so the medium options have nothing to act on. GB10 checked this on
-p+p seeds 967001-967002 (2 x 2000 events): the R, R+A2 and R+A2S2 hadron files (R+A2S2 is the drag without j) are
-byte-identical to each other. R+A2S2j was not in that check. All three use the surface path, which is not byte-identical
-to the tuned reconnect path (PPHSER, their R_AA reference): the two agree statistically, not bit for bit. Per event there are about 5.5
-medium ends: about 2.5 on the jet's own colour lines and about 3 on remnant lines whose partner was deposited or is a hole.
+p+p seeds 967001-967002 (2 x 2000 events): the R and R+A2 hadron files are byte-identical to each other. Both use the
+surface path, which is not byte-identical to the tuned reconnect path (PPHSER, their R_AA reference): the two agree
+statistically, not bit for bit. Per event there are about 5.5 medium ends, about 3 of them on remnant lines whose partner
+was deposited or is a hole.
 
 - **R**: tuned iColored as it is (reconnection plus the stored remnants) with nothing special for the medium ends
   (`--surface-partner none`). Its 5.48 medium ends per event go to iColored's reconnection chain like beam ends
   (1.09 reconnected, 0.97 fake partners per event).
 - **R+A2**: every medium end (5.50 per event) gets the massive 2 GeV end of A2. 27.3 GeV per event are borrowed and
-  returned (returned / requested 0.996). The remnant-line ends sit in fast cells, about 7 GeV each in the lab.
-- **R+A2S2j**: the 2 GeV end plus a drag, with medium ends only on the jet side.
-  - **S2**, the drag with the size rule (`--drag-kappa 1 --drag-shell 2 --drag-lmax 4 --drag-ecut 2.0`): before
-    hadronization every surviving parton that was in the fluid loses Delta = kappa L along its direction, with
-    kappa = 1 GeV/fm. L = 2 fm / |cos theta| is the path through a 2 fm shell, where theta is the angle to the surface
-    normal in the cell frame; L is capped at 4 fm, so Delta is 2-4 GeV.
-  - Delta is deposited at the exit point and comes back through the set's own soft return. Partons never in the fluid
-    lose nothing. A parton whose cell-frame energy would fall below 2 GeV is deposited whole.
-  - **j** (`--remnant-medium-ends chain`): remnant lines whose partner went into the fluid get no medium end. They are
-    closed as in R, as ordinary beam ends for the reconnection chain.
-  - Per event: 2.50 medium ends on the jet side (6.4 GeV borrowed, 2.6 GeV per end in the lab) and 3.12 remnant lines
-    closed as in R.
+  returned (returned / requested 0.996): 5.0 GeV per end in the lab, against 2.8 GeV in A2, because the ends on remnant
+  lines sit in faster cells.
+
+A variant with an extra energy loss of the parton at its exit from the fluid (2-4 GeV, set R+A2S2j) was also run. It is an
+ad hoc parton energy loss, not a property of the hadronization, and is not physical. It is therefore not shown.
 
 **Reference sets.**
 
@@ -106,18 +99,15 @@ medium ends: about 2.5 on the jet's own colour lines and about 3 on remnant line
 
 **Reading** (in-jet p/pi R = 0.3; charged R_AA at 4.4 / 6 / 8 / 9.5 GeV):
 
-- **The heavy end alone brings the in-jet p/pi to the data**: A2 0.132, R+A2 0.130 and AM2 0.117 against STAR
-  0.124 ± 0.018. The light partner of IB (0.066) and R without a medium end (0.068) stay at half of that.
-- **The suppression comes from the drag, or from the massless end's pull in AM2.** R_AA: R+A2 0.55 / 0.62 / 0.53 / 0.61,
-  A2 0.59 / 0.61 / 0.57 / 0.59; R+A2S2j 0.28 / 0.29 / 0.28 / 0.27, AM2 0.24 / 0.23 / 0.29 / 0.32. STAR is 0.32 / 0.26 /
-  0.22 / 0.19.
-- **R+A2S2j is the only label that does both with real remnants** and a p+p reference that describes p+p data (PPHSER,
-  section 0). AM2 does both, but without remnants. R+A2S2j's R_AA is flat, so it lies above STAR above about 7 GeV, and its
-  p/pi (0.108) is about 1 sigma low.
-- **The drag closure's null test is not informative.** It exists (RA2S2jn, cuts 2 and 1 GeV, 20 seeds) and gives zero
-  (above 1 GeV: +0.02 ± 0.03 at cut 1). But it passes only because the 2-4 GeV drag deposits almost every positive copy
-  whole: 0.82 module hadrons per event remain, against 13.4 in the same test of R+A2. It therefore tests the return, not
-  how the drag closure hadronizes.
+- **The 2 GeV end brings the in-jet p/pi to the data**, with or without remnants: A2 0.132, R+A2 0.130 and AM2 0.117
+  against STAR 0.124 ± 0.018. The light partner of IB (0.066) and R without a medium end (0.068) stay at half of that.
+- **Of the closures, only AM2 reaches the measured suppression.** AM2 is the massless end pointing against the parton,
+  without remnants. Its charged R_AA is 0.24 / 0.23 / 0.29 / 0.32 against STAR 0.32 / 0.26 / 0.22 / 0.19: on the data at
+  4-6 GeV, about 0.1 above it at 8-10 GeV. Its charged jets R = 0.3 (0.20-0.26 at 11-28 GeV) lie on STAR's (0.16-0.38).
+- **With real remnants, neither R nor R+A2 reaches it.** R gives 0.34 / 0.41 / 0.40 / 0.49 and jets 0.35-0.41; R+A2 gives
+  0.55 / 0.62 / 0.53 / 0.61 and jets 0.36-0.46. A2 (0.57-0.61) and IB (0.63-1.07) do not reach it either.
+- **AM2 is therefore the only set shown that does both**, and it has no remnants. Colorless 200, a reference set rather
+  than a closure, also reaches the suppression (0.28 / 0.21 / 0.22 / 0.22, jets 0.19-0.32), but its in-jet p/pi is 0.096.
 - **Model results, not vetted.**
 """)
 
@@ -137,7 +127,7 @@ STAR_PPI = {'pp': [0.125, 0.127, 0.138], 'AA': [0.133, 0.124, 0.137],
 CFG = ['R0.2_c2.0', 'R0.3_c2.0', 'R0.4_c2.0']
 # (label, regen tag, ppi tag, colour, style)
 SETS = [('R', 'R_ppER', 'R', '#9467bd', '-'), ('R+A2', 'RA2_ppER', 'RA2', '#d62728', '-'),
-        ('R+A2S2j', 'RA2S2j_ppER', 'RA2S2j', '#8c564b', '-'), ('HFR', 'HFR_ppER', 'HFR', '#9467bd', ':'),
+        ('HFR', 'HFR_ppER', 'HFR', '#9467bd', ':'),
         ('HF', 'HF_ppER', 'HF', '#7f7f7f', '-'), ('HF vs PPHSE', 'HF_ppE', 'HF', '#7f7f7f', ':'),
         ('Hybrid', 'Hybrid_ppH200R', 'Hybrid', '#ff7f0e', '-'), ('HR', 'HR_ppH200RNR', 'HR', '#2ca02c', '-'),
         ('Colorless 200', 'C200_ppC200', 'C200', '#1f77b4', '-'), ('Colorless 0', 'C0_ppC0', 'C0', '#1f77b4', '--')]
@@ -225,17 +215,15 @@ rows.append(['STAR p+p'] + [f"{a:.3f} ± {b:.3f}" for a, b in zip(STAR_PPI['pp']
 pd.DataFrame(rows, columns=['p+p set', 'R=0.2', 'R=0.3', 'R=0.4'])""")
 
 # ------------------------------------------------------------------ 1
-md("""## 1. The mixed closure: R, R+A2, R+A2S2j (199 seeds)
+md("""## 1. The mixed closure: R, R+A2 (199 seeds)
 
-*Labels (see "What the labels mean"): all three keep the real stored remnants. R gives the lines ending in the fluid
-nothing special. R+A2 gives them a massive 2 GeV end borrowed from the fluid. R+A2S2j uses that end on the jet side only
-and adds a 2-4 GeV drag (kappa 1 GeV/fm, 2 fm shell).*
+*Labels (see "What the labels mean"): both keep the real stored remnants. R gives the lines ending in the fluid nothing
+special. R+A2 gives them a massive 2 GeV end borrowed from the fluid.*
 
 iColored with the stored beam remnants (ICT_hs) and the Hybrid surfaces of T3F_hs_e2 (`--colour-closure surface`):
-**R** closes the medium ends with fallbacks; **R+A2** gives every medium end a thermal partner borrowed from the fluid
-(spectator, 2 GeV), returned by the fast return; **R+A2S2j** adds the drag (kappa 1, shell 2, lmax 4, E cut 2 GeV) and
-chains the remnant lines that end in the medium (`--remnant-medium-ends chain`), with its own soft return. HFR (iColored with
-the stored remnants, the earlier path) is the check of the surface path for R. All against PPHSER.""")
+**R** closes the medium ends with fallbacks; **R+A2** gives every medium end a massive 2 GeV end borrowed from the fluid
+(the spectator of A2), returned by the fast return. HFR (iColored with the stored remnants, the earlier path) is the check of
+the surface path for R. All against PPHSER.""")
 
 code("""fig, axs = plt.subplots(1, 2, figsize=(13, 4.2))
 raa_panel(axs[0], 'had_star', SETS, 'charged hadrons (h+ + h-)/2, |eta| < 0.5')
@@ -279,7 +267,7 @@ md("""### z_lead, strings, net charged, energy to and from the fluid, line fates
 
 code("""M = J(f'{MX}/metrics.json')['variants']; E = J(f'{MX}/extra_ER_excl.json')['sets']
 rows = []
-for v, lab in (('R', 'R'), ('RA2', 'R+A2'), ('RA2S2j', 'R+A2S2j')):
+for v, lab in (('R', 'R'), ('RA2', 'R+A2')):
     m, e = M[v], E[v]; st = e['strings']
     rows.append([lab, f"{m['zlead_pt10']['mean'][0]:.3f}", f"{m['zlead_pt10']['gt06'][0]:.3f}", f"{st['median_all']:.2f}", f"{st['frac_lt3']:.2f}",
                  '{:.2f} [{:.2f}, {:.2f}]'.format(st['hardest_q'][1], st['hardest_q'][0], st['hardest_q'][2]),
@@ -289,7 +277,7 @@ pd.DataFrame(rows, columns=['set', '<z_lead>', 'P(z>0.6)', 'string mass median',
                             'net ch |eta|<1', '< 1.5 GeV', '1.5-3', '> 3', 'partner E exported / es', 'returned / requested', 'cap hits'])""")
 
 code("""rows = []
-for v, lab in (('R', 'R'), ('RA2', 'R+A2'), ('RA2S2j', 'R+A2S2j'), ('HFR', 'HFR')):
+for v, lab in (('R', 'R'), ('RA2', 'R+A2'), ('HFR', 'HFR')):
     f = E[v]['fates']
     rows.append([lab] + [f"{f.get(k, float('nan')):.2f}" for k in ('removed', 'removed_GeV', 'medium_ends', 'beam_ends', 'open_ends', 'reconnected',
                                                                  'fakes', 'thermal_partners', 'thermal_partner_GeV', 'to_fallbacks', 'failed_samples')])
@@ -297,7 +285,7 @@ pd.DataFrame(rows, columns=['set', 'removed / ev', 'removed GeV', 'medium ends',
                             'thermal partners', 'partner GeV', 'medium ends to fallbacks', 'failed samples / file'])""")
 
 code("""rows = []
-for fn, names in (('ER', ('R', 'RA2', 'RA2S2j', 'HF', 'HFR')), ('C200', ('C200',)), ('H200R', ('Hybrid',)), ('HR', ('HR',))):
+for fn, names in (('ER', ('R', 'RA2', 'HF', 'HFR')), ('C200', ('C200',)), ('H200R', ('Hybrid',)), ('HR', ('HR',))):
     X = J(f'{MX}/extra_{fn}_excl.json')['sets']
     for v in names:
         s = X[v]['samples']; w = X[v]['window_gt3_per_event']
@@ -306,12 +294,11 @@ pd.DataFrame(rows, columns=['set', 'event-samples', 'without hadrons', 'single h
 
 md("""Empty samples in Hybrid, HR, HF and Colorless: 2669 events (4.8 %, all pTHat < 18 GeV) in which everything went to the
 fluid (deposited energy 24 x pTHat against 15 x pTHat elsewhere); the iColored sets keep the beam remnants and always make
-hadrons. The per-window ratio of R+A2S2j in 18-23 GeV (0.451 ± 0.005) settles the 4-seed difference (0.471 here, 0.439 on
-the GB10) as sampling noise.""")
+hadrons.""")
 
 code("""fig, axs = plt.subplots(1, 2, figsize=(13, 3.8))
 eb = np.array(J(f'{MX}/extra_ER_excl.json')['eta_edges']); ec = centers(eb)
-for fn, names in (('ER', ('R', 'RA2', 'RA2S2j', 'HF')), ('C200', ('C200',)), ('H200R', ('Hybrid',))):
+for fn, names in (('ER', ('R', 'RA2', 'HF')), ('C200', ('C200',)), ('H200R', ('Hybrid',))):
     X = J(f'{MX}/extra_{fn}_excl.json')['sets']
     for v in names:
         axs[0].plot(ec, np.array(X[v]['deta_all']['value']) / np.diff(eb), 'o-', ms=3, label=v)
@@ -371,7 +358,7 @@ soft part by construction.""")
 
 code("""CM = J(f'{G}/abs_compare.json')['sets']
 AS = [('IB', '#17becf', '-'), ('HF', '#7f7f7f', '-'), ('HR', '#2ca02c', '-'), ('Hybrid', '#ff7f0e', '-'), ('A2', '#d62728', '--'),
-      ('RA2', '#d62728', '-'), ('R', '#9467bd', '-'), ('HFR', '#9467bd', ':'), ('C0', '#1f77b4', '--'), ('RA2S2j', '#8c564b', '-'),
+      ('RA2', '#d62728', '-'), ('R', '#9467bd', '-'), ('HFR', '#9467bd', ':'), ('C0', '#1f77b4', '--'),
       ('AM2', '#e377c2', '--'), ('C200', '#1f77b4', '-')]
 OBS = [('h', 'STAR charged, 0-5/5-10 %'), ('pi', 'STAR pions, 0-12 % (per N_bin)'), ('pi0', 'PHENIX pi0, 0-10 %'),
        ('jet0.3_lead5', 'STAR ch. jets R=0.3, lead > 5'), ('jet0.3_lead7', 'STAR ch. jets R=0.3, lead > 7')]
@@ -431,8 +418,9 @@ for s, *_ in AS:
 pd.DataFrame(rows, columns=['set'] + [f'{k} model/data' for k in KS] + ['R_AA(meas. pp) h', 'pi', 'pi0'])""")
 
 md("""Reading: the absolute model/data is the product of the p+p model/data (section 0; e.g. Colorless 200 about 0.9 for STAR
-charged, 1.2 for pions) and the R_AA model/data. Colorless 200 is closest to the data in absolute terms (about 1.0-1.4), R+A2S2j
-next (1.0-1.7); the sets with R_AA well above the data (IB, HR, Hybrid, HF) overshoot by 3-5. The STAR jet R_AA itself uses a
+charged, 1.2 for pions) and the R_AA model/data. Colorless 200 is closest to the data in absolute terms (0.7-1.4), AM2
+next (0.8-1.6), then Colorless 0 (1.0-1.8); R and R+A2 are at 1.5-3, and the sets with R_AA well above the data (IB, HR,
+Hybrid, HF) overshoot by 3-5. The STAR jet R_AA itself uses a
 PYTHIA p+p reference (no measured p+p charged-jet spectrum): Table 10 equals the vector-figure R_AA to 0.001 and adds the 6-7
 and 7-8 GeV bins.""")
 
