@@ -4,8 +4,11 @@
 
   O+O 200 GeV, 3 events, seed 7: 3dMCGlauber (b < 3 fm) -> PythiaIsrGun (pTHat 20-40 GeV,
   both hard partons at |y| < 0.6) -> iMATTER (ISR) -> 3dMCGlauber strings -> MUSIC
-  (music4gpu, EOS 91) -> Matter + LBT -> iColoredHadronization (<colour_closure>reconnect,
-  reseeded per event) -> iSS on MUSIC's surface, 20 oversamples per event.
+  (music4gpu, EOS 91) -> Matter alone (no LBT, no recoils) -> iColoredHadronization (reseeded per
+  event) -> iSS on MUSIC's surface, 20 oversamples per event.  Matter alone is the O+O driver's default for
+  iColored since 2026-12-02; Matter + LBT is experimental with iColored (LBT's colour tags and iColored's
+  colour closure, <colour_closure>reconnect, which acts only when there are holes): the commented <Lbt>
+  block in <Eloss> turns it on.
 
   Made once from the O+O production's template (../config/OO_MCGlauber_MUSIC_isr.xml) by
   job_xml() of ../prod_OO_isr/run_prod_oo_isr.py, with its options events 3, seed 7,
@@ -162,7 +165,8 @@
            of tStart 0 with MUSIC's lookup deciding (X-SCAPE 2026-10-28; default 0) -->
       <tStart_at_point> 1 </tStart_at_point>
       <vir_factor> 0.25 </vir_factor>
-      <recoil_on> 1 </recoil_on>
+      <!-- Matter alone (no LBT): no recoils, so no holes (the O+O driver's default since 2026-12-02) -->
+      <recoil_on> 0 </recoil_on>
       <broadening_on> 0 </broadening_on>
       <brick_med> 0 </brick_med>
       <hydro_Tc> 0.16 </hydro_Tc>
@@ -170,6 +174,8 @@
       <alphas> 0.25 </alphas>
       <QhatParametrizationType> 1 </QhatParametrizationType>
     </Matter>
+    <!-- Matter + LBT (experimental with iColored): set Matter's recoil_on to 1 and put this block back in.
+         LBT's partons need colour tags for iColored's colour closure (X-SCAPE's default is 0).
     <Lbt>
       <name> Lbt </name>
       <Q0> 2.0 </Q0>
@@ -178,9 +184,9 @@
       <hydro_Tc> 0.16 </hydro_Tc>
       <alphas> 0.25 </alphas>
       <run_alphas> 1 </run_alphas>
-      <!-- LBT's partons with colour tags: iColored's colour closure needs them (X-SCAPE's default is 0 since 2026-12-02) -->
       <colour_tags> 1 </colour_tags>
     </Lbt>
+    -->
   </Eloss>
   <JetHadronization>
     <name>iColored</name>
