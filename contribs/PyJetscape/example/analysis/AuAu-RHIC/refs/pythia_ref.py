@@ -59,7 +59,10 @@ TUNES = {
 
 
 def make_pythia(window, seed, tune, extra=()):
-    import pythia8
+    try:
+        import pythia8
+    except ImportError:          # the PyPI wheel installs the module as pythia8mc
+        import pythia8mc as pythia8
     py = pythia8.Pythia("", False)
     for line in (["Beams:eCM = 200", "HardQCD:all = on",
                   f"PhaseSpace:pTHatMin = {window[0]}", f"PhaseSpace:pTHatMax = {window[1]}",

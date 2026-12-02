@@ -70,11 +70,16 @@ through `prod_AuAu_0_10/run_jobs.sh` with CUDA MPS (6 jobs at a time), p+p and P
 Arguments after `--` go to the drivers (e.g. `-- --xml-set Eloss/Lbt/colour_tags=1`).
 
 **macOS (Metal).** The launchers run there as they are: `--mps` is left out, and the p+p and Pythia jobs
-are started without `xargs -I`. Two things to set by hand: six Au+Au jobs at a time with three threads each
-suit a CUDA box; on an M3 Max (16 cores, 64 GB) that oversubscribes the cores and takes about 53 GB, so use
-`-j 3` or `-j 4`. And the `pythia` part needs Pythia 8's Python module in the Python that runs it (`pythia8`
-in the production image; the PyPI wheel `pythia8mc`, see `utils/analysis_env`); without it only that part
-fails. A Mac job does not reproduce a Linux job (see "Checking a remade job").
+are started without `xargs -I`. To set by hand: six Au+Au jobs at a time with three threads each suit a
+CUDA box; on an M3 Max (16 cores, 64 GB) that oversubscribes the cores and takes about 53 GB, so use `-j 3`
+or `-j 4` for the Au+Au parts. `-j` also sets the p+p and Pythia jobs at a time, so run those parts with a
+command of their own (default 10). The `pythia` part needs Pythia 8's Python module in the Python that runs
+it: `pythia8` (in the production image) or the PyPI wheel `pythia8mc`, which `refs/pythia_ref.py` imports
+as a fallback. The wheel pinned in `utils/analysis_env/requirements_pythia.txt` (8.312.1, the version of the
+stored references) exists for Python 3.9 to 3.12 on Apple silicon only; for Python 3.13 there are wheels
+from 8.313 on, which is another Pythia version than the references. Without the module only that part
+fails. A failed job is reported as a line `FAILED: <seed>`; the launcher itself still exits with 0, so look
+for such lines. A Mac job does not reproduce a Linux job (see "Checking a remade job").
 
 ### Options of the launchers
 
