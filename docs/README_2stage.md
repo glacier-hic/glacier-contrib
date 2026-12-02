@@ -42,35 +42,27 @@ themselves (variants, building, testing) in
 
 ### Images
 
-> **Image status (2026-11-12): the js-contrib v1.5 images.** All three variants were built on
-> 2026-11-12 for the js-contrib release v1.5 (`docker-prod.yml` run 43246716452): X-SCAPE
-> `contrib` `2e6e334e`, MUSIC4GPU `1c99bee`, js-contrib `v1.5` `a29e7a8`, iSS `0be6daf`,
-> 3dMCGlauber `b99d680`. Their labels and `BUILD_INFO.txt` say `v1.5`.
+> **Image status (2026-12-02): the js-contrib v1.6 images.** All three variants were built on
+> 2026-12-02 for the js-contrib release v1.6 (`docker-prod.yml` run 46983634508): X-SCAPE
+> `contrib` `00e6cd71`, MUSIC4GPU `a31f166`, js-contrib `v1.6` `b35ef46`, iSS `0be6daf`,
+> 3dMCGlauber `1e7402a`. Their labels and `BUILD_INFO.txt` say `v1.6`; the Mac wheel xscape
+> 1.6 is built from the same commits.
 >
-> | tag (= the moving tag = the dated one) | digest | CPU arch | built | sm_70 (V100) |
-> |---|---|---|---|---|
-> | **`cu124-v1.5`** = `cu124` = `cu124-20261112-2e6e334` | `sha256:fe3cbbc8…` | amd64 | 2026-11-12 | yes |
-> | **`cu126-v1.5`** = `cu126` = `cu126-20261112-2e6e334` | `sha256:e88a83d3…` | amd64, arm64 | 2026-11-12 | yes |
-> | **`cu130-v1.5`** = `cu130` = `cu130-20261112-2e6e334` | `sha256:e9dca79e…` | amd64, arm64 | 2026-11-12 | no (CUDA 13) |
+> | release tag (also the moving tag) | CPU arch | built | sm_70 (V100) |
+> |---|---|---|---|
+> | **`cu124-v1.6`** = `cu124` | amd64 | 2026-12-02 | yes |
+> | **`cu126-v1.6`** = `cu126` | amd64, arm64 | 2026-12-02 | yes |
+> | **`cu130-v1.6`** = `cu130` | amd64, arm64 | 2026-12-02 | no (CUDA 13) |
 >
-> Full digests: `cu124-v1.5` `sha256:fe3cbbc8059276f773cb3eda66709f74e7e668f935330fcbe820253b751eeaa3`,
-> `cu126-v1.5` `sha256:e88a83d376f77a86ec724e26cc9766eda65877ae332ef836949acffdb8a38436`,
-> `cu130-v1.5` `sha256:e9dca79e4615ae19c0d87caedf5da40b071fe8c7ca794309c5c787820799fa67`.
->
-> - **Not run on a machine yet.** The v1.5 images change physics output against the images
->   of 2026-10-14 (among others the liquefier deposits in the Bjorken frame by default, #189;
->   energy loss starts at the hydro tau0, #174; colour flow, #181/#182; see the
->   [changes page](https://jhputschke.github.io/js-contrib/reference/changes/)). The rates and
->   numbers of this guide were measured with `cu124-final_optim` (2,160 Au+Au events/h on
->   2 × RTX 3090) and are not re-measured with v1.5.
-> - **Pin the tag `-v1.5` or the digest** for a campaign, and record it: the files don't say
->   which image made them.
-> - **The older tags are gone from Docker Hub** (2026-09-30 to 2026-11-03, `cu124-final_optim`);
->   their digests still pull for now (untagged images can be removed by Docker Hub):
->   2026-10-14 `cu124` `sha256:2cf57f7556dcfff0289c1c46b9b188b58a3ce8026b2733cc4a17f90bca761b58`,
->   `cu126` `sha256:2e870cacbddef12d2f675f206bc54cfb49b7c1f3822e19c487936be93da8fe0f`,
->   `cu130` `sha256:76c02874c775dbc00b1d05cd4148bfa239a1e639b115f28208e20cc8970a828a`;
->   `cu124-final_optim` `sha256:91c04102fe465849ba76b8b48730345798e3c878c500044d6e092d593ff48eb5`.
+> - **Physics changes against v1.5:** the hadronization fixes, LBT's colour tags off by
+>   default, AA22 in the two-stage XMLs and MUSIC4GPU's conservation fixes on by default; see
+>   the [changes page](https://jhputschke.github.io/js-contrib/reference/changes/). Don't mix
+>   v1.5 and v1.6 events in one campaign. The rates and numbers of this guide were measured
+>   with `cu124-final_optim` (2,160 Au+Au events/h on 2 × RTX 3090) and are not re-measured
+>   with v1.6.
+> - **Pin the release tag `-v1.6`** for a campaign, and record it: the files don't say which
+>   image made them. `docker inspect` or `docker buildx imagetools inspect` gives an image's
+>   digest if you want to pin that instead.
 
 | tag | CUDA | GPUs | CPU arch | host driver |
 |---|---|---|---|---|
@@ -82,8 +74,8 @@ themselves (variants, building, testing) in
   are current (box above): `cu124` runs on every driver from R550 on, `cu126` where the driver
   supports ≥ 12.6, `cu130` (R580+) for Blackwell and arm64. There is no performance difference
   to expect between `cu124` and `cu126`.
-- **For a campaign, use a release tag or the digest**, e.g. `cu124-v1.5` /
-  `@sha256:fe3cbbc8…`, and the same one on every machine: the moving tags (`cu124`) change
+- **For a campaign, use a release tag**, e.g. `cu124-v1.6`, and the same one on every
+  machine: the moving tags (`cu124`) change
   with every build, and different builds can differ in the last digits, or more (the late
   time step changes the medium at 1e-3, [§2](#musics-late-time-step-on-by-default)). Run the
   whole campaign on GPUs: MUSIC's CPU path differs systematically from the GPU path (~0.2% in
@@ -416,8 +408,8 @@ earlier code). None of them changes the output:
 
 ```bash
 mkdir -p ~/prod/lbt_cache
-docker pull jhputschke/xscape-prod:cu124-v1.5
-IMG=jhputschke/xscape-prod@sha256:fe3cbbc8059276f773cb3eda66709f74e7e668f935330fcbe820253b751eeaa3   # = cu124-v1.5
+docker pull jhputschke/xscape-prod:cu124-v1.6
+IMG=jhputschke/xscape-prod:cu124-v1.6
 
 # a test: 2 jobs x 1 event, both at once, seeds 1 and 2
 docker run --rm --gpus all --user "$(id -u):$(id -g)" \
@@ -448,7 +440,7 @@ docker logs -f xscape          # progress;  docker stop xscape  stops it cleanly
 ### Apptainer (HPC)
 
 ```bash
-apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu124-v1.5
+apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu124-v1.6
 PROD=/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/prod_AuAu_0_10_jet
 mkdir -p $SCRATCH/prod
 
@@ -604,7 +596,7 @@ Under SLURM, if `CUDA_VISIBLE_DEVICES` is already set (e.g. `2,3`), use those nu
 ```bash
 cd js-contrib/utils
 # c1 settings of §4, 60 jobs x 45 events (a multiple of 20 jobs), ~1.2 h; pin the image
-IMAGE=jhputschke/xscape-prod:cu124-v1.5 \
+IMAGE=jhputschke/xscape-prod:cu124-v1.6 \
 nohup ./launch_2gpu.sh 60 45 0 /data/camp_pth3 --campaign pth3 \
     --pthat-bins 10-20,20-30,30-40 --jets-per-bin 5 --parton-ymax 0.6 \
     --write-particlize both > /data/camp_pth3.log 2>&1 &

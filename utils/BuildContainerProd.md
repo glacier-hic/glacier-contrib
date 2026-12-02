@@ -1,24 +1,21 @@
 # Building and Publishing the Production Container Images
 
-> **Status (2026-11-12).** [`Dockerfile.prod`](Dockerfile.prod) exists, one Dockerfile for
-> all CUDA variants (see [Images](#images)). **All variants were rebuilt on 2026-11-12 for the
-> js-contrib release v1.5** (`gh workflow run docker-prod.yml -f js_contrib_ref=v1.5
-> -f music4gpu_ref=pinned -f variants=all -f release_tag=v1.5`, run 43246716452): X-SCAPE
-> `contrib` `2e6e334e`, MUSIC4GPU `1c99bee`, js-contrib `v1.5` `a29e7a8`, iSS `0be6daf`,
-> 3dMCGlauber `b99d680`. The images carry `v1.5` in `org.opencontainers.image.version` and
+> **Status (2026-12-02).** [`Dockerfile.prod`](Dockerfile.prod) exists, one Dockerfile for
+> all CUDA variants (see [Images](#images)). **All variants were rebuilt on 2026-12-02 for the
+> js-contrib release v1.6** (`docker-prod.yml` run 46983634508): X-SCAPE
+> `contrib` `00e6cd71`, MUSIC4GPU `a31f166`, js-contrib `v1.6` `b35ef46`, iSS `0be6daf`,
+> 3dMCGlauber `1e7402a`. The images carry `v1.6` in `org.opencontainers.image.version` and
 > `BUILD_INFO.txt`. Published by the [GitHub workflow](#option-a--github-actions-recommended):
 >
-> | tag | digest | built | sm_70 (V100) | Pelican/OSDF | memory fixes (X-SCAPE `cbc72639`) | 64×64×32 grid, edge flag | C4, late Δτ, A12; Matter t < 0 guard; iSS leak fix |
-> |---|---|---|---|---|---|---|---|
-> | **`cu124` = `cu124-v1.5` = `cu124-20261112-2e6e334`** (amd64) | `sha256:fe3cbbc8059276f773cb3eda66709f74e7e668f935330fcbe820253b751eeaa3` | 2026-11-12 | yes | yes | yes | yes | yes |
-> | **`cu126` = `cu126-v1.5` = `cu126-20261112-2e6e334`** (amd64 + arm64) | `sha256:e88a83d376f77a86ec724e26cc9766eda65877ae332ef836949acffdb8a38436` | 2026-11-12 | yes | yes | yes | yes | yes |
-> | **`cu130` = `cu130-v1.5` = `cu130-20261112-2e6e334`** (amd64 + arm64) | `sha256:e9dca79e4615ae19c0d87caedf5da40b071fe8c7ca794309c5c787820799fa67` | 2026-11-12 | no (CUDA 13) | yes | yes | yes | yes |
+> | tag | built | sm_70 (V100) |
+> |---|---|---|
+> | **`cu124` = `cu124-v1.6`** (amd64) | 2026-12-02 | yes |
+> | **`cu126` = `cu126-v1.6`** (amd64 + arm64) | 2026-12-02 | yes |
+> | **`cu130` = `cu130-v1.6`** (amd64 + arm64) | 2026-12-02 | no (CUDA 13) |
 >
-> - **Older images are no longer on Docker Hub** (checked 2026-11-12): the date tags of the
->   2026-09-30 to 2026-11-03 builds and `cu124-final_optim` are gone. Besides the v1.5 tags only
->   `cu124-Nov-11-26` and `cu124-zjet` (a branch's test image) remain.
+> - **The v1.5 images** (`cu124-v1.5`, `cu126-v1.5`, `cu130-v1.5`, 2026-11-12) stay on Docker
+>   Hub for campaigns begun with them; v1.6 changes physics output against them.
 > - **No `-gcs` tags are published yet:** the workflow has not run with `with_gcs=true`.
-> - **The v1.5 images have not been run on a machine yet** (built and import-checked by the workflow only).
 > - **Tested (older images):** `cu124-final_optim` (amd64) ran the Au+Au and O+O campaigns on the 2 × RTX 3090
 >   box ([`docs/README_2stage.md`](../docs/README_2stage.md) §1,
 >   [`docs/REPORT_FINAL_OPTIM.md`](../docs/REPORT_FINAL_OPTIM.md)); a local arm64 `cu130` build
@@ -294,8 +291,8 @@ gh workflow run docker-prod.yml -f variants=cu124        # CUDA 12.4, amd64 only
 gh workflow run docker-prod.yml -f variants=all          # cu126, cu130 and cu124
 gh workflow run docker-prod.yml -f variants=cu130 -f platforms=arm64 -f push=false   # test one image
 gh workflow run docker-prod.yml -f release_tag=2026.10   # + tags cu126-2026.10, cu130-2026.10
-gh workflow run docker-prod.yml -f js_contrib_ref=v1.5 -f music4gpu_ref=pinned \
-    -f variants=all -f release_tag=v1.5                  # a js-contrib release: cu126-v1.5, cu130-v1.5, cu124-v1.5
+gh workflow run docker-prod.yml -f js_contrib_ref=v1.6 -f music4gpu_ref=pinned \
+    -f variants=all -f release_tag=v1.6                  # a js-contrib release: cu126-v1.6, cu130-v1.6, cu124-v1.6
 gh workflow run docker-prod.yml -f with_gcs=true         # with GCS: tags cu126-gcs, cu130-gcs, ...
 gh workflow run docker-prod.yml --ref zjet -f xscape_ref=zjet -f js_contrib_ref=zjet \
     -f variants=cu124 -f release_tag=zjet -f moving_tag=false   # a branch's test image: cu124-zjet
@@ -470,13 +467,13 @@ partition, one task per stage-1 task directory. Both run `prod_AuAu_0_10_jet` by
 `prod_OO_isr` with `PROD=oo`.
 
 **Why not one SLURM job per production job:** SLURM gives each job whole GPUs. With the
-current images (`cu124-v1.5` and the other two of 2026-11-12) one production job keeps a GPU only a little busy and
+current images (`cu124-v1.6` and the other two of 2026-12-02) one production job keeps a GPU only a little busy and
 ~1 core busy on average, so a GPU needs ~10 jobs, and only jobs inside one allocation can
 share its GPU. If the site offers GPU sharing (`--gres=shard` or `--gres=mps`), many small
 SLURM jobs are an option too.
 
 ```bash
-apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu124-v1.5
+apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu124-v1.6
 SIF=$PWD/xscape_prod.sif CAMPAIGN=c2 sbatch utils/slurm_prod_array.sh        # 10 tasks = 10 GPUs
 SIF=$PWD/xscape_prod.sif CAMPAIGN=c2 P=8 sbatch --array=0-19 --cpus-per-task=16 --mem=64G \
   utils/slurm_prod_array.sh                                                  # 20 V100s
@@ -687,7 +684,7 @@ one inside the container. Example for a `PbPb_0_10.xml` in `./xml`:
 ```bash
 # Docker
 docker run --rm --gpus all --user "$(id -u):$(id -g)" \
-  -v "$PWD/xml:/xml:ro" -v "$PWD/prod:/work" jhputschke/xscape-prod:cu124-v1.5 \
+  -v "$PWD/xml:/xml:ro" -v "$PWD/prod:/work" jhputschke/xscape-prod:cu124-v1.6 \
   python run_prod_jet.py --user-xml /xml/PbPb_0_10.xml \
     --events 25 --seed 1 --out PbPb_0_10_jet_seed0001.h5 --outdir /work/out
 
@@ -698,7 +695,7 @@ apptainer exec --nv --pwd "$PROD" --bind "$PWD/xml:/xml,$SCRATCH/prod:/work" xsc
     --events 25 --seed 1 --out PbPb_0_10_jet_seed0001.h5 --outdir /work/out
 
 # a campaign: run_jobs.sh passes the arguments after OUTDIR on to run_prod_jet.py
-... jhputschke/xscape-prod:cu124-v1.5 \
+... jhputschke/xscape-prod:cu124-v1.6 \
   ./run_jobs.sh -j 4 --campaign PbPb 20 25 0 /work/out --user-xml /xml/PbPb_0_10.xml
 ```
 

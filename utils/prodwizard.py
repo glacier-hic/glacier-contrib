@@ -208,9 +208,10 @@ def build(o: Options, presets=None) -> Plan:
     if not NAME_OK.match(camp):
         chk(("error", f"campaign '{camp}': use letters, digits, '.', '_', '-'"))
     image = o.image or P["images"][prod.get("image", "auau")]
-    if kind != "native" and "@sha256:" not in image:
-        chk(("warn", f"image '{image}' is a moving tag: pin the digest for a campaign "
-                     "(README_2stage.md section 1)"))
+    # pinned: a digest, or a release tag (cu124-v1.6, ...), which the workflow never moves
+    if kind != "native" and "@sha256:" not in image and not re.search(r":cu\d+-v\d", image):
+        chk(("warn", f"image '{image}' is a moving tag: pin a release tag (cu124-v1.6) or the "
+                     "digest for a campaign (README_2stage.md section 1)"))
     if prod.get("image") == "zjet" and kind != "native" and image != P["images"]["zjet"]:
         chk(("warn", "Pb+Pb Z+jet needs an image with TAG_PREFIX support (js-contrib "
                      "2026-10-16 or later); the launchers check it"))
