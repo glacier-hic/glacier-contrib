@@ -79,6 +79,12 @@ if RAA:
 def js_step(ax_, key, **kw):
     q = JS14[key]; e = [q[0]["lo"]] + [r["hi"] for r in q]; v = [r["value"] for r in q]
     ax_.stairs(v, e, baseline=None, color="C4", lw=1.8, **kw)
+def band(ax_, pts, dlo, dhi, color, alpha, zorder=0):
+    # a systematic uncertainty as a shaded band through the points: one box per bin (adjacent bins join)
+    for q in pts:
+        lo_, hi_ = dlo(q), dhi(q)
+        ax_.fill_between([q["lo"], q["hi"]], [q["value"] - lo_] * 2, [q["value"] + hi_] * 2,
+                         color=color, alpha=alpha, lw=0, zorder=zorder)
 def model(key):
     d = RAA["raa"][key]; e = np.array(d["edges"])
     return 0.5 * (e[1:] + e[:-1]), 0.5 * np.diff(e), np.array(d["raa"], float), np.array(d["err"], float), np.array(d["neff_auau"])
@@ -88,32 +94,40 @@ md(r"""
 ## 1. Hadrons
 
 Left: pions, the model's (π⁺+π⁻)/2 at |η| < 0.35 (PHENIX's acceptance; the model's π⁰ are decayed) and at
-|y| < 0.5 (STAR's), against PHENIX π⁰ (bars statistical, grey boxes type-B systematics; 9.7 % normalisation
-not shown) and STAR π± (0–12 %). Right: (h⁺+h⁻)/2 at |η| < 0.5 against STAR 0–5 % (filled) and 10–20 %
-(open), which bracket a geometric 0–10 %. Model points with a small effective number of events
-(n_eff < 20 in Au+Au: a few events of the lowest p̂_T windows carry the bin) are drawn open.
+|y| < 0.5 (STAR's), against PHENIX π⁰ 0–10 % and STAR π± 0–12 %. PHENIX: bars statistical, grey band the
+type-B systematic uncertainty (point-to-point correlated); the type-C normalisation (p+p 9.7 %, off-vertex
+1.5 %) is not drawn. STAR π±: bars statistical, blue band the systematic uncertainty; the p+p normalisation
+(σ_NSD 30.0 ± 3.5 mb) is not drawn. Right: (h⁺+h⁻)/2 at |η| < 0.5 against STAR 0–5 % (filled) and 10–20 %
+(open), which bracket a geometric 0–10 %; the table gives statistical and systematic uncertainties only
+combined, drawn as bars; the N_bin normalisation (±16 %, ±17 %) is not drawn. Model: the medium's holes
+subtracted at hadron level (2204.01163 eq. 28), bars statistical; points with a small effective number of
+events (n_eff < 20 in Au+Au: a few events of the lowest p̂_T windows carry the bin) are drawn open.
 """)
 
 code(r"""
 fig, ax = plt.subplots(1, 2, figsize=(12, 4.6))
-for q in PHX:
-    ax[0].add_patch(plt.Rectangle((q["lo"], q["value"] - q["syst_B"]), q["hi"] - q["lo"], 2 * q["syst_B"], color="0.6", alpha=0.35, lw=0))
-ax[0].errorbar([q["pt"] for q in PHX], [q["value"] for q in PHX], [q["stat"] for q in PHX], fmt="o", ms=4, color="k", label="PHENIX π⁰ 0-10 %")
-for q in SH["pion"]["points"]:
-    if q["hi"] > 4.5:
-        ax[0].errorbar(0.5 * (q["lo"] + q["hi"]), q["value"], q["stat"], fmt="*", ms=9, color="navy")
-ax[0].plot([], [], "*", ms=9, color="navy", label="STAR π± 0-12 %")
+band(ax[0], PHX, lambda q: q["syst_B"], lambda q: q["syst_B"], "0.55", 0.35)
+ax[0].errorbar([q["pt"] for q in PHX], [q["value"] for q in PHX], [q["stat"] for q in PHX], fmt="o", ms=4, color="k",
+               label="PHENIX π⁰ 0-10 % (bars: stat.)")
+ax[0].fill_between([], [], [], color="0.55", alpha=0.35, lw=0, label="PHENIX type-B syst.")
+spi = [q for q in SH["pion"]["points"] if q["hi"] > 4.5]
+band(ax[0], spi, lambda q: q["syst"], lambda q: q["syst"], "navy", 0.15)
+ax[0].errorbar([0.5 * (q["lo"] + q["hi"]) for q in spi], [q["value"] for q in spi], [q["stat"] for q in spi],
+               fmt="*", ms=9, color="navy", label="STAR π± 0-12 % (bars: stat.)")
+ax[0].fill_between([], [], [], color="navy", alpha=0.15, lw=0, label="STAR π± syst.")
 js_step(ax[0], "pion", label="JETSCAPE Fig. 14 (Type 3)")
 for c_, mfc in (("0-5%", "navy"), ("10-20%", "white")):
     pts = [q for q in SH["hadron"]["centrality"][c_] if q["hi"] > 4.5]
     ax[1].errorbar([0.5 * (q["lo"] + q["hi"]) for q in pts], [q["value"] for q in pts], [q["stat_syst"] for q in pts],
-                   fmt="D", ms=5, color="navy", mfc=mfc, label=f"STAR h± {c_}")
+                   fmt="D", ms=5, color="navy", mfc=mfc, label=f"STAR h± {c_} (bars: stat. ⊕ syst.)")
 if RAA:
-    for j, key, lab, c in ((0, "pion", "model π, |η| < 0.35", "C3"), (0, "pion_star", "model π±, |y| < 0.5", "C1"),
-                           (1, "had_star", "model (h⁺+h⁻)/2, |η| < 0.5", "C3")):
+    for j, key, lab, c in ((0, "pion", "model π, |η| < 0.35 (holes subtracted)", "C3"),
+                           (0, "pion_star", "model π±, |y| < 0.5 (holes subtracted)", "C1"),
+                           (1, "had_star", "model (h⁺+h⁻)/2, |η| < 0.5 (holes subtracted)", "C3")):
         x, xe, r, e, ne = model(key)
         for sel, mfc in ((ne >= 20, c), (ne < 20, "white")):
-            ax[j].errorbar(x[sel], r[sel], e[sel], xe[sel], fmt="s", ms=4, color=c, mfc=mfc, label=lab if mfc == c else None)
+            ax[j].errorbar(x[sel], r[sel], e[sel], xe[sel], fmt="s", ms=4, color=c, mfc=mfc,
+                           label=lab if mfc == c else (lab.rsplit(" (holes", 1)[0] + ", n_eff < 20" if sel.any() else None))
 for a_, t, xl in zip(ax, ("pions", "charged hadrons"), ((4.5, 20.5), (4.5, 15.5))):
     a_.set_title(t, fontsize=10); a_.set_xlim(*xl); a_.set_ylim(0, 1.2); a_.axhline(1, color="k", lw=0.8)
     a_.set_xlabel(r"$p_T$ [GeV]"); a_.legend(fontsize=7)
@@ -124,25 +138,39 @@ fig.suptitle("Figure 1. Au+Au 200 GeV 0–10 %: hadron R_AA (model, not vetted)"
 md(r"""
 ## 2. Charged jets
 
-Anti-k_T R = 0.2, 0.3, 0.4, constituents p_T > 0.2 GeV, |η_jet| < 1 − R, the negative hadrons in the cone
-subtracted; STAR's definition: the 5 GeV leading charged track required of the Au+Au jets only. STAR's points
-below ≈ 15 GeV (R = 0.2) and 17 GeV (R = 0.3, 0.4) are "biased" by that cut (open stars). Dotted: the model
-without the subtraction of the negative hadrons.
+Anti-k_T R = 0.2, 0.3, 0.4, constituents p_T > 0.2 GeV, |η_jet| < 1 − R; STAR's definition: the 5 GeV
+leading charged track required of the Au+Au jets only (2204.01163 imposes it "in the same way as done in the
+experiment"). **The model result** (red squares, bars statistical) has the medium's holes subtracted at hadron
+level: the negative hadrons within ΔR < R of the jet axis, eq. (28) of 2204.01163. The thin dotted red line is
+the same model before the hole subtraction, shown for comparison only.
+STAR (Fig. 17 of 2006.00582): stars; points below ≈ 15 GeV (R = 0.2) and 17 GeV (R = 0.3, 0.4) are "biased" by
+the leading-track cut (open stars). Statistical bars as read from the figure: hidden by the marker there, so
+they are below the marker size (zero in the refs file). Systematic uncertainty as a band: the inner, darker band
+is the shape component, the lighter outer band the shape and the correlated components added in quadrature
+(asymmetric as tabulated); the normalisation uncertainties (T_AA, the PYTHIA reference) are not per point and
+not drawn.
 """)
 
 code(r"""
 fig, ax = plt.subplots(1, 3, figsize=(17, 4.6))
 for j, R in enumerate((0.2, 0.3, 0.4)):
-    for q in STAR["0-10"][f"R{R}"]:
-        ax[j].plot(0.5 * (q["lo"] + q["hi"]), q["value"], "*", ms=10, color="navy", mfc="navy" if q["kind"] == "unbiased" else "white")
-    ax[j].plot([], [], "*", ms=10, color="navy", label="STAR 0-10 %, unbiased")
+    pts = STAR["0-10"][f"R{R}"]
+    tot = lambda q, s_: np.hypot(q.get(f"sys_corr_{s_}", 0.0), q.get(f"sys_shape_{s_}", 0.0))
+    band(ax[j], pts, lambda q: tot(q, "lo"), lambda q: tot(q, "hi"), "navy", 0.12)
+    band(ax[j], pts, lambda q: q.get("sys_shape_lo", 0.0), lambda q: q.get("sys_shape_hi", 0.0), "navy", 0.22)
+    for q in pts:
+        ax[j].errorbar(0.5 * (q["lo"] + q["hi"]), q["value"], [[q["stat_lo"]], [q["stat_hi"]]], fmt="*", ms=10,
+                       color="navy", mfc="navy" if q["kind"] == "unbiased" else "white")
+    ax[j].plot([], [], "*", ms=10, color="navy", label="STAR 0-10 %, unbiased (stat. bars < marker)")
     ax[j].plot([], [], "*", ms=10, color="navy", mfc="white", label="STAR 0-10 %, biased")
+    ax[j].fill_between([], [], [], color="navy", alpha=0.22 + 0.12 - 0.22 * 0.12, lw=0, label="STAR syst., shape")
+    ax[j].fill_between([], [], [], color="navy", alpha=0.12, lw=0, label="STAR syst., shape ⊕ correlated")
     js_step(ax[j], f"chjet_R{R}", label="JETSCAPE Fig. 14 (Type 3)")
     if RAA:
         x, xe, r, e, ne = model(f"chjet_R{R}_star")
-        ax[j].errorbar(x, r, e, xe, fmt="s", ms=4, color="C3", label="model, STAR's definition")
+        ax[j].errorbar(x, r, e, xe, fmt="s", ms=4, color="C3", label="model (holes subtracted)")
         x, xe, r, e, ne = model(f"chjet_R{R}_star_raw")
-        ax[j].plot(x, r, ":", color="C3", label="model, negatives not subtracted")
+        ax[j].plot(x, r, ":", lw=0.9, color="C3", label="model before hole subtraction, for comparison")
     ax[j].set_title(f"charged jets R = {R}", fontsize=10); ax[j].set_xlim(7, 32); ax[j].set_ylim(0, 1.2)
     ax[j].axhline(1, color="k", lw=0.8); ax[j].set_xlabel(r"$p_{T,jet}$ [GeV]"); ax[j].legend(fontsize=7)
 ax[0].set_ylabel(r"$R_{AA}$")
