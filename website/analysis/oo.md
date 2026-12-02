@@ -407,6 +407,15 @@ N_coll-weighted bulk dN_ch/dη on these files is
 | [`prod_OO_isr/hard_sub_compare/hard_sub_compare.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/hard_sub_compare/hard_sub_compare.ipynb) | two campaigns with and without the hard-momentum subtraction: the centrality bias, dN/dη, dE/dη and spectra of bulk and jet hadrons, energy against the parton pT; N_coll-weighted (`HSC_DIR`) |
 | [`pythonic/oo_analysis.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_analysis.ipynb) | the O+O hadron files of a public test run, streamed from the OSDF: event record, awkward views, spectra, jets with FastJet (`OO_DIR` for local copies) |
 
+**The O+O physics run of the RHIC tune** (the selection bias against quenching, with its p+p
+reference) is run and analysed with
+[`analysis/OO-RHIC`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/OO-RHIC):
+the samples and their jobs (`oo_bias.py`), the analysis (`oo_analysis_rhic.py` and its notebook) and the tune
+XMLs. It is **not vetted, experimental**; the tunes it rests on and the studies (p+p hard tune, bulk tune,
+closure and centrality-bias tests, the reading of the O+O results, the hadronization study) are on js-contrib
+branch `oo_rhic_run`, not in the main branch. Its samples of 24–25 November 2026 were made with Matter + LBT,
+the driver's default then (`--eloss matter+lbt` reproduces them).
+
 The production itself, its options and physics notes:
 [`prod_OO_isr/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md);
 the full analysis guide:

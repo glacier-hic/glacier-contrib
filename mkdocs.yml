@@ -204,6 +204,7 @@ plugins:
           - analysis/jets.md: jets with FastJet from Python, areas and background subtraction
           - analysis/hydro-hadrons.md: the hydro pair and the hadron pair together, the jet wake
           - analysis/oo.md: analysing the O+O production
+          - analysis/auau-rhic.md: the one-stage Au+Au 200 GeV validation of the jet chain with JETSCAPE's AA22 settings against STAR, PHENIX and JETSCAPE's curve; run_validation.sh, the notebook, check_stored.py, run_bulk.sh
           - analysis/bulk.md: bulk observables and flow
           - analysis/root.md: the ROOT export, uproot, RDataFrame and the C++ reader
           - analysis/notebooks.md: index of the analysis notebooks
@@ -298,6 +299,7 @@ nav:
       - Jets with FastJet: analysis/jets.md
       - Hydro and hadrons together: analysis/hydro-hadrons.md
       - O+O: analysis/oo.md
+      - "Au+Au R_AA at RHIC: the validation": analysis/auau-rhic.md
       - Bulk and flow: analysis/bulk.md
       - ROOT and C++: analysis/root.md
       - Notebooks: analysis/notebooks.md

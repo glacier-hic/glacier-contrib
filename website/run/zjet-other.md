@@ -121,6 +121,11 @@ python run_prod_vacuum.py --events 12000 --seed 900001 --campaign zjet_pp \
 It writes one `<stem>_hadrons_jet_frag.h5` (attribute `vacuum`), read like the Pb+Pb jet files.
 Give it seeds of its own: the Pb+Pb campaigns' seeds would give the same Pythia events.
 
+Matter in vacuum then runs down to the XML's `Q0` of 2 GeV. The p+p reference that belongs to the
+AA22 energy loss of the two-stage XMLs (since 2026-12-02, [The physics](../about/physics.md#4-jet-energy-loss-matter-and-lbt))
+is JETSCAPE's PP19, with `Q0` 1 GeV; a PP19 XML is tracked only at 200 GeV
+(`analysis/AuAu-RHIC/refs/pp19_200.xml`), so at the LHC energies this reference differs from PP19 in `Q0`.
+
 ### What to know in the files
 
 - **The Z per event** is in `units/` of the hadron files (`z_pt`, `z_y`, `z_phi`, `z_m`,

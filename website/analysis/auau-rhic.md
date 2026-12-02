@@ -1,0 +1,120 @@
+# Au+Au R<sub>AA</sub> at RHIC: the one-stage validation
+
+**Model results, not vetted.** Does X-SCAPE's jet chain, with JETSCAPE's published energy-loss
+settings and nothing tuned, give the measured R<sub>AA</sub> in central Au+Au collisions at 200 GeV on
+our 3D medium? This page shows the chain, how to run it, and its comparison with STAR, PHENIX and
+JETSCAPE's published calculation. Everything is in js-contrib's
+[`analysis/AuAu-RHIC`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/AuAu-RHIC)
+(README, scripts, the notebook with its figures and the result files).
+
+## The chain
+
+| | Au+Au (0–10 %) | p+p reference |
+|---|---|---|
+| medium | 3dMCGlauber with the RHIC bulk tune + 3D MUSIC (GPU), b < 4.7 fm; one MUSIC event reused for 20 jets | none |
+| hard process | PythiaGun, 200 GeV, Pythia's ISR and MPI on, FSR off, p̂<sub>T</sub> windows from 5 GeV, a hard parton at \|y\| < 1 | the same |
+| energy loss | JETSCAPE's **AA22** setting ([arXiv:2204.01163](https://arxiv.org/abs/2204.01163), Table II, Type 3): MATTER above Q<sub>sw</sub> = 2 GeV with q̂ = q̂<sub>HTL</sub><sup>run</sup> f(Q²) (`QhatParametrizationType` 5, `qhatA` 10, `qhatB` 100), α<sub>s</sub><sup>fix</sup> 0.3, `vir_factor` 0.25, recoils; LBT below, α<sub>s</sub> 0.3; T<sub>c</sub> 160 MeV | MATTER in vacuum to Q<sub>0</sub> = 1 GeV: JETSCAPE's **PP19** ([arXiv:1910.05481](https://arxiv.org/abs/1910.05481)) |
+| hadronization | Colorless as released (close-pair shift on), π⁰, η and resonances decayed, weakly decaying strange hadrons not; the medium's holes hadronized in a negative pass and subtracted at hadron level (2204.01163 eq. 28) | the same |
+| driver | `prod_AuAu_0_10_jet/run_prod_jet_single.py` (one hydro leg, no liquefier) with [`config/AuAu_JS_tune_AA22_3d.xml`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/config/AuAu_JS_tune_AA22_3d.xml) | `run_prod_vacuum.py` with `analysis/AuAu-RHIC/refs/pp19_200.xml` |
+
+`config/AuAu_JS_tune_AA22_3d.xml` holds all physics settings, so it can be used directly:
+
+```bash
+cd contribs/PyJetscape/example/prod_AuAu_0_10_jet
+python run_prod_jet_single.py --events 200 --seed 1 --reuse 20 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+    --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
+    --parton-ymax 1 --parton-y-mode any --eta-max 1.5 --outdir OUT
+```
+
+The medium does not respond to the jet in this chain (JETSCAPE's recoil-and-hole picture); the
+driver's options (the bulk hadrons written by default, `--n-frag`, `--file-uuid`) are in
+[One hydro leg with reuse](../run/auau-jet.md#one-hydro-leg-with-reuse-run_prod_jet_singlepy).
+
+## Running the validation
+
+From `contribs/PyJetscape/example/analysis/AuAu-RHIC`:
+
+```bash
+./run_validation.sh --out /data/AuAu-RHIC_val quick                 # one small job of each part, half a minute
+./run_validation.sh --out /data/AuAu-RHIC_val --n-frag 10 all       # run 1 (a, b, c) and PP19, 10 fragmentations per event
+./run_validation.sh --out /data/AuAu-RHIC_val pythia                # the Pythia 8 references (CPU)
+python fetch_data.py                                                # the p+p data tables (HEPData) -> data/
+export AUAU_RUN1=/data/AuAu-RHIC_val/run1 PP19_ROOT=/data/AuAu-RHIC_val/pp19 PYTHIA_REFS=/data/AuAu-RHIC_val/pythia
+python auau_raa.py -j 12                                            # -> results/auau_raa_run1.json
+python pp_ref_check.py -j 6                                         # -> results/pp_ref_check.json
+jupyter nbconvert --to notebook --execute auau_validation.ipynb --output-dir results --output auau_validation_executed.ipynb
+```
+
+- **The samples**: run 1 is 78,042 Au+Au events (three parts, about 3.2 h on one GB10 GPU with one fragmentation per event), PP19 288,000 p+p
+  events (CPU). The validation runs the jobs without the bulk hadrons (`--no-bulk-hadrons`), as the stored
+  samples were made; `--bulk` adds them.
+- **The notebook** `auau_validation.ipynb` is tracked with its outputs and the two result files: it draws
+  the figures below without any event file and runs the analysis scripts only when a result file is missing.
+- **Several fragmentations per event** (`--n-frag 10`): the hadron spectra of bins that a few high-weight
+  events carry scatter far more than their quoted errors with one fragmentation; the tracked results use ten,
+  averaged per event before any sum.
+- **A stored job remade exactly**: `./run_validation.sh --out NEW --njobs 1 a -- --file-uuid STORED.h5`, then
+  `python check_stored.py NEW/run1/a/<file> STORED.h5 --build BUILD` compares every dataset (identical in the
+  same build environment; LBT's colour-tag columns differ unless `-- --xml-set Eloss/Lbt/colour_tags=1`).
+- **The bulk alone**: `./run_bulk.sh --out DIR quick` or `./run_bulk.sh --out DIR 300` runs run 1's medium and
+  writes its bulk hadrons only.
+
+## Results
+
+The tracked results: run 1 (made 26–27 November 2026) and PP19 (26–27 November 2026), their stored partons
+hadronized ten times each with the released Colorless (27 November 2026), and the Pythia 8 references (160k
+events per tune). Errors are statistical, with the events that share a MUSIC event as one group.
+
+![Hadron R_AA](../assets/img/auau_rhic_hadrons.png)
+
+*Figure 1. Hadron R<sub>AA</sub>, Au+Au 200 GeV 0–10 %. Left: pions; PHENIX π⁰ (bars statistical, grey band
+type-B systematic), STAR π<sup>±</sup> 0–12 % (bars statistical, band systematic), JETSCAPE's published Type 3 curve
+(purple). Right: (h⁺+h⁻)/2 against STAR 0–5 % and 10–20 % (bars statistical and systematic combined).
+Normalisation uncertainties are not drawn. Model: holes subtracted; open marker: few contributing events.*
+
+![Charged-jet R_AA](../assets/img/auau_rhic_chjets.png)
+
+*Figure 2. Charged-jet R<sub>AA</sub>, anti-k<sub>T</sub> R = 0.2, 0.3, 0.4, \|η<sub>jet</sub>\| < 1 − R, STAR's 5 GeV
+leading-track requirement on the Au+Au jets. STAR (2006.00582): stars, open in the "biased" region; inner band
+the shape, outer band shape and correlated systematic uncertainties; statistical errors below the marker size.
+The model result has the holes subtracted (red); the dotted line is the model before the hole subtraction,
+for comparison only.*
+
+![The p+p reference](../assets/img/auau_rhic_pp.png)
+
+*Figure 3. The p+p reference: PP19 and Pythia 8 (Monash, Detroit) over the measured p+p spectra (grey: the
+data's uncertainty), and PP19's charged jets over Pythia 8's.*
+
+- **Charged jets**: R<sub>AA</sub> of about 0.14–0.27 from 10 to 30 GeV, rising slowly with p<sub>T,jet</sub>
+  (STAR's points rise from about 0.2 to 0.35–0.38). From 10 to 20 GeV the model is inside STAR's systematic band
+  for all three R; from 20 to 30 GeV inside it for R = 0.3 and 0.4, below it for R = 0.2, and below STAR's points
+  for all R; at 8–10 GeV (STAR's biased region) below the band. It lies 0.02–0.12 below JETSCAPE's published
+  curve, about 0.05 typically above 10 GeV. The hole subtraction lowers it by 2–13 %.
+- **Hadrons**: pions of about 0.17–0.34 from 5 to 20 GeV, in line with PHENIX's π⁰ in every bin within about one
+  combined uncertainty and within about 0.05 of JETSCAPE's pion curve (except two bins with large errors);
+  π<sup>±</sup> at \|y\| < 0.5 below STAR's 0–12 % points by up to 0.1. Charged hadrons about 0.20–0.25, close to STAR's
+  0–5 % points.
+- **The p+p reference**: PP19 over the measured p+p spectra rises with p<sub>T</sub>, for pions from 0.8–0.95 at
+  6 GeV to 1.15–1.6 above 9 GeV; Pythia 8 scatters by similar amounts with larger errors.
+
+## Why the two-stage XMLs now use AA22
+
+With JETSCAPE's published AA22 settings unchanged, this chain on our 3D medium comes out close to JETSCAPE's
+published calculation and compatible with the RHIC data: the charged-jet R<sub>AA</sub> lies 0.02–0.12 below
+JETSCAPE's curve (about 0.05 typically above 10 GeV), inside STAR's systematic band from 10 to 20 GeV for all
+three jet radii and from 20 to 30 GeV for R = 0.3 and 0.4, below STAR's points at 20–30 GeV and below the band
+at 8–10 GeV; the pion R<sub>AA</sub> agrees with PHENIX's π⁰ within about one combined uncertainty from 5 to
+20 GeV. A comparison at the LHC (Pb+Pb at 5.02 TeV) is still to be done. On this basis the AA22 values are the
+default energy loss of the two-stage production XMLs since 2026-12-02 (Au+Au, Pb+Pb, Z+jet, O+O, Ne+Ne, and
+X-SCAPE's two-stage example; samples made before and after are not combinable): see
+[The physics](../about/physics.md#4-jet-energy-loss-matter-and-lbt).
+
+What this comparison does not show:
+
+- the **two-stage chain itself** (the liquefier and the second hydro leg) is not validated with these values;
+- it uses **Colorless as released** (close-pair shift on), not the other jet hadronizations;
+- the energy loss **starts with the hydro at 0.424 fm/c**, where AA22 has τ<sub>0</sub> = 0.6 fm/c (the paper finds
+  R<sub>AA</sub> insensitive to it between 0.3 and 0.9 fm/c, which was not checked here);
+- PP19's p+p hadron spectra lie above the measured ones at high p<sub>T</sub> (above).
+
+Model results, not vetted.

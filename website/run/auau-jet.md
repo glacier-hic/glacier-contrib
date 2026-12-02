@@ -393,22 +393,34 @@ IS (3dMCGlauber) -> Hard (PythiaGun) -> MUSIC (once per --reuse jets)
 MUSIC's freeze-out surface -> iSS, in the job (default)  -> <stem>_hadrons_bulk_bg.h5
 ```
 
-- `--reuse N`: event i uses hydro event i // N. With `--pthat-bins`, event i is in window
-  i mod K, so N must be a multiple of the number of windows K, and `--events` of N.
-- `--xml-set PATH=VALUE` (repeatable) changes the user XML first, e.g. the energy-loss setting.
 - Output: the jet's hadrons (recoils included), `partons/` with the holes (pstat −1) for the
   hole subtraction, and the event record in `units/`; no hydro or particlize files. The summary
   `.json` records the reuse and the holes per event.
-- Bulk hadrons, on by default (`--no-bulk-hadrons`: jets only): the medium does not respond to the
-  jet here, so the bulk is the unmodified background event; iSS in the job gives each jet event its
-  own sample (`--bulk-oversample B`: B samples) in `<stem>_hadrons_bulk_bg.h5`, with the jet file's
-  acceptance unless `--bulk-eta-max` says otherwise, and the reader pairs the two files. Cost: about
-  +28 % time, about 200 kB per jet event and sample at full acceptance (90 kB at \|η\| < 1.5). The
-  bulk's decays are iSS's (π⁰, η, Σ⁰ stable), the jet hadrons' Pythia's: match them before a
-  subtraction. Options and the pairing rule with `--n-frag`: the folder's README.
-- The p+p reference is `run_prod_vacuum.py` with the same PythiaGun and hadronization XML.
+- **The bulk hadrons are written by default** (since 2026-12-02): the medium does not respond to
+  the jet here (no liquefier, no second hydro leg), so the bulk is the unmodified background event,
+  and a job gives all hadrons of the event. iSS runs in the job on MUSIC's surface; jet events that
+  share a hydro event get independent samples of the same medium. Cost: about +28 % time, about
+  200 kB per jet event and bulk sample at full acceptance (90 kB at \|η\| < 1.5).
+- **Decays differ between the two files**: iSS keeps π⁰, η, Σ⁰ and K⁰ stable, Colorless (with
+  the validation's τ<sub>0</sub> < 10 mm decays) decays π⁰, η, Σ⁰ and writes K⁰<sub>S</sub>/K⁰<sub>L</sub>; match
+  them before a subtraction with the bulk. Such a subtraction is an additional, experiment-style
+  option; the hole subtraction of the jet file is the model's own.
+- **The p+p reference** is JETSCAPE's PP19 (`analysis/AuAu-RHIC/refs/pp19_200.xml` with
+  `run_prod_vacuum.py`). Given an Au+Au XML instead, `run_prod_vacuum.py` runs that file's Matter
+  in vacuum with Q0 2 GeV, not PP19's 1 GeV.
 - Rate: about 23,000 events/h of 0–10 % Au+Au with `--reuse 20` on the GB10 (6 jobs, MPS), jets
   only (`--no-bulk-hadrons`); the bulk default costs about 28 % of that.
+
+| option | default | |
+|---|---|---|
+| `--reuse N` | 1 | event *i* uses hydro event *i* // N; with `--pthat-bins` (event *i* in window *i* mod K) N must be a multiple of K, and `--events` of N |
+| `--xml-set PATH=VALUE` | | change the user XML first (repeatable) |
+| `--n-frag F` | 1 | Colorless fragmentations of each event's partons in the job; sample 0 is the F = 1 fragmentation (its seed depends only on the file identifier, the event and the sample). Use several for hadron spectra: bins carried by a few high-weight events scatter far more than their errors with one ([the Au+Au validation](../analysis/auau-rhic.md)) |
+| `--no-bulk-hadrons` | bulk on | no bulk file, no surface, no iSS (the job as before 2026-12-02) |
+| `--bulk-oversample B` | 1 | B independent bulk samples per jet event (sample 0 is the B = 1 sample; further samples from more iSS passes over the same surface). With F fragmentations, combined sample k uses fragmentation k mod F and bulk sample k mod B, as the reader pairs them |
+| `--bulk-eta-max X` | the jet file's `--eta-max` | the bulk file's acceptance (0: full) |
+| `--bulk-only` | | no hard process, no energy loss, no jet file: the medium's bulk only (`analysis/AuAu-RHIC/run_bulk.sh`) |
+| `--file-uuid UUID\|FILE` | a new identifier per job | take a stored file's identifier, so the fragmentation seeds repeat: with the stored job's seed and settings the job repeats that file in every dataset (same build environment); refuses to overwrite |
 
 ```bash
 # JETSCAPE's MATTER + LBT Type 3 setting (arXiv:2204.01163) in the RHIC-tune 0-10 % Au+Au medium,
@@ -421,8 +433,9 @@ python run_prod_jet_single.py --events 1 --seed 1 --dry-run     # check the XML,
 ```
 
 Campaigns go through `run_jobs.sh` as above, with
-`PROD_SCRIPT=$PWD/run_prod_jet_single.py TAG_PREFIX=single_jet_seed`. The driver's options and
-details are in the folder's
+`PROD_SCRIPT=$PWD/run_prod_jet_single.py TAG_PREFIX=single_jet_seed`. With these settings the chain is
+compared with RHIC data in [Au+Au R<sub>AA</sub> at RHIC: the one-stage validation](../analysis/auau-rhic.md). The
+driver's options and details are in the folder's
 [README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/README.md#one-hydro-leg-run_prod_jet_singlepy).
 
 ## After the campaign
