@@ -6,6 +6,11 @@
     and compatible with the STAR and PHENIX data ([the validation](../analysis/auau-rhic.md)). The validation at the LHC (Pb+Pb) still has to
     be done. Model results, not vetted.
 
+    **Requires js-contrib newer than version 1.5** (the `main` branch after 2 December 2026, until the
+    next release) and X-SCAPE `contrib` with the hadronization fixes. Version 1.5 and its container
+    image and Mac wheel do not have the one-stage driver options, the configuration file or the
+    validation folder.
+
 `prod_AuAu_0_10_jet/run_prod_jet_single.py` runs central Au+Au collisions at 200 GeV with a jet in
 **one** MUSIC run per medium: the medium is made once, the jet's energy loss runs in it with recoils
 and holes, and the medium does not respond to the jet (no liquefier, no second hydro leg). Because

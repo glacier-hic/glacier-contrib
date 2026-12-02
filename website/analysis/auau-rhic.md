@@ -6,6 +6,11 @@
     and compatible with the STAR and PHENIX data ([details and limits](#why-the-two-stage-xmls-now-use-aa22)). The validation at the LHC (Pb+Pb) still has to
     be done. Model results, not vetted.
 
+    **Requires js-contrib newer than version 1.5** (the `main` branch after 2 December 2026, until the
+    next release) and X-SCAPE `contrib` with the hadronization fixes. Version 1.5 and its container
+    image and Mac wheel do not have the one-stage driver options, the configuration file or the
+    validation folder.
+
 **Model results, not vetted.** Does X-SCAPE's jet chain, with JETSCAPE's published energy-loss
 settings and nothing tuned, give the measured R<sub>AA</sub> in central Au+Au collisions at 200 GeV on
 our 3D medium? This page shows the chain, how to run it, and its comparison with STAR, PHENIX and
