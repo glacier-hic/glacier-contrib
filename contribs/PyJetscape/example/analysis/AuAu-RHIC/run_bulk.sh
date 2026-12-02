@@ -22,6 +22,8 @@
 # Finished jobs are skipped: the same command resumes.  Model results, not vetted.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# CUDA MPS shares the one GPU between the jobs; macOS (Metal) has no such service: run_jobs.sh --mps stops there
+MPS=--mps; [ "$(uname -s)" = Darwin ] && MPS=
 EX="$(cd "$HERE/../.." && pwd)"
 OUT=${OUT:-}; XB=${XSCAPE_BUILD:-}; J=6; PER=10; OVER=1; SEED0=950001; ETA=; DRY=0; SIZE=
 usage() { sed -n '2,22p' "$0"; exit 2; }
@@ -54,7 +56,7 @@ fi
 args=(--bulk-only --bulk-oversample "$OVER" --user-xml "$EX/config/AuAu_JS_tune_AA22_3d.xml" --seed-registry none)
 [ -n "$XB" ] && args+=(--build "$XB")
 [ -n "$ETA" ] && args+=(--bulk-eta-max "$ETA")
-cmd=(../prod_AuAu_0_10/run_jobs.sh -j "$J" --mps --stagger 10 "$NJOBS" "$PER" "$SEED0" "$DIR"
+cmd=(../prod_AuAu_0_10/run_jobs.sh -j "$J" $MPS --stagger 10 "$NJOBS" "$PER" "$SEED0" "$DIR"
      "${args[@]}" ${extra[@]+"${extra[@]}"})
 cd "$EX/prod_AuAu_0_10_jet"
 export PROD_SCRIPT=$PWD/run_prod_jet_single.py TAG_PREFIX=bulk_seed OMP_NUM_THREADS=${OMP_NUM_THREADS:-3}

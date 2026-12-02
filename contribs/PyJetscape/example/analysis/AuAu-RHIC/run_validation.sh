@@ -46,6 +46,8 @@
 # Model results, not vetted.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# CUDA MPS shares the one GPU between the jobs; macOS (Metal) has no such service: run_jobs.sh --mps stops there
+MPS=--mps; [ "$(uname -s)" = Darwin ] && MPS=
 EX="$(cd "$HERE/../.." && pwd)"
 OUT=${OUT:-}; XB=${XSCAPE_BUILD:-}; J_AA=6; J_PP=10; NJOBS=; FIRST=0; DRY=0; bulk=(); BULK=0; NFRAG=1
 usage() { sed -n '2,46p' "$0"; exit 2; }
@@ -95,7 +97,7 @@ auau() {   # part njobs events first_seed reuse windows [outdir]
   local nfrag_aa=(); [ "$NFRAG" = 1 ] || nfrag_aa=(--n-frag "$NFRAG")   # default: the command as run 1's
   ( cd "$EX/prod_AuAu_0_10_jet"
     export PROD_SCRIPT=$PWD/run_prod_jet_single.py TAG_PREFIX=single_jet_seed OMP_NUM_THREADS=3
-    run ../prod_AuAu_0_10/run_jobs.sh -j "$J_AA" --mps --stagger 10 "$nj" "$ev" $((seed0 + FIRST)) "$dir" \
+    run ../prod_AuAu_0_10/run_jobs.sh -j "$J_AA" $MPS --stagger 10 "$nj" "$ev" $((seed0 + FIRST)) "$dir" \
       --reuse "$reuse" --pthat-bins "$win" ${build[@]+"${build[@]}"} $ARGS ${nfrag_aa[@]+"${nfrag_aa[@]}"} ${bulk[@]+"${bulk[@]}"} ${extra[@]+"${extra[@]}"} )
 }
 pp19() {   # tag njobs events first_seed windows [outdir]
