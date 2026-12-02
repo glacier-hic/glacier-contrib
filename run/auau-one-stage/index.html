@@ -3090,6 +3090,10 @@
 R<sub>AA</sub> of jets and hadrons in central Au+Au at 200 GeV close to JETSCAPE's published result
 and compatible with the STAR and PHENIX data (<a href="../../analysis/auau-rhic/">the validation</a>). The validation at the LHC (Pb+Pb) still has to
 be done. Model results, not vetted.</p>
+<p><strong>Requires js-contrib newer than version 1.5</strong> (the <code>main</code> branch after 2 December 2026, until the
+next release) and X-SCAPE <code>contrib</code> with the hadronization fixes. Version 1.5 and its container
+image and Mac wheel do not have the one-stage driver options, the configuration file or the
+validation folder.</p>
 </div>
 <p><code>prod_AuAu_0_10_jet/run_prod_jet_single.py</code> runs central Au+Au collisions at 200 GeV with a jet in
 <strong>one</strong> MUSIC run per medium: the medium is made once, the jet's energy loss runs in it with recoils
@@ -3447,6 +3451,12 @@ charged-jet R<sub>AA</sub> by 2–13 % (model results, not vetted).</p>
 <li><strong>Another build environment</strong> (another machine or container) does not reproduce a file: a PP19
   job made in the production container on an x86 RTX box, rerun on the GB10 (aarch64) with the same
   seed, had the same p̂<sub>T</sub> in only 12,243 of 20,000 events.</li>
+<li><strong>macOS (Metal) makes another medium from the same seed.</strong> Measured on 2 December 2026 with one
+  run-1 job: two Linux machines (aarch64 and x86_64, CUDA) produce the same strings per hydro event,
+  the Mac does not (for example 962 against 727 strings in the first hydro event). A Mac job is
+  statistically equivalent to a Linux job but never reproduces it, and a Mac medium cannot be matched
+  to a Linux one by its seed. The likely cause, not verified: 3dMCGlauber draws its random numbers
+  through the C++ standard library's distributions, which differ between macOS and Linux.</li>
 <li><strong>LBT's colour tags</strong> are off by default since X-SCAPE <code>hadronization_fixes</code> (Colorless does not
   read them); files made before have them, so their partons differ in those two columns unless
   <code>--xml-set Eloss/Lbt/colour_tags=1</code>.</li>
