@@ -10,8 +10,8 @@ PHENIX.  Model results, not vetted.
 
 Inputs: the jet_frag files of finished jobs (a job's .json is written at its end).  Au+Au: run 1 of
 run_validation.sh (prod_AuAu_0_10_jet/run_prod_jet_single.py: 0-10 % by b < 4.7 fm, hard partons |y| < 1
-"any", applied in the jobs), default $AUAU_RUN1/*/*_hadrons_jet_frag.h5.  p+p: PP19
-(prod_AuAu_0_10_jet/run_prod_vacuum.py with refs/pp19_200.xml), default $PP19_ROOT/*/*_hadrons_jet_frag.h5;
+"any", applied in the jobs), default the files in $AUAU_RUN1 or one level below it ($AUAU_RUN1/*/*_hadrons_jet_frag.h5).  p+p: PP19
+(prod_AuAu_0_10_jet/run_prod_vacuum.py with refs/pp19_200.xml), default the files in $PP19_ROOT or one level below it;
 the same |y| < 1 "any" cut is applied here through the stored hardest partons' rapidities
 (parton_y_lead / parton_y_sub).  One hard scattering per Au+Au event, so
 R_AA(pT) = sum_AA w dN/dpT / sum_pp w dN/dpT with w = sigma_window / N_window (oo_analysis_rhic's
@@ -69,16 +69,32 @@ import oo_bias as B  # noqa: E402            (hadron reading, charged species)
 #: the default inputs: run 1 and PP19 as run_validation.sh writes them (OUT/run1/<part>, OUT/pp19/<part>)
 AUAU_RUN1 = os.environ.get("AUAU_RUN1", "")
 PP19_ROOT = os.environ.get("PP19_ROOT", "")
-GLOB = "*/*_hadrons_jet_frag.h5"
+#: the two layouts of a root: the files one level below it (run_validation.sh's OUT/run1/{a,b,c}) or
+#: directly in it (the flat folders on the OSDF)
+LAYOUTS = ("*/*_hadrons_jet_frag.h5", "*_hadrons_jet_frag.h5")
+GLOB = LAYOUTS[0]
 
 
 def symbolic(pattern, given, env_name):
-    """The input glob as recorded in the output: $AUAU_RUN1/... / $PP19_ROOT/... when it came from the
-    environment, else as given with the home directory as ~ (no absolute local paths in shared results)."""
+    """The input glob as recorded in the output: $AUAU_RUN1/<layout> / $PP19_ROOT/<layout> when it came from
+    the environment (pattern is then the layout that found the files), else as given with the home
+    directory as ~ (no absolute local paths in shared results)."""
     if not given:
-        return f"${env_name}/{GLOB}"
+        return " + ".join(f"${env_name}/{p}" for p in pattern.split(" + "))
     home = os.path.expanduser("~")
     return "~" + pattern[len(home):] if pattern.startswith(home + os.sep) else pattern
+
+
+def from_root(root):
+    """The finished jet_frag files below an environment root, in either layout -> (files, the layouts that
+    found them, joined by ' + ')."""
+    fs, used = [], []
+    for lay in LAYOUTS:
+        got = files(os.path.join(root, lay))
+        if got:
+            fs += got
+            used.append(lay)
+    return fs, " + ".join(used) or LAYOUTS[0]
 PI_EDGES = np.array([5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 12, 14, 16, 18, 20.0])
 HAD_EDGES = np.array([5, 6, 7, 8, 10, 12, 15, 20, 25.0])
 STAR_PI_EDGES = np.array([5, 5.5, 6, 6.5, 7, 8, 10, 12, 15.0])      # STAR pi+- R_AA (1110.0579) bins from 5 GeV
@@ -89,10 +105,25 @@ YMAX = 1.0
 LEAD = 5.0
 
 
+def finished(path):
+    """A finished job's file: its summary .json exists (written at the end of a job), or, without it (a
+    download of the .h5 files alone), the file says complete; files without that attribute
+    (refs/pythia_ref.py) count when they hold events."""
+    if os.path.exists(path.replace("_hadrons_jet_frag.h5", ".json")) or os.path.exists(path.replace(".h5", ".json")):
+        return True
+    import h5py
+    import hdf5plugin  # noqa: F401
+    try:
+        with h5py.File(path, "r") as h:
+            c = h.attrs.get("complete")
+            return bool(c) if c is not None else int(h.attrs.get("nunits_written", 0)) > 0
+    except OSError:
+        return False
+
+
 def files(pattern):
-    """Finished jobs' jet_frag files of a glob (the job summary .json is written at the end)."""
-    cand = sorted(glob.glob(pattern))
-    return [f for f in cand if os.path.exists(f.replace("_hadrons_jet_frag.h5", ".json"))]
+    """Finished jobs' jet_frag files of a glob."""
+    return [f for f in sorted(glob.glob(pattern)) if finished(f)]
 
 
 def lead_ok(je, jeta, jphi, ev_c, pt_c, eta_c, phi_c, R):
@@ -283,9 +314,9 @@ def spectrum(raw, key, use=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--auau-glob", default=None, dest="auau_glob",
-                    help=f"glob of the Au+Au jet_frag files (default $AUAU_RUN1/{GLOB})")
+                    help="glob of the Au+Au jet_frag files (default: the files in $AUAU_RUN1 or one level below it)")
     ap.add_argument("--pp-glob", default=None, dest="pp_glob",
-                    help=f"glob of the p+p jet_frag files (default $PP19_ROOT/{GLOB})")
+                    help="glob of the p+p jet_frag files (default: the files in $PP19_ROOT or one level below it)")
     ap.add_argument("--tag", default="run1", help="output tag: results/auau_raa_<tag>.json (default run1)")
     ap.add_argument("-j", type=int, default=8)
     ap.add_argument("--min-entries", type=int, default=0, dest="min_entries",
@@ -296,11 +327,13 @@ def main(argv=None):
                     help="which samples' entries the rule counts: the p+p reference (default; counting the "
                          "suppressed Au+Au entries biases R_AA upward) or both")
     a = ap.parse_args(argv)
-    ga = a.auau_glob or (os.path.join(AUAU_RUN1, GLOB) if AUAU_RUN1 else None)
-    gp = a.pp_glob or (os.path.join(PP19_ROOT, GLOB) if PP19_ROOT else None)
-    if not ga or not gp:
+    if not (a.auau_glob or AUAU_RUN1) or not (a.pp_glob or PP19_ROOT):
         sys.exit("auau_raa.py: give --auau-glob and --pp-glob, or set AUAU_RUN1 and PP19_ROOT")
-    fa, fp = files(ga), files(gp)
+    # the environment roots: files directly in the folder or one level below it
+    fa, la = (files(a.auau_glob), a.auau_glob) if a.auau_glob else from_root(AUAU_RUN1)
+    fp, lp = (files(a.pp_glob), a.pp_glob) if a.pp_glob else from_root(PP19_ROOT)
+    ga = a.auau_glob or os.path.join(AUAU_RUN1, la)
+    gp = a.pp_glob or os.path.join(PP19_ROOT, lp)
     if not fa:
         sys.exit(f"auau_raa.py: no finished Au+Au jobs in {ga}")
     RA, na, _, wla, bulk = collect(fa, a.j)
@@ -310,8 +343,8 @@ def main(argv=None):
     edges = {"pion": PI_EDGES, "had": HAD_EDGES, "fjet_R0.4": FJ_EDGES, "pion_star": STAR_PI_EDGES, "had_star": STAR_H_EDGES}
     hole_hadrons = RA["rows"]["_hole_mode"].max() > 0
     out = {"tag": a.tag, "auau_events": na, "auau_files": len(fa), "auau_windows": wla,
-           "pp_events": npp, "pp_events_in_cut": npk, "auau_glob": symbolic(ga, a.auau_glob, "AUAU_RUN1"),
-           "pp_glob": symbolic(gp, a.pp_glob, "PP19_ROOT"),
+           "pp_events": npp, "pp_events_in_cut": npk, "auau_glob": symbolic(a.auau_glob or la, a.auau_glob, "AUAU_RUN1"),
+           "pp_glob": symbolic(a.pp_glob or lp, a.pp_glob, "PP19_ROOT"),
            "hole_subtraction": "hadron level (pstat < 0 hadrons)" if hole_hadrons else "none (no negative hadrons)",
            "min_entries": a.min_entries, "min_entries_on": a.min_on if a.min_entries > 0 else None, "raa": {}}
     # STAR's R_AA^Pythia (2006.00582 Sec. X B): the leading-track cut on the Au+Au jets only, "No p_T,lead

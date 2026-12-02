@@ -9,9 +9,9 @@ Samples (hard event only, the same code for all; finished jobs):
 - pp19_ic: JETSCAPE's PP19 p+p tune (arXiv:1910.05481; the p+p baseline of 2204.01163): PythiaGun with
   Pythia's ISR and MPI (FSR off), partons to Matter in vacuum (Q0 1 GeV, vir_factor 0.25), Colorless with
   iColored's decays (refs/pp19_200.xml, refs/hadronize_pp19_icdecays.xml, run_validation.sh pp19 / pp19ext),
-  $PP19_ROOT/*/*_hadrons_jet_frag.h5;
+  $PP19_ROOT/*_hadrons_jet_frag.h5 or $PP19_ROOT/*/*_hadrons_jet_frag.h5;
 - pythia8_default_ic (Monash) and pythia8_detroit_ic (STAR's PYTHIA 8 tune): refs/pythia_ref.py with
-  iColored's decays, the same pTHat windows (run_validation.sh pythia), $PYTHIA_REFS/pythia8_<tune>_icdecays/
+  iColored's decays, the same pTHat windows (run_validation.sh pythia), $PYTHIA_REFS/pythia8_<tune>_icdecays/ or $PYTHIA_REFS/<tune>/ (tune default, detroit)
   (whole events, so their jets include Pythia's underlying event).
 STAR's charged-jet R_AA reference is PYTHIA 6 Perugia 2012 with PARP(90) = 0.213 (2006.00582 Sec. IX),
 which is not available here; Detroit and Monash are PYTHIA 8 stand-ins for it.
@@ -52,18 +52,21 @@ import oo_analysis_rhic as A  # noqa: E402
 import oo_bias as B  # noqa: E402
 
 #: name: (root, glob below it); roots from the environment (run_validation.sh's OUT/pp19, OUT/pythia)
-SAMPLES = {"pp19_ic": (os.environ.get("PP19_ROOT", ""), "*/*_hadrons_jet_frag.h5"),
-           "pythia8_default_ic": (os.environ.get("PYTHIA_REFS", ""), "pythia8_default_icdecays/*_hadrons_jet_frag.h5"),
-           "pythia8_detroit_ic": (os.environ.get("PYTHIA_REFS", ""), "pythia8_detroit_icdecays/*_hadrons_jet_frag.h5")}
+#: name: (root, the globs below it: run_validation.sh's layout and the flat OSDF folders)
+SAMPLES = {"pp19_ic": (os.environ.get("PP19_ROOT", ""), ("*/*_hadrons_jet_frag.h5", "*_hadrons_jet_frag.h5")),
+           "pythia8_default_ic": (os.environ.get("PYTHIA_REFS", ""), ("pythia8_default_icdecays/*_hadrons_jet_frag.h5",
+                                                                     "default/*_hadrons_jet_frag.h5")),
+           "pythia8_detroit_ic": (os.environ.get("PYTHIA_REFS", ""), ("pythia8_detroit_icdecays/*_hadrons_jet_frag.h5",
+                                                                     "detroit/*_hadrons_jet_frag.h5"))}
 PI_STAR = np.array([5, 5.5, 6, 6.5, 7, 8, 10, 12, 15.0])
 PI_PHX = np.array([5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 12, 14, 16, 18, 20.0])
 H_STAR = np.array([5.1, 6, 7, 8, 9, 10, 12.0])
 CHJ = R.CHJ_EDGES
 
 
-def files(root, pattern):
-    return sorted(f for f in glob.glob(f"{root}/{pattern}")
-                  if os.path.exists(f.replace("_hadrons_jet_frag.h5", ".json")) or os.path.exists(f.replace(".h5", ".json")))
+def files(root, patterns):
+    """The finished files below root, for each of the patterns (auau_raa.finished)."""
+    return sorted({f for p in patterns for f in glob.glob(f"{root}/{p}") if R.finished(f)})
 
 
 def whist(ev, x, w, edges, n):
