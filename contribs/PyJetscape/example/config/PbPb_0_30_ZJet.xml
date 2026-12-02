@@ -3,9 +3,9 @@
      QhatParametrizationType 5, alphas 0.3, qhatA 10, qhatB 100, vir_factor 0.25, Q0 2.0, hydro_Tc
      0.16; Lbt alphas 0.3.  The paper uses the same parameters at 200 GeV, 2.76 and
      5.02 TeV.  Its p+p reference is PP19 (arXiv:1910.05481) at 5.02 TeV: Matter in
-     vacuum with Q0 1 GeV and vir_factor 0.25, Pythia's ISR and MPI on, FSR off, Colorless.  NOTE:
-     run_prod_vacuum.py given this file runs Matter in vacuum with this file's Q0 2.0, which is not
-     PP19; pass a PP19 XML instead (none tracked yet at 5.02 TeV; analysis/AuAu-RHIC/refs/pp19_200.xml is the 200 GeV one).
+     vacuum with Q0 1 GeV and vir_factor 0.25, Pythia's ISR and MPI on, FSR off, Colorless.  It is tracked as
+     config/pp19_5020_ZJet.xml (with this file's Z+jet hard process): run_prod_vacuum.py with that file (given this file instead it runs
+     Matter in vacuum with this file's Q0 2.0, which is not PP19).
      CHANGED 2026-12-02 from QhatParametrizationType 1 with alphas 0.25 (Matter and Lbt): samples
      made before and after are not combinable.
      AA22 was tuned with recoils and holes and Colorless hadronization on a 2+1D medium (TRENTo +

@@ -8,7 +8,7 @@ measured p+p 200 GeV spectra and against standalone Pythia 8, for auau_validatio
 Samples (hard event only, the same code for all; finished jobs):
 - pp19_ic: JETSCAPE's PP19 p+p tune (arXiv:1910.05481; the p+p baseline of 2204.01163): PythiaGun with
   Pythia's ISR and MPI (FSR off), partons to Matter in vacuum (Q0 1 GeV, vir_factor 0.25), Colorless with
-  iColored's decays (refs/pp19_200.xml, refs/hadronize_pp19_icdecays.xml, run_validation.sh pp19 / pp19ext),
+  iColored's decays (config/pp19_200.xml, refs/hadronize_pp19_icdecays.xml, run_validation.sh pp19 / pp19ext),
   $PP19_ROOT/*_hadrons_jet_frag.h5 or $PP19_ROOT/*/*_hadrons_jet_frag.h5;
 - pythia8_default_ic (Monash) and pythia8_detroit_ic (STAR's PYTHIA 8 tune): refs/pythia_ref.py with
   iColored's decays, the same pTHat windows (run_validation.sh pythia), $PYTHIA_REFS/pythia8_<tune>_icdecays/ or $PYTHIA_REFS/<tune>/ (tune default, detroit)

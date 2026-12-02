@@ -22,7 +22,7 @@
 # config/AuAu_JS_tune_AA22_3d.xml: b < 4.7 fm, Type 3: Matter
 # QhatParametrizationType 5, alpha_s 0.3, qhatA 10, qhatB 100, LBT alpha_s 0.3; Colorless with iColored's
 # decays, close_pair_shift at its default 1) through prod_AuAu_0_10/run_jobs.sh (GPU, CUDA MPS).
-# p+p: prod_AuAu_0_10_jet/run_prod_vacuum.py with refs/pp19_200.xml and refs/hadronize_pp19_icdecays.xml
+# p+p: prod_AuAu_0_10_jet/run_prod_vacuum.py with config/pp19_200.xml and refs/hadronize_pp19_icdecays.xml
 # (CPU).  Finished jobs are skipped: the same command resumes.
 #
 # OPTIONS
@@ -106,7 +106,7 @@ pp19() {   # tag njobs events first_seed windows [outdir]
   for s in $(seq $((seed0 + FIRST)) $((seed0 + FIRST + nj - 1))); do
     [ -f "$dir/vacuum_jet_seed$s.json" ] && continue
     printf 'cd %q && ' "$EX/prod_AuAu_0_10_jet"
-    printf '%q ' python run_prod_vacuum.py --events "$ev" --seed "$s" --user-xml "$HERE/refs/pp19_200.xml" \
+    printf '%q ' python run_prod_vacuum.py --events "$ev" --seed "$s" --user-xml "$EX/config/pp19_200.xml" \
       --pthat-bins "$win" --hadronize-xml "$HERE/refs/hadronize_pp19_icdecays.xml" --n-frag "$NFRAG" --eta-max 1.5 \
       --seed-registry none --outdir "$dir" --workdir "$dir/work/$s" ${build[@]+"${build[@]}"} \
       ${extra[@]+"${extra[@]}"}

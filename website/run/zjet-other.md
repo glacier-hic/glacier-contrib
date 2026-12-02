@@ -123,8 +123,9 @@ Give it seeds of its own: the Pb+Pb campaigns' seeds would give the same Pythia 
 
 Matter in vacuum then runs down to the XML's `Q0` of 2 GeV. The p+p reference that belongs to the
 AA22 energy loss of the two-stage XMLs (since 2026-12-02, [The physics](../about/physics.md#4-jet-energy-loss-matter-and-lbt))
-is JETSCAPE's PP19, with `Q0` 1 GeV; a PP19 XML is tracked only at 200 GeV
-(`analysis/AuAu-RHIC/refs/pp19_200.xml`), so at the LHC energies this reference differs from PP19 in `Q0`.
+is JETSCAPE's PP19, with `Q0` 1 GeV: `config/pp19_5020_ZJet.xml` has this file's Z+jet hard process with
+PP19's Matter, so for the PP19 reference pass `--user-xml $D/pp19_5020_ZJet.xml` instead (`pp19_5020.xml` and
+`pp19_5360.xml` are the hard-QCD ones for Pb+Pb, O+O and Ne+Ne).
 
 ### What to know in the files
 

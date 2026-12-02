@@ -16,14 +16,14 @@
   30-40,40-55,55-80, parton-ymax 1, parton-y-mode any, eta-max 1.5, and for the validation's hadronization
   hadronize-xml ../analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml (run 1's driver options:
   analysis/AuAu-RHIC/auau_run1_args.txt).  The bulk hadrons are written by default (no-bulk-hadrons for jets
-  only).  Its p+p reference: analysis/AuAu-RHIC/refs/pp19_200.xml (JETSCAPE's PP19) with
+  only).  Its p+p reference: config/pp19_200.xml (JETSCAPE's PP19) with
   prod_AuAu_0_10_jet/run_prod_vacuum.py.
 
   The plain-Glauber chain: no ISR shower module (PythiaGun, not PythiaIsrGun), no hard-momentum subtraction
   (Subtract_hard_momentum 0), MCGlauber strings from all collisions (generateOnlyPositions 0).  PythiaGun's
   Pythia: X-SCAPE's PythiaGun sets PartonLevel:ISR = on and PartonLevel:MPI = on itself, before these lines,
   and the FSR from <FSR_on> (0: Matter does the final-state shower); the two lines below only state it, as
-  analysis/AuAu-RHIC/refs/pp19_200.xml does.  Model results with it are not vetted.
+  config/pp19_200.xml does.  Model results with it are not vetted.
 -->
   <!-- General settings -->
   <nEvents> 10 </nEvents>

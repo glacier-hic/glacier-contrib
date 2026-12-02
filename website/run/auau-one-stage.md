@@ -77,7 +77,7 @@ python run_prod_jet_single.py --events 200 --seed 942001 --reuse 20 \
     $(cat ../analysis/AuAu-RHIC/auau_run1_args.txt) --no-bulk-hadrons --outdir OUT
 
 # the p+p reference: JETSCAPE's PP19 (Matter in vacuum to Q0 = 1 GeV), CPU only
-python run_prod_vacuum.py --events 20000 --seed 995000 --user-xml ../analysis/AuAu-RHIC/refs/pp19_200.xml \
+python run_prod_vacuum.py --events 20000 --seed 995000 --user-xml ../config/pp19_200.xml \
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
     --hadronize-xml ../analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml --eta-max 1.5 --outdir OUT_pp
 

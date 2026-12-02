@@ -11,7 +11,7 @@ PHENIX.  Model results, not vetted.
 Inputs: the jet_frag files of finished jobs (a job's .json is written at its end).  Au+Au: run 1 of
 run_validation.sh (prod_AuAu_0_10_jet/run_prod_jet_single.py: 0-10 % by b < 4.7 fm, hard partons |y| < 1
 "any", applied in the jobs), default the files in $AUAU_RUN1 or one level below it ($AUAU_RUN1/*/*_hadrons_jet_frag.h5).  p+p: PP19
-(prod_AuAu_0_10_jet/run_prod_vacuum.py with refs/pp19_200.xml), default the files in $PP19_ROOT or one level below it;
+(prod_AuAu_0_10_jet/run_prod_vacuum.py with config/pp19_200.xml), default the files in $PP19_ROOT or one level below it;
 the same |y| < 1 "any" cut is applied here through the stored hardest partons' rapidities
 (parton_y_lead / parton_y_sub).  One hard scattering per Au+Au event, so
 R_AA(pT) = sum_AA w dN/dpT / sum_pp w dN/dpT with w = sigma_window / N_window (oo_analysis_rhic's

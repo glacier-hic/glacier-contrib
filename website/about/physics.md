@@ -114,8 +114,8 @@ The hard scattering comes from PYTHIA 8 ([arXiv:1410.3012](https://arxiv.org/abs
   no medium. The reference that belongs to the AA22 energy loss is JETSCAPE's PP19
   ([arXiv:1910.05481](https://arxiv.org/abs/1910.05481): MATTER in vacuum down to
   \(Q_0\) = 1 GeV); given a two-stage XML, `run_prod_vacuum.py` takes that file's MATTER with
-  \(Q_0\) = 2 GeV instead, so pass a PP19 XML for the reference (at 200 GeV
-  `analysis/AuAu-RHIC/refs/pp19_200.xml`; none tracked yet at the LHC energies).
+  \(Q_0\) = 2 GeV instead, so pass the PP19 file of the energy: `config/pp19_200.xml`,
+  `pp19_5020.xml`, `pp19_5020_ZJet.xml` (Z+jet's hard process) or `pp19_5360.xml`.
 - **The event's other hard scatterings (optional):** `--extra-hard` adds
   \(N \sim\) Poisson\((N_{\rm coll}\,\sigma(\hat p_T > p_0)/\sigma_{NN})\) more, each at
   its own binary collision: section [15](#15-the-events-other-hard-scatterings).

@@ -1818,9 +1818,10 @@ In short:
   `qhatB` 100, `vir_factor` 0.25, Q0 2 GeV; LBT α_s 0.3), in all two-stage XMLs; before, Matter + LBT
   with α_s 0.25 and q̂ type 1, as FastHydro's wake file (pairs made before and after are not
   combinable, and the comparison with FastHydro's wake files no longer holds for the energy loss).
-  Not validated in this chain; the p+p reference that belongs to it is PP19 (`run_prod_vacuum.py`
-  with this XML runs Matter in vacuum with Q0 2 GeV, not PP19's 1 GeV: pass a PP19 XML,
-  `../analysis/AuAu-RHIC/refs/pp19_200.xml` at 200 GeV). The Au+Au XML also has the RHIC bulk
+  Not validated in this chain; the p+p reference that belongs to it is PP19, tracked per energy:
+  `run_prod_vacuum.py` with `../config/pp19_200.xml` (Au+Au), `pp19_5020.xml` (Pb+Pb), `pp19_5020_ZJet.xml`
+  (Z+jet) or `pp19_5360.xml` (O+O, Ne+Ne); with the A+A XML itself it would run Matter in vacuum with Q0
+  2 GeV, not PP19's 1 GeV. The Au+Au XML also has the RHIC bulk
   tune's 3dMCGlauber parameters since then (as `../config/AuAu_JS_tune_AA22_3d.xml`).
 - **Late droplets are lost.** Once the string sources are done, MUSIC stops at freeze-out,
   whether or not droplets are still due. Anything depositing later never reaches MUSIC_2;

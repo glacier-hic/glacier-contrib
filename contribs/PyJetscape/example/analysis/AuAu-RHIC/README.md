@@ -16,7 +16,7 @@ hadronization variants: those studies are on branch `oo_rhic_run` (`analysis/OO-
 |---|---|---|
 | medium | 3dMCGlauber (RHIC bulk tune) + 3D MUSIC, b < 4.7 fm (0–10 % geometric), one MUSIC event reused for 20 (part b: 21) jets | none |
 | hard process | PythiaGun, 200 GeV, `HardQCD:all`, Pythia's ISR and MPI on, FSR off, p̂<sub>T</sub> windows from 5 GeV | the same |
-| energy loss | MATTER (Q0 2 GeV, recoils) + LBT with JETSCAPE's Type 3 settings (arXiv:2204.01163: QhatParametrizationType 5, α<sub>s</sub> 0.3, q̂A 10, q̂B 100, LBT α<sub>s</sub> 0.3) | MATTER in vacuum to Q0 1 GeV (`refs/pp19_200.xml`) |
+| energy loss | MATTER (Q0 2 GeV, recoils) + LBT with JETSCAPE's Type 3 settings (arXiv:2204.01163: QhatParametrizationType 5, α<sub>s</sub> 0.3, q̂A 10, q̂B 100, LBT α<sub>s</sub> 0.3) | MATTER in vacuum to Q0 1 GeV (`config/pp19_200.xml`) |
 | hadronization | Colorless (close-pair shift at its default 1), π⁰, η and resonances decayed, weakly decaying strange hadrons not (`refs/hadronize_pp19_icdecays.xml`); the medium's holes in Colorless's negative pass | the same |
 | driver | `prod_AuAu_0_10_jet/run_prod_jet_single.py` with `auau_run1_args.txt` (user XML `config/AuAu_JS_tune_AA22_3d.xml`) | `prod_AuAu_0_10_jet/run_prod_vacuum.py` |
 
