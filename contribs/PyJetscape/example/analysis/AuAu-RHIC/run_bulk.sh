@@ -14,7 +14,7 @@
 #                     checkout's build_gpu)
 #   -j N              jobs at a time on the GPU, with CUDA MPS (default 6)
 #   --per-job N       hydro events per job (default 10)
-#   --oversample N    iSS samples per hydro event (default 1)
+#   --oversample N    iSS samples per hydro event (default 1; --bulk-oversample is the same option)
 #   --first-seed S    seed of the first job (default 950001; job k has seed S + k)
 #   --eta-max X       keep only hadrons with |eta| < X in the file (default: all)
 #   --dry-run         print the command
@@ -33,7 +33,7 @@ while [ $# -gt 0 ]; do
     --build) XB=$2; shift 2 ;;
     -j) J=$2; shift 2 ;;
     --per-job) PER=$2; shift 2 ;;
-    --oversample) OVER=$2; shift 2 ;;
+    --oversample|--bulk-oversample) OVER=$2; shift 2 ;;
     --first-seed) SEED0=$2; shift 2 ;;
     --eta-max) ETA=$2; shift 2 ;;
     --dry-run) DRY=1; shift ;;

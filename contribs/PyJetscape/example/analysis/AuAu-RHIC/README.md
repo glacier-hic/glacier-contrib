@@ -52,6 +52,30 @@ stored samples were made: run 1 a 100 × 200 events, b 143 × 294, c 80 × 200, 
 through `prod_AuAu_0_10/run_jobs.sh` with CUDA MPS (6 jobs at a time), p+p and Pythia on the CPU.
 Arguments after `--` go to the drivers (e.g. `-- --xml-set Eloss/Lbt/colour_tags=1`).
 
+### Options of the launchers
+
+| script | option | default | what it does |
+|---|---|---|---|
+| both | `--out DIR` | `$OUT` (required) | output root: `run_validation.sh` → `DIR/run1/{a,b,c}`, `DIR/pp19/{main,ext}`, `DIR/pythia/…`, the quick test in `DIR/quick/`; `run_bulk.sh` → `DIR/bulk` (`DIR/quick/bulk`) |
+| both | `--build DIR` | `$XSCAPE_BUILD`, else the drivers' (`$JETSCAPE_BUILD` or the checkout's `build_gpu`) | the X-SCAPE build tree |
+| both | `-j N` | Au+Au and bulk 6 (one GPU, CUDA MPS); p+p and Pythia 10 (CPU) | jobs at a time |
+| both | `--dry-run` | off | print the commands, run nothing |
+| both | `-- ARGS…` | none | passed on to the drivers after the settings (`run_validation.sh`: Au+Au and p+p, not Pythia) |
+| `run_validation.sh` | `PART…` | (required) | `a`, `b`, `c` (run 1), `pp19`, `pp19ext`, `pythia`, `all` (= a b c pp19 pp19ext), `quick` (one small job of a, pp19, pythia); seeds, jobs, events and windows in `--help` |
+| `run_validation.sh` | `--njobs N` | all of the part | only N jobs of each part |
+| `run_validation.sh` | `--first-job K` | 0 | start with job K (seed = first seed + K) |
+| `run_validation.sh` | `--n-frag N` | 1 (run 1 and PP19 were made so; `quick` stays at 1) | Colorless fragmentations per event in the job, Au+Au and p+p alike; `auau_raa.py` averages the samples of an event (weight 1/N) before any sum. Sample 0 is the fragmentation an N = 1 job gives. The hadrons grow N-fold, the partons not (p+p jet file +45 % for N = 3) |
+| `run_validation.sh` | `--bulk` | off (the jobs get `--no-bulk-hadrons`, though the driver's default is on) | Au+Au: also the bulk hadrons (`--bulk-hadrons`, section "Bulk hadrons") |
+| `run_validation.sh` | `--bulk-eta-max X` | the jet files' 1.5 | with `--bulk`: keep only bulk hadrons with \|η\| < X; 0: full acceptance |
+| `run_validation.sh` | `--bulk-oversample N` | 1 | with `--bulk`: N independent bulk samples per jet event |
+| `run_bulk.sh` | `quick` or a number | (required) | one job of 2 hydro events, or that many hydro events |
+| `run_bulk.sh` | `--per-job N` | 10 | hydro events per job |
+| `run_bulk.sh` | `--oversample N` (or `--bulk-oversample N`) | 1 | iSS samples per hydro event |
+| `run_bulk.sh` | `--first-seed S` | 950001 | seed of the first job (job k: S + k) |
+| `run_bulk.sh` | `--eta-max X` | all | keep only hadrons with \|η\| < X in the bulk files |
+
+The driver's options (`--n-frag`, `--reuse`, `--bulk-*`) are listed in `prod_AuAu_0_10_jet/README.md`.
+
 **Time on the GB10** (one GPU, 20 cores): run 1 about 3.2 h (a 53 min, b 99 min, c 40 min with 6 jobs at a
 time), PP19 and its extension well under an hour on the CPU, Pythia a few minutes; the quick test half a
 minute. **The stored samples** (GB10): run 1 in `~/prod/AuAu-RHIC_runs/run1/{a,b,c}` (made with
@@ -97,15 +121,19 @@ are the unmodified background event. Two ways to get them, both iSS in the job o
   (that sample had the hard-pair string veto off; in this chain no hard scattering is registered in
   3dMCGlauber, so the veto, 1 from the main XML, does nothing). It has not been repeated with this chain;
   `run_bulk.sh` is there to do that.
-- **Bulk next to the jet hadrons**: `run_validation.sh --bulk [--bulk-eta-max X]` (the driver's
-  `--bulk-hadrons`; off by default), so that a real event subtraction with the bulk can be done. One
-  independent iSS sample per jet event: iSS samples each MUSIC event `reuse` times and jet event i gets sample
-  i mod reuse, so jet events that share a hydro event have independently sampled bulk hadrons from the same
-  medium. The jet file's `units/bg_unit` pairs the two files in `jetscape.hadrons_h5.HadronFileReader`
-  (`background_event`, `hist("bulk_bg", ...)`); keep `--bulk-eta-max` equal to the jet file's `--eta-max`
-  (1.5) for jet-plus-bulk observables (the reader warns otherwise). The switch leaves the jet file as it is
-  (the same partons bit for bit, the same Colorless seeds: `check_stored.py` on one job), and iSS is seeded per
-  hydro event from the job seed, so a rerun repeats the bulk as well. The stored run-1 files (78k events) have
+- **Bulk next to the jet hadrons**: the driver (`run_prod_jet_single.py`) writes them **by default**, so that a
+  job gives all hadrons of the event and a real event subtraction with the bulk can be done;
+  **`run_validation.sh` does not** (it passes `--no-bulk-hadrons`, so it repeats the stored run-1 files and
+  their cost); `run_validation.sh --bulk [--bulk-eta-max X] [--bulk-oversample B]` turns them on. B (default
+  1) independent iSS samples per jet event: iSS samples each MUSIC event `reuse` times and jet event i gets
+  sample i mod reuse (further passes over the same surface, with their own seeds, for B > 1), so jet events
+  that share a hydro event have independently sampled bulk hadrons from the same medium. The jet file's
+  `units/bg_unit` pairs the two files in `jetscape.hadrons_h5.HadronFileReader` (`background_event`,
+  `hist("bulk_bg", ...)`). The bulk file gets the jet file's acceptance unless `--bulk-eta-max` says
+  otherwise (\|η\| < 1.5 with the run-1 settings; `0` for full acceptance). Pairing with F fragmentations
+  (`--n-frag`): combined sample k uses fragmentation k mod F and bulk sample k mod B. The bulk leaves the jet
+  file as it is (the same partons bit for bit, the same Colorless seeds: `check_stored.py` on one job), and
+  iSS is seeded per hydro event from the job seed, so a rerun repeats the bulk as well. The stored run-1 files (78k events) have
   no bulk; a rerun of their seeds with `--bulk` gives the same media and partons, plus the bulk. A subtraction
   with the bulk file is an additional, experiment-style option; it does not replace the hole subtraction of
   the validation.
@@ -118,9 +146,9 @@ also decays π⁰, η and Σ⁰, writes K⁰<sub>S</sub>/K⁰<sub>L</sub>, and k
 same way first, or use only species both treat alike.
 
 **Cost** (GB10, one job of 20 jet events with reuse 20, seed 942001): about 2.7 s more per hydro event (surface
-and iSS with 20 samples), i.e. about 0.14 s per jet event, on top of about 0.5 s per jet event for the job
-without it; the bulk file is about 200 kB per jet event for full acceptance and about 90 kB with
-`--bulk-eta-max 1.5` (the jet file about 25 kB).
+and iSS with 20 samples), i.e. about 0.14 s per jet event on top of about 0.5 s, about +28 % for the job; the
+bulk file is about 200 kB per jet event and bulk sample at full acceptance and about 90 kB at \|η\| < 1.5
+(the jet file about 25 kB).
 
 ## Checking a remade job against the stored one
 

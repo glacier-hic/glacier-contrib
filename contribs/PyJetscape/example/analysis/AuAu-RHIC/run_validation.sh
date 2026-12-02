@@ -30,9 +30,15 @@
 #                   checkout's build_gpu)
 #   -j N            jobs at a time: Au+Au (one GPU, MPS; default 6), p+p and Pythia (CPU; default 10)
 #   --njobs N       only N jobs of each part;  --first-job K: starting with job K (0-based; seed = first + K)
+#   --n-frag N      Colorless fragmentations per event in the job, Au+Au and p+p alike (default 1, as run 1
+#                   and PP19 were made; the quick test stays at 1); auau_raa.py averages them per event
 #   --bulk          Au+Au: also the bulk hadrons (run_prod_jet_single.py --bulk-hadrons: iSS on MUSIC's
-#                   surface, one independent sample per jet event, <stem>_hadrons_bulk_bg.h5; off by default)
-#   --bulk-eta-max X  with --bulk: keep only bulk hadrons with |eta| < X
+#                   surface, one independent sample per jet event, <stem>_hadrons_bulk_bg.h5).  Off here
+#                   (the driver's default is on): without --bulk the jobs get --no-bulk-hadrons, so they
+#                   repeat the stored run-1 files and their cost
+#   --bulk-eta-max X  with --bulk: keep only bulk hadrons with |eta| < X (default: the jet files' 1.5;
+#                   0: full acceptance)
+#   --bulk-oversample N  with --bulk: N independent bulk samples per jet event (default 1)
 #   --dry-run       print the commands
 #   -- ARGS...      passed on to the Au+Au and p+p drivers after the settings (e.g. -- --xml-set
 #                   Eloss/Lbt/colour_tags=1); not to Pythia
@@ -40,8 +46,8 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EX="$(cd "$HERE/../.." && pwd)"
-OUT=${OUT:-}; XB=${XSCAPE_BUILD:-}; J_AA=6; J_PP=10; NJOBS=; FIRST=0; DRY=0; bulk=()
-usage() { sed -n '2,40p' "$0"; exit 2; }
+OUT=${OUT:-}; XB=${XSCAPE_BUILD:-}; J_AA=6; J_PP=10; NJOBS=; FIRST=0; DRY=0; bulk=(); BULK=0; NFRAG=1
+usage() { sed -n '2,46p' "$0"; exit 2; }
 parts=(); extra=()
 while [ $# -gt 0 ]; do
   case $1 in
@@ -51,8 +57,10 @@ while [ $# -gt 0 ]; do
     -j) J_AA=$2; J_PP=$2; shift 2 ;;
     --njobs) NJOBS=$2; shift 2 ;;
     --first-job) FIRST=$2; shift 2 ;;
-    --bulk) bulk+=(--bulk-hadrons); shift ;;
+    --bulk) BULK=1; shift ;;
     --bulk-eta-max) bulk+=(--bulk-eta-max "$2"); shift 2 ;;
+    --bulk-oversample) bulk+=(--bulk-oversample "$2"); shift 2 ;;
+    --n-frag) NFRAG=$2; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     -h|--help) usage ;;
     -*) echo "unknown option $1" >&2; usage ;;
@@ -60,6 +68,9 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ ${#parts[@]} -gt 0 ] && [ -n "$OUT" ] || usage
+if [ $BULK = 1 ]; then bulk=(--bulk-hadrons ${bulk[@]+"${bulk[@]}"})
+elif [ ${#bulk[@]} -gt 0 ]; then echo "--bulk-eta-max / --bulk-oversample need --bulk" >&2; usage
+else bulk=(--no-bulk-hadrons); fi
 case $OUT in /*) ;; *) OUT="$PWD/$OUT" ;; esac
 build=(); [ -n "$XB" ] && build=(--build "$XB")
 W10=5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80
@@ -80,10 +91,11 @@ auau() {   # part njobs events first_seed reuse windows [outdir]
   local part=$1 n=$2 ev=$3 seed0=$4 reuse=$5 win=$6 dir=${7:-$OUT/run1/$1}
   local nj; nj=$(count "$n"); [ "$nj" -gt 0 ] || return 0
   mkdir -p "$dir"
+  local nfrag_aa=(); [ "$NFRAG" = 1 ] || nfrag_aa=(--n-frag "$NFRAG")   # default: the command as run 1's
   ( cd "$EX/prod_AuAu_0_10_jet"
     export PROD_SCRIPT=$PWD/run_prod_jet_single.py TAG_PREFIX=single_jet_seed OMP_NUM_THREADS=3
     run ../prod_AuAu_0_10/run_jobs.sh -j "$J_AA" --mps --stagger 10 "$nj" "$ev" $((seed0 + FIRST)) "$dir" \
-      --reuse "$reuse" --pthat-bins "$win" ${build[@]+"${build[@]}"} $ARGS ${bulk[@]+"${bulk[@]}"} ${extra[@]+"${extra[@]}"} )
+      --reuse "$reuse" --pthat-bins "$win" ${build[@]+"${build[@]}"} $ARGS ${nfrag_aa[@]+"${nfrag_aa[@]}"} ${bulk[@]+"${bulk[@]}"} ${extra[@]+"${extra[@]}"} )
 }
 pp19() {   # tag njobs events first_seed windows [outdir]
   local tag=$1 n=$2 ev=$3 seed0=$4 win=$5 dir=${6:-$OUT/pp19/$1}
@@ -94,7 +106,7 @@ pp19() {   # tag njobs events first_seed windows [outdir]
     [ -f "$dir/vacuum_jet_seed$s.json" ] && continue
     printf 'cd %q && ' "$EX/prod_AuAu_0_10_jet"
     printf '%q ' python run_prod_vacuum.py --events "$ev" --seed "$s" --user-xml "$HERE/refs/pp19_200.xml" \
-      --pthat-bins "$win" --hadronize-xml "$HERE/refs/hadronize_pp19_icdecays.xml" --n-frag 1 --eta-max 1.5 \
+      --pthat-bins "$win" --hadronize-xml "$HERE/refs/hadronize_pp19_icdecays.xml" --n-frag "$NFRAG" --eta-max 1.5 \
       --seed-registry none --outdir "$dir" --workdir "$dir/work/$s" ${build[@]+"${build[@]}"} \
       ${extra[@]+"${extra[@]}"}
     printf '> %q 2>&1 # %s\n' "$dir/vacuum_jet_seed$s.log" "$s"
@@ -129,7 +141,7 @@ for p in "${expanded[@]}"; do
     pp19ext) pp19 ext 16 8000 998001 5-7,7-9 ;;
     pythia) pythia default 8 20000 993000; pythia detroit 8 20000 994000 ;;
     quick)   # one small job each: Au+Au 20 events (one hydro), PP19 100 events, Pythia 1000 events
-      NJOBS=1 FIRST=0
+      NJOBS=1 FIRST=0 NFRAG=1
       auau a 1 20 942001 20 "$W10" "$OUT/quick/run1_a"
       pp19 main 1 100 995000 "$W10" "$OUT/quick/pp19"
       pythia default 1 1000 993000 "$OUT/quick/pythia8_default_icdecays" ;;
