@@ -65,6 +65,37 @@ jupyter nbconvert --to notebook --execute auau_validation.ipynb --output-dir res
 - **The bulk alone**: `./run_bulk.sh --out DIR quick` or `./run_bulk.sh --out DIR 300` runs run 1's medium and
   writes its bulk hadrons only.
 
+## The event data on the OSDF
+
+All event files behind the notebook are public on the OSDF at
+`osdf:///fno4hic/RHIC/AuAu200_eloss_validation/` (7.7 GB, 363 files, uploaded 2 December 2026, with a
+README; reading needs no login). They are the jet files (`*_hadrons_jet_frag.h5`) only: **no bulk hadrons**
+(the stored run has none), no logs or job summaries.
+
+| folder | what | size | variable |
+|---|---|---|---|
+| `AuAu_0_10_AA22_nfrag10/` | run 1 (parts a, b, c together): 323 files, 78,042 Au+Au events, 10 Colorless fragmentations per event | 5.1 GB | `AUAU_RUN1` |
+| `pp_PP19_nfrag10/` | PP19 with its 5–9 GeV extension: 24 files, 288,000 p+p events, 10 fragmentations per event | 2.3 GB | `PP19_ROOT` |
+| `pp_pythia8/default/`, `pp_pythia8/detroit/` | Pythia 8 Monash and STAR's Detroit tune: 8 files and 160,000 events each | 137 MB, 123 MB | `PYTHIA_REFS` (= `pp_pythia8`) |
+
+From the js-contrib checkout's root ([Data on the OSDF](../run/osdf.md) has more on the tool) (`utils/remote_transfer/js_osdf.py` makes its own Python environment on
+its first run; in the Mac wheel the same command is `xscape-osdf`):
+
+```bash
+python utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation --to /data      # everything, 7.7 GB
+python utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation/pp_pythia8 --to /data   # or one folder
+V=/data/AuAu200_eloss_validation
+export AUAU_RUN1=$V/AuAu_0_10_AA22_nfrag10 PP19_ROOT=$V/pp_PP19_nfrag10 PYTHIA_REFS=$V/pp_pythia8
+cd contribs/PyJetscape/example/analysis/AuAu-RHIC
+python auau_raa.py -j 12              # -> results/auau_raa_run1.json
+python pp_ref_check.py -j 6           # -> results/pp_ref_check.json
+```
+
+`auau_raa.py` and `pp_ref_check.py` read the files directly in each folder or one level below it (as
+`run_validation.sh` writes them), and the Pythia folders under either name (`default`, `detroit` or
+`pythia8_<tune>_icdecays`); with these files they give the tracked result files again (`auau_raa_run1.json` up to
+the recorded file pattern). Move the tracked files away first: the notebook only redraws when they exist.
+
 ## Results
 
 The tracked results: run 1 (made 26–27 November 2026) and PP19 (26–27 November 2026), their stored partons
