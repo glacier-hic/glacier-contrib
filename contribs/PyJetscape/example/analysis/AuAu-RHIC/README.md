@@ -69,6 +69,13 @@ stored samples were made: run 1 a 100 × 200 events, b 143 × 294, c 80 × 200, 
 through `prod_AuAu_0_10/run_jobs.sh` with CUDA MPS (6 jobs at a time), p+p and Pythia on the CPU.
 Arguments after `--` go to the drivers (e.g. `-- --xml-set Eloss/Lbt/colour_tags=1`).
 
+**macOS (Metal).** The launchers run there as they are: `--mps` is left out, and the p+p and Pythia jobs
+are started without `xargs -I`. Two things to set by hand: six Au+Au jobs at a time with three threads each
+suit a CUDA box; on an M3 Max (16 cores, 64 GB) that oversubscribes the cores and takes about 53 GB, so use
+`-j 3` or `-j 4`. And the `pythia` part needs Pythia 8's Python module in the Python that runs it (`pythia8`
+in the production image; the PyPI wheel `pythia8mc`, see `utils/analysis_env`); without it only that part
+fails. A Mac job does not reproduce a Linux job (see "Checking a remade job").
+
 ### Options of the launchers
 
 | script | option | default | what it does |

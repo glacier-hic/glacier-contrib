@@ -87,7 +87,8 @@ count() { local n=$1; [ -n "$NJOBS" ] && [ "$NJOBS" -lt $((n - FIRST)) ] && n=$(
 parallel() { local file=$1 n=$2
   if [ $DRY = 1 ]; then cat "$file"; return 0; fi
   [ -s "$file" ] || { echo "nothing to run (all done)"; return 0; }
-  tr '\n' '\0' < "$file" | OMP_NUM_THREADS=1 xargs -0 -P "$n" -I{} bash -c '{} && echo "ok: ${0##* }" || echo "FAILED: ${0##* }"' {}
+  # one line per job as $1 (no xargs -I: BSD xargs on macOS refuses lines above 255 bytes with it)
+  tr '\n' '\0' < "$file" | OMP_NUM_THREADS=1 xargs -0 -n 1 -P "$n" bash -c 'eval "$1" && echo "ok: ${1##* }" || echo "FAILED: ${1##* }"' _
 }
 
 auau() {   # part njobs events first_seed reuse windows [outdir]
