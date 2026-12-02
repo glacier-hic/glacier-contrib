@@ -45,14 +45,22 @@ jupyter nbconvert --to notebook --execute auau_validation.ipynb --output-dir res
 ```
 
 **The tracked results.** `results/auau_raa_run1.json`, `results/pp_ref_check.json` and the outputs of
-`auau_validation.ipynb` (its figures) are from the stored samples: run 1 (78,042 Au+Au events, 323 jobs,
-made 26–27 November 2026 on the GB10), PP19 (8 × 20k events, 26 November 2026, production container on the
-2 × RTX 3090 box) with its 5–9 GeV extension (16 × 8k, 27 November 2026, GB10), and the Pythia 8 references
-(26 November 2026). The notebook needs no event files: with the two JSON files present it only draws, and it
-runs `auau_raa.py` / `pp_ref_check.py` only for a missing one. To redo them from one's own events, run the
-samples with `run_validation.sh`, set `AUAU_RUN1`, `PP19_ROOT` and `PYTHIA_REFS` as above, remove (or move) the
-two JSON files and run the scripts or the notebook. The JSON files record their inputs symbolically
-(`$AUAU_RUN1/*/*_hadrons_jet_frag.h5`), not as local paths.
+`auau_validation.ipynb` (its figures) are from the stored samples with **10 Colorless fragmentations per
+event**: run 1 (78,042 Au+Au events, 323 jobs, made 26–27 November 2026 on the GB10) and PP19 (8 × 20k events,
+26 November 2026, production container on the 2 × RTX 3090 box, with its 5–9 GeV extension, 16 × 8k,
+27 November 2026, GB10), their stored partons hadronized again ten times each on 27 November 2026 (GB10,
+`prod_OO_isr/rehadronize_colorless.py --n-frag 10` with `refs/hadronize_pp19_icdecays.xml`: the same
+Colorless as the jobs, the close-pair shift at its default 1, the same decays; the partons, the event records
+and the cross sections are those of the jobs), and the Pythia 8 references (2 × 8 × 20k events, 26 November
+2026). The samples of an event are averaged before any sum. With one fragmentation per event (the jobs' own
+hadrons) the hadron R<sub>AA</sub> of bins that a few high-weight events carry scatters far more than its
+quoted error (ten single-fragmentation passes of the same events spread, e.g., from 0.15 to 0.45 for pions at
+12–14 GeV), so the ten fragmentations matter for the hadron panels; the jets move within their errors. A new
+production makes such samples directly: `run_validation.sh --n-frag 10 all`. The notebook needs no event files:
+with the two JSON files present it only draws, and it runs `auau_raa.py` / `pp_ref_check.py` only for a missing
+one. To redo them from one's own events, run the samples with `run_validation.sh`, set `AUAU_RUN1`, `PP19_ROOT`
+and `PYTHIA_REFS` as above, remove (or move) the two JSON files and run the scripts or the notebook. The JSON
+files record their inputs symbolically (`$AUAU_RUN1/*/*_hadrons_jet_frag.h5`), not as local paths.
 
 `run_validation.sh --help` lists the parts with their seeds, jobs, events and p̂<sub>T</sub> windows (as the
 stored samples were made: run 1 a 100 × 200 events, b 143 × 294, c 80 × 200, 78k events; PP19 8 × 20k plus
@@ -119,20 +127,27 @@ Fig. 14); Figure 3 the p+p reference against the p+p data and Pythia 8.
 settings on the RHIC bulk medium (3dMCGlauber + 3D MUSIC), Colorless as released (`close_pair_shift` 1), the
 holes subtracted at hadron level; the stored samples above.
 
-- **Charged jets** (Figure 2): R<sub>AA</sub> of about 0.2–0.3 for R = 0.2, 0.3 and 0.4 from 10 to 30 GeV, nearly
-  flat in p<sub>T,jet</sub> and in R; STAR's points rise from about 0.2 to 0.35–0.38 over that range. From 10 to
-  25 GeV the model is inside STAR's systematic band or at its lower edge; in the 25–30 GeV bin it is below
-  STAR's point (0.24–0.25 against 0.36–0.38), at or below the lower edge of the band; in the 8–10 GeV bin
-  (STAR's "biased" region) it is below the band for all three R. It lies below JETSCAPE's published Type 3
-  curve (2204.01163 Fig. 14) by about 0.05 (0–0.11). The hole subtraction lowers the charged-jet
-  R<sub>AA</sub> by 0–11 %.
-- **Hadrons** (Figure 1): pions of about 0.1–0.25 above 8 GeV, in line with PHENIX's π⁰ within the uncertainties
-  except a low point at 12–14 GeV; below 8 GeV the model's lowest p̂<sub>T</sub> windows carry the bins and their
-  errors are large. Charged hadrons fall from about 0.3 at 5 GeV to 0.15 at 10 GeV, close to STAR's 0–5 %
-  points (slightly below them at 8–10 GeV).
-- **The p+p reference** (Figure 3): PP19 over the STAR and PHENIX p+p spectra is 0.8–1.3 in most bins (up to
-  1.55 in single bins), with differences of the same size as Pythia 8's (Monash, Detroit); its charged jets
-  (underlying event subtracted) over Pythia 8's are 0.8–1.3.
+- **Charged jets** (Figure 2): R<sub>AA</sub> of about 0.14–0.27 for R = 0.2, 0.3 and 0.4 from 10 to 30 GeV,
+  rising slowly with p<sub>T,jet</sub> (0.19 → 0.27 for R = 0.2, 0.14 → 0.26 for R = 0.4); STAR's points rise
+  from about 0.2 to 0.35–0.38 over that range. From 10 to 20 GeV the model is inside STAR's systematic band for
+  all three R; from 20 to 30 GeV it is inside the band for R = 0.3 and 0.4 and below it for R = 0.2, and below
+  STAR's points for all R (0.25–0.27 against 0.29–0.38); in the 8–10 GeV bin (STAR's "biased" region) it is
+  below the band for all three R (0.09–0.14). It lies below JETSCAPE's published Type 3 curve (2204.01163
+  Fig. 14) by 0.02–0.12, about 0.05 typically above 10 GeV, most for R = 0.4 at 10–12 GeV. The hole subtraction
+  lowers the charged-jet R<sub>AA</sub> by 2–13 % (most for R = 0.4).
+- **Hadrons** (Figure 1): pions (|η| < 0.35) of about 0.17–0.34 from 5 to 20 GeV, in line with PHENIX's π⁰ in
+  every bin within about one combined uncertainty (model, statistical and type B); within about 0.05 of
+  JETSCAPE's pion curve except at 8.5–9 and 18–20 GeV, where the model's errors are large.
+  At |y| < 0.5 the model's π<sup>±</sup> (0.20–0.27) is below STAR's 0–12 % π<sup>±</sup> (0.27–0.32) by up to 0.1,
+  up to about twice STAR's systematic uncertainty. Charged hadrons are about 0.20–0.25 from 5 to 15 GeV, close
+  to STAR's 0–5 % points: below them by about 0.05 at 5–7 GeV, above by 0.06 at 7–8 GeV, within their errors
+  at 8–10 GeV. One pion point
+  (8.5–9 GeV) still has few contributing Au+Au events (open marker).
+- **The p+p reference** (Figure 3): PP19 over the measured p+p spectra rises with p<sub>T</sub>: for pions from
+  0.8–0.95 at 6 GeV to 1.15–1.6 above 9 GeV (STAR π<sup>±</sup> and PHENIX π⁰), above the data's 10–25 %
+  uncertainty there; for charged hadrons 0.77–1.0 at 6–10 GeV. Pythia 8 (Monash, Detroit; 160k events each)
+  scatters by similar amounts with larger errors. PP19's charged jets (underlying event subtracted) over
+  Pythia 8's are 0.82–1.24.
 
 ## Bulk hadrons
 

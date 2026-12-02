@@ -29,6 +29,8 @@ Observables, as cross sections [mb]:
   is its mean per jet).
 The pTHat windows start at 5 GeV, so hadrons below ~6 GeV miss part of their cross section. Errors from
 the summed squared weights.  Model results, not vetted.
+Files with several fragmentations per event (--n-frag, rehadronize_colorless.py --n-frag) are analysed per
+fragmentation and averaged per event (weight 1/N), as auau_raa.py does.
 """
 from __future__ import annotations
 
@@ -84,6 +86,15 @@ def one_file(path):
         win = h["units/pthat_bin"][:n].astype(int)
         pthat = h["units/pthat"][:n].astype(float)
         pa, ca, pid = B._units(h, n, charged=False, with_pid=True)
+        so, uo = h["hadrons/sample_offsets"][:], h["hadrons/unit_offsets"][: n + 1]
+    # fragmentation oversamples (--n-frag): every sample is a sub-event (jets clustered per sample), and the
+    # samples of an event are averaged into its row with weight 1/N (oo_analysis_rhic.samples_to_units), as
+    # auau_raa.py does; one sample per event: unchanged
+    nsu = np.diff(uo).astype(int)
+    ns = int(uo[n])
+    unit_of = np.repeat(np.arange(n), nsu)
+    ca = np.diff(so[: ns + 1]).astype(int)
+    n_units, n = n, ns
     ev = np.repeat(np.arange(n), ca)
     pt, eta, phi = A._kin(pa)
     E_, pz_ = pa[:, 0], pa[:, 3]
@@ -117,6 +128,8 @@ def one_file(path):
         out[f"njet_R{Rj}"] = whist(je[k], jpt[k], np.ones(k.sum()), CHJ, n)
         lk = R.lead_ok(je, jeta, jphi, ev[mc], pt[mc], eta[mc], phi[mc], Rj)
         out[f"chjet_R{Rj}_lead5"] = whist(je[k & lk], jpt[k & lk], np.full((k & lk).sum(), 1.0 / deta), CHJ, n)
+    if ns != n_units:
+        out = {key: A.samples_to_units(v, unit_of, ca, n_units) for key, v in out.items()}
     return bins, sig, nacc, win, pthat, out
 
 

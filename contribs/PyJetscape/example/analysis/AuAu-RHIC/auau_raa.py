@@ -121,7 +121,12 @@ def one_file(path):
         pthat = h["units/pthat"][:n].astype(float)
         yl, ys = h["units/parton_y_lead"][:n], h["units/parton_y_sub"][:n]
         ycut = "parton_ymax" in h.attrs
-        vacuum = bool(h.attrs.get("vacuum", False))
+        # the medium's holes: hole partons (pstat -1) in partons/ (rehadronized files carry no "vacuum"
+        # attribute, so the partons decide)
+        if "partons/data" in h:
+            hole_partons = bool((h["partons/data"][:, 2] == -1).any())
+        else:
+            hole_partons = not bool(h.attrs.get("vacuum", False))
         pa, ca, pid = B._units(h, n, charged=False, with_pid=True)
         so, uo = h["hadrons/sample_offsets"][:], h["hadrons/unit_offsets"][: n + 1]
         pst = (h["hadrons/pstat"][: int(so[uo[-1]])] if "hadrons/pstat" in h
@@ -153,8 +158,8 @@ def one_file(path):
     # ones for full jets); no negative hadrons (vacuum): nothing to subtract
     hneg = pst < 0
     hadron_holes = bool(hneg.any())
-    if not vacuum and not hadron_holes:
-        raise RuntimeError(f"auau_raa.py: {path} is a medium job without hole hadrons (pstat -1): this analysis "
+    if hole_partons and not hadron_holes:
+        raise RuntimeError(f"auau_raa.py: {path} has the medium's holes but no hole hadrons (pstat -1): this analysis "
                  "subtracts the holes at hadron level only (2204.01163 eq. 28; Colorless's negative pass). "
                  "Files of the chain with initial-state radiation (iColored, parton-level subtraction) are "
                  "analysed on branch oo_rhic_run")
