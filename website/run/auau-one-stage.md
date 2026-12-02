@@ -1,5 +1,11 @@
 # Au+Au jets in one stage (one hydro leg)
 
+!!! success "Validation status"
+    With JETSCAPE's published AA22 settings, this chain on our 3D medium (3dMCGlauber + 3D MUSIC) gives
+    R<sub>AA</sub> of jets and hadrons in central Au+Au at 200 GeV close to JETSCAPE's published result
+    and compatible with the STAR and PHENIX data ([the validation](../analysis/auau-rhic.md)). The validation at the LHC (Pb+Pb) still has to
+    be done. Model results, not vetted.
+
 `prod_AuAu_0_10_jet/run_prod_jet_single.py` runs central Au+Au collisions at 200 GeV with a jet in
 **one** MUSIC run per medium: the medium is made once, the jet's energy loss runs in it with recoils
 and holes, and the medium does not respond to the jet (no liquefier, no second hydro leg). Because

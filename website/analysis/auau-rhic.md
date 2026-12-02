@@ -1,5 +1,11 @@
 # Au+Au R<sub>AA</sub> at RHIC: the one-stage validation
 
+!!! success "Validation status"
+    With JETSCAPE's published AA22 settings, this chain on our 3D medium (3dMCGlauber + 3D MUSIC) gives
+    R<sub>AA</sub> of jets and hadrons in central Au+Au at 200 GeV close to JETSCAPE's published result
+    and compatible with the STAR and PHENIX data ([details and limits](#why-the-two-stage-xmls-now-use-aa22)). The validation at the LHC (Pb+Pb) still has to
+    be done. Model results, not vetted.
+
 **Model results, not vetted.** Does X-SCAPE's jet chain, with JETSCAPE's published energy-loss
 settings and nothing tuned, give the measured R<sub>AA</sub> in central Au+Au collisions at 200 GeV on
 our 3D medium? This page shows the chain, how to run it, and its comparison with STAR, PHENIX and
