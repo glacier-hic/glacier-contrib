@@ -28,7 +28,7 @@ python run_prod_jet_single.py --events 200 --seed 1 --reuse 20 --user-xml ../con
 
 The medium does not respond to the jet in this chain (JETSCAPE's recoil-and-hole picture); the
 driver's options (the bulk hadrons written by default, `--n-frag`, `--file-uuid`) are in
-[One hydro leg with reuse](../run/auau-jet.md#one-hydro-leg-with-reuse-run_prod_jet_singlepy).
+[Au+Au jets in one stage](../run/auau-one-stage.md).
 
 ## Running the validation
 

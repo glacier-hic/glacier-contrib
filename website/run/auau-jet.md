@@ -378,65 +378,12 @@ On a cluster, the sizing per GPU type and a 12,000-event SLURM example are in
     image made them. Run the whole campaign on GPUs: MUSIC's CPU path differs systematically
     (~0.2 % in multiplicity).
 
-## One hydro leg with reuse (`run_prod_jet_single.py`)
+## One hydro leg (`run_prod_jet_single.py`)
 
 When the medium's response to the jet is not needed (inclusive jet and hadron R<sub>AA</sub> with
-recoils and holes, as in JETSCAPE's MATTER + LBT studies,
-[arXiv:2204.01163](https://arxiv.org/abs/2204.01163)), the second hydro leg and the liquefier
-are not needed, and the medium does not depend on the jet, so one hydro event serves many jets.
-`run_prod_jet_single.py` builds that job from the same user XML:
-
-```text
-IS (3dMCGlauber) -> Hard (PythiaGun) -> MUSIC (once per --reuse jets)
-   -> Matter + LBT in MUSIC's medium (recoils, holes)   -> final partons
-   -> Colorless, in the job                             -> <stem>_hadrons_jet_frag.h5
-MUSIC's freeze-out surface -> iSS, in the job (default)  -> <stem>_hadrons_bulk_bg.h5
-```
-
-- Output: the jet's hadrons (recoils included), `partons/` with the holes (pstat −1) for the
-  hole subtraction, and the event record in `units/`; no hydro or particlize files. The summary
-  `.json` records the reuse and the holes per event.
-- **The bulk hadrons are written by default** (since 2026-12-02): the medium does not respond to
-  the jet here (no liquefier, no second hydro leg), so the bulk is the unmodified background event,
-  and a job gives all hadrons of the event. iSS runs in the job on MUSIC's surface; jet events that
-  share a hydro event get independent samples of the same medium. Cost: about +28 % time, about
-  200 kB per jet event and bulk sample at full acceptance (90 kB at \|η\| < 1.5).
-- **Decays differ between the two files**: iSS keeps π⁰, η, Σ⁰ and K⁰ stable, Colorless (with
-  the validation's τ<sub>0</sub> < 10 mm decays) decays π⁰, η, Σ⁰ and writes K⁰<sub>S</sub>/K⁰<sub>L</sub>; match
-  them before a subtraction with the bulk. Such a subtraction is an additional, experiment-style
-  option; the hole subtraction of the jet file is the model's own.
-- **The p+p reference** is JETSCAPE's PP19 (`analysis/AuAu-RHIC/refs/pp19_200.xml` with
-  `run_prod_vacuum.py`). Given an Au+Au XML instead, `run_prod_vacuum.py` runs that file's Matter
-  in vacuum with Q0 2 GeV, not PP19's 1 GeV.
-- Rate: about 23,000 events/h of 0–10 % Au+Au with `--reuse 20` on the GB10 (6 jobs, MPS), jets
-  only (`--no-bulk-hadrons`); the bulk default costs about 28 % of that.
-
-| option | default | |
-|---|---|---|
-| `--reuse N` | 1 | event *i* uses hydro event *i* // N; with `--pthat-bins` (event *i* in window *i* mod K) N must be a multiple of K, and `--events` of N |
-| `--xml-set PATH=VALUE` | | change the user XML first (repeatable) |
-| `--n-frag F` | 1 | Colorless fragmentations of each event's partons in the job; sample 0 is the F = 1 fragmentation (its seed depends only on the file identifier, the event and the sample). Use several for hadron spectra: bins carried by a few high-weight events scatter far more than their errors with one ([the Au+Au validation](../analysis/auau-rhic.md)) |
-| `--no-bulk-hadrons` | bulk on | no bulk file, no surface, no iSS (the job as before 2026-12-02) |
-| `--bulk-oversample B` | 1 | B independent bulk samples per jet event (sample 0 is the B = 1 sample; further samples from more iSS passes over the same surface). With F fragmentations, combined sample k uses fragmentation k mod F and bulk sample k mod B, as the reader pairs them |
-| `--bulk-eta-max X` | the jet file's `--eta-max` | the bulk file's acceptance (0: full) |
-| `--bulk-only` | | no hard process, no energy loss, no jet file: the medium's bulk only (`analysis/AuAu-RHIC/run_bulk.sh`) |
-| `--file-uuid UUID\|FILE` | a new identifier per job | take a stored file's identifier, so the fragmentation seeds repeat: with the stored job's seed and settings the job repeats that file in every dataset (same build environment); refuses to overwrite |
-
-```bash
-# JETSCAPE's MATTER + LBT Type 3 setting (arXiv:2204.01163) in the RHIC-tune 0-10 % Au+Au medium,
-# all physics settings in config/AuAu_JS_tune_AA22_3d.xml;
-# writes the jet file and the bulk file (add --no-bulk-hadrons for the jet file only)
-python run_prod_jet_single.py --events 200 --seed 1 --reuse 20 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
-    --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
-    --parton-ymax 1 --parton-y-mode any --eta-max 1.5 --outdir OUT
-python run_prod_jet_single.py --events 1 --seed 1 --dry-run     # check the XML, print the plan
-```
-
-Campaigns go through `run_jobs.sh` as above, with
-`PROD_SCRIPT=$PWD/run_prod_jet_single.py TAG_PREFIX=single_jet_seed`. With these settings the chain is
-compared with RHIC data in [Au+Au R<sub>AA</sub> at RHIC: the one-stage validation](../analysis/auau-rhic.md). The
-driver's options and details are in the folder's
-[README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/README.md#one-hydro-leg-run_prod_jet_singlepy).
+recoils and holes, JETSCAPE's picture), one MUSIC run per medium, reused for many jets and without
+the liquefier, is several times cheaper: [Au+Au jets in one stage](auau-one-stage.md), with its
+settings (`config/AuAu_JS_tune_AA22_3d.xml`), options, outputs and costs.
 
 ## After the campaign
 

@@ -16,7 +16,7 @@ settings. Publications are linked where each model appears and collected in
 | setup | system | centrality | hard process | hydro | hadrons |
 |---|---|---|---|---|---|
 | Au+Au with a jet | Au+Au, \(\sqrt{s_{NN}}\) = 200 GeV | 0–10 % (\(b < 4.7\) fm) | PYTHIA 8 dijet, \(\hat p_T\) 50–70 GeV by default | background/jet pair of MUSIC runs | iSS + Colorless, afterwards on CPUs (or in the job) |
-| Au+Au with a jet, one hydro leg | Au+Au, 200 GeV | 0–10 % (\(b < 4.7\) fm) | PYTHIA 8 dijet, \(\hat p_T\) windows | one MUSIC run reused for N jets, no liquefier | Colorless and iSS in the job ([the validation](../analysis/auau-rhic.md)) |
+| Au+Au with a jet, one hydro leg | Au+Au, 200 GeV | 0–10 % (\(b < 4.7\) fm) | PYTHIA 8 dijet, \(\hat p_T\) windows | one MUSIC run reused for N jets, no liquefier | Colorless and iSS in the job ([one stage](../run/auau-one-stage.md), [the validation](../analysis/auau-rhic.md)) |
 | Au+Au hydro only | Au+Au, 200 GeV | 0–10 % | none | one MUSIC run | none (FNO training data) |
 | O+O with ISR | O+O, 200 GeV | \(b < 3\) fm (about 0–24 %) | PYTHIA 8 + iMATTER initial-state radiation, \(\hat p_T\) 20–40 GeV by default | one MUSIC run | iColored in the job; iSS in the job or afterwards |
 | Pb+Pb with a jet | Pb+Pb, 5.02 TeV | 0–10 % (\(b < 4.95\) fm) | PYTHIA 8 dijet | background/jet pair | iSS + Colorless |
