@@ -249,6 +249,15 @@ container on the 2 × RTX 3090 box (x86_64) diverges on the GB10 (aarch64): in a
 the same seed only 12,243 of 20,000 events had the same p̂<sub>T</sub>, three of the ten windows diverging; its
 extension, made on the GB10, is reproduced exactly.
 
+Measured on 2 December 2026 with run-1 job 942001 (200 events, made on the GB10): on an x86_64 Linux box
+(CUDA) the rerun has the same strings per hydro event and the same p̂<sub>T</sub> to one part in 10⁶, but
+the parton showers differ event by event (the same parton count in 39 of 200 events). **On macOS (Metal)
+the medium itself differs**: 3dMCGlauber produces other strings from the same seed (for example 962 against
+727 in the first hydro event), so a Mac job is statistically equivalent to a Linux job but never reproduces
+it, and a Mac medium cannot be matched to a Linux one by its seed. The likely cause, not verified, is that
+3dMCGlauber draws its random numbers through the C++ standard library's distributions, which differ
+between macOS and Linux.
+
 ## Files
 
 | file | |

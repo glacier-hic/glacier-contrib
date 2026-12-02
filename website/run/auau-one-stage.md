@@ -180,6 +180,12 @@ charged-jet R<sub>AA</sub> by 2–13 % (model results, not vetted).
 - **Another build environment** (another machine or container) does not reproduce a file: a PP19
   job made in the production container on an x86 RTX box, rerun on the GB10 (aarch64) with the same
   seed, had the same p̂<sub>T</sub> in only 12,243 of 20,000 events.
+- **macOS (Metal) makes another medium from the same seed.** Measured on 2 December 2026 with one
+  run-1 job: two Linux machines (aarch64 and x86_64, CUDA) produce the same strings per hydro event,
+  the Mac does not (for example 962 against 727 strings in the first hydro event). A Mac job is
+  statistically equivalent to a Linux job but never reproduces it, and a Mac medium cannot be matched
+  to a Linux one by its seed. The likely cause, not verified: 3dMCGlauber draws its random numbers
+  through the C++ standard library's distributions, which differ between macOS and Linux.
 - **LBT's colour tags** are off by default since X-SCAPE `hadronization_fixes` (Colorless does not
   read them); files made before have them, so their partons differ in those two columns unless
   `--xml-set Eloss/Lbt/colour_tags=1`.
