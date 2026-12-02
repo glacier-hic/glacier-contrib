@@ -99,7 +99,7 @@ def to_awkward(obj, position=False, charge=False, by_unit=False, charged=False,
     by_unit:  a HadronArray with info["unit_offsets"] (HadronArray.from_h5: the file's
               units; HadronFileReader.hadron_array: the events): units x samples x hadrons.
               False: samples x hadrons, all samples in a row.
-    (charged, massless and pion_mass are new after v1.5)
+    (charged, massless and pion_mass are new in v1.6)
     charged:  add a boolean `charged` field: the pid is in hadrons_h5.CHARGED, the stable
               charged hadrons and leptons, as HadronFileReader's mask="charged" (no
               `particle` needed; `charge` above is the PDG charge, resonances included).

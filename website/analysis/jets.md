@@ -170,10 +170,10 @@ cons = cs.constituent_index(min_pt=10.0)                                 # indic
 - **A whole file:** `jetscape.HadronArray.from_h5(path).to_awkward(by_unit=True)` gives units ×
   samples × hadrons of every unit ([Hadrons](hadrons.md#the-pythonic-hadronarray)).
 
-!!! note "New after v1.5"
-    `r.hadron_array` and the `charged`, `massless` and `pion_mass` options of `to_awkward` are in
-    js-contrib's `main` after v1.5 and in the releases after it, not in v1.5 itself (pyjetscape
-    1.5, the `cu*-v1.5` containers, the xscape 1.5 Mac wheel). With v1.5, read the samples of a
+!!! note "New in v1.6"
+    `r.hadron_array` and the `charged`, `massless` and `pion_mass` options of `to_awkward` are new
+    in v1.6 (pyjetscape 1.6, the `cu*-v1.6` containers, the xscape 1.6 Mac wheel), not in v1.5
+    (pyjetscape 1.5, the `cu*-v1.5` containers, the xscape 1.5 Mac wheel). With v1.5, read the samples of a
     unit by hand:
 
 ??? example "With v1.5: the samples by hand"

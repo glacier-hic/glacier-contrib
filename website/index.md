@@ -84,7 +84,7 @@ recoils against the parton shower. Drawn by `wake_pyvista.py` from the
 
     ```bash
     curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/install.sh | sh
-    source ~/.venvs/xscape-1.5/bin/activate                # the line the script printed
+    source ~/.venvs/xscape-1.6/bin/activate                # the line the script printed
     xscape-examples ~/xscape/examples
     cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
     ```
@@ -97,7 +97,7 @@ recoils against the parton shower. Drawn by `wake_pyvista.py` from the
 
         ```bash
         curl -LsSf https://astral.sh/uv/install.sh | sh        # once; then open a new Terminal
-        VER=1.5                                                # latest: github.com/jhputschke/xscape-macos/releases
+        VER=1.6                                                # latest: github.com/jhputschke/xscape-macos/releases
         mkdir -p ~/xscape && cd ~/xscape
         curl -LO https://github.com/jhputschke/xscape-macos/releases/download/v$VER/xscape-$VER-cp313.lock.txt
         uv venv --managed-python ~/.venvs/xscape-$VER --python 3.13
@@ -165,8 +165,8 @@ simulations in a publication, cite the papers listed in
 
 !!! info "Status"
     js-contrib follows the X-SCAPE `contrib` branch and MUSIC4GPU `XSCAPE`. The Mac wheel's
-    current release is **v1.5** (parallel showers, threaded iSS sampling, the liquefier's
-    frames, the faster jet source). From 1.5 on, the Mac wheel, the `pyjetscape` package and
+    current release is **v1.6** (the hadronization fixes, MUSIC4GPU's conservation fixes on by
+    default, the GPU active region, the one-stage Au+Au validation). From 1.5 on, the Mac wheel, the `pyjetscape` package and
     the production container images all carry js-contrib's release number: the images are
-    tagged by CUDA version (`cu126`, `cu130`, `cu124`) and, per release, `cu126-v1.5` etc. See [Contribs and repositories](reference/contribs.md)
+    tagged by CUDA version (`cu126`, `cu130`, `cu124`) and, per release, `cu126-v1.6` etc. See [Contribs and repositories](reference/contribs.md)
     for the full list of components.

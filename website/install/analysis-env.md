@@ -202,7 +202,7 @@ of every [xscape-macos release](https://github.com/jhputschke/xscape-macos/relea
 installs on any platform, in any Python 3.10+ environment:
 
 ```bash
-uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v1.5/pyjetscape-1.5-py3-none-any.whl"
+uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v1.6/pyjetscape-1.6-py3-none-any.whl"
 ```
 
 Quote the argument: zsh treats `[...]` as a pattern. The readers, [`HadronArray`][jetscape.hadron_array.HadronArray], the awkward

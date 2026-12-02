@@ -72,9 +72,9 @@ class HadronArray:
         stored fields as they are (float32, no derived columns), every sample of every unit
         in file order.  ``units``: an index array or slice of unit positions (not the
         recorded event numbers: ``HadronFile.unit_index`` maps those) to read only those
-        units; only their rows are read from disk (after v1.5; before, the whole file).
+        units; only their rows are read from disk (since v1.6; before, the whole file).
         For events of a campaign by their number, with samples and a hadron selection, see
-        ``HadronFileReader.hadron_array`` (new after v1.5).
+        ``HadronFileReader.hadron_array`` (new in v1.6).
 
         info: ``unit_offsets`` (samples of unit u: unit_offsets[u]:[u+1]), ``units`` (the
         file's per-unit table: event, seed, event_weight, ...), ``attrs`` (the file's
@@ -145,7 +145,7 @@ class HadronArray:
                 for bulk_bg a background), an event for
                 ``HadronFileReader.hadron_array``.  False: samples x hadrons, all samples
                 in a row.
-            charged: (``charged``, ``massless`` and ``pion_mass`` are new after v1.5) add a
+            charged: (``charged``, ``massless`` and ``pion_mass`` are new in v1.6) add a
                 boolean ``charged`` field (pid in ``hadrons_h5.CHARGED``, as
                 ``mask="charged"`` of HadronFileReader).
             massless: E recomputed as |p| in float64 (a new array): massless particles.

@@ -620,7 +620,7 @@ spectrum, edges = np.histogram(pt_sub, np.arange(-20, 104, 4.0), weights=weight)
 One `ClusterSequence` call clusters all samples of an event in C++, with no Python loop
 (continues the block above: `r`). `r.hadron_array` reads the samples of the events asked
 for, with the same `mask` as `hist`, and `to_awkward` makes them `vector` four-momenta
-(new after v1.5: js-contrib `main` and the releases after v1.5, not v1.5 itself; with v1.5
+(new in v1.6, not in v1.5; with v1.5
 see [this file at v1.5](https://github.com/jhputschke/js-contrib/blob/v1.5/docs/README_analysis.md)):
 
 ```python

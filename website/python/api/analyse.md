@@ -140,9 +140,9 @@ with HadronFileReader("/path/to/campaign") as r:
 `to_awkward` turns it into `vector` four-momenta, and FastJet's array interface clusters every
 sample in one call:
 
-!!! note "New after v1.5"
-    `hadron_array` and `to_awkward(charged=, massless=, pion_mass=)` are in js-contrib's `main`
-    after v1.5 and the releases after it, not in v1.5 itself.
+!!! note "New in v1.6"
+    `hadron_array` and `to_awkward(charged=, massless=, pion_mass=)` are new in v1.6, not in
+    v1.5.
 
 
 ```python

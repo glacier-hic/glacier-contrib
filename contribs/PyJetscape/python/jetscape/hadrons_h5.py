@@ -1713,8 +1713,8 @@ class HadronFileReader:
     def hadron_array(self, tag, events=None, samples=None, *, mask=None, positions=None):
         """The hadrons of ``tag`` for ``events``, every sample kept apart, as one
         :class:`~jetscape.hadron_array.HadronArray`: for FastJet's array interface, awkward
-        or numpy analyses of single hadrons that ``hist`` does not cover.  New after v1.5
-        (js-contrib ``main``; not in pyjetscape 1.5, the v1.5 containers or wheel).
+        or numpy analyses of single hadrons that ``hist`` does not cover.  New in v1.6
+        (not in pyjetscape 1.5, the v1.5 containers or wheel).
 
             arr = reader.hadron_array("jet_frag", events=0, mask="charged")
             arr = reader.hadron_array("bulk_jet", events=range(100), samples=slice(0, 10),

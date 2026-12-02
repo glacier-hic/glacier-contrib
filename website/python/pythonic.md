@@ -172,14 +172,14 @@ hold many events.
 ## Nested views: `to_awkward`
 
 `js.to_awkward(obj, position=False, charge=False, by_unit=False, charged=False, massless=False,
-pion_mass=False)`, also `HadronArray.to_awkward(...)` (`charged`, `massless`, `pion_mass`: new after
-v1.5, in js-contrib's `main` and the releases after it):
+pion_mass=False)`, also `HadronArray.to_awkward(...)` (`charged`, `massless`, `pion_mass`: new in
+v1.6):
 
 | input | result |
 |---|---|
 | `HadronArray` | samples x hadrons, on the same buffers |
 | `HadronArray.from_h5(...)` with `by_unit=True` | units (events) x samples x hadrons |
-| [`HadronFileReader.hadron_array(...)`][jetscape.hadrons_h5.HadronFileReader.hadron_array] with `by_unit=True` (after v1.5) | the events asked for x samples x hadrons |
+| [`HadronFileReader.hadron_array(...)`][jetscape.hadrons_h5.HadronFileReader.hadron_array] with `by_unit=True` (new in v1.6) | the events asked for x samples x hadrons |
 | final-parton or initiator records | showers x partons |
 | edge, node, hard-parton records | a flat array of records |
 
@@ -290,7 +290,7 @@ bulk_jets = ak.unflatten(bulk_jets, ak.num(b, axis=1))                 # units x
 
 For chosen events of a campaign, with a hadron selection applied while reading,
 [`HadronFileReader.hadron_array`][jetscape.hadrons_h5.HadronFileReader.hadron_array] gives the
-same arrays from global event numbers (new after v1.5; [Jets with FastJet](../analysis/jets.md#5-the-array-interface-awkward)).
+same arrays from global event numbers (new in v1.6; [Jets with FastJet](../analysis/jets.md#5-the-array-interface-awkward)).
 
 The jagged call gives the same jets as a loop over the samples. Jets are `vector` records too
 (`.pt`, `.eta`, `.phi`, `.m`); `constituent_index()` maps them back to hadrons. Areas,
