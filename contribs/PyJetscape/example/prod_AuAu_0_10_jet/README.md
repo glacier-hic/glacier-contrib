@@ -52,7 +52,7 @@ same initial condition, and before the first droplet deposits they are bit-ident
 | `run_prod_jet.py` | one job: one seed, N events, one `.h5` file |
 | `run_jobs.sh` | many jobs, `-j P` at a time, resumable (wraps `../prod_AuAu_0_10/run_jobs.sh`) |
 | `run_prod_vacuum.py` | the pp (vacuum) reference: the user XML's PythiaGun (windows, cuts, trigger) and Matter in vacuum, no medium; Colorless `--n-frag` times per event → a `--hadrons-only`-style `jet_frag` file (eCMforHadronization from the PythiaGun's eCM) |
-| `run_prod_jet_single.py` | **one hydro leg**: the user XML's initial state and first MUSIC block (the background leg) as the medium, reused for `--reuse N` jets; Matter + LBT in it with recoils and holes; no liquefier, no jet leg, no iSS; Colorless in the job → a `jet_frag` file with the holes in `partons/` (pstat −1). For jet and hadron suppression without the medium's hydrodynamic response (JETSCAPE's recoil + hole picture). See [One hydro leg](#one-hydro-leg-run_prod_jet_singlepy) |
+| `run_prod_jet_single.py` | **one hydro leg**: the user XML's initial state and first MUSIC block (the background leg) as the medium, reused for `--reuse N` jets; Matter + LBT in it with recoils and holes; no liquefier, no jet leg, iSS only with `--bulk-hadrons`; Colorless in the job → a `jet_frag` file with the holes in `partons/` (pstat −1). For jet and hadron suppression without the medium's hydrodynamic response (JETSCAPE's recoil + hole picture). See [One hydro leg](#one-hydro-leg-run_prod_jet_singlepy) |
 | `hadronize.py` | offline: iSS on the stored surfaces, Colorless on the stored partons → hadron files |
 | `run_hadronize.py` | `hadronize.py` over a whole campaign, `-j P` at a time; `--follow` runs it alongside `run_jobs.sh` |
 | `add_initiators.py` | makes older particlize files (before 2026-10-01) self-contained: copies the shower initiators in from their pair files |
@@ -76,7 +76,8 @@ IS (3dMCGlauber) -> Hard (PythiaGun; Pythia's ISR/MPI from its LinesToRead) -> M
 
 - The first `<Hydro><MUSIC>` block is kept (MUSIC_1), every other `<Hydro>`, `<Liquefier>`,
   `<JetHadronization>` and `<SoftParticlization>` is dropped; `AddLiquefier` false, Matter and
-  LBT `in_vac 0`, MUSIC keeps its evolution in memory and builds no freeze-out surface.
+  LBT `in_vac 0`, MUSIC keeps its evolution in memory and builds no freeze-out surface (unless
+  `--bulk-hadrons`, below).
 - `--reuse N` sets `setReuseHydro`: event i uses hydro event i // N (and pTHat window i mod K), so
   `--events` must be a multiple of both. Valid because the medium does not depend on the jet (not
   so with iMATTER ISR, where the hard scattering takes its momentum from the strings: there use
@@ -87,6 +88,16 @@ IS (3dMCGlauber) -> Hard (PythiaGun; Pythia's ISR/MPI from its LinesToRead) -> M
   weight, leading partons), `initiators/`, and `partons/` with the holes (pstat −1) for the hole
   subtraction; the summary `.json` records the reuse, the `--xml-set` lines and the holes per event.
 - The p+p reference is `run_prod_vacuum.py` with the same PythiaGun and hadronization XML.
+- `--bulk-hadrons` (default off): also the bulk, `<stem>_hadrons_bulk_bg.h5`. MUSIC builds its
+  freeze-out surface (same evolution), iSS (`--iss-xml`, default `../config/hadronize.xml`) samples
+  each hydro event `--reuse` times in the job, and jet event i gets sample i mod reuse as its own unit:
+  one independent bulk sample per jet event, the unmodified background (no medium response here).
+  `units/bg_unit` in the jet file pairs the files in `HadronFileReader`. iSS is seeded per hydro
+  event from the job seed and the task counter is set back after Init, so the partons and Colorless
+  seeds are those of the same job without the switch. `--bulk-eta-max`, `--bulk-charged`,
+  `--bulk-keep-bits-p/-x`, `--bulk-no-x` select and round what the bulk file keeps.
+  `--bulk-only`: no hard process, no energy loss, no jet file, `--bulk-oversample N` samples per
+  hydro event (`../analysis/AuAu-RHIC/run_bulk.sh`).
 
 ```bash
 # JETSCAPE's MATTER+LBT default (2204.01163, Type 3) on the RHIC-tune Au+Au 0-10 % medium: the settings of
