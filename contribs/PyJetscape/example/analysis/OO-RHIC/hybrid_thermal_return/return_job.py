@@ -94,10 +94,16 @@ def main(argv=None):
                     help="the validated speed-ups (return_opt_handover): E_REF 0.02 importance thinning, FAST_BLOCKS, "
                          "KERNEL_CACHE, BATCH; the thinning generator reseeded from each (event, sample) return seed, "
                          "so a rerun reproduces the file")
+    ap.add_argument("--sources", default="partner,hole,soft",
+                    help="comma list of the sources to return (partner, hole, soft); e.g. partner: only the partners, "
+                         "the others left out of the kernel, the stats and the leftover (combine_returns.py; RTX local)")
     ap.add_argument("--seed", type=int, default=841)
     ap.add_argument("--max-units", type=int, default=0, dest="max_units")
     ap.add_argument("--out", default=None)
     a = ap.parse_args(argv)
+    srcs = set(a.sources.split(","))
+    if not srcs <= {"partner", "hole", "soft"}:
+        sys.exit(f"return_job.py: --sources {a.sources}: only partner, hole, soft")
     if a.out:
         a.out = os.path.abspath(a.out)       # setup_iss changes the working directory
     import h5py
@@ -189,6 +195,7 @@ def main(argv=None):
                 run_partons = {k: v for k, v in partons.items() if k == "partner"}
             else:
                 run_partons = partons
+            run_partons = {k: v for k, v in run_partons.items() if k in srcs}
             res = TR.kernel_fractions(blocks, run_partons, ks)
             seed = (a.seed * 1000003 + u * 101 + int(smp)) % 2000000000
             if a.fast:
@@ -205,7 +212,7 @@ def main(argv=None):
                 else:
                     shared = {"hp": hp, "sp": sp, "rem": {k: rem[k] for k in ("hole", "soft") if k in rem},
                               "req": dict(res.requested), "plan": dict(res.planned)}
-            if len(sp):
+            if len(sp) and "soft" in srcs:
                 r = rem.get("soft")
                 pin = sp[:, 3:7].sum(0)
                 pout = r["p"].sum(0) / a.n_return if r is not None and len(r["pid"]) else np.zeros(4)
@@ -243,7 +250,7 @@ def main(argv=None):
             p_in = np.zeros(4)
             p_out = np.zeros(4)
             for srcn, rows in (("partner", tp), ("hole", hp)):
-                if not len(rows):
+                if not len(rows) or srcn not in srcs:
                     continue
                 cols = slice(4, 8) if srcn == "partner" else slice(3, 7)
                 p_in += rows[:, cols].sum(0)
@@ -286,7 +293,7 @@ def main(argv=None):
         soft=np.concatenate(out_rows["soft"]) if out_rows["soft"] else np.zeros((0, 8)),
         dipole_pos=np.concatenate(out_rows["dipole_pos"]) if out_rows["dipole_pos"] else np.zeros((0, 8)),
         dipole_neg=np.concatenate(out_rows["dipole_neg"]) if out_rows["dipole_neg"] else np.zeros((0, 8)),
-        dipole=a.dipole, dipole_width=a.dipole_width, share_event_sources=a.share_event_sources,
+        dipole=a.dipole, dipole_width=a.dipole_width, share_event_sources=a.share_event_sources, sources=np.array(sorted(srcs)),
         dipole_stats=np.array(dip_stats, float).reshape(-1, 21),
         dipole_stats_cols=np.array(["unit", "sample", "left0_E", "left0_px", "left0_py", "left0_pz", "left1_E", "left1_px",
                                     "left1_py", "left1_pz", "left0_along_jet", "left1_along_jet", "n_primaries",
