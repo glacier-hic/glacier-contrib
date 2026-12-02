@@ -668,6 +668,10 @@ def job_xml(a, out_h5: str):
                             "colour closure needs LBT's tags)")
         else:
             _set_exact(eloss.find("Lbt"), "colour_tags", 0)
+    elif eloss is not None and eloss.find("Lbt") is not None:
+        # LBT's tags explicitly on: iColored's colour closure needs them, and X-SCAPE's default
+        # <Eloss><Lbt><colour_tags> is 0 (no tags, as in JETSCAPE) since 2026-12-02
+        _set_exact(eloss.find("Lbt"), "colour_tags", 1)
     # <Eloss><Lbt> needs LBT's colour tags and iColored's <colour_closure>
     # (PLAN_lbt_colour_tags.md); checked against the build in main()
     jh = root.find("JetHadronization")

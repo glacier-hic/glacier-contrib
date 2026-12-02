@@ -409,6 +409,8 @@
       <hydro_Tc> 0.16 </hydro_Tc>
       <alphas> 0.25 </alphas>
       <run_alphas> 1 </run_alphas>
+      <!-- LBT's partons with colour tags: iColored's colour closure needs them (X-SCAPE's default is 0 since 2026-12-02) -->
+      <colour_tags> 1 </colour_tags>
     </Lbt>
   </Eloss>
 
