@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-analysis/OO-RHIC/refs/pythia_ref.py -- standalone Pythia 8 p+p 200 GeV reference events in the
-layout of the tune's hadron files, so that observables.py and ue_check.py read them unchanged.
+analysis/AuAu-RHIC/refs/pythia_ref.py -- standalone Pythia 8 p+p 200 GeV reference events in the hadron-file
+layout of the productions (pp_ref_check.py reads them as the jet_frag files; written for the p+p hard tune on
+branch oo_rhic_run).
 
     python refs/pythia_ref.py --tune default --events 30000 --seed 960000 --out FILE.h5
     python refs/pythia_ref.py --tune detroit ...
@@ -14,11 +15,12 @@ Tunes:
             on the tuning page: MPI pT0Ref 1.40 at ecmRef 200, ecmPow 0.135, bProfile 2,
             coreRadius 0.56, coreFraction 0.78, ColourReconnection:range 5.4, PDF:pSet 17
 
-Common: HardQCD:all in the pTHat windows of config.PTHAT_WINDOWS (one Pythia per window, the
-same number of events in each; event i in window i mod K), pi0 and eta undecayed
-(config.FIXED_HADRONIZATION's convention), final particles with |eta| < config.ETA_MAX stored.
-Options for diagnostics (dndeta.py): --windows 9-11 (other windows), --eta-max 0 (all
-particles), --line "Pythia setting" (added after the tune's lines, repeatable).
+Common: HardQCD:all in the pTHat windows PTHAT_WINDOWS (one Pythia per window, the same number of
+events in each; event i in window i mod K), pi0 and eta undecayed, final particles with
+|eta| < ETA_MAX stored.  --line "Pythia setting" is added after the tune's lines (repeatable); the
+p+p comparison uses iColored's decays (run_validation.sh pythia: pi0, eta and resonances decay,
+the weakly decaying strange hadrons do not).  --windows 9-11 (other windows), --eta-max 0 (all
+particles).
 
 File layout (the subset observables.read_file and ue_check.py use): hadrons/pid, hadrons/p
 (E, px, py, pz), hadrons/sample_offsets and hadrons/unit_offsets (one sample per event),
@@ -36,9 +38,10 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import _paths  # noqa: E402,F401  (analysis/OO-RHIC and its test directories on sys.path)
-import config as C  # noqa: E402
+#: pTHat windows [GeV] and the stored |eta| range, as the Au+Au and PP19 jobs
+PTHAT_WINDOWS = [(5, 7), (7, 9), (9, 11), (11, 14), (14, 18), (18, 23), (23, 30),
+                 (30, 40), (40, 55), (55, 80)]
+ETA_MAX = 1.5
 
 TUNES = {
     "default": [],
@@ -77,13 +80,13 @@ def main(argv=None):
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--windows", default=None,
-                   help="pTHat windows, e.g. 9-11,23-30 (default config.PTHAT_WINDOWS)")
-    p.add_argument("--eta-max", type=float, default=C.ETA_MAX, dest="eta_max",
-                   help=f"stored |eta| range (default {C.ETA_MAX}; 0: all particles)")
+                   help="pTHat windows, e.g. 9-11,23-30 (default PTHAT_WINDOWS: 5-80 GeV)")
+    p.add_argument("--eta-max", type=float, default=ETA_MAX, dest="eta_max",
+                   help=f"stored |eta| range (default {ETA_MAX}; 0: all particles)")
     p.add_argument("--line", action="append", default=[],
                    help="extra Pythia setting after the tune's (repeatable)")
     a = p.parse_args(argv)
-    windows = (C.PTHAT_WINDOWS if a.windows is None else
+    windows = (PTHAT_WINDOWS if a.windows is None else
                [tuple(float(x) for x in w.split("-")) for w in a.windows.split(",")])
     eta_max = a.eta_max if a.eta_max > 0 else np.inf
     K = len(windows)
@@ -127,7 +130,7 @@ def main(argv=None):
         f.attrs["pthat_bins"] = np.asarray(windows, dtype=np.float64)
         f.attrs["pthat_bin_sigma_gen"] = sig
         f.attrs["pthat_bin_n_accepted"] = nacc
-        f.attrs["generator"] = "Pythia 8 standalone (analysis/OO-RHIC/refs/pythia_ref.py)"
+        f.attrs["generator"] = "Pythia 8 standalone (analysis/AuAu-RHIC/refs/pythia_ref.py)"
         f.attrs["tune"] = a.tune
         f.attrs["tune_lines"] = json.dumps(TUNES[a.tune] + a.line)
         f.attrs["eta_max"] = a.eta_max

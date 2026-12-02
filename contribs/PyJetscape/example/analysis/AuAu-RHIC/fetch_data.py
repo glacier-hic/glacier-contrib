@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """
-analysis/OO-RHIC/hard_tune/fetch_data.py -- download the HEPData tables of the tune and parse them.
+analysis/AuAu-RHIC/fetch_data.py -- download the HEPData tables of the RHIC p+p 200 GeV spectra and parse
+them (the p+p section of auau_validation.ipynb; written for the p+p hard tune on branch oo_rhic_run,
+analysis/OO-RHIC/hard_tune/).
 
     python fetch_data.py            # data/hepdata/*.yaml (raw) and data/data.json (parsed)
     python fetch_data.py --offline  # parse the stored YAML only
 
 data.json: per observable the pT bin edges, values, statistical and systematic errors and
 the units.  Observables:
-    phenix_pi0        PHENIX pi0, E d3sigma/dp3 [mb GeV^-2], |eta| < 0.35   (fit)
-    star_jets_eta0    STAR jets R = 0.5, d2sigma/dpT deta [pb/GeV], |eta| < 0.5   (fit)
-    star_jets_eta1    the same, 0.5 < |eta| < 0.9   (fit)
-    star_pi0          STAR pi0, E d3sigma/dp3 [mb GeV^-2], 0 < eta < 1   (validation)
-    star_eta_pi0      STAR eta/pi0, 0 < eta < 1   (validation)
+    phenix_pi0        PHENIX pi0, E d3sigma/dp3 [mb GeV^-2], |eta| < 0.35
+    star_jets_eta0    STAR jets R = 0.5, d2sigma/dpT deta [pb/GeV], |eta| < 0.5
+    star_jets_eta1    the same, 0.5 < |eta| < 0.9
+    star_pi0          STAR pi0, E d3sigma/dp3 [mb GeV^-2], 0 < eta < 1
+    star_eta_pi0      STAR eta/pi0, 0 < eta < 1
 """
 
 from __future__ import annotations
@@ -21,11 +23,21 @@ import json
 import sys
 import urllib.parse
 
+from pathlib import Path
+
 import yaml
 
-import config as C
-
-RAW = C.DATA_DIR / "hepdata"
+DATA_DIR = Path(__file__).resolve().parent / "data"
+#: HEPData records and tables
+HEPDATA = {
+    "phenix_pi0": ("ins749394", "Figure 1"),                       # 0704.3599, |eta| < 0.35
+    "star_jets": ("ins3137518", "Inclusive jet cross section (200 GeV)"),   # 2603.28695
+    "star_pi0": ("ins840766", "Figure 22a"),                       # 0912.3838, 0 < eta < 1
+    "star_eta_pi0": ("ins840766", "Figure 24a"),
+}
+#: normalisation uncertainties (fully correlated within a data set)
+NORM_UNC = {"phenix_pi0": 0.097, "star_jets": 0.056}
+RAW = DATA_DIR / "hepdata"
 
 
 def raw_path(rec, table):
@@ -80,7 +92,7 @@ def parse(texts):
     v, st, sy = _series(d["dependent_variables"][0])
     out["phenix_pi0"] = dict(edges=_bins(d), value=v, stat=st, sys=sy,
                              units="mb GeV^-2 c^3", eta=[-0.35, 0.35], kind="invariant",
-                             norm=C.NORM_UNC["phenix_pi0"], label=r"PHENIX $\pi^0$, $|\eta|<0.35$",
+                             norm=NORM_UNC["phenix_pi0"], label=r"PHENIX $\pi^0$, $|\eta|<0.35$",
                              ref="PRD 76, 051106 (2007); HEPData ins749394")
     d = yaml.safe_load(texts["star_jets"])
     edges = _bins(d)
@@ -89,7 +101,7 @@ def parse(texts):
         eta = [0.0, 0.5] if k == 0 else [0.5, 0.9]
         out[f"star_jets_eta{k}"] = dict(
             edges=edges, value=v, stat=st, sys=sy, units="pb/GeV", abs_eta=eta,
-            kind="jet_d2sigma", norm=C.NORM_UNC["star_jets"],
+            kind="jet_d2sigma", norm=NORM_UNC["star_jets"],
             label=(r"STAR jets $R=0.5$, " + (r"$|\eta|<0.5$" if k == 0 else r"$0.5<|\eta|<0.9$")),
             ref="arXiv:2603.28695; HEPData ins3137518")
     d = yaml.safe_load(texts["star_pi0"])
@@ -114,7 +126,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     RAW.mkdir(parents=True, exist_ok=True)
     texts = {}
-    for key, (rec, table) in C.HEPDATA.items():
+    for key, (rec, table) in HEPDATA.items():
         path = raw_path(rec, table)
         if a.offline or path.exists():
             texts[key] = path.read_text()
@@ -122,7 +134,7 @@ def main(argv=None):
             texts[key] = download(rec, table)
             print(f"downloaded {rec} '{table}' -> {path.name}")
     data = parse(texts)
-    (C.DATA_DIR / "data.json").write_text(json.dumps(data, indent=1))
+    (DATA_DIR / "data.json").write_text(json.dumps(data, indent=1))
     for k, d in data.items():
         print(f"{k:16s} {len(d['value']):3d} bins, pT {d['edges'][0][0]}-{d['edges'][-1][1]} "
               f"GeV, {d['units']}")

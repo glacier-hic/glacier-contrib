@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# analysis/AuAu-RHIC/run_validation.sh -- the samples of the one-stage Au+Au validation: run 1 (central Au+Au
+# 200 GeV with JETSCAPE's chain and Type 3 energy loss), the PP19 p+p reference and the Pythia 8 references.
+#
+#   ./run_validation.sh [options] PART...
+#   ./run_validation.sh --out /data/AuAu-RHIC_val quick         # one small job of every part (a test)
+#   ./run_validation.sh --out /data/AuAu-RHIC_val all           # run 1 (a, b, c) and PP19 (pp19, pp19ext)
+#   ./run_validation.sh --out /data/AuAu-RHIC_val pythia        # the Pythia 8 references (CPU only)
+#   ./run_validation.sh --out DIR --njobs 1 a                   # only the first job of part a (seed 942001)
+#
+# PARTS (seeds, jobs x events, pTHat windows [GeV]; as the stored samples were made):
+#   a        run 1 (a): 100 x 200, seeds 942001-, windows 5-80 (10), hydro reused 20 times
+#   b        run 1 (b): 143 x 294, seeds 944001-, windows 7-40 (7), reused 21 times (PythiaGun: the reuse
+#            must be a multiple of the number of windows)
+#   c        run 1 (c): 80 x 200, seeds 946001-, windows 5-7, 7-9, reused 20 times (the low windows)
+#   pp19     PP19: 8 x 20000, seeds 995000-, windows 5-80 (10)
+#   pp19ext  PP19 extension: 16 x 8000, seeds 998001-, windows 5-7, 7-9
+#   pythia   standalone Pythia 8 with iColored's decays: default (Monash) 8 x 20000, seeds 993000-, and
+#            Detroit 8 x 20000, seeds 994000-, windows 5-80 (10)
+#   all      a b c pp19 pp19ext;   quick: one small job of a, pp19, pythia into OUT/quick
+# Au+Au: prod_AuAu_0_10_jet/run_prod_jet_single.py with auau_run1_args.txt (b < 4.7 fm, Type 3: Matter
+# QhatParametrizationType 5, alpha_s 0.3, qhatA 10, qhatB 100, LBT alpha_s 0.3; Colorless with iColored's
+# decays, close_pair_shift at its default 1) through prod_AuAu_0_10/run_jobs.sh (GPU, CUDA MPS).
+# p+p: prod_AuAu_0_10_jet/run_prod_vacuum.py with refs/pp19_200.xml and refs/hadronize_pp19_icdecays.xml
+# (CPU).  Finished jobs are skipped: the same command resumes.
+#
+# OPTIONS
+#   --out DIR       output root (or $OUT): DIR/run1/{a,b,c}, DIR/pp19/{main,ext}, DIR/pythia/pythia8_*_icdecays
+#   --build DIR     X-SCAPE build tree (or $XSCAPE_BUILD; default: the drivers' own, $JETSCAPE_BUILD or the
+#                   checkout's build_gpu)
+#   -j N            jobs at a time: Au+Au (one GPU, MPS; default 6), p+p and Pythia (CPU; default 10)
+#   --njobs N       only N jobs of each part;  --first-job K: starting with job K (0-based; seed = first + K)
+#   --dry-run       print the commands
+#   -- ARGS...      passed on to the Au+Au and p+p drivers after the settings (e.g. -- --xml-set
+#                   Eloss/Lbt/colour_tags=1); not to Pythia
+# Model results, not vetted.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+EX="$(cd "$HERE/../.." && pwd)"
+OUT=${OUT:-}; XB=${XSCAPE_BUILD:-}; J_AA=6; J_PP=10; NJOBS=; FIRST=0; DRY=0
+usage() { sed -n '2,37p' "$0"; exit 2; }
+parts=(); extra=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --) shift; extra=("$@"); break ;;
+    --out) OUT=$2; shift 2 ;;
+    --build) XB=$2; shift 2 ;;
+    -j) J_AA=$2; J_PP=$2; shift 2 ;;
+    --njobs) NJOBS=$2; shift 2 ;;
+    --first-job) FIRST=$2; shift 2 ;;
+    --dry-run) DRY=1; shift ;;
+    -h|--help) usage ;;
+    -*) echo "unknown option $1" >&2; usage ;;
+    *) parts+=("$1"); shift ;;
+  esac
+done
+[ ${#parts[@]} -gt 0 ] && [ -n "$OUT" ] || usage
+case $OUT in /*) ;; *) OUT="$PWD/$OUT" ;; esac
+build=(); [ -n "$XB" ] && build=(--build "$XB")
+W10=5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80
+W7=7-9,9-11,11-14,14-18,18-23,23-30,30-40
+ARGS=$(cat "$HERE/auau_run1_args.txt")
+DECAYS=(--line "111:mayDecay = on" --line "221:mayDecay = on" --line "ParticleDecays:limitTau0 = on"
+        --line "ParticleDecays:tau0Max = 10.0")
+run() { echo "+ $*"; [ $DRY = 1 ] || "$@"; }
+count() { local n=$1; [ -n "$NJOBS" ] && [ "$NJOBS" -lt $((n - FIRST)) ] && n=$((FIRST + NJOBS)); echo $((n - FIRST)); }
+# run the command lines of FILE (one job each, already quoted), N at a time; each job writes its own log
+parallel() { local file=$1 n=$2
+  if [ $DRY = 1 ]; then cat "$file"; return 0; fi
+  [ -s "$file" ] || { echo "nothing to run (all done)"; return 0; }
+  tr '\n' '\0' < "$file" | OMP_NUM_THREADS=1 xargs -0 -P "$n" -I{} bash -c '{} && echo "ok: ${0##* }" || echo "FAILED: ${0##* }"' {}
+}
+
+auau() {   # part njobs events first_seed reuse windows [outdir]
+  local part=$1 n=$2 ev=$3 seed0=$4 reuse=$5 win=$6 dir=${7:-$OUT/run1/$1}
+  local nj; nj=$(count "$n"); [ "$nj" -gt 0 ] || return 0
+  mkdir -p "$dir"
+  ( cd "$EX/prod_AuAu_0_10_jet"
+    export PROD_SCRIPT=$PWD/run_prod_jet_single.py TAG_PREFIX=single_jet_seed OMP_NUM_THREADS=3
+    run ../prod_AuAu_0_10/run_jobs.sh -j "$J_AA" --mps --stagger 10 "$nj" "$ev" $((seed0 + FIRST)) "$dir" \
+      --reuse "$reuse" --pthat-bins "$win" ${build[@]+"${build[@]}"} $ARGS ${extra[@]+"${extra[@]}"} )
+}
+pp19() {   # tag njobs events first_seed windows [outdir]
+  local tag=$1 n=$2 ev=$3 seed0=$4 win=$5 dir=${6:-$OUT/pp19/$1}
+  local nj; nj=$(count "$n"); [ "$nj" -gt 0 ] || return 0
+  mkdir -p "$dir"
+  local s
+  for s in $(seq $((seed0 + FIRST)) $((seed0 + FIRST + nj - 1))); do
+    [ -f "$dir/vacuum_jet_seed$s.json" ] && continue
+    printf 'cd %q && ' "$EX/prod_AuAu_0_10_jet"
+    printf '%q ' python run_prod_vacuum.py --events "$ev" --seed "$s" --user-xml "$HERE/refs/pp19_200.xml" \
+      --pthat-bins "$win" --hadronize-xml "$HERE/refs/hadronize_pp19_icdecays.xml" --n-frag 1 --eta-max 1.5 \
+      --seed-registry none --outdir "$dir" --workdir "$dir/work/$s" ${build[@]+"${build[@]}"} \
+      ${extra[@]+"${extra[@]}"}
+    printf '> %q 2>&1 # %s\n' "$dir/vacuum_jet_seed$s.log" "$s"
+  done > "$dir/commands.txt"
+  parallel "$dir/commands.txt" "$J_PP"
+}
+pythia() {   # tune njobs events first_seed [outdir]
+  local tune=$1 n=$2 ev=$3 seed0=$4 dir=${5:-$OUT/pythia/pythia8_$1_icdecays}
+  local nj; nj=$(count "$n"); [ "$nj" -gt 0 ] || return 0
+  mkdir -p "$dir"
+  local s stem
+  for s in $(seq $((seed0 + FIRST)) $((seed0 + FIRST + nj - 1))); do
+    stem="$dir/pythia8_${tune}_icdecays_seed${s}_hadrons_jet_frag"
+    [ -f "$stem.json" ] && continue
+    printf '%q ' python "$HERE/refs/pythia_ref.py" --tune "$tune" --events "$ev" --seed "$s" --out "$stem.h5" \
+      "${DECAYS[@]}"
+    printf '> %q 2>&1 # %s\n' "$stem.log" "$s"
+  done > "$dir/commands.txt"
+  parallel "$dir/commands.txt" "$J_PP"
+}
+
+expanded=()
+for p in "${parts[@]}"; do
+  case $p in all) expanded+=(a b c pp19 pp19ext) ;; *) expanded+=("$p") ;; esac
+done
+for p in "${expanded[@]}"; do
+  case $p in
+    a) auau a 100 200 942001 20 "$W10" ;;
+    b) auau b 143 294 944001 21 "$W7" ;;
+    c) auau c 80 200 946001 20 5-7,7-9 ;;
+    pp19) pp19 main 8 20000 995000 "$W10" ;;
+    pp19ext) pp19 ext 16 8000 998001 5-7,7-9 ;;
+    pythia) pythia default 8 20000 993000; pythia detroit 8 20000 994000 ;;
+    quick)   # one small job each: Au+Au 20 events (one hydro), PP19 100 events, Pythia 1000 events
+      NJOBS=1 FIRST=0
+      auau a 1 20 942001 20 "$W10" "$OUT/quick/run1_a"
+      pp19 main 1 100 995000 "$W10" "$OUT/quick/pp19"
+      pythia default 1 1000 993000 "$OUT/quick/pythia8_default_icdecays" ;;
+    *) echo "unknown part $p" >&2; usage ;;
+  esac
+done

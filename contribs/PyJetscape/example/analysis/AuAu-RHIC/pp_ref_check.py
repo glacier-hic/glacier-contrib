@@ -1,38 +1,33 @@
 #!/usr/bin/env python3
 """
-analysis/OO-RHIC/auau_calibration/pp_ref_check.py -- the p+p reference of the Au+Au R_AA (auau_raa.py) against the
-measured p+p spectra and against Pythia 8, for auau_jet_raa.ipynb ("The p+p reference"):
+analysis/AuAu-RHIC/pp_ref_check.py -- the p+p reference of the Au+Au R_AA (PP19, auau_raa.py) against the
+measured p+p 200 GeV spectra and against standalone Pythia 8, for auau_validation.ipynb ("The p+p reference"):
 
-    python pp_ref_check.py -j 6          # -> results/pp_ref_check.json
+    python pp_ref_check.py -j 6          # $PP19_ROOT, $PYTHIA_REFS -> results/pp_ref_check.json
 
-Samples (hard event only, the same code for all):
-- pp_ref: the full chain in p+p (pp200_isr_rhictune.xml; strings, MUSIC where a string exists, the jet
-  in vacuum: vacuum_jet 1, Matter in_vac 1 to Q0 2 GeV, no LBT, iColored), /data/OO-RHIC_phys/pp_ref_w*,
-  the jet_frag files (no bulk, no parton |y| cut: the inclusive spectra the data measure);
-- pythia8_default (Monash) and pythia8_detroit (STAR's PYTHIA 8 tune), refs/pythia_ref.py, the same p-hat
-  windows, /data/OO-RHIC_pp_refs (whole events, so their jets include Pythia's underlying event).
+Samples (hard event only, the same code for all; finished jobs):
+- pp19_ic: JETSCAPE's PP19 p+p tune (arXiv:1910.05481; the p+p baseline of 2204.01163): PythiaGun with
+  Pythia's ISR and MPI (FSR off), partons to Matter in vacuum (Q0 1 GeV, vir_factor 0.25), Colorless with
+  iColored's decays (refs/pp19_200.xml, refs/hadronize_pp19_icdecays.xml, run_validation.sh pp19 / pp19ext),
+  $PP19_ROOT/*/*_hadrons_jet_frag.h5;
+- pythia8_default_ic (Monash) and pythia8_detroit_ic (STAR's PYTHIA 8 tune): refs/pythia_ref.py with
+  iColored's decays, the same pTHat windows (run_validation.sh pythia), $PYTHIA_REFS/pythia8_<tune>_icdecays/
+  (whole events, so their jets include Pythia's underlying event).
 STAR's charged-jet R_AA reference is PYTHIA 6 Perugia 2012 with PARP(90) = 0.213 (2006.00582 Sec. IX),
 which is not available here; Detroit and Monash are PYTHIA 8 stand-ins for it.
-Decays: iColored (X-SCAPE iColoredHadronization.cc, no <weak_decays> in the XML) runs Pythia with
-HadronLevel:Decay on, ParticleDecays:limitTau0 on, tau0Max 10 mm: pi0, eta and all resonances decay, the
-weakly decaying K0S, Lambda, Sigma+-, Xi, Omega do not (the data's "primary" particles: STAR subtracts the
-weak-decay feed-down from its pi+- and h+-).  pythia8_* (pythia_ref.py's default) decays everything except
-pi0 and eta; pythia8_*_ic uses iColored's settings (--line 111:mayDecay = on, 221:mayDecay = on,
-ParticleDecays:limitTau0 = on, ParticleDecays:tau0Max = 10.0) and is the like-for-like comparison.
-- pp19_ic: JETSCAPE's PP19 p+p tune (arXiv:1910.05481; the p+p baseline of 2204.01163): PythiaGun with
-  Pythia's ISR and MPI (8.312 defaults, FSR off), partons to Matter in vacuum (Q0 1 GeV, vir_factor 0.25),
-  Colorless hadronization with the same decays (refs/pp19_200.xml, refs/hadronize_pp19_icdecays.xml,
-  prod_AuAu_0_10_jet/run_prod_vacuum.py --n-frag 1; /data/OO-RHIC_pp_refs/pp19_icdecays).
+Decays: pi0, eta and all resonances decay, the weakly decaying K0S, Lambda, Sigma+-, Xi, Omega do not
+(HadronLevel:Decay on, ParticleDecays:limitTau0 on, tau0Max 10 mm: the data's "primary" particles; STAR
+subtracts the weak-decay feed-down from its pi+- and h+-).
 
 Observables, as cross sections [mb]:
 - pi_star: (pi+ + pi-)/2, |y| < 0.5, E d3sigma/dp3 (STAR, 1110.0579's p+p, sigma_NSD 30 mb);
-- pi_phenix: (pi+ + pi-)/2, |y| < 0.35, E d3sigma/dp3 (PHENIX pi0, data/data.json);
+- pi_phenix: (pi+ + pi-)/2, |y| < 0.35, E d3sigma/dp3 (PHENIX pi0, data/data.json from fetch_data.py);
 - h_star: (h+ + h-)/2, |eta| < 0.5, E d3sigma/dp3 (STAR, nucl-ex/0305015's p+p NSD);
 - chjet_R*: charged jets anti-kT R = 0.2, 0.3, 0.4, constituents pT > 0.2 GeV |eta| < 1, |eta_jet| < 1 - R,
   d2sigma/dpT deta, all jets and with a 5 GeV leading charged hadron (_lead5); _uesub: the jet pT minus
   the mean charged pT in the two cones of radius R at phi +- pi/2 (the underlying event; perp_R* / njet_R*
   is its mean per jet).
-The p-hat windows start at 5 GeV, so hadrons below ~6 GeV miss part of their cross section. Errors from
+The pTHat windows start at 5 GeV, so hadrons below ~6 GeV miss part of their cross section. Errors from
 the summed squared weights.  Model results, not vetted.
 """
 from __future__ import annotations
@@ -48,19 +43,16 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
-import _paths  # noqa: E402,F401  (analysis/OO-RHIC and its test directories on sys.path)
-ROOT = _paths.ROOT                           # analysis/OO-RHIC: results/, refs/, data/
+sys.path.insert(0, str(HERE))
+import _auau_paths as P  # noqa: E402  (this directory and analysis/OO-RHIC on sys.path)
 import auau_raa as R  # noqa: E402
 import oo_analysis_rhic as A  # noqa: E402
 import oo_bias as B  # noqa: E402
 
-SAMPLES = {"pp_ref": ("/data/OO-RHIC_phys", "pp_ref_w*/*_hadrons_jet_frag.h5"),
-           "pythia8_default": ("/data/OO-RHIC_pp_refs", "pythia8_default/*_hadrons_jet_frag.h5"),
-           "pythia8_detroit": ("/data/OO-RHIC_pp_refs", "pythia8_detroit/*_hadrons_jet_frag.h5"),
-           "pythia8_default_ic": ("/data/OO-RHIC_pp_refs", "pythia8_default_icdecays/*_hadrons_jet_frag.h5"),
-           "pythia8_detroit_ic": ("/data/OO-RHIC_pp_refs", "pythia8_detroit_icdecays/*_hadrons_jet_frag.h5"),
-           "pp19_ic": ("/data/OO-RHIC_pp_refs", "pp19_icdecays/*_hadrons_jet_frag.h5")}
+#: name: (root, glob below it); roots from the environment (run_validation.sh's OUT/pp19, OUT/pythia)
+SAMPLES = {"pp19_ic": (os.environ.get("PP19_ROOT", ""), "*/*_hadrons_jet_frag.h5"),
+           "pythia8_default_ic": (os.environ.get("PYTHIA_REFS", ""), "pythia8_default_icdecays/*_hadrons_jet_frag.h5"),
+           "pythia8_detroit_ic": (os.environ.get("PYTHIA_REFS", ""), "pythia8_detroit_icdecays/*_hadrons_jet_frag.h5")}
 PI_STAR = np.array([5, 5.5, 6, 6.5, 7, 8, 10, 12, 15.0])
 PI_PHX = np.array([5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 12, 14, 16, 18, 20.0])
 H_STAR = np.array([5.1, 6, 7, 8, 9, 10, 12.0])
@@ -160,13 +152,14 @@ def main(argv=None):
     a = ap.parse_args(argv)
     out = {"units": "E d3sigma/dp3 [mb GeV^-2] for pi_*, h_star; d2sigma/dpT deta [mb/GeV] for chjet_*", "samples": {}}
     for name, (root, pat) in SAMPLES.items():
-        fs = files(root, pat)
+        fs = files(root, pat) if root else []
         if not fs:
             print(f"{name}: no files")
             continue
         out["samples"][name] = collect(fs, a.j)
         print(f"{name}: {out['samples'][name]['events']} events, {len(fs)} files")
-    fn = ROOT / "results" / "pp_ref_check.json"
+    P.RESULTS.mkdir(exist_ok=True)
+    fn = P.RESULTS / "pp_ref_check.json"
     fn.write_text(json.dumps(out))
     print("->", fn)
 

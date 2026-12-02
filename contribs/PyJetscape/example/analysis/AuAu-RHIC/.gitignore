@@ -1,0 +1,8 @@
+# generated: HEPData tables (fetch_data.py), the analyses' results, executed notebooks and HTML exports
+data/
+results/
+__pycache__/
+*_executed.ipynb
+*.html
+# numbers and conclusions, kept local until public
+phys_readme.md

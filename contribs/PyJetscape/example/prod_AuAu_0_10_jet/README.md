@@ -89,24 +89,18 @@ IS (3dMCGlauber) -> Hard (PythiaGun; Pythia's ISR/MPI from its LinesToRead) -> M
 - The p+p reference is `run_prod_vacuum.py` with the same PythiaGun and hadronization XML.
 
 ```bash
-# JETSCAPE's MATTER+LBT default (2204.01163, Type 3) on the RHIC-tune Au+Au 0-10 % medium
-python run_prod_jet_single.py --events 200 --seed 1 --reuse 10 \
-    --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 --parton-ymax 1 --parton-y-mode any \
-    --hadronize-xml ../analysis/OO-RHIC/refs/hadronize_pp19_icdecays.xml --eta-max 1.5 \
-    --xml-set IS/MCGlauber/BG=5.0 --xml-set IS/MCGlauber/shadowing_factor=0.45 \
-    --xml-set IS/MCGlauber/ylossParam4At2=1.6 --xml-set IS/MCGlauber/ylossParam4At4=2.15 \
-    --xml-set IS/MCGlauber/ylossParam4At6=2.15 --xml-set IS/MCGlauber/ylossParam4At10=2.15 \
-    --xml-set IS/MCGlauber/ylossParam4var=0.45 --xml-set IS/grid_max_x=13 --xml-set IS/grid_max_y=13 \
-    --xml-set Eloss/Matter/vir_factor=0.25 --xml-set Eloss/Matter/QhatParametrizationType=5 \
-    --xml-set Eloss/Matter/alphas=0.3 --xml-set Eloss/Matter/qhatA=10 --xml-set Eloss/Matter/qhatB=100 \
-    --xml-set Eloss/Lbt/alphas=0.3 --outdir OUT
+# JETSCAPE's MATTER+LBT default (2204.01163, Type 3) on the RHIC-tune Au+Au 0-10 % medium: the settings of
+# the Au+Au validation (run 1), tracked in ../analysis/AuAu-RHIC/auau_run1_args.txt (b < 4.7 fm included)
+python run_prod_jet_single.py --events 200 --seed 942001 --reuse 20 \
+    --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
+    $(cat ../analysis/AuAu-RHIC/auau_run1_args.txt) --outdir OUT
 python run_prod_jet_single.py --events 1 --seed 1 --dry-run      # check, print the plan
 ```
 
-Status (2026-11-26): new; dry run checked (one MUSIC, no liquefier, reuse, the `--xml-set`
-values in the job XML), not yet run on a GPU. Things to confirm in the first run: one hydro per
-`--reuse` jets, holes in `partons/`, and whether Colorless writes negative (pstat −1) hadrons
-that an analysis must drop.
+The whole validation (run 1's three parts, the PP19 p+p reference, the comparison with STAR, PHENIX and
+JETSCAPE's published curves) is in [`../analysis/AuAu-RHIC/`](../analysis/AuAu-RHIC/README.md)
+(`run_validation.sh`). Colorless writes the medium's holes as negative hadrons (pstat −1); the analysis there
+subtracts them at hadron level.
 
 Design notes and measurements are in [js-contrib `docs/`](../../../../docs/README.md): the hadron-level path
 ([`PLAN_particlize_h5.md`](../../../../docs/Plans/PLAN_particlize_h5.md)), faster iSS and correlated
