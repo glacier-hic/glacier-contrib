@@ -42,6 +42,83 @@ thermal return (holes -842, partners -841, deposited +843). RTX campaign `/data/
   BEMC trigger; detector-level jet thresholds. Errors: jackknife over seeds.
 """)
 
+md("""## What the labels mean
+
+The six closure labels (IB, A2, AM2; R, R+A2, R+A2S2j) are all **iColored** for the Au+Au jet partons, rehadronized
+offline from the same events (`rehadronize_icolored.py --colour-closure surface`, with the Hybrid run's surfaces and
+deposits). The deposited partons and the holes are taken out of the event before hadronization. That leaves colour lines
+open, and the labels differ in two ways:
+
+1. **Whether the event's real beam remnants are present** for strings to end on. In the mixed family they are the remnants
+   stored by the job (`--beam-ends stored`); the heavy-end family has none.
+2. **What a "medium end" gets.** A medium end is an open colour line whose partner went into the fluid, as a deposited
+   parton or a hole, identified by LBT's colour tags. All other open lines are "beam-side ends". Medium ends and beam-side
+   ends are counted separately in every set.
+
+**Heavy end, no remnants (section 2).** Per event: 3.25 medium ends and 1.25 beam-side ends (the jet's lines toward the
+remnants, which are missing here). Each medium end gets a partner from the medium. The beam-side ends are closed by
+iColored's own reconnection and fake partners (0.52 per event).
+
+- **IB** (closure B): the nearest unused thermal parton of the right kind on the Hybrid freeze-out surface. These are light
+  partners, 1.2 GeV in the lab on average (3.9 GeV per event). The strings are short (median mass 2.7 GeV, 57 % below
+  3 GeV) and the leading hadron is too hard: <z_lead> 0.444, and the charged R_AA rises to 1.07 at 9.5 GeV.
+- **A2**: a massive "spectator" end, a u or d quark of mass 2 GeV at rest in the fluid cell where the parton leaves the
+  medium (`--surface-partner spectator --spectator-energy 2`). Its energy is borrowed from the fluid (exported as a
+  partner) and returned by the fast return: 2.8 GeV per end in the lab, 9.0 GeV per event.
+- **AM2**: the same 2 GeV end, but massless, pointing opposite to the parton's own direction in the cell frame
+  (`--spectator-mode massless`), so it pulls momentum against the parton: 2.0 GeV per end in the lab, 6.5 GeV per event.
+
+**Mixed closure, real stored remnants (section 1).** Each colour line is closed according to where it ends. A line that
+reaches a remnant or a surviving parton is closed as in tuned iColored. Only a line whose partner went into the fluid can
+get a medium end. In p+p no line ends in the fluid, so all three reduce by construction to tuned iColored with the stored
+remnants, PPHSER, which is their R_AA reference. They were not run separately in p+p here. Per event there are about 5.5
+medium ends: about 2.5 on the jet's own colour lines and about 3 on remnant lines whose partner was deposited or is a hole.
+
+- **R**: tuned iColored as it is (reconnection plus the stored remnants) with nothing special for the medium ends
+  (`--surface-partner none`). Its 5.48 medium ends per event go to iColored's reconnection chain like beam ends
+  (1.09 reconnected, 0.97 fake partners per event).
+- **R+A2**: every medium end (5.50 per event) gets the massive 2 GeV end of A2. 27.3 GeV per event are borrowed and
+  returned (returned / requested 0.996). The remnant-line ends sit in fast cells, about 7 GeV each in the lab.
+- **R+A2S2j**: the 2 GeV end plus a drag, with medium ends only on the jet side.
+  - **S2**, the drag with the size rule (`--drag-kappa 1 --drag-shell 2 --drag-lmax 4 --drag-ecut 2.0`): before
+    hadronization every surviving parton that was in the fluid loses Delta = kappa L along its direction, with
+    kappa = 1 GeV/fm. L = 2 fm / |cos theta| is the path through a 2 fm shell, where theta is the angle to the surface
+    normal in the cell frame; L is capped at 4 fm, so Delta is 2-4 GeV.
+  - Delta is deposited at the exit point and comes back through the set's own soft return. Partons never in the fluid
+    lose nothing. A parton whose cell-frame energy would fall below 2 GeV is deposited whole.
+  - **j** (`--remnant-medium-ends chain`): remnant lines whose partner went into the fluid get no medium end. They are
+    closed as in R, as ordinary beam ends for the reconnection chain.
+  - Per event: 2.50 medium ends on the jet side (6.4 GeV borrowed, 2.6 GeV per end in the lab) and 3.12 remnant lines
+    closed as in R.
+
+**Reference sets.**
+
+- **C200**: Colorless hadronization at eCM 200, with the Hybrid run's holes and deposited partons as the medium part
+  (p+p: PPHSC200).
+- **Hybrid**: Hybrid hadronization at eCM 0 with its own returns (p+p: PPHS200R, eCM 200 with remnants).
+- **HR**: the same without recombination (p+p: PPHS200RNR).
+- **HF**: iColored as is (reconnection), without remnants.
+- **HFR**: tuned iColored with the stored remnants (`--colour-closure reconnect --beam-ends stored`). It is the earlier
+  path and the check of R's surface path.
+- HF and HFR are both against PPHSER.
+
+**Reading** (in-jet p/pi R = 0.3; charged R_AA at 4.4 / 6 / 8 / 9.5 GeV):
+
+- **The heavy end alone brings the in-jet p/pi to the data**: A2 0.132, R+A2 0.130 and AM2 0.117 against STAR
+  0.124 ± 0.018. The light partner of IB (0.066) and R without a medium end (0.068) stay at half of that.
+- **The suppression comes from the drag, or from the massless end's pull in AM2.** R_AA: R+A2 0.55 / 0.62 / 0.53 / 0.61,
+  A2 0.59 / 0.61 / 0.57 / 0.59; R+A2S2j 0.28 / 0.29 / 0.28 / 0.27, AM2 0.24 / 0.23 / 0.29 / 0.32. STAR is 0.32 / 0.26 /
+  0.22 / 0.19.
+- **R+A2S2j is the only label that does both with real remnants** and a p+p reference that describes p+p data (PPHSER,
+  section 0). AM2 does both, but without remnants. R+A2S2j's R_AA is flat, so it lies above STAR above about 7 GeV, and its
+  p/pi (0.108) is about 1 sigma low.
+- **The drag closure's null test is not informative.** It exists (RA2S2jn, cuts 2 and 1 GeV, 20 seeds) and gives zero
+  (above 1 GeV: +0.02 ± 0.03 at cut 1). But it passes only because the 2-4 GeV drag deposits almost every positive copy
+  whole: 0.82 module hadrons per event remain, against 13.4 in the same test of R+A2. It therefore tests the return, not
+  how the drag closure hadronizes.
+- **Model results, not vetted.**
+""")
+
 code("""import json, os
 import numpy as np
 import pandas as pd
@@ -148,6 +225,10 @@ pd.DataFrame(rows, columns=['p+p set', 'R=0.2', 'R=0.3', 'R=0.4'])""")
 # ------------------------------------------------------------------ 1
 md("""## 1. The mixed closure: R, R+A2, R+A2S2j (199 seeds)
 
+*Labels (see "What the labels mean"): all three keep the real stored remnants. R gives the lines ending in the fluid
+nothing special. R+A2 gives them a massive 2 GeV end borrowed from the fluid. R+A2S2j uses that end on the jet side only
+and adds a 2-4 GeV drag (kappa 1 GeV/fm, 2 fm shell).*
+
 iColored with the stored beam remnants (ICT_hs) and the Hybrid surfaces of T3F_hs_e2 (`--colour-closure surface`):
 **R** closes the medium ends with fallbacks; **R+A2** gives every medium end a thermal partner borrowed from the fluid
 (spectator, 2 GeV), returned by the fast return; **R+A2S2j** adds the drag (kappa 1, shell 2, lmax 4, E cut 2 GeV) and
@@ -240,6 +321,10 @@ axs[0].legend(fontsize=7); plt.tight_layout()""")
 
 # ------------------------------------------------------------------ 2
 md("""## 2. The heavy end: the "no remnants" limit (IB, A2, AM2; Colorless 200 for scale)
+
+*Labels (see "What the labels mean"): there are no remnants, and every line ending in the fluid gets a partner from the
+medium. IB gives it the nearest thermal parton (about 1 GeV). A2 gives it a massive 2 GeV end at rest in the exit cell.
+AM2 gives it the same 2 GeV end, massless and pointing against the parton.*
 
 Remnant-free iColored with surface closure B (IB), with a borrowed thermal partner per medium end (A2: spectator 2 GeV;
 AM2: massless), fast returns; against PPHSER, so these are the limit without the beam remnants on the Au+Au side.
