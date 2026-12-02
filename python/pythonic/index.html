@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
     
     
       
@@ -3502,8 +3502,8 @@ derived columns: pt, eta, phi and rapidity are computed by <code>to_awkward()</c
 hold many events.</p>
 <h2 id="nested-views-to_awkward">Nested views: <code>to_awkward</code><a class="headerlink" href="#nested-views-to_awkward" title="Permanent link">¶</a></h2>
 <p><code>js.to_awkward(obj, position=False, charge=False, by_unit=False, charged=False, massless=False,
-pion_mass=False)</code>, also <code>HadronArray.to_awkward(...)</code> (<code>charged</code>, <code>massless</code>, <code>pion_mass</code>: new after
-v1.5, in js-contrib's <code>main</code> and the releases after it):</p>
+pion_mass=False)</code>, also <code>HadronArray.to_awkward(...)</code> (<code>charged</code>, <code>massless</code>, <code>pion_mass</code>: new in
+v1.6):</p>
 <table>
 <thead>
 <tr>
@@ -3521,7 +3521,7 @@ v1.5, in js-contrib's <code>main</code> and the releases after it):</p>
 <td>units (events) x samples x hadrons</td>
 </tr>
 <tr>
-<td><a class="autorefs autorefs-internal" title="            hadron_array(tag, events=None, samples=None, *, mask=None, positions=None)" href="../api/analyse/#jetscape.hadrons_h5.HadronFileReader.hadron_array"><code>HadronFileReader.hadron_array(...)</code></a> with <code>by_unit=True</code> (after v1.5)</td>
+<td><a class="autorefs autorefs-internal" title="            hadron_array(tag, events=None, samples=None, *, mask=None, positions=None)" href="../api/analyse/#jetscape.hadrons_h5.HadronFileReader.hadron_array"><code>HadronFileReader.hadron_array(...)</code></a> with <code>by_unit=True</code> (new in v1.6)</td>
 <td>the events asked for x samples x hadrons</td>
 </tr>
 <tr>
@@ -3624,7 +3624,7 @@ every oversample.</p>
 </code></pre></div>
 <p>For chosen events of a campaign, with a hadron selection applied while reading,
 <a class="autorefs autorefs-internal" title="            hadron_array(tag, events=None, samples=None, *, mask=None, positions=None)" href="../api/analyse/#jetscape.hadrons_h5.HadronFileReader.hadron_array"><code>HadronFileReader.hadron_array</code></a> gives the
-same arrays from global event numbers (new after v1.5; <a href="../../analysis/jets/#5-the-array-interface-awkward">Jets with FastJet</a>).</p>
+same arrays from global event numbers (new in v1.6; <a href="../../analysis/jets/#5-the-array-interface-awkward">Jets with FastJet</a>).</p>
 <p>The jagged call gives the same jets as a loop over the samples. Jets are <code>vector</code> records too
 (<code>.pt</code>, <code>.eta</code>, <code>.phi</code>, <code>.m</code>); <code>constituent_index()</code> maps them back to hadrons. Areas,
 background subtraction and embedding are on <a href="../../analysis/jets/">Jets with FastJet</a>.</p>
@@ -3985,7 +3985,7 @@ old and new calls:
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "navigation.instant", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "toc.follow", "search.suggest", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
       
         <script src="../../assets/mathjax.js"></script>
       

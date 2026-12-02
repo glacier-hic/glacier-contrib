@@ -128,15 +128,15 @@ One event's hadrons (or a whole file's), **one array per field**, grouped into s
 
 ## Nested views: `to_awkward`
 
-`js.to_awkward(obj, position=False, charge=False, by_unit=False, charged=False, massless=False, pion_mass=False)`, also `HadronArray.to_awkward(...)` (`charged`, `massless`, `pion_mass`: new after v1.5, in js-contrib's `main` and the releases after it):
+`js.to_awkward(obj, position=False, charge=False, by_unit=False, charged=False, massless=False, pion_mass=False)`, also `HadronArray.to_awkward(...)` (`charged`, `massless`, `pion_mass`: new in v1.6):
 
-| input                                                               | result                                   |
-| ------------------------------------------------------------------- | ---------------------------------------- |
-| `HadronArray`                                                       | samples x hadrons, on the same buffers   |
-| `HadronArray.from_h5(...)` with `by_unit=True`                      | units (events) x samples x hadrons       |
-| HadronFileReader.hadron_array(...) with `by_unit=True` (after v1.5) | the events asked for x samples x hadrons |
-| final-parton or initiator records                                   | showers x partons                        |
-| edge, node, hard-parton records                                     | a flat array of records                  |
+| input                                                                | result                                   |
+| -------------------------------------------------------------------- | ---------------------------------------- |
+| `HadronArray`                                                        | samples x hadrons, on the same buffers   |
+| `HadronArray.from_h5(...)` with `by_unit=True`                       | units (events) x samples x hadrons       |
+| HadronFileReader.hadron_array(...) with `by_unit=True` (new in v1.6) | the events asked for x samples x hadrons |
+| final-parton or initiator records                                    | showers x partons                        |
+| edge, node, hard-parton records                                      | a flat array of records                  |
 
 The records are `vector` `Momentum4D` objects, so kinematics come on demand:
 
@@ -228,7 +228,7 @@ bulk_jets = fastjet.ClusterSequence(per_sample[abs(per_sample.eta) < 2],
 bulk_jets = ak.unflatten(bulk_jets, ak.num(b, axis=1))                 # units x samples x jets
 ```
 
-For chosen events of a campaign, with a hadron selection applied while reading, HadronFileReader.hadron_array gives the same arrays from global event numbers (new after v1.5; [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/#5-the-array-interface-awkward)).
+For chosen events of a campaign, with a hadron selection applied while reading, HadronFileReader.hadron_array gives the same arrays from global event numbers (new in v1.6; [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/#5-the-array-interface-awkward)).
 
 The jagged call gives the same jets as a loop over the samples. Jets are `vector` records too (`.pt`, `.eta`, `.phi`, `.m`); `constituent_index()` maps them back to hadrons. Areas, background subtraction and embedding are on [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/index.md).
 

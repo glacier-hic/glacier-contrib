@@ -132,9 +132,9 @@ cons = cs.constituent_index(min_pt=10.0)                                 # indic
 - **The particles' mass.** `massless=True` sets E = |p| (section 2); `pion_mass=True` gives the charged particles the pion mass and the neutral ones none, every track a pion, as a detector analysis assumes; neither: the stored E.
 - **A whole file:** `jetscape.HadronArray.from_h5(path).to_awkward(by_unit=True)` gives units × samples × hadrons of every unit ([Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/#the-pythonic-hadronarray)).
 
-New after v1.5
+New in v1.6
 
-`r.hadron_array` and the `charged`, `massless` and `pion_mass` options of `to_awkward` are in js-contrib's `main` after v1.5 and in the releases after it, not in v1.5 itself (pyjetscape 1.5, the `cu*-v1.5` containers, the xscape 1.5 Mac wheel). With v1.5, read the samples of a unit by hand:
+`r.hadron_array` and the `charged`, `massless` and `pion_mass` options of `to_awkward` are new in v1.6 (pyjetscape 1.6, the `cu*-v1.6` containers, the xscape 1.6 Mac wheel), not in v1.5 (pyjetscape 1.5, the `cu*-v1.5` containers, the xscape 1.5 Mac wheel). With v1.5, read the samples of a unit by hand:
 
 With v1.5: the samples by hand
 

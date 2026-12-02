@@ -78,7 +78,7 @@ One O+O event goes through the whole chain, and its hadron files are written to 
 
 ```bash
 curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/install.sh | sh
-source ~/.venvs/xscape-1.5/bin/activate                # the line the script printed
+source ~/.venvs/xscape-1.6/bin/activate                # the line the script printed
 xscape-examples ~/xscape/examples
 cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
 ```
@@ -89,7 +89,7 @@ The same by hand
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh        # once; then open a new Terminal
-VER=1.5                                                # latest: github.com/jhputschke/xscape-macos/releases
+VER=1.6                                                # latest: github.com/jhputschke/xscape-macos/releases
 mkdir -p ~/xscape && cd ~/xscape
 curl -LO https://github.com/jhputschke/xscape-macos/releases/download/v$VER/xscape-$VER-cp313.lock.txt
 uv venv --managed-python ~/.venvs/xscape-$VER --python 3.13
@@ -147,7 +147,7 @@ The physics behind each box is explained in [The physics](https://jhputschke.git
 
 Status
 
-js-contrib follows the X-SCAPE `contrib` branch and MUSIC4GPU `XSCAPE`. The Mac wheel's current release is **v1.5** (parallel showers, threaded iSS sampling, the liquefier's frames, the faster jet source). From 1.5 on, the Mac wheel, the `pyjetscape` package and the production container images all carry js-contrib's release number: the images are tagged by CUDA version (`cu126`, `cu130`, `cu124`) and, per release, `cu126-v1.5` etc. See [Contribs and repositories](https://jhputschke.github.io/js-contrib/reference/contribs/index.md) for the full list of components.
+js-contrib follows the X-SCAPE `contrib` branch and MUSIC4GPU `XSCAPE`. The Mac wheel's current release is **v1.6** (the hadronization fixes, MUSIC4GPU's conservation fixes on by default, the GPU active region, the one-stage Au+Au validation). From 1.5 on, the Mac wheel, the `pyjetscape` package and the production container images all carry js-contrib's release number: the images are tagged by CUDA version (`cu126`, `cu130`, `cu124`) and, per release, `cu126-v1.6` etc. See [Contribs and repositories](https://jhputschke.github.io/js-contrib/reference/contribs/index.md) for the full list of components.
 
 # Choose your setup
 
@@ -496,7 +496,7 @@ Each tag is a multi-architecture manifest: `docker pull` and `apptainer pull` ta
 
 For a campaign, pin the image
 
-`cu126` is a **moving** tag: it always points at the latest build. For a production campaign take a fixed tag: a release's, `cu126-v1.5` (`cu130-v1.5`, `cu124-v1.5`; the number is js-contrib's release, the same as the Mac wheel's), a dated one, `cu126-<YYYYMMDD>-<xscape commit>`, or the image digest, and use the same one on every machine. Physics fixes change results, so don't mix images of different builds in one campaign, and record which image you used: the output files don't say. The image's `/opt/X-SCAPE/BUILD_INFO.txt` lists the commits it was built from.
+`cu126` is a **moving** tag: it always points at the latest build. For a production campaign take a fixed tag: a release's, `cu126-v1.6` (`cu130-v1.6`, `cu124-v1.6`; the number is js-contrib's release, the same as the Mac wheel's), a dated one, `cu126-<YYYYMMDD>-<xscape commit>`, or the image digest, and use the same one on every machine. Physics fixes change results, so don't mix images of different builds in one campaign, and record which image you used: the output files don't say. The image's `/opt/X-SCAPE/BUILD_INFO.txt` lists the commits it was built from.
 
 ## 2. Pull the image and check it
 
@@ -786,9 +786,9 @@ You do **not** need Xcode, Homebrew, conda, Docker, git or an Apple developer ac
 
 Releases
 
-The wheels are published on the [Releases page of jhputschke/xscape-macos](https://github.com/jhputschke/xscape-macos/releases). The current release is **v1.5**; check that page for the latest. Each release is a set of three files: the `xscape` wheel (X-SCAPE, 175 MB), the `pyjetscape` wheel (the Python package), and a **lock file** `xscape-<version>-cp313.lock.txt`, which names every package of the environment with its exact version and checksum. You install from the lock file, so every Mac gets exactly the same software.
+The wheels are published on the [Releases page of jhputschke/xscape-macos](https://github.com/jhputschke/xscape-macos/releases). The current release is **v1.6**; check that page for the latest. Each release is a set of three files: the `xscape` wheel (X-SCAPE, 175 MB), the `pyjetscape` wheel (the Python package), and a **lock file** `xscape-<version>-cp313.lock.txt`, which names every package of the environment with its exact version and checksum. You install from the lock file, so every Mac gets exactly the same software.
 
-**Version numbers:** from 1.5 on, a release has the number of the js-contrib release it is built from (xscape 1.5 = js-contrib `v1.5` = pyjetscape 1.5), the same number as the production containers of that release (`cu126-v1.5`, `cu130-v1.5`, `cu124-v1.5`), which are built from the same commits. Earlier releases were numbered on their own (0.1.0, 0.2.0); 1.5 follows 0.2.0.
+**Version numbers:** from 1.5 on, a release has the number of the js-contrib release it is built from (xscape 1.6 = js-contrib `v1.6` = pyjetscape 1.6), the same number as the production containers of that release (`cu126-v1.6`, `cu130-v1.6`, `cu124-v1.6`), which are built from the same commits. Earlier releases were numbered on their own (0.1.0, 0.2.0); 1.5 follows 0.2.0.
 
 ## Install with one command
 
@@ -806,13 +806,13 @@ The script, [`install.sh`](https://github.com/jhputschke/xscape-macos/blob/main/
 It takes a few minutes (93 s on an M3 Max with a fast connection, everything downloaded) and ends with `xscape VER is installed in ...` and the line that activates the environment. Then run your first event (step 5):
 
 ```bash
-source ~/.venvs/xscape-1.5/bin/activate       # the line it printed; in every new Terminal window
+source ~/.venvs/xscape-1.6/bin/activate       # the line it printed; in every new Terminal window
 xscape-examples ~/xscape/examples
 cd ~/xscape/examples/pythonic
 python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
 ```
 
-Options go after `sh -s --`, for example `... | sh -s -- --version 1.5 --examples ~/xscape/examples`:
+Options go after `sh -s --`, for example `... | sh -s -- --version 1.6 --examples ~/xscape/examples`:
 
 | option                      | does                                                             |
 | --------------------------- | ---------------------------------------------------------------- |
@@ -839,7 +839,7 @@ Then open a new Terminal window (or run `source ~/.local/bin/env`) so that `uv` 
 ## Step 2: create the environment from the lock file
 
 ```bash
-VER=1.5                       # the latest: github.com/jhputschke/xscape-macos/releases
+VER=1.6                       # the latest: github.com/jhputschke/xscape-macos/releases
 mkdir -p ~/xscape && cd ~/xscape
 curl -LO https://github.com/jhputschke/xscape-macos/releases/download/v$VER/xscape-$VER-cp313.lock.txt
 uv venv --managed-python ~/.venvs/xscape-$VER --python 3.13
@@ -851,7 +851,7 @@ uv downloads Python 3.13 and about 200 MB of packages, which takes seconds to a 
 
 - `--managed-python` makes uv use its own Python, never one from Homebrew, conda or python.org that happens to be installed, so nothing outside the environment is used.
 - `uv pip sync` installs exactly what the lock lists, hash-checked, and removes anything else.
-- `source ~/.venvs/xscape-$VER/bin/activate` is needed in **every new Terminal window** where you use X-SCAPE. Your prompt then starts with `(xscape-1.5)`.
+- `source ~/.venvs/xscape-$VER/bin/activate` is needed in **every new Terminal window** where you use X-SCAPE. Your prompt then starts with `(xscape-1.6)`.
 
 ## Step 3: fetch the LBT tables
 
@@ -1285,7 +1285,7 @@ The notebooks name the kernel they were saved with. If Jupyter asks, choose "Pyt
 The `jetscape` package with the same analysis packages also comes as a pure-Python wheel, part of every [xscape-macos release](https://github.com/jhputschke/xscape-macos/releases). It installs on any platform, in any Python 3.10+ environment:
 
 ```bash
-uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v1.5/pyjetscape-1.5-py3-none-any.whl"
+uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v1.6/pyjetscape-1.6-py3-none-any.whl"
 ```
 
 Quote the argument: zsh treats `[...]` as a pattern. The readers, HadronArray, the awkward views and the notebooks work with it; running X-SCAPE does not. Unlike the setup script, it does not install pyvista (pelicanfs is in `[analysis]` from 1.5; with the older 0.2.0 wheel, pyjetscape 1.4, add it with `uv pip install pelicanfs "aiowebdav2<1"`), and it does not fetch the EoS tables: download both as in the conda tab above and point `MUSIC_EOS_TABLE` at one of them (the tools take the other from the same directory).
@@ -1658,7 +1658,7 @@ Validation status
 
 With JETSCAPE's published AA22 settings, this chain on our 3D medium (3dMCGlauber + 3D MUSIC) gives RAA of jets and hadrons in central Au+Au at 200 GeV close to JETSCAPE's published result and compatible with the STAR and PHENIX data ([the validation](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/index.md)). The validation at the LHC (Pb+Pb) still has to be done. Model results, not vetted.
 
-**Requires js-contrib newer than version 1.5** (the `main` branch after 2 December 2026, until the next release) and X-SCAPE `contrib` with the hadronization fixes. Version 1.5 and its container image and Mac wheel do not have the one-stage driver options, the configuration file or the validation folder.
+**Requires js-contrib 1.6 or later** (release `v1.6`, its `cu*-v1.6` containers and the xscape 1.6 Mac wheel, or `main`) and X-SCAPE `contrib` with the hadronization fixes. Version 1.5 and its container image and Mac wheel do not have the one-stage driver options, the configuration file or the validation folder.
 
 `prod_AuAu_0_10_jet/run_prod_jet_single.py` runs central Au+Au collisions at 200 GeV with a jet in **one** MUSIC run per medium: the medium is made once, the jet's energy loss runs in it with recoils and holes, and the medium does not respond to the jet (no liquefier, no second hydro leg). Because the medium does not depend on the jet, one MUSIC event serves many jets (`--reuse N`), which makes a job several times cheaper than the [two-stage production](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md). This is JETSCAPE's recoil-and-hole picture of jet and hadron suppression ([arXiv:2204.01163](https://arxiv.org/abs/2204.01163)). Use it for inclusive jet and hadron RAA and for jet observables with the medium's bulk as background; for the medium's hydrodynamic response to the jet (the wake) use the two-stage production.
 
@@ -3771,9 +3771,9 @@ cons = cs.constituent_index(min_pt=10.0)                                 # indic
 - **The particles' mass.** `massless=True` sets E = |p| (section 2); `pion_mass=True` gives the charged particles the pion mass and the neutral ones none, every track a pion, as a detector analysis assumes; neither: the stored E.
 - **A whole file:** `jetscape.HadronArray.from_h5(path).to_awkward(by_unit=True)` gives units × samples × hadrons of every unit ([Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/#the-pythonic-hadronarray)).
 
-New after v1.5
+New in v1.6
 
-`r.hadron_array` and the `charged`, `massless` and `pion_mass` options of `to_awkward` are in js-contrib's `main` after v1.5 and in the releases after it, not in v1.5 itself (pyjetscape 1.5, the `cu*-v1.5` containers, the xscape 1.5 Mac wheel). With v1.5, read the samples of a unit by hand:
+`r.hadron_array` and the `charged`, `massless` and `pion_mass` options of `to_awkward` are new in v1.6 (pyjetscape 1.6, the `cu*-v1.6` containers, the xscape 1.6 Mac wheel), not in v1.5 (pyjetscape 1.5, the `cu*-v1.5` containers, the xscape 1.5 Mac wheel). With v1.5, read the samples of a unit by hand:
 
 With v1.5: the samples by hand
 
@@ -4491,7 +4491,7 @@ Validation status
 
 With JETSCAPE's published AA22 settings, this chain on our 3D medium (3dMCGlauber + 3D MUSIC) gives RAA of jets and hadrons in central Au+Au at 200 GeV close to JETSCAPE's published result and compatible with the STAR and PHENIX data ([details and limits](#why-the-two-stage-xmls-now-use-aa22)). The validation at the LHC (Pb+Pb) still has to be done. Model results, not vetted.
 
-**Requires js-contrib newer than version 1.5** (the `main` branch after 2 December 2026, until the next release) and X-SCAPE `contrib` with the hadronization fixes. Version 1.5 and its container image and Mac wheel do not have the one-stage driver options, the configuration file or the validation folder.
+**Requires js-contrib 1.6 or later** (release `v1.6`, its `cu*-v1.6` containers and the xscape 1.6 Mac wheel, or `main`) and X-SCAPE `contrib` with the hadronization fixes. Version 1.5 and its container image and Mac wheel do not have the one-stage driver options, the configuration file or the validation folder.
 
 **Model results, not vetted.** Does X-SCAPE's jet chain, with JETSCAPE's published energy-loss settings and nothing tuned, give the measured RAA in central Au+Au collisions at 200 GeV on our 3D medium? This page shows the chain, how to run it, and its comparison with STAR, PHENIX and JETSCAPE's published calculation. Everything is in js-contrib's [`analysis/AuAu-RHIC`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/AuAu-RHIC) (README, scripts, the notebook with its figures and the result files).
 
@@ -5413,15 +5413,15 @@ One event's hadrons (or a whole file's), **one array per field**, grouped into s
 
 ## Nested views: `to_awkward`
 
-`js.to_awkward(obj, position=False, charge=False, by_unit=False, charged=False, massless=False, pion_mass=False)`, also `HadronArray.to_awkward(...)` (`charged`, `massless`, `pion_mass`: new after v1.5, in js-contrib's `main` and the releases after it):
+`js.to_awkward(obj, position=False, charge=False, by_unit=False, charged=False, massless=False, pion_mass=False)`, also `HadronArray.to_awkward(...)` (`charged`, `massless`, `pion_mass`: new in v1.6):
 
-| input                                                               | result                                   |
-| ------------------------------------------------------------------- | ---------------------------------------- |
-| `HadronArray`                                                       | samples x hadrons, on the same buffers   |
-| `HadronArray.from_h5(...)` with `by_unit=True`                      | units (events) x samples x hadrons       |
-| HadronFileReader.hadron_array(...) with `by_unit=True` (after v1.5) | the events asked for x samples x hadrons |
-| final-parton or initiator records                                   | showers x partons                        |
-| edge, node, hard-parton records                                     | a flat array of records                  |
+| input                                                                | result                                   |
+| -------------------------------------------------------------------- | ---------------------------------------- |
+| `HadronArray`                                                        | samples x hadrons, on the same buffers   |
+| `HadronArray.from_h5(...)` with `by_unit=True`                       | units (events) x samples x hadrons       |
+| HadronFileReader.hadron_array(...) with `by_unit=True` (new in v1.6) | the events asked for x samples x hadrons |
+| final-parton or initiator records                                    | showers x partons                        |
+| edge, node, hard-parton records                                      | a flat array of records                  |
 
 The records are `vector` `Momentum4D` objects, so kinematics come on demand:
 
@@ -5513,7 +5513,7 @@ bulk_jets = fastjet.ClusterSequence(per_sample[abs(per_sample.eta) < 2],
 bulk_jets = ak.unflatten(bulk_jets, ak.num(b, axis=1))                 # units x samples x jets
 ```
 
-For chosen events of a campaign, with a hadron selection applied while reading, HadronFileReader.hadron_array gives the same arrays from global event numbers (new after v1.5; [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/#5-the-array-interface-awkward)).
+For chosen events of a campaign, with a hadron selection applied while reading, HadronFileReader.hadron_array gives the same arrays from global event numbers (new in v1.6; [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/#5-the-array-interface-awkward)).
 
 The jagged call gives the same jets as a loop over the samples. Jets are `vector` records too (`.pt`, `.eta`, `.phi`, `.m`); `constituent_index()` maps them back to hadrons. Areas, background subtraction and embedding are on [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/index.md).
 
@@ -7613,9 +7613,9 @@ with HadronFileReader("/path/to/campaign") as r:
 
 `hadron_array` reads the samples of chosen events as one array, with the same `events` and `mask` as `hist`; only those rows are read, and only the hadrons the mask keeps are stored. `to_awkward` turns it into `vector` four-momenta, and FastJet's array interface clusters every sample in one call:
 
-New after v1.5
+New in v1.6
 
-`hadron_array` and `to_awkward(charged=, massless=, pion_mass=)` are in js-contrib's `main` after v1.5 and the releases after it, not in v1.5 itself.
+`hadron_array` and `to_awkward(charged=, massless=, pion_mass=)` are new in v1.6, not in v1.5.
 
 ```python
 import awkward as ak, vector, fastjet as fj
@@ -7867,7 +7867,7 @@ Oversample `k` of global `event`'s jet-leg bulk plus a fragmentation, and the ex
 
 #### `hadron_array(tag, events=None, samples=None, *, mask=None, positions=None)`
 
-The hadrons of `tag` for `events`, every sample kept apart, as one `HadronArray`: for FastJet's array interface, awkward or numpy analyses of single hadrons that `hist` does not cover. New after v1.5 (js-contrib `main`; not in pyjetscape 1.5, the v1.5 containers or wheel).
+The hadrons of `tag` for `events`, every sample kept apart, as one `HadronArray`: for FastJet's array interface, awkward or numpy analyses of single hadrons that `hist` does not cover. New in v1.6 (not in pyjetscape 1.5, the v1.5 containers or wheel).
 
 ```text
 arr = reader.hadron_array("jet_frag", events=0, mask="charged")
@@ -8224,7 +8224,7 @@ From a bindings hadron dict; the arrays are taken as they are (no copy). `sample
 
 ##### `from_h5(path, units=None) -> 'HadronArray'`
 
-A hadron file (hadrons_h5 format: jet_frag, bulk_bg, ...) as one HadronArray: the stored fields as they are (float32, no derived columns), every sample of every unit in file order. `units`: an index array or slice of unit positions (not the recorded event numbers: `HadronFile.unit_index` maps those) to read only those units; only their rows are read from disk (after v1.5; before, the whole file). For events of a campaign by their number, with samples and a hadron selection, see `HadronFileReader.hadron_array` (new after v1.5).
+A hadron file (hadrons_h5 format: jet_frag, bulk_bg, ...) as one HadronArray: the stored fields as they are (float32, no derived columns), every sample of every unit in file order. `units`: an index array or slice of unit positions (not the recorded event numbers: `HadronFile.unit_index` maps those) to read only those units; only their rows are read from disk (since v1.6; before, the whole file). For events of a campaign by their number, with samples and a hadron selection, see `HadronFileReader.hadron_array` (new in v1.6).
 
 info: `unit_offsets` (samples of unit u: unit_offsets\[u\]:[u+1]), `units` (the file's per-unit table: event, seed, event_weight, ...), `attrs` (the file's attributes), `path`. The mass is not stored (None).
 
@@ -8240,7 +8240,7 @@ The bindings' hadron dict (pid, pstat, p, x, mass, sample_counts), the arrays th
 
 samples x hadrons as an awkward array of Momentum4D records over these buffers (awkward_views.to_awkward).
 
-Args: position: add the nested `position` (t, x, y, z). charge: add `charge` [e], the PDG charge (needs `particle`). by_unit: nest by `info["unit_offsets"]`: units x samples x hadrons. A unit is what the array was read by: a file's unit for `from_h5` (an event; for bulk_bg a background), an event for `HadronFileReader.hadron_array`. False: samples x hadrons, all samples in a row. charged: (`charged`, `massless` and `pion_mass` are new after v1.5) add a boolean `charged` field (pid in `hadrons_h5.CHARGED`, as `mask="charged"` of HadronFileReader). massless: E recomputed as |p| in float64 (a new array): massless particles. px, py, pz stay float32 views, so vector's `.mass` shows their rounding (~1e-4 GeV); FastJet works in float64 and sees mass 0. pion_mass: E recomputed in float64 (a new array) with the pion mass (`awkward_views.M_PION`) for the charged particles (as `charged`, leptons included) and no mass for the neutral ones: every track a pion, every neutral massless. Not together with `massless`.
+Args: position: add the nested `position` (t, x, y, z). charge: add `charge` [e], the PDG charge (needs `particle`). by_unit: nest by `info["unit_offsets"]`: units x samples x hadrons. A unit is what the array was read by: a file's unit for `from_h5` (an event; for bulk_bg a background), an event for `HadronFileReader.hadron_array`. False: samples x hadrons, all samples in a row. charged: (`charged`, `massless` and `pion_mass` are new in v1.6) add a boolean `charged` field (pid in `hadrons_h5.CHARGED`, as `mask="charged"` of HadronFileReader). massless: E recomputed as |p| in float64 (a new array): massless particles. px, py, pz stay float32 views, so vector's `.mass` shows their rounding (~1e-4 GeV); FastJet works in float64 and sees mass 0. pion_mass: E recomputed in float64 (a new array) with the pion mass (`awkward_views.M_PION`) for the charged particles (as `charged`, leptons included) and no mass for the neutral ones: every track a pion, every neutral massless. Not together with `massless`.
 
 Only `charge`, `charged`, `massless` and `pion_mass` add arrays; the rest are views of this array's buffers.
 
@@ -8277,7 +8277,7 @@ PDG charge [e] per pid (float64; quarks fractional, unknown pids 0).
 
 The nested awkward view of a HadronArray, a hadron dict or a record table.
 
-position: add the nested `position` (HadronArray; records always carry theirs). charge: add a `charge` field [e] from the PDG (needs `particle`). by_unit: a HadronArray with info["unit_offsets"] (HadronArray.from_h5: the file's units; HadronFileReader.hadron_array: the events): units x samples x hadrons. False: samples x hadrons, all samples in a row. (charged, massless and pion_mass are new after v1.5) charged: add a boolean `charged` field: the pid is in hadrons_h5.CHARGED, the stable charged hadrons and leptons, as HadronFileReader's mask="charged" (no `particle` needed; `charge` above is the PDG charge, resonances included). massless: E recomputed as |p| (float64, a new array), as for massless particles; the stored E is not used. pion_mass: E recomputed as sqrt(p^2 + m^2) (float64, a new array) with m = M_PION for the charged particles (`charged` above, leptons included) and m = 0 for the neutral ones: every track as a pion, every neutral as massless, the usual assumption of a detector-level analysis. Not together with massless.
+position: add the nested `position` (HadronArray; records always carry theirs). charge: add a `charge` field [e] from the PDG (needs `particle`). by_unit: a HadronArray with info["unit_offsets"] (HadronArray.from_h5: the file's units; HadronFileReader.hadron_array: the events): units x samples x hadrons. False: samples x hadrons, all samples in a row. (charged, massless and pion_mass are new in v1.6) charged: add a boolean `charged` field: the pid is in hadrons_h5.CHARGED, the stable charged hadrons and leptons, as HadronFileReader's mask="charged" (no `particle` needed; `charge` above is the PDG charge, resonances included). massless: E recomputed as |p| (float64, a new array), as for massless particles; the stored E is not used. pion_mass: E recomputed as sqrt(p^2 + m^2) (float64, a new array) with m = M_PION for the charged particles (`charged` above, leptons included) and m = 0 for the neutral ones: every track as a pion, every neutral as massless, the usual assumption of a detector-level analysis. Not together with massless.
 
 #### `select(arr, species)`
 
@@ -10102,7 +10102,7 @@ From a bindings hadron dict; the arrays are taken as they are (no copy). `sample
 
 #### `from_h5(path, units=None) -> 'HadronArray'`
 
-A hadron file (hadrons_h5 format: jet_frag, bulk_bg, ...) as one HadronArray: the stored fields as they are (float32, no derived columns), every sample of every unit in file order. `units`: an index array or slice of unit positions (not the recorded event numbers: `HadronFile.unit_index` maps those) to read only those units; only their rows are read from disk (after v1.5; before, the whole file). For events of a campaign by their number, with samples and a hadron selection, see `HadronFileReader.hadron_array` (new after v1.5).
+A hadron file (hadrons_h5 format: jet_frag, bulk_bg, ...) as one HadronArray: the stored fields as they are (float32, no derived columns), every sample of every unit in file order. `units`: an index array or slice of unit positions (not the recorded event numbers: `HadronFile.unit_index` maps those) to read only those units; only their rows are read from disk (since v1.6; before, the whole file). For events of a campaign by their number, with samples and a hadron selection, see `HadronFileReader.hadron_array` (new in v1.6).
 
 info: `unit_offsets` (samples of unit u: unit_offsets\[u\]:[u+1]), `units` (the file's per-unit table: event, seed, event_weight, ...), `attrs` (the file's attributes), `path`. The mass is not stored (None).
 
@@ -10110,7 +10110,7 @@ info: `unit_offsets` (samples of unit u: unit_offsets\[u\]:[u+1]), `units` (the 
 
 samples x hadrons as an awkward array of Momentum4D records over these buffers (awkward_views.to_awkward).
 
-Args: position: add the nested `position` (t, x, y, z). charge: add `charge` [e], the PDG charge (needs `particle`). by_unit: nest by `info["unit_offsets"]`: units x samples x hadrons. A unit is what the array was read by: a file's unit for `from_h5` (an event; for bulk_bg a background), an event for `HadronFileReader.hadron_array`. False: samples x hadrons, all samples in a row. charged: (`charged`, `massless` and `pion_mass` are new after v1.5) add a boolean `charged` field (pid in `hadrons_h5.CHARGED`, as `mask="charged"` of HadronFileReader). massless: E recomputed as |p| in float64 (a new array): massless particles. px, py, pz stay float32 views, so vector's `.mass` shows their rounding (~1e-4 GeV); FastJet works in float64 and sees mass 0. pion_mass: E recomputed in float64 (a new array) with the pion mass (`awkward_views.M_PION`) for the charged particles (as `charged`, leptons included) and no mass for the neutral ones: every track a pion, every neutral massless. Not together with `massless`.
+Args: position: add the nested `position` (t, x, y, z). charge: add `charge` [e], the PDG charge (needs `particle`). by_unit: nest by `info["unit_offsets"]`: units x samples x hadrons. A unit is what the array was read by: a file's unit for `from_h5` (an event; for bulk_bg a background), an event for `HadronFileReader.hadron_array`. False: samples x hadrons, all samples in a row. charged: (`charged`, `massless` and `pion_mass` are new in v1.6) add a boolean `charged` field (pid in `hadrons_h5.CHARGED`, as `mask="charged"` of HadronFileReader). massless: E recomputed as |p| in float64 (a new array): massless particles. px, py, pz stay float32 views, so vector's `.mass` shows their rounding (~1e-4 GeV); FastJet works in float64 and sees mass 0. pion_mass: E recomputed in float64 (a new array) with the pion mass (`awkward_views.M_PION`) for the charged particles (as `charged`, leptons included) and no mass for the neutral ones: every track a pion, every neutral massless. Not together with `massless`.
 
 Only `charge`, `charged`, `massless` and `pion_mass` add arrays; the rest are views of this array's buffers.
 
@@ -12402,7 +12402,7 @@ Samples (oversamples) per event from the next event on (iSS: number_of_repeated_
 
 The nested awkward view of a HadronArray, a hadron dict or a record table.
 
-position: add the nested `position` (HadronArray; records always carry theirs). charge: add a `charge` field [e] from the PDG (needs `particle`). by_unit: a HadronArray with info["unit_offsets"] (HadronArray.from_h5: the file's units; HadronFileReader.hadron_array: the events): units x samples x hadrons. False: samples x hadrons, all samples in a row. (charged, massless and pion_mass are new after v1.5) charged: add a boolean `charged` field: the pid is in hadrons_h5.CHARGED, the stable charged hadrons and leptons, as HadronFileReader's mask="charged" (no `particle` needed; `charge` above is the PDG charge, resonances included). massless: E recomputed as |p| (float64, a new array), as for massless particles; the stored E is not used. pion_mass: E recomputed as sqrt(p^2 + m^2) (float64, a new array) with m = M_PION for the charged particles (`charged` above, leptons included) and m = 0 for the neutral ones: every track as a pion, every neutral as massless, the usual assumption of a detector-level analysis. Not together with massless.
+position: add the nested `position` (HadronArray; records always carry theirs). charge: add a `charge` field [e] from the PDG (needs `particle`). by_unit: a HadronArray with info["unit_offsets"] (HadronArray.from_h5: the file's units; HadronFileReader.hadron_array: the events): units x samples x hadrons. False: samples x hadrons, all samples in a row. (charged, massless and pion_mass are new in v1.6) charged: add a boolean `charged` field: the pid is in hadrons_h5.CHARGED, the stable charged hadrons and leptons, as HadronFileReader's mask="charged" (no `particle` needed; `charge` above is the PDG charge, resonances included). massless: E recomputed as |p| (float64, a new array), as for massless particles; the stored E is not used. pion_mass: E recomputed as sqrt(p^2 + m^2) (float64, a new array) with m = M_PION for the charged particles (`charged` above, leptons included) and m = 0 for the neutral ones: every track as a pion, every neutral as massless, the usual assumption of a detector-level analysis. Not together with massless.
 
 ### `unregister_module(name: str) -> bool`
 

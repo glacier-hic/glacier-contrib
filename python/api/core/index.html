@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
     
     
       
@@ -25847,9 +25847,9 @@ hadrons are one sample.  Other keys go to <code>info</code>.</p>
 stored fields as they are (float32, no derived columns), every sample of every unit
 in file order.  <code>units</code>: an index array or slice of unit positions (not the
 recorded event numbers: <code>HadronFile.unit_index</code> maps those) to read only those
-units; only their rows are read from disk (after v1.5; before, the whole file).
+units; only their rows are read from disk (since v1.6; before, the whole file).
 For events of a campaign by their number, with samples and a hadron selection, see
-<code>HadronFileReader.hadron_array</code> (new after v1.5).</p>
+<code>HadronFileReader.hadron_array</code> (new in v1.6).</p>
 <p>info: <code>unit_offsets</code> (samples of unit u: unit_offsets[u]:[u+1]), <code>units</code> (the
 file's per-unit table: event, seed, event_weight, ...), <code>attrs</code> (the file's
 attributes), <code>path</code>.  The mass is not stored (None).</p>
@@ -25880,7 +25880,7 @@ attributes), <code>path</code>.  The mass is not stored (None).</p>
         for bulk_bg a background), an event for
         <code>HadronFileReader.hadron_array</code>.  False: samples x hadrons, all samples
         in a row.
-    charged: (<code>charged</code>, <code>massless</code> and <code>pion_mass</code> are new after v1.5) add a
+    charged: (<code>charged</code>, <code>massless</code> and <code>pion_mass</code> are new in v1.6) add a
         boolean <code>charged</code> field (pid in <code>hadrons_h5.CHARGED</code>, as
         <code>mask="charged"</code> of HadronFileReader).
     massless: E recomputed as |p| in float64 (a new array): massless particles.
@@ -37872,7 +37872,7 @@ charge:   add a <code>charge</code> field [e] from the PDG (needs <code>particle
 by_unit:  a HadronArray with info["unit_offsets"] (HadronArray.from_h5: the file's
           units; HadronFileReader.hadron_array: the events): units x samples x hadrons.
           False: samples x hadrons, all samples in a row.
-(charged, massless and pion_mass are new after v1.5)
+(charged, massless and pion_mass are new in v1.6)
 charged:  add a boolean <code>charged</code> field: the pid is in hadrons_h5.CHARGED, the stable
           charged hadrons and leptons, as HadronFileReader's mask="charged" (no
           <code>particle</code> needed; <code>charge</code> above is the PDG charge, resonances included).
@@ -38195,7 +38195,7 @@ refused.  Returns the number of blocks added.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "navigation.instant", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "toc.follow", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.c21346df.min.js"></script>
       
         <script src="../../../assets/mathjax.js"></script>
       
