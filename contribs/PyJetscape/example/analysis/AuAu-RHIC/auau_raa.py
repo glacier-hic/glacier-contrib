@@ -27,8 +27,10 @@ Observables (hard event only, i.e. the jet_frag hadrons; no bulk, so no backgrou
   has none): key chjet_R*_star = Au+Au with the cut / p+p without; chjet_R*_lead5 has the cut in both;
 - full jets anti-kT R = 0.4, |eta_jet| < 0.5 (2204.01163 Fig. 15's prediction).
 The medium's holes: Colorless hadronizes them in a negative pass (hadrons with pstat -1), subtracted at
-hadron level as JETSCAPE does: spectra positive - negative, jets of the positive hadrons minus the
-negative hadrons in the cone (charged ones for charged jets, visible ones for full jets).  Every jet
+hadron level as JETSCAPE does (2204.01163 eq. 28): spectra positive - negative, jets of the positive
+hadrons minus the negative hadrons in the cone (charged ones for charged jets, visible ones for full jets).
+A medium file without negative hadrons stops the script: the parton-level subtraction belongs to the
+other chain.  Every jet
 spectrum also without the subtraction (key suffix _raw), to show its size.  A file without negative
 hadrons (the p+p vacuum) has nothing to subtract.
 Also the bulk (iSS) at mid-rapidity, 0-10 %, when the jobs wrote it: charged dN/deta |eta| < 0.5 and
@@ -110,6 +112,7 @@ def one_file(path):
         pthat = h["units/pthat"][:n].astype(float)
         yl, ys = h["units/parton_y_lead"][:n], h["units/parton_y_sub"][:n]
         ycut = "parton_ymax" in h.attrs
+        vacuum = bool(h.attrs.get("vacuum", False))
         pa, ca, pid = B._units(h, n, charged=False, with_pid=True)
         so, uo = h["hadrons/sample_offsets"][:], h["hadrons/unit_offsets"][: n + 1]
         pst = (h["hadrons/pstat"][: int(so[uo[-1]])] if "hadrons/pstat" in h
@@ -141,6 +144,11 @@ def one_file(path):
     # ones for full jets); no negative hadrons (vacuum): nothing to subtract
     hneg = pst < 0
     hadron_holes = bool(hneg.any())
+    if not vacuum and not hadron_holes:
+        raise RuntimeError(f"auau_raa.py: {path} is a medium job without hole hadrons (pstat -1): this analysis "
+                 "subtracts the holes at hadron level only (2204.01163 eq. 28; Colorless's negative pass). "
+                 "Files of the chain with initial-state radiation (iColored, parton-level subtraction) are "
+                 "analysed on branch oo_rhic_run")
     sgn = np.where(hneg, -1.0, 1.0)
     pos = ~hneg
     def neg_rows(sel):

@@ -66,10 +66,61 @@ event's hadrons (one hard scattering per Au+Au event, w = σ<sub>window</sub>/N<
 subtracted at hadron level (Colorless's negative hadrons): pions (PHENIX's |η| < 0.35 and STAR's |y| < 0.5),
 (h⁺+h⁻)/2 at |η| < 0.5, charged jets R = 0.2, 0.3, 0.4 in STAR's definition (the 5 GeV leading track on the
 Au+Au jets only) and full jets R = 0.4; errors with the events of one reused MUSIC event as one group.
+**Hole subtraction** as in JETSCAPE's paper (arXiv:2204.01163, Sec. III B, eq. 28): Colorless hadronizes the
+shower partons with the recoils, and the holes separately into negative hadrons (pstat −1); jets are clustered
+from the positive hadrons and the negative hadrons within ΔR < R of the axis are subtracted (spectra: positive
+minus negative). The script has no other mode and stops on a medium file without negative hadrons (the
+parton-level subtraction belongs to the chain with initial-state radiation, branch `oo_rhic_run`). The 5 GeV
+leading-charged-track requirement on the STAR charged jets follows the paper (Sec. V F, "in the same way as done
+in the experiment"); as in STAR's R<sub>AA</sub><sup>Pythia</sup> it is put on the Au+Au jets only, and the
+variant with the cut on both sides is stored as well (`chjet_R*_lead5`).
 `pp_ref_check.py`: PP19 and Pythia 8 (Monash, STAR's Detroit tune) against the measured p+p spectra.
 `auau_validation.ipynb` (built by `make_auau_validation_nb.py`): Figure 1 hadrons against PHENIX π⁰, STAR π±
 and STAR h±; Figure 2 charged jets against STAR; both with JETSCAPE's published Type 3 curve (2204.01163
 Fig. 14); Figure 3 the p+p reference against the p+p data and Pythia 8.
+
+## Bulk hadrons
+
+The medium of this chain does not respond to the jet (no liquefier, no second hydro leg), so its bulk hadrons
+are the unmodified background event. Two ways to get them, both iSS in the job on MUSIC's freeze-out surface
+(`config/hadronize.xml`'s iSS settings, those of `hadronize.py`), both writing `<stem>_hadrons_bulk_bg.h5`:
+
+- **Bulk samples alone**: `run_bulk.sh` runs run 1's medium (`auau_run1.xml`: its string and hydro settings,
+  b < 4.7 fm), MUSIC, the surface and iSS, and writes the bulk hadrons only (`run_prod_jet_single.py
+  --bulk-only`: no hard process, no energy loss; one unit per hydro event with `--oversample` samples).
+  `./run_bulk.sh --out DIR quick` is one job of two hydro events, `./run_bulk.sh --out DIR 300` 300 hydro
+  events in jobs of 10. No analysis script or notebook goes with it. Where the number on the bulk comes from:
+  at mid-rapidity the bulk with these settings agrees with PHOBOS to about 10 % (charged dN/dη 1.04–1.06 ×
+  PHOBOS in two centrality classes, `bulk_tune/auau_bulk_phobos.ipynb` on branch `oo_rhic_run`). That comes
+  from one 300-event sample of 25 November 2026 (on the RTX box), made with the chain with initial-state
+  radiation run without the hard-momentum subtraction, with the same 3dMCGlauber and MUSIC settings as run 1
+  (that sample had the hard-pair string veto off; in this chain no hard scattering is registered in
+  3dMCGlauber, so the veto, 1 from the main XML, does nothing). It has not been repeated with this chain;
+  `run_bulk.sh` is there to do that.
+- **Bulk next to the jet hadrons**: `run_validation.sh --bulk [--bulk-eta-max X]` (the driver's
+  `--bulk-hadrons`; off by default), so that a real event subtraction with the bulk can be done. One
+  independent iSS sample per jet event: iSS samples each MUSIC event `reuse` times and jet event i gets sample
+  i mod reuse, so jet events that share a hydro event have independently sampled bulk hadrons from the same
+  medium. The jet file's `units/bg_unit` pairs the two files in `jetscape.hadrons_h5.HadronFileReader`
+  (`background_event`, `hist("bulk_bg", ...)`); keep `--bulk-eta-max` equal to the jet file's `--eta-max`
+  (1.5) for jet-plus-bulk observables (the reader warns otherwise). The switch leaves the jet file as it is
+  (the same partons bit for bit, the same Colorless seeds: `check_stored.py` on one job), and iSS is seeded per
+  hydro event from the job seed, so a rerun repeats the bulk as well. The stored run-1 files (78k events) have
+  no bulk; a rerun of their seeds with `--bulk` gives the same media and partons, plus the bulk. A subtraction
+  with the bulk file is an additional, experiment-style option; it does not replace the hole subtraction of
+  the validation.
+
+**Decays** differ between the two files, which matters for a subtraction: iSS (EOS 91, the SMASH list,
+`decay_smash_list` 1) decays the resonances and keeps π⁰, η, Σ⁰, K⁰/K̄⁰ (as K⁰, not K⁰<sub>S</sub>/K⁰<sub>L</sub>),
+Λ, Σ<sup>±</sup>, Ξ and Ω stable; Colorless with `refs/hadronize_pp19_icdecays.xml` (Pythia, τ<sub>0</sub> < 10 mm decays)
+also decays π⁰, η and Σ⁰, writes K⁰<sub>S</sub>/K⁰<sub>L</sub>, and keeps K⁰<sub>S</sub>, K⁰<sub>L</sub>, Λ, Σ<sup>±</sup>, Ξ and
+Ω stable. Charged hadrons from η decays are therefore in the jet file only; decay the bulk's π⁰, η and Σ⁰ the
+same way first, or use only species both treat alike.
+
+**Cost** (GB10, one job of 20 jet events with reuse 20, seed 942001): about 2.7 s more per hydro event (surface
+and iSS with 20 samples), i.e. about 0.14 s per jet event, on top of about 0.5 s per jet event for the job
+without it; the bulk file is about 200 kB per jet event for full acceptance and about 90 kB with
+`--bulk-eta-max 1.5` (the jet file about 25 kB).
 
 ## Checking a remade job against the stored one
 
@@ -89,7 +140,8 @@ the Au+Au partons also differ in their colour tags, which Colorless does not rea
 
 | file | |
 |---|---|
-| `run_validation.sh` | the launcher: run 1 (a, b, c), PP19 (pp19, pp19ext), Pythia 8, quick test |
+| `run_validation.sh` | the launcher: run 1 (a, b, c), PP19 (pp19, pp19ext), Pythia 8, quick test; `--bulk` for the bulk hadrons |
+| `run_bulk.sh` | bulk samples of run 1's medium and nothing more (`run_prod_jet_single.py --bulk-only`), quick test and size |
 | `auau_run1.xml` | run 1's user XML: `config/AuAu_MCGlauber_MUSIC_0_10_jet.xml` with run 1's settings in place (the RHIC bulk tune's 3dMCGlauber parameters, b < 4.7 fm, the MUSIC grid, Type 3, Pythia's ISR and MPI lines explicit) |
 | `auau_run1_args.txt` | the remaining arguments of `run_prod_jet_single.py` (the user XML, the parton rapidity cut, the hadronization XML, the acceptance) |
 | `auau_raa.py`, `pp_ref_check.py` | the Au+Au R<sub>AA</sub> and the p+p comparison → `results/` |

@@ -30,6 +30,9 @@
 #                   checkout's build_gpu)
 #   -j N            jobs at a time: Au+Au (one GPU, MPS; default 6), p+p and Pythia (CPU; default 10)
 #   --njobs N       only N jobs of each part;  --first-job K: starting with job K (0-based; seed = first + K)
+#   --bulk          Au+Au: also the bulk hadrons (run_prod_jet_single.py --bulk-hadrons: iSS on MUSIC's
+#                   surface, one independent sample per jet event, <stem>_hadrons_bulk_bg.h5; off by default)
+#   --bulk-eta-max X  with --bulk: keep only bulk hadrons with |eta| < X
 #   --dry-run       print the commands
 #   -- ARGS...      passed on to the Au+Au and p+p drivers after the settings (e.g. -- --xml-set
 #                   Eloss/Lbt/colour_tags=1); not to Pythia
@@ -37,8 +40,8 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EX="$(cd "$HERE/../.." && pwd)"
-OUT=${OUT:-}; XB=${XSCAPE_BUILD:-}; J_AA=6; J_PP=10; NJOBS=; FIRST=0; DRY=0
-usage() { sed -n '2,37p' "$0"; exit 2; }
+OUT=${OUT:-}; XB=${XSCAPE_BUILD:-}; J_AA=6; J_PP=10; NJOBS=; FIRST=0; DRY=0; bulk=()
+usage() { sed -n '2,40p' "$0"; exit 2; }
 parts=(); extra=()
 while [ $# -gt 0 ]; do
   case $1 in
@@ -48,6 +51,8 @@ while [ $# -gt 0 ]; do
     -j) J_AA=$2; J_PP=$2; shift 2 ;;
     --njobs) NJOBS=$2; shift 2 ;;
     --first-job) FIRST=$2; shift 2 ;;
+    --bulk) bulk+=(--bulk-hadrons); shift ;;
+    --bulk-eta-max) bulk+=(--bulk-eta-max "$2"); shift 2 ;;
     --dry-run) DRY=1; shift ;;
     -h|--help) usage ;;
     -*) echo "unknown option $1" >&2; usage ;;
@@ -78,7 +83,7 @@ auau() {   # part njobs events first_seed reuse windows [outdir]
   ( cd "$EX/prod_AuAu_0_10_jet"
     export PROD_SCRIPT=$PWD/run_prod_jet_single.py TAG_PREFIX=single_jet_seed OMP_NUM_THREADS=3
     run ../prod_AuAu_0_10/run_jobs.sh -j "$J_AA" --mps --stagger 10 "$nj" "$ev" $((seed0 + FIRST)) "$dir" \
-      --reuse "$reuse" --pthat-bins "$win" ${build[@]+"${build[@]}"} $ARGS ${extra[@]+"${extra[@]}"} )
+      --reuse "$reuse" --pthat-bins "$win" ${build[@]+"${build[@]}"} $ARGS ${bulk[@]+"${bulk[@]}"} ${extra[@]+"${extra[@]}"} )
 }
 pp19() {   # tag njobs events first_seed windows [outdir]
   local tag=$1 n=$2 ev=$3 seed0=$4 win=$5 dir=${6:-$OUT/pp19/$1}
