@@ -6,6 +6,14 @@
 <!-- Report issues at https://github.com/JETSCAPE/JETSCAPE/issues -->
 <!-- or via email to bugs.jetscape@gmail.com -->
 <!-- Distributed under the GNU General Public License 3.0 (GPLv3 or later). -->
+<!--
+  Where the tunes in this file were made: js-contrib branch oo_rhic_run, analysis/OO-RHIC (the p+p hard tune
+  in hard_tune/, the bulk tune in bulk_tune/ and oo_bias.py's screening samples, the MPI gate in
+  g2_mpi_check/, the selection-bias tests in closure_bias/ and oo_followup/). On branch hadronization_fixes
+  analysis/OO-RHIC keeps only the way to run the O+O physics run (not vetted, experimental); the references to
+  analysis/OO-RHIC below mean that branch. Matter's Q0 = 2 GeV here was chosen with Matter + LBT, the energy
+  loss of the tune and of the physics run of 24-25 November 2026.
+-->
 <!-- See COPYING for details. -->
 
 <!--

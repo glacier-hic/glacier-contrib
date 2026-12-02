@@ -10,7 +10,9 @@ results/oo_analysis_rhic.json for oo_analysis_rhic.ipynb.
 
 Samples (oo_bias.py, phase 3; tuning page "Phase 3: the runs as decided"):
   oo_vac  O+O, jet in vacuum (--vacuum-jet; the medium is made)      -> selection only
-  oo_med  O+O, jet in the medium (Matter + LBT), the same seeds         -> selection x quenching
+  oo_med  O+O, jet in the medium, the same seeds                       -> selection x quenching
+          (the driver's energy loss: Matter alone by default since 2026-12-02; the samples of
+          24-25 November 2026 were made with Matter + LBT, oo_bias.py --eloss matter+lbt)
   pp_ref  p+p (config/pp200_isr_rhictune.xml), jet in vacuum            -> the R_AA reference
   pp_med  p+p, jet in p+p's own medium (3c)                             -> consistent reference, QS check
   phys_mb O+O minimum bias (bulk hadrons only)                          -> class edges, <N_coll> per class
@@ -75,7 +77,7 @@ background subtraction; the medium response (recoils) is included):
          trigger hadron is fine as it is; the h-h associated hadrons are not subtracted (hadron level:
          needs negative_hadrons.py, as the charged-hadron spectrum);
     per-trigger yields per class, I_CP = 0-10 % (and 10-20, 20-40) over 40-60 % in the EPD.
-Model results, not vetted physics results.
+Model results, not vetted physics results; experimental.
 """
 from __future__ import annotations
 

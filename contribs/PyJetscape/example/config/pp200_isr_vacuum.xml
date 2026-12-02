@@ -1,5 +1,13 @@
 <?xml version="1.0"?>
 <!--
+  Where the tunes in this file were made: js-contrib branch oo_rhic_run, analysis/OO-RHIC (the p+p hard tune
+  in hard_tune/, the bulk tune in bulk_tune/ and oo_bias.py's screening samples, the MPI gate in
+  g2_mpi_check/, the selection-bias tests in closure_bias/ and oo_followup/). On branch hadronization_fixes
+  analysis/OO-RHIC keeps only the way to run the O+O physics run (not vetted, experimental); the references to
+  analysis/OO-RHIC below mean that branch. Matter's Q0 = 2 GeV here was chosen with Matter + LBT, the energy
+  loss of the tune and of the physics run of 24-25 November 2026.
+-->
+<!--
   p+p 200 GeV hard sector in vacuum, with initial-state radiation: the p+p reference of the
   O+O ISR production and the chain of the RHIC p+p hard tune.  Driven by
   run_prod_oo_isr.py with its option vacuum (prod_OO_isr/README.md, "Vacuum").

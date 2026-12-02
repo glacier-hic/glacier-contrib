@@ -1,35 +1,26 @@
 #!/usr/bin/env python3
 """
-analysis/OO-RHIC/oo_bias_jets.py -- the selection-only centrality bias of O+O jets as a function of
-the jet pT and of the charged-hadron pT (R4b, the full test, continued): the events of oo_bias.py
-(`mb`, `jets`; jet in vacuum, --vacuum-jet; `jets_quench`, jet in the medium), classes as oo_bias.py
-builds them, the yield per class from reconstructed jets and from charged hadrons instead of the hard
-scattering itself.
+analysis/OO-RHIC/oo_bias_jets.py -- the selection-only centrality bias of O+O jets as a function of the jet
+pT and of the charged-hadron pT: the physics-run samples of oo_bias.py, classes as oo_bias.py builds them,
+the yield per class from reconstructed jets and from charged hadrons.  Not vetted, experimental.
 
-    python oo_bias_jets.py                 # -> results/oo_bias_jets.json
-    python oo_bias_jets.py --out DIR       # another output root of oo_bias.py (DIR/jets, DIR/mb)
-    python oo_bias_jets.py --sample jets_quench   # the jet in the medium -> results/oo_bias_jets_jets_quench.json
-    python oo_bias_jets.py --min-entries 20       # the stitching threshold (default 10, see below)
-    python oo_bias_jets.py --out /data/OO-RHIC_phys --sample jets_vac   # a physics-run family (below)
-    python oo_bias_jets.py --out /data/OO-RHIC_phys --sample jets_med_w18_23,jets_med_w30_40
+    python oo_bias_jets.py --out /data/OO-RHIC_phys --sample oo_vac -j 16   # -> results/oo_bias_jets_oo_vac.json
+    python oo_bias_jets.py --out /data/OO-RHIC_phys --sample oo_med -j 16
+    python oo_bias_jets.py --min-entries 20                                 # the stitching threshold (default 10)
 
-Samples.  --sample is one oo_bias.py sample (its directory, its own pTHat windows), a comma-separated
-list of samples, or a physics-run family: NAME stands for every sub-sample NAME_w<lo>_<hi> of
-oo_bias.py (one pTHat window each, its own directory and seeds; jets_vac, jets_med,
-jets_vac_central, jets_vac_mpioff, ...) that has finished jobs.  The windows of all components are
-put on one global list (sorted, each window once) and the files' window indices mapped onto it, so
-the cross section per window (sum over files of sigma_k N_acc,k / N_acc,k), the weights sigma_k / N_k
-and the stitching below work across directories as within one file.  The minimum-bias reference is
---mb (default phys_mb for physics-run samples, mb otherwise).  Output:
+Samples.  --sample is a physics-run family (oo_vac, oo_med, pp_ref, pp_med: every sub-sample NAME_w<lo>_<hi>
+of oo_bias.py with finished jobs, one pTHat window each, its own directory and seeds), one sub-sample, or a
+comma-separated list.  The windows of all components are put on one global list (sorted, each window once)
+and the files' window indices mapped onto it, so the cross section per window (sum over files of
+sigma_k N_acc,k / N_acc,k), the weights sigma_k / N_k and the stitching below work across directories as
+within one file.  The minimum-bias reference is --mb (default phys_mb).  Output:
 results/oo_bias_jets_<sample>.json (OO_BIAS_JETS_JSON overrides).
 
 Jets: anti-kT R = 0.4 (FastJet) on the hard event's hadrons (the jet_frag files: shower and
-iColored remnant hadrons, no bulk; the jet is in vacuum, so there is nothing to subtract),
-|eta_jet| < 0.7 as sPHENIX's, constituents pT > 0.2 GeV.  Which particles depends on the files:
-samples stored with --charged (mb, jets) give charged-particle jets, whose pT is roughly 0.6-0.7 of
-a full jet's (sPHENIX's 19-60 GeV correspond to about 12-40 GeV); samples with all hadrons
-(jets_quench) give full jets, all final-state particles except neutrinos, as sPHENIX's calorimeter
-jets.  Hadrons: charged hadrons of the hard event, |eta| < 1 (STAR's acceptance), in the same files.
+iColored remnant hadrons, no bulk; for the jet in vacuum there is nothing to subtract),
+|eta_jet| < 0.7 as sPHENIX's, constituents pT > 0.2 GeV.  The physics-run samples store all hadrons,
+so these are full jets, all final-state particles except neutrinos, as sPHENIX's calorimeter jets
+(samples stored with --charged would give charged-particle jets).  Hadrons: charged hadrons of the hard event, |eta| < 1 (STAR's acceptance), in the same files.
 
 Per jet-pT bin each jet counts with its event's weight N_coll x sigma_k / N_k (k = the pTHat
 window; Pythia's cross section per window over the window's events): R_AA^vac per class =
@@ -213,8 +204,7 @@ def per_bin(cm, ncoll_mb, cj, w_ev, counts_ev, cls_def, pairs, win, nwin, n_min)
     return out
 
 
-def estimator_block(cm, ncoll_mb, cj, w_all, ncoll_jet, win, counts_ev, cls_def, pairs, n_min, windows=None):
-    windows = B.JET_WINDOWS if windows is None else windows
+def estimator_block(cm, ncoll_mb, cj, w_all, ncoll_jet, win, counts_ev, cls_def, pairs, n_min, windows):
     nwin = len(windows)
     Wm, W2m = H.class_sums(cm, len(cls_def), ncoll_mb)
     nm, nme = H.class_mean(cm, ncoll_mb, len(cls_def))
@@ -234,19 +224,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=None, help="output root of oo_bias.py (default its OUT)")
     ap.add_argument("-j", type=int, default=8)
-    ap.add_argument("--sample", default="jets",
-                    help="jet sample of oo_bias.py (jets, jets_quench, ...), a comma-separated list, or a "
-                         "physics-run family (jets_vac, jets_med, ...: its _w<lo>_<hi> sub-samples stitched)")
-    ap.add_argument("--mb", default=None,
-                    help="minimum-bias sample (default phys_mb for physics-run samples, else mb)")
+    ap.add_argument("--sample", default="oo_vac",
+                    help="a physics-run family of oo_bias.py (oo_vac, oo_med, pp_ref, pp_med: its _w<lo>_<hi> "
+                         "sub-samples stitched; default oo_vac), one sub-sample, or a comma-separated list")
+    ap.add_argument("--mb", default="phys_mb", help="minimum-bias sample (default phys_mb)")
     ap.add_argument("--min-entries", type=int, default=MIN_ENTRIES,
                     help=f"raw entries a window needs in a bin (every class) to enter it (default {MIN_ENTRIES})")
     a = ap.parse_args(argv)
     if a.out:
         B.OUT = Path(a.out)
     comps, windows = components(a.sample)
-    phys = any(re.search(r"_w\d+_\d+$", n) for n, _ in comps)
-    mb_name = a.mb or ("phys_mb" if phys else "mb")
+    mb_name = a.mb
     files, gidx = [], []                           # per file: its component's local -> global window index
     for name, ws in comps:
         fs = finished_files(name)
@@ -316,7 +304,7 @@ def main(argv=None):
                         "mbd_classes": B.SPH_CLASSES, "hole_E_class": hc.tolist(), "hole_E_class_err": hce.tolist(),
                         "partner_E_class": pc_.tolist(), "partner_E_class_err": pce.tolist()}
     tag = a.sample.replace(",", "+")
-    default = HERE / "results" / ("oo_bias_jets.json" if a.sample == "jets" else f"oo_bias_jets_{tag}.json")
+    default = HERE / "results" / f"oo_bias_jets_{tag}.json"
     path = Path(os.environ.get("OO_BIAS_JETS_JSON", default))
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(out, indent=1))

@@ -6,16 +6,19 @@
 # not help).
 #
 #   ./oo_bias_docker.sh [--dev] OUTROOT SAMPLES... [oo_bias.py options]
-#   ./oo_bias_docker.sh /data/OO-RHIC_bulk screen --list            # what would run, no GPU
-#   ./oo_bias_docker.sh /data/OO-RHIC_bulk screen --limit 8         # timing test: 4 jobs per GPU
-#   ./oo_bias_docker.sh /data/OO-RHIC_bulk screen                   # the screening, 10k per sample
-#   ./oo_bias_docker.sh /data/OO-RHIC_bulk screen --events 5000     # 5k per sample
+#   ./oo_bias_docker.sh /data/OO-RHIC_phys phys3 --list             # what would run, no GPU
+#   ./oo_bias_docker.sh /data/OO-RHIC_phys phys3 --limit 8          # timing test: 4 jobs per GPU
+#   ./oo_bias_docker.sh --dev /data/OO-RHIC_phys phys1               # minimum bias, then phys3 (oo_vac,
+#                                                                    # oo_med, pp_ref), phys3_icp, ...
+#   ./oo_bias_docker.sh --dev /data/OO-RHIC_phys_lbt phys3 --eloss matter+lbt   # EXPERIMENTAL energy loss
 #
 # OUTROOT holds one directory per sample (oo_bias.py --out) and is mounted at the same path.
 # The same command again resumes (finished jobs are skipped).  Containers run detached:
 #   docker logs -f oo_bias_gpu0          docker stop oo_bias_gpu0 oo_bias_gpu1
 # --dev: mount this checkout's example/ over the image's (code newer than the image; pure
-#        Python changes only, the compiled core stays the image's).
+#        Python changes only, the compiled core stays the image's).  The driver's energy-loss
+#        default (Matter alone for iColored) is this checkout's; an image built before 2026-12-02
+#        has LBT's colour tags on by default, which the driver sets explicitly either way.
 # Environment: IMAGE (jhputschke/xscape-prod:cu124-oo_rhic_run), GPUS ("0 1"), JOBS_PER_GPU (8),
 #              OMP_THREADS (3), MUSIC_CUDA_SYNC (block), LBT_CACHE (host path of an LBT table cache
 #              file, e.g. ~/prod_test/lbt_cache/lbt_tables_v1.bin: mounted read-only, passed as
@@ -32,7 +35,7 @@ SYNC=${MUSIC_CUDA_SYNC:-block}
 
 dev=()
 if [ "${1:-}" = "--dev" ]; then dev=(-v "$EXAMPLE_HOST:$EXAMPLE_IMG:ro"); shift; fi
-[ $# -ge 2 ] || { sed -n '2,24p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,25p' "$0"; exit 2; }
 OUTROOT=$1; shift
 case $OUTROOT in /*) ;; *) echo "OUTROOT must be an absolute path" >&2; exit 2 ;; esac
 mkdir -p "$OUTROOT"
