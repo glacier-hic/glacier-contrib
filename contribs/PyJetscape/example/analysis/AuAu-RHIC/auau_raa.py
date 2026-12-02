@@ -29,12 +29,13 @@ Observables (hard event only, i.e. the jet_frag hadrons; no bulk, so no backgrou
 The medium's holes: Colorless hadronizes them in a negative pass (hadrons with pstat -1), subtracted at
 hadron level as JETSCAPE does: spectra positive - negative, jets of the positive hadrons minus the
 negative hadrons in the cone (charged ones for charged jets, visible ones for full jets).  Every jet
-spectrum also without the subtraction (key suffix _raw), to show its size.  (Files whose holes are not
-hadronized, e.g. iColored's, fall back to the parton-level subtraction of the stored holes, charged x 2/3.)
+spectrum also without the subtraction (key suffix _raw), to show its size.  A file without negative
+hadrons (the p+p vacuum) has nothing to subtract.
 Also the bulk (iSS) at mid-rapidity, 0-10 %, when the jobs wrote it: charged dN/deta |eta| < 0.5 and
 <pT> of pi, K, p.
-Errors: "err" per error group (events sharing a reused hydro are one group: units/hydro_event, else
-unit // reuse), "err_event" per event; equal without hydro reuse.
+Errors: "err" per error group (the events sharing a reused hydro event are one group: unit // reuse),
+"err_event" per event; equal without hydro reuse.  Only the plain-Glauber chain (prod_AuAu_0_10_jet's
+drivers: PythiaGun, no initial-state shower module, no hard-momentum subtraction) is analysed here.
 Stitching rule (optional, --min-entries N; off by default, then every window enters every bin): a window
 enters a bin only where the p+p reference has at least N events with entries there (--min-entries-on
 both: Au+Au and p+p), the same windows in numerator and denominator.  Counting the Au+Au entries biases
@@ -113,20 +114,16 @@ def one_file(path):
         so, uo = h["hadrons/sample_offsets"][:], h["hadrons/unit_offsets"][: n + 1]
         pst = (h["hadrons/pstat"][: int(so[uo[-1]])] if "hadrons/pstat" in h
                else np.zeros(len(pa), int))
-        neg = A.negative_partons(h, n)
-        # the medium an event's jet ran in: with hydro reuse (run_prod_jet_single.py --reuse, attribute reuse;
-        # run_prod_oo_isr.py --reuse, units/hydro_event) events share a medium, so they are one error group
-        if "units/hydro_event" in h:
-            grp = h["units/hydro_event"][:n].astype(np.int64)
-        elif int(h.attrs.get("reuse", 1)) > 1:
+        # the medium an event's jet ran in: with hydro reuse (run_prod_jet_single.py --reuse, attribute
+        # reuse) events share a medium, so they are one error group
+        if int(h.attrs.get("reuse", 1)) > 1:
             grp = np.arange(n) // int(h.attrs["reuse"])
         else:
             grp = np.arange(n)
     # the |y| < 1 "any" cut: already applied in the Au+Au jobs; applied here to p+p
     keep = np.ones(n, bool) if ycut else (np.abs(yl) < YMAX) | (np.abs(ys) < YMAX)
     # fragmentation oversamples (--n-frag): every sample is hadronized from the same partons, so each is
-    # analysed as a sub-event (jets clustered per sample, the event's holes and partners subtracted in
-    # each) and the samples of an event are averaged with weight 1/N_samples into the event's row: the
+    # analysed as a sub-event (jets clustered per sample) and the samples of an event are averaged with weight 1/N_samples into the event's row: the
     # errors stay per event (AGENTS.md rule 4).  One sample per event: ns = n, identical to before.
     # Samples without any hadron (Pythia could not hadronize them with any seed) are left out of the
     # average (oo_analysis_rhic.samples_to_units).
@@ -134,11 +131,6 @@ def one_file(path):
     ns = int(uo[n])                                     # samples in the file (first n units)
     unit_of = np.repeat(np.arange(n), nsu)              # unit of each sample
     ca = np.diff(so[: ns + 1]).astype(int)              # particles per sample
-    if len(neg) and ns != n:                            # copy each unit's negatives to all its samples
-        u = neg[:, 0].astype(int); reps = nsu[u]
-        neg = np.repeat(neg, reps, axis=0)
-        k_in = np.arange(len(neg)) - np.repeat(np.cumsum(reps) - reps, reps)
-        neg[:, 0] = uo[np.repeat(u, reps)] + k_in
     n_units, n = n, ns                                  # below, "events" are samples
     ev = np.repeat(np.arange(n), ca)
     pt, eta, phi = A._kin(pa)
@@ -146,8 +138,7 @@ def one_file(path):
     # holes: X-SCAPE's Colorless (run_prod_jet_single.py, run_prod_vacuum.py) hadronizes them into hadrons
     # with pstat -1 (E > 0) -> JETSCAPE's hadron-level subtraction: spectra positive - negative, jets of the
     # positive hadrons minus the negative hadrons in the cone (charged ones for charged jets, exactly; visible
-    # ones for full jets); files without such hadrons (iColored drops its holes) -> the stored holes at parton
-    # level
+    # ones for full jets); no negative hadrons (vacuum): nothing to subtract
     hneg = pst < 0
     hadron_holes = bool(hneg.any())
     sgn = np.where(hneg, -1.0, 1.0)
@@ -171,8 +162,7 @@ def one_file(path):
     mc = mc & pos
     for R in (0.2, 0.3, 0.4):
         je, jpt, jeta, jphi, jx, jy = A._jets(pa[mc], ev[mc], n, R, None, ptmin=CHJ_EDGES[0] * 0.5, full=True)
-        jsub = (A.subtract_negatives(je, jeta, jphi, jx, jy, neg_rows(mneg_c), R) if hadron_holes
-                else A.subtract_negatives(je, jeta, jphi, jx, jy, neg, R, frac=A.CHARGED_FRAC))
+        jsub = A.subtract_negatives(je, jeta, jphi, jx, jy, neg_rows(mneg_c), R)
         k = np.abs(jeta) < 1.0 - R
         out[f"chjet_R{R}"] = A._hist(je[k], jsub[k], CHJ_EDGES, n)
         out[f"chjet_R{R}_raw"] = A._hist(je[k], jpt[k], CHJ_EDGES, n)              # holes not subtracted
@@ -183,8 +173,7 @@ def one_file(path):
     vneg = vis & hneg
     vis = vis & pos
     je, jpt, jeta, jphi, jx, jy = A._jets(pa[vis], ev[vis], n, 0.4, None, ptmin=FJ_EDGES[0] * 0.5, full=True)
-    jsub = (A.subtract_negatives(je, jeta, jphi, jx, jy, neg_rows(vneg), 0.4) if hadron_holes
-            else A.subtract_negatives(je, jeta, jphi, jx, jy, neg, 0.4))
+    jsub = A.subtract_negatives(je, jeta, jphi, jx, jy, neg_rows(vneg), 0.4)
     k = np.abs(jeta) < 0.5
     out["fjet_R0.4"] = A._hist(je[k], jsub[k], FJ_EDGES, n)
     out["fjet_R0.4_raw"] = A._hist(je[k], jpt[k], FJ_EDGES, n)                     # holes not subtracted
@@ -300,8 +289,7 @@ def main(argv=None):
     hole_hadrons = RA["rows"]["_hole_mode"].max() > 0
     out = {"tag": a.tag, "auau_events": na, "auau_files": len(fa), "auau_windows": wla,
            "pp_events": npp, "pp_events_in_cut": npk, "auau_glob": ga, "pp_glob": gp,
-           "hole_subtraction": "hadron level (pstat < 0 hadrons)" if hole_hadrons else
-                               "parton level (holes + partner copies; charged x 2/3)",
+           "hole_subtraction": "hadron level (pstat < 0 hadrons)" if hole_hadrons else "none (no negative hadrons)",
            "min_entries": a.min_entries, "min_entries_on": a.min_on if a.min_entries > 0 else None, "raa": {}}
     # STAR's R_AA^Pythia (2006.00582 Sec. X B): the leading-track cut on the Au+Au jets only, "No p_T,lead
     # cut is imposed on this reference jet population" -> Au+Au (lead > 5) / p+p (no lead cut)

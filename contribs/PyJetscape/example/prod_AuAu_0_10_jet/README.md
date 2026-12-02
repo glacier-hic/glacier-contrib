@@ -90,7 +90,7 @@ IS (3dMCGlauber) -> Hard (PythiaGun; Pythia's ISR/MPI from its LinesToRead) -> M
 
 ```bash
 # JETSCAPE's MATTER+LBT default (2204.01163, Type 3) on the RHIC-tune Au+Au 0-10 % medium: the settings of
-# the Au+Au validation (run 1), tracked in ../analysis/AuAu-RHIC/auau_run1_args.txt (b < 4.7 fm included)
+# the Au+Au validation (run 1), tracked in ../analysis/AuAu-RHIC/auau_run1_args.txt and auau_run1.xml (b < 4.7 fm included)
 python run_prod_jet_single.py --events 200 --seed 942001 --reuse 20 \
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
     $(cat ../analysis/AuAu-RHIC/auau_run1_args.txt) --outdir OUT

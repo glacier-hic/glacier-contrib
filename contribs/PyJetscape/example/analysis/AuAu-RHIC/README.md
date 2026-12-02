@@ -5,6 +5,11 @@ jet chain as released, on the RHIC bulk medium, give the published Au+Au 0–10 
 hadronization variants: those studies are on branch `oo_rhic_run` (`analysis/OO-RHIC/hadronization/`,
 `auau_calibration/`).
 
+**The plain-Glauber chain only**: 3dMCGlauber strings from all collisions, PythiaGun for the hard process
+(no PythiaIsrGun or iMATTER, no `prod_OO_isr/run_prod_oo_isr.py`, `Subtract_hard_momentum` 0), as
+`prod_AuAu_0_10_jet` runs it; the chain with initial-state radiation and its Au+Au samples are on branch
+`oo_rhic_run`.
+
 ## The chain
 
 | | Au+Au (run 1) | p+p reference (PP19) |
@@ -13,12 +18,16 @@ hadronization variants: those studies are on branch `oo_rhic_run` (`analysis/OO-
 | hard process | PythiaGun, 200 GeV, `HardQCD:all`, Pythia's ISR and MPI on, FSR off, p̂<sub>T</sub> windows from 5 GeV | the same |
 | energy loss | MATTER (Q0 2 GeV, recoils) + LBT with JETSCAPE's Type 3 settings (arXiv:2204.01163: QhatParametrizationType 5, α<sub>s</sub> 0.3, q̂A 10, q̂B 100, LBT α<sub>s</sub> 0.3) | MATTER in vacuum to Q0 1 GeV (`refs/pp19_200.xml`) |
 | hadronization | Colorless (close-pair shift at its default 1), π⁰, η and resonances decayed, weakly decaying strange hadrons not (`refs/hadronize_pp19_icdecays.xml`); the medium's holes in Colorless's negative pass | the same |
-| driver | `prod_AuAu_0_10_jet/run_prod_jet_single.py` with `auau_run1_args.txt` | `prod_AuAu_0_10_jet/run_prod_vacuum.py` |
+| driver | `prod_AuAu_0_10_jet/run_prod_jet_single.py` with `auau_run1_args.txt` (user XML `auau_run1.xml`) | `prod_AuAu_0_10_jet/run_prod_vacuum.py` |
 
 The two hard processes are the same by construction: PythiaGun itself sets `PartonLevel:ISR = on`,
 `PartonLevel:MPI = on`, `PromptPhoton:all = on` and the FSR from `<FSR_on>` (0 in both) before the XML's
 lines, and neither job changes the PDF or the tune, so the explicit ISR and MPI lines of `pp19_200.xml`
-repeat the defaults. What differs is the design: MATTER's Q0 (1 GeV in vacuum, 2 GeV with LBT below it), the
+repeat the defaults; `auau_run1.xml` writes the same two lines for Au+Au (run 1's job XMLs had only
+`HardQCD:all = on`; the job XML is otherwise unchanged, and the partons of a remade run-1 job are bit
+identical to the stored ones, see below). Pythia's ISR here is the initial-state shower inside Pythia's hard
+event, with no momentum taken from the medium's strings; its MPI add soft partons to the hard event, which
+Matter and Colorless treat like the others. What differs is the design: MATTER's Q0 (1 GeV in vacuum, 2 GeV with LBT below it), the
 medium, and the |y| < 1 cut on the hardest partons, applied in the Au+Au jobs and to the p+p events offline.
 
 ## Running
@@ -81,7 +90,8 @@ the Au+Au partons also differ in their colour tags, which Colorless does not rea
 | file | |
 |---|---|
 | `run_validation.sh` | the launcher: run 1 (a, b, c), PP19 (pp19, pp19ext), Pythia 8, quick test |
-| `auau_run1_args.txt` | run 1's settings for `run_prod_jet_single.py` (the medium's 3dMCGlauber parameters, b < 4.7 fm, the MUSIC grid, Type 3, the hadronization XML), as run 1 used them |
+| `auau_run1.xml` | run 1's user XML: `config/AuAu_MCGlauber_MUSIC_0_10_jet.xml` with run 1's settings in place (the RHIC bulk tune's 3dMCGlauber parameters, b < 4.7 fm, the MUSIC grid, Type 3, Pythia's ISR and MPI lines explicit) |
+| `auau_run1_args.txt` | the remaining arguments of `run_prod_jet_single.py` (the user XML, the parton rapidity cut, the hadronization XML, the acceptance) |
 | `auau_raa.py`, `pp_ref_check.py` | the Au+Au R<sub>AA</sub> and the p+p comparison → `results/` |
 | `make_auau_validation_nb.py`, `auau_validation.ipynb` | the notebook (source without outputs; executed copies in `results/`, git-ignored) |
 | `check_stored.py` | a remade job against the stored one: dataset groups and the replay |
