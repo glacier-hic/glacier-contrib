@@ -249,7 +249,8 @@ HDF5 layout of the FNO4d training code (`/arr` of shape
 `(nevents, 4, nx, ny, neta, ntau)` with `e, vx, vy, vz`, plus the grid as attributes), with no
 ROOT step in between:
 
-- **Hydro only:** `prod_AuAu_0_10` writes one MUSIC evolution per event (`H5BulkWriter`).
+- **Hydro only:** `prod_AuAu_0_10` writes one MUSIC evolution per event (`H5BulkWriter`). Its medium's
+  string parameters became the RHIC bulk tune on 2026-12-02: Hydro evolutions made before and after are not the same medium: do not mix them in one training set.
 - **Jet + medium pairs:** `prod_AuAu_0_10_jet` runs the two-stage hydro: MUSIC_1 evolves the
   background, Matter + LBT lose energy in it, and MUSIC_2 evolves the **same** initial condition
   with the lost energy deposited. Each event is written as a pair: `arr` (with the jet),

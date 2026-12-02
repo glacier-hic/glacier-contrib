@@ -319,11 +319,11 @@ fit: the productions freeze out at T_fo = 150 MeV rather than on the paper's ene
 pass it to MUSIC, and no afterburner runs after iSS. The Pb+Pb, Z+jet, O+O and Ne+Ne inputs use
 the RHIC set unchanged; the paper's Pb+Pb 5.02 TeV refit (Table V: e_sw = 0.120 GeV/fm³,
 T ≈ 136 MeV, and y_loss(y = 10) = 2.800) is not applied.
-Since 2026-12-02 the Au+Au two-stage XML (`AuAu_MCGlauber_MUSIC_0_10_jet.xml`) uses instead the
-string parameters of this project's RHIC bulk tune, as `config/AuAu_JS_tune_AA22_3d.xml` (the
-Au+Au validation's medium): BG 5.0, shadowing factor 0.45, rapidity-loss nodes 1.6 / 2.15 / 2.15 /
+Since 2026-12-02 all three Au+Au XMLs (the hydro-only `AuAu_MCGlauber_MUSIC_0_10_fast.xml`, the two-stage
+`AuAu_MCGlauber_MUSIC_0_10_jet.xml` and the one-stage `AuAu_JS_tune_AA22_3d.xml`, the Au+Au validation's
+medium) use instead the string parameters of this project's RHIC bulk tune: BG 5.0, shadowing factor 0.45, rapidity-loss nodes 1.6 / 2.15 / 2.15 /
 2.15 with variance 0.45 (the MAP values above: 3.96, 0.0, 1.61 / 1.685 / 1.685 / 2.95, 0.682);
-MUSIC's settings are unchanged.
+MUSIC's settings are unchanged. Hydro evolutions made before and after are not the same medium: do not mix them in one training set.
 
 | | setting |
 |---|---|

@@ -101,7 +101,8 @@ python run_prod.py --events 1 --seed 1 --grid my_grid.yaml --dry-run   # check a
 ```
 
 Each job writes `<stem>.h5` (the evolutions), `.xml`, `.json` and, through `run_jobs.sh`,
-`.log`. Full options: the folder's
+`.log`. Since 2026-12-02 the medium's string parameters are the RHIC bulk tune, as in the other Au+Au
+files ([The physics](../about/physics.md#7-hydrodynamics-music)). Hydro evolutions made before and after are not the same medium: do not mix them in one training set. Full options: the folder's
 [README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10/README.md).
 What the files hold: [What a production writes](../analysis/files.md).
 

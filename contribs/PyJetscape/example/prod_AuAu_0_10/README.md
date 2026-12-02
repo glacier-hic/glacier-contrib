@@ -6,6 +6,12 @@ file, no framework copy of the evolution and no `root2hdf5` step.
 `jetscape.fast_h5_bulk.H5BulkWriter` reads MUSIC's native in-memory store after each event
 and resamples it onto an output grid you choose in a YAML file (default: the FNO4d grid).
 
+> **The medium changed on 2026-12-02.** The 3dMCGlauber string parameters are now the RHIC bulk tune
+> (BG 5.0, shadowing factor 0.45, rapidity-loss nodes 1.6 / 2.15 / 2.15 / 2.15, variance 0.45), as in
+> `../config/AuAu_JS_tune_AA22_3d.xml` and the two-stage `AuAu_MCGlauber_MUSIC_0_10_jet.xml`, so all three
+> Au+Au files have the same medium; before, the MAP of arXiv:2601.17234 (BG 3.960, shadowing 0.0, yloss
+> 1.610 / 1.685 / 1.685 / 2.95, variance 0.682). MUSIC is unchanged. Hydro evolutions made before and after are not the same medium: do not mix them in one training set.
+
 | file | purpose |
 |---|---|
 | `../config/AuAu_MCGlauber_MUSIC_0_10_fast.xml` | user XML: calibrated 3D-Glauber + MUSIC, hydro-only output settings |
@@ -295,8 +301,9 @@ From PyJetscape, `jetscape.fast_h5_bulk.read_fast_h5_bulk(path)` returns each ev
 
 ## Relation to `FastHydro/config/AuAu_MCGlauber_MUSIC_0_10.xml`
 
-The XML here is derived from that file. The `<MCGlauber>`, `<IS>` grid, `<Preequilibrium>`
-and MUSIC transport and freeze-out settings are unchanged: η/s(T), ζ/s(T), EOS 9,
+The XML here is derived from that file. The `<IS>` grid, `<Preequilibrium>` and MUSIC transport and
+freeze-out settings are unchanged, and so was `<MCGlauber>` until its string parameters became the RHIC bulk
+tune on 2026-12-02 (above): η/s(T), ζ/s(T), EOS 9,
 T_fo = 0.15 GeV. Only output settings differ:
 
 | | source XML (iSS reference) | this folder |
