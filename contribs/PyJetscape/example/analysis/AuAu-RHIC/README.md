@@ -41,9 +41,18 @@ python fetch_data.py                                       # data/data.json: PHE
 export AUAU_RUN1=/data/AuAu-RHIC_val/run1 PP19_ROOT=/data/AuAu-RHIC_val/pp19 PYTHIA_REFS=/data/AuAu-RHIC_val/pythia
 python auau_raa.py -j 12                                   # -> results/auau_raa_run1.json
 python pp_ref_check.py -j 6                                # -> results/pp_ref_check.json
-python make_auau_validation_nb.py                          # auau_validation.ipynb (source)
 jupyter nbconvert --to notebook --execute auau_validation.ipynb --output-dir results --output auau_validation_executed.ipynb
 ```
+
+**The tracked results.** `results/auau_raa_run1.json`, `results/pp_ref_check.json` and the outputs of
+`auau_validation.ipynb` (its figures) are from the stored samples: run 1 (78,042 Au+Au events, 323 jobs,
+made 26–27 November 2026 on the GB10), PP19 (8 × 20k events, 26 November 2026, production container on the
+2 × RTX 3090 box) with its 5–9 GeV extension (16 × 8k, 27 November 2026, GB10), and the Pythia 8 references
+(26 November 2026). The notebook needs no event files: with the two JSON files present it only draws, and it
+runs `auau_raa.py` / `pp_ref_check.py` only for a missing one. To redo them from one's own events, run the
+samples with `run_validation.sh`, set `AUAU_RUN1`, `PP19_ROOT` and `PYTHIA_REFS` as above, remove (or move) the
+two JSON files and run the scripts or the notebook. The JSON files record their inputs symbolically
+(`$AUAU_RUN1/*/*_hadrons_jet_frag.h5`), not as local paths.
 
 `run_validation.sh --help` lists the parts with their seeds, jobs, events and p̂<sub>T</sub> windows (as the
 stored samples were made: run 1 a 100 × 200 events, b 143 × 294, c 80 × 200, 78k events; PP19 8 × 20k plus
@@ -99,9 +108,30 @@ leading-charged-track requirement on the STAR charged jets follows the paper (Se
 in the experiment"); as in STAR's R<sub>AA</sub><sup>Pythia</sup> it is put on the Au+Au jets only, and the
 variant with the cut on both sides is stored as well (`chjet_R*_lead5`).
 `pp_ref_check.py`: PP19 and Pythia 8 (Monash, STAR's Detroit tune) against the measured p+p spectra.
-`auau_validation.ipynb` (built by `make_auau_validation_nb.py`): Figure 1 hadrons against PHENIX π⁰, STAR π±
+`auau_validation.ipynb` (tracked with its outputs): Figure 1 hadrons against PHENIX π⁰, STAR π±
 and STAR h±; Figure 2 charged jets against STAR; both with JETSCAPE's published Type 3 curve (2204.01163
 Fig. 14); Figure 3 the p+p reference against the p+p data and Pythia 8.
+
+## Results
+
+**Model results, not vetted.** The chain as described above: X-SCAPE's MATTER + LBT with JETSCAPE's Type 3
+settings on the RHIC bulk medium (3dMCGlauber + 3D MUSIC), Colorless as released (`close_pair_shift` 1), the
+holes subtracted at hadron level; the stored samples above.
+
+- **Charged jets** (Figure 2): R<sub>AA</sub> of about 0.2–0.3 for R = 0.2, 0.3 and 0.4 from 10 to 30 GeV, nearly
+  flat in p<sub>T,jet</sub> and in R; STAR's points rise from about 0.2 to 0.35–0.38 over that range. From 10 to
+  25 GeV the model is inside STAR's systematic band or at its lower edge; in the 25–30 GeV bin it is below
+  STAR's point (0.24–0.25 against 0.36–0.38), at or below the lower edge of the band; in the 8–10 GeV bin
+  (STAR's "biased" region) it is below the band for all three R. It lies below JETSCAPE's published Type 3
+  curve (2204.01163 Fig. 14) by about 0.05 (0–0.11). The hole subtraction lowers the charged-jet
+  R<sub>AA</sub> by 0–11 %.
+- **Hadrons** (Figure 1): pions of about 0.1–0.25 above 8 GeV, in line with PHENIX's π⁰ within the uncertainties
+  except a low point at 12–14 GeV; below 8 GeV the model's lowest p̂<sub>T</sub> windows carry the bins and their
+  errors are large. Charged hadrons fall from about 0.3 at 5 GeV to 0.15 at 10 GeV, close to STAR's 0–5 %
+  points (slightly below them at 8–10 GeV).
+- **The p+p reference** (Figure 3): PP19 over the STAR and PHENIX p+p spectra is 0.8–1.3 in most bins (up to
+  1.55 in single bins), with differences of the same size as Pythia 8's (Monash, Detroit); its charged jets
+  (underlying event subtracted) over Pythia 8's are 0.8–1.3.
 
 ## Bulk hadrons
 
@@ -173,10 +203,11 @@ the Au+Au partons also differ in their colour tags, which Colorless does not rea
 | `auau_run1.xml` | run 1's user XML: `config/AuAu_MCGlauber_MUSIC_0_10_jet.xml` with run 1's settings in place (the RHIC bulk tune's 3dMCGlauber parameters, b < 4.7 fm, the MUSIC grid, Type 3, Pythia's ISR and MPI lines explicit) |
 | `auau_run1_args.txt` | the remaining arguments of `run_prod_jet_single.py` (the user XML, the parton rapidity cut, the hadronization XML, the acceptance) |
 | `auau_raa.py`, `pp_ref_check.py` | the Au+Au R<sub>AA</sub> and the p+p comparison → `results/` |
-| `make_auau_validation_nb.py`, `auau_validation.ipynb` | the notebook (source without outputs; executed copies in `results/`, git-ignored) |
+| `auau_validation.ipynb` | the notebook, tracked with its outputs (the figures of the stored samples); further executed copies go to `results/` (git-ignored) |
+| `results/auau_raa_run1.json`, `results/pp_ref_check.json` | the tracked results of the stored samples (the rest of `results/` is git-ignored) |
 | `check_stored.py` | a remade job against the stored one: dataset groups and the replay |
 | `fetch_data.py` | HEPData tables of the p+p spectra → `data/` (git-ignored) |
 | `_auau_paths.py` | this folder and `../OO-RHIC` on `sys.path`: the jet, stitching and histogram code of `oo_analysis_rhic.py`, `oo_bias.py` and `hstat.py` is reused |
 | `refs/` | `star_auau200_chjet/`, `phenix_auau200_pi0/`, `star_auau200_hadrons/` (with STAR's p+p spectra), `jetscape_2204_fig14/`: the data and JETSCAPE's curves with their extraction scripts; `pp19_200.xml`, `hadronize_pp19.xml` (π⁰, η undecayed), `hadronize_pp19_icdecays.xml`; `pythia_ref.py` (standalone Pythia 8) |
 
-Numbers and conclusions are kept in a local, git-ignored `phys_readme.md` next to this file.
+Further local notes go to a git-ignored `phys_readme.md` next to this file.

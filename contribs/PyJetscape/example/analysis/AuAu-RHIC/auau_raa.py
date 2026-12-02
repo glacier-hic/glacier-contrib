@@ -70,6 +70,15 @@ import oo_bias as B  # noqa: E402            (hadron reading, charged species)
 AUAU_RUN1 = os.environ.get("AUAU_RUN1", "")
 PP19_ROOT = os.environ.get("PP19_ROOT", "")
 GLOB = "*/*_hadrons_jet_frag.h5"
+
+
+def symbolic(pattern, given, env_name):
+    """The input glob as recorded in the output: $AUAU_RUN1/... / $PP19_ROOT/... when it came from the
+    environment, else as given with the home directory as ~ (no absolute local paths in shared results)."""
+    if not given:
+        return f"${env_name}/{GLOB}"
+    home = os.path.expanduser("~")
+    return "~" + pattern[len(home):] if pattern.startswith(home + os.sep) else pattern
 PI_EDGES = np.array([5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 12, 14, 16, 18, 20.0])
 HAD_EDGES = np.array([5, 6, 7, 8, 10, 12, 15, 20, 25.0])
 STAR_PI_EDGES = np.array([5, 5.5, 6, 6.5, 7, 8, 10, 12, 15.0])      # STAR pi+- R_AA (1110.0579) bins from 5 GeV
@@ -296,7 +305,8 @@ def main(argv=None):
     edges = {"pion": PI_EDGES, "had": HAD_EDGES, "fjet_R0.4": FJ_EDGES, "pion_star": STAR_PI_EDGES, "had_star": STAR_H_EDGES}
     hole_hadrons = RA["rows"]["_hole_mode"].max() > 0
     out = {"tag": a.tag, "auau_events": na, "auau_files": len(fa), "auau_windows": wla,
-           "pp_events": npp, "pp_events_in_cut": npk, "auau_glob": ga, "pp_glob": gp,
+           "pp_events": npp, "pp_events_in_cut": npk, "auau_glob": symbolic(ga, a.auau_glob, "AUAU_RUN1"),
+           "pp_glob": symbolic(gp, a.pp_glob, "PP19_ROOT"),
            "hole_subtraction": "hadron level (pstat < 0 hadrons)" if hole_hadrons else "none (no negative hadrons)",
            "min_entries": a.min_entries, "min_entries_on": a.min_on if a.min_entries > 0 else None, "raa": {}}
     # STAR's R_AA^Pythia (2006.00582 Sec. X B): the leading-track cut on the Au+Au jets only, "No p_T,lead
