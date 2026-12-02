@@ -2,7 +2,7 @@
 
 The same table is in the X-SCAPE repository as [`RELEASE_NOTES.md`](https://github.com/JETSCAPE/X-SCAPE/blob/contrib/RELEASE_NOTES.md).
 
-Changes on the `contrib` branch ([`38679496`](https://github.com/JETSCAPE/X-SCAPE/commit/38679496), 2026-11-17) and on the branch `hadronization_fixes` (2026-12-02: the HybridHadronization and iColored fixes, LBT's colour tags off by default, the AA22 settings of the two-stage example; to be merged into `contrib`), relative to the X-SCAPE 2.1 release (tag [`v2.1`](https://github.com/JETSCAPE/X-SCAPE/tree/v2.1), 2026-03-05). The third-party packages X-SCAPE fetches (iSS, 3dMCGlauber, MUSIC, trento, the LBT tables) are included. MUSIC4GPU's own changes are not listed here, except for physics bug fixes that X-SCAPE switches; see [jhputschke/MUSIC4GPU](https://github.com/jhputschke/MUSIC4GPU).
+Changes on the `contrib` branch ([`00e6cd71`](https://github.com/JETSCAPE/X-SCAPE/commit/00e6cd71), 2026-12-02), relative to the X-SCAPE 2.1 release (tag [`v2.1`](https://github.com/JETSCAPE/X-SCAPE/tree/v2.1), 2026-03-05). The third-party packages X-SCAPE fetches (iSS, 3dMCGlauber, MUSIC, trento, the LBT tables) are included. MUSIC4GPU's own changes are not listed here, except for physics bug fixes that X-SCAPE switches; see [jhputschke/MUSIC4GPU](https://github.com/jhputschke/MUSIC4GPU). Since 2026-12-02 `contrib` includes the HybridHadronization and iColored fixes, LBT's colour tags off by default and the AA22 settings of the two-stage example (merged from `hadronization_fixes`; the same code is the branch `XSCAPE-3.1-RC-draft`). They are not part of `XSCAPE-3.0-RC`.
 
 All changes of X-SCAPE 2.1.1 are included. Fixes to code that was added after 2.1 are folded into the feature that added it.
 
