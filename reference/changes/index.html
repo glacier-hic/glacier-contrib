@@ -926,6 +926,8 @@
       
         
       
+        
+      
     
     
     
@@ -995,6 +997,34 @@
     
   
     Your first event
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../run/auau-one-stage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au jets (one stage)
   
 
     
@@ -1212,6 +1242,8 @@
       
         
       
+        
+      
     
     
     
@@ -1393,6 +1425,34 @@
     
   
     O+O
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../analysis/auau-rhic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au R_AA at RHIC: the validation
   
 
     
@@ -2993,8 +3053,8 @@
 
 <h1 id="x-scape-changes-since-21">X-SCAPE changes since 2.1<a class="headerlink" href="#x-scape-changes-since-21" title="Permanent link">¶</a></h1>
 <p>The same table is in the X-SCAPE repository as <a href="https://github.com/JETSCAPE/X-SCAPE/blob/contrib/RELEASE_NOTES.md"><code>RELEASE_NOTES.md</code></a>.</p>
-<p>Changes on the <code>contrib</code> branch (<a href="https://github.com/JETSCAPE/X-SCAPE/commit/38679496"><code>38679496</code></a>, 2026-11-17) relative to the X-SCAPE 2.1 release (tag <a href="https://github.com/JETSCAPE/X-SCAPE/tree/v2.1"><code>v2.1</code></a>, 2026-03-05). The third-party packages X-SCAPE fetches (iSS, 3dMCGlauber, MUSIC, trento, the LBT tables) are included. MUSIC4GPU's own changes are not listed here, except for physics bug fixes that X-SCAPE switches; see <a href="https://github.com/jhputschke/MUSIC4GPU">jhputschke/MUSIC4GPU</a>.</p>
-<p>Fixes to code that was added after 2.1 are folded into the feature that added it.</p>
+<p>Changes on the <code>contrib</code> branch (<a href="https://github.com/JETSCAPE/X-SCAPE/commit/00e6cd71"><code>00e6cd71</code></a>, 2026-12-02), relative to the X-SCAPE 2.1 release (tag <a href="https://github.com/JETSCAPE/X-SCAPE/tree/v2.1"><code>v2.1</code></a>, 2026-03-05). The third-party packages X-SCAPE fetches (iSS, 3dMCGlauber, MUSIC, trento, the LBT tables) are included. MUSIC4GPU's own changes are not listed here, except for physics bug fixes that X-SCAPE switches; see <a href="https://github.com/jhputschke/MUSIC4GPU">jhputschke/MUSIC4GPU</a>. Since 2026-12-02 <code>contrib</code> includes the HybridHadronization and iColored fixes, LBT's colour tags off by default and the AA22 settings of the two-stage example (merged from <code>hadronization_fixes</code>; the same code is the branch <code>XSCAPE-3.1-RC-draft</code>). They are not part of <code>XSCAPE-3.0-RC</code>.</p>
+<p>All changes of X-SCAPE 2.1.1 are included. Fixes to code that was added after 2.1 are folded into the feature that added it.</p>
 <ul>
 <li><a href="#physics-bug-fixes">Physics bug fixes</a>: change the physics output of existing setups.</li>
 <li><a href="#technical-bug-fixes">Technical bug fixes</a>: crashes, hangs, memory, build and log noise. The output is unchanged.</li>
@@ -3054,10 +3114,22 @@
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/181">#181</a></td>
 </tr>
 <tr>
+<td>Matter</td>
+<td>In a photon splitting (q -&gt; q gamma) the daughters take the parent's <code>max_color</code>.</td>
+<td>It was left uninitialised and propagated into the run's colour tags; once a tag passed INT_MAX it turned negative in Pythia and every later event failed in ColoredHadronization ("junction topology inconsistent").</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/175">#175</a></td>
+</tr>
+<tr>
 <td>iColoredHadronization</td>
 <td>Holes and liquefier partons are no longer handed to Pythia as ordinary partons. The tag-pairing loop no longer reads past the end of its vector. <code>pythia.next()</code> is checked.</td>
 <td>A failed fragmentation wrote the input partons out as hadrons. Now the event throws.</td>
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/ad1095be"><code>ad1095be</code></a> (<a href="https://github.com/JETSCAPE/X-SCAPE/pull/182">#182</a>)</td>
+</tr>
+<tr>
+<td>ColoredHadronization</td>
+<td><code>pythia.next()</code> is checked: an event whose hadronization fails gets no hadrons from this module, coloured final-state particles are never written, and the number of failures is reported at the end of the run.</td>
+<td>A failed hadronization wrote the input partons out as hadrons, silently.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/175">#175</a></td>
 </tr>
 <tr>
 <td>MUSIC wrapper</td>
@@ -3075,7 +3147,7 @@
 <td>SurfaceFinder</td>
 <td>The flow is built as u = gamma (1, v). Lattice cells are counted with <code>floor(L/d + 1e-4)</code>.</td>
 <td>u.u was 1 - v^4 (13% short at v = 0.7). The last cell in tau, x, y and eta was dropped: on a 4x4x2 grid the surface covered 26 of 32 fm^2. HybridHadronization uses only ratios of u, so u did not change its output.</td>
-<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/88099402"><code>88099402</code></a></td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/88099402"><code>88099402</code></a>, <a href="https://github.com/JETSCAPE/X-SCAPE/pull/137">#137</a></td>
 </tr>
 <tr>
 <td>MUSIC4GPU (CPU, CUDA, Metal)</td>
@@ -3100,6 +3172,42 @@
 <td>Charge source terms (<code>turn_on_QS</code>) use the coordinate factor instead of tau. <code>CoorType</code> can be set from X-SCAPE.</td>
 <td>Wrong charge sources in Cartesian mode; Cartesian mode could not be selected from X-SCAPE.</td>
 <td><a href="https://github.com/MUSIC-fluid/MUSIC/commit/3bc760d">MUSIC <code>3bc760d</code></a> (<a href="https://github.com/JETSCAPE/X-SCAPE/pull/138">#138</a>)</td>
+</tr>
+<tr>
+<td>HybridHadronization</td>
+<td>Thermal partons on a 3+1D (Milne) surface: the cell's four-velocity converted to the lab frame, the number per cell from its rest-frame volume, the surface element times tau (<code>&lt;thermal_lab_flow&gt;</code>, <code>&lt;thermal_surface_tau&gt;</code>, default 1, 0 for the original). See <a href="https://github.com/JETSCAPE/X-SCAPE/blob/contrib/docs/README_HadronizationFixes.md"><code>docs/README_HadronizationFixes.md</code></a> for this and the rows below.</td>
+<td>The Milne components were used as lab velocities (forward cells emitted mid-rapidity partons) and the surface element lacked tau.</td>
+<td><code>71575ff1</code></td>
+</tr>
+<tr>
+<td>HybridHadronization</td>
+<td>Local negative pass (<code>&lt;negative_pass_local&gt;</code>, default 1; <code>&lt;neg_string_mmin&gt;</code>): holes and thermal holes strung among themselves, local in rapidity, without recombination.</td>
+<td>The original pass tied every thermal hole to a fake parton at rest; Pythia's handling of these light strings made hard negative hadrons where there were no holes, and the pass did not conserve energy (bug items 1 to 3).</td>
+<td><code>8343be9f</code></td>
+</tr>
+<tr>
+<td>HybridHadronization</td>
+<td>The holes of thermal partons used in the positive pass's recombination are hadronized in the original negative pass too (<code>&lt;negative_pass_reco_holes&gt;</code>, default 1, 0 for the released behaviour).</td>
+<td>Their status from the recombination was kept and the pass dropped them, so their energy was never subtracted (bug item 2).</td>
+<td><code>9c9cb5c7</code>, <code>786cd131</code></td>
+</tr>
+<tr>
+<td>HybridHadronization</td>
+<td>A junction with all three legs shared becomes one baryon only up to <code>&lt;junction_baryon_mmax&gt;</code> (default 2 GeV, 0 for the original); heavier, a Y-shaped string in Pythia.</td>
+<td>Baryons with the quarks' invariant mass and no kinematic check, far heavier than any hadron with the corrected sampler (bug item 8).</td>
+<td><code>1c61608e</code></td>
+</tr>
+<tr>
+<td>HybridHadronization</td>
+<td>The liquefier's bookkeeping partons (status -11, -13, -17) are skipped. An event without positive partons resets the thermal partons' flags.</td>
+<td>They were hadronized although the fluid carries them; an empty positive pass turned the whole thermal list into holes (bug items 11, 12).</td>
+<td><code>2c299fa7</code></td>
+</tr>
+<tr>
+<td>HybridHadronization</td>
+<td>Partons handed over before the hydro's start are followed along their line until they meet fluid above Tc (bounded by the stored evolution), then propagated to the surface as the others.</td>
+<td>They were read as outside the fluid (no cells before tau0, and a fluid fed by string sources is still below Tc just after it) and hadronized where they were (bug item 16).</td>
+<td><code>8975616b</code>, <code>d0cdc254</code></td>
 </tr>
 </tbody>
 </table>
@@ -3127,10 +3235,22 @@
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/be68bc85"><code>be68bc85</code></a> (<a href="https://github.com/JETSCAPE/X-SCAPE/pull/165">#165</a>)</td>
 </tr>
 <tr>
+<td>EvolutionHistory</td>
+<td><code>clear_up_evolution_data()</code> also resets the grid information (sizes, steps, minima).</td>
+<td>The grid of the previous event stayed set on a cleared history.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/127">#127</a></td>
+</tr>
+<tr>
+<td>SMASH afterburner</td>
+<td>SMASH's particle and decay tables are built once per process, guarded in memory and shared by all SMASH modules (initial condition, SMASHNucleus, afterburner); stored tabulations are reused when SMASH's hash matches, and the initial-state wrappers no longer delete them. A warning is printed if the modules name different particle or decay-mode files.</td>
+<td>With the <code>smash_tabulations</code> directory already present (any run after the first), X-SCAPE skipped the setup and the afterburner crashed.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/195">#195</a></td>
+</tr>
+<tr>
 <td>iSS wrapper</td>
-<td>An event with a hydro but no freeze-out surface gives no hadrons and a warning.</td>
+<td>An event with a hydro but no freeze-out surface (none in memory, none from the stored evolution, and <code>surface.dat</code> missing or empty) gives no hadrons and a warning. A surface MUSIC wrote only to file (<code>surface_in_memory</code> 0) is still read.</td>
 <td><code>exit(1)</code>.</td>
-<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/b8487c42"><code>b8487c42</code></a> (<a href="https://github.com/JETSCAPE/X-SCAPE/pull/164">#164</a>)</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/b8487c42"><code>b8487c42</code></a> (<a href="https://github.com/JETSCAPE/X-SCAPE/pull/164">#164</a>, <a href="https://github.com/JETSCAPE/X-SCAPE/pull/178">#178</a>)</td>
 </tr>
 <tr>
 <td>iSS</td>
@@ -3172,7 +3292,7 @@
 <td>Build (CMake)</td>
 <td>OpenMP is enabled per language.</td>
 <td>On macOS <code>OPENMP_FOUND</code> was false: the framework was built without OpenMP and SurfaceFinder and ThermPtnSampler ran on one thread.</td>
-<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/3955cef6"><code>3955cef6</code></a></td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/3955cef6"><code>3955cef6</code></a> (<a href="https://github.com/JETSCAPE/X-SCAPE/pull/177">#177</a>)</td>
 </tr>
 <tr>
 <td>Build (CMake)</td>
@@ -3210,6 +3330,12 @@
 <td>A metallib older than libmusic (a stale build, or a Mac wheel whose metallib and library do not match) made MUSIC run the hydro on the CPU with one warning: the job exited 0 and ran 10-15x slower (O+O event 25 s instead of 1.7 s on an M3 Max), and the job output did not say so.</td>
 <td><a href="https://github.com/jhputschke/MUSIC4GPU/commit/a31f166">MUSIC4GPU <code>a31f166</code></a></td>
 </tr>
+<tr>
+<td>HybridHadronization</td>
+<td>No shuffle of an empty thermal-parton list (all three samplers). A pass with colour singlets only sends them out as they are. A non-finite energy factor of the negative hadrons leaves them unscaled.</td>
+<td>Undefined behaviour and a crash in events without a fluid (bug item 4); <code>std::out_of_range</code> when only photons, leptons or hadrons were left (bug item 14); 0/0 in the scaling (bug item 12).</td>
+<td><code>54069868</code>, <code>78dea306</code>, <code>2c299fa7</code></td>
+</tr>
 </tbody>
 </table>
 <h2 id="enhancements-and-new-features">Enhancements and new features<a class="headerlink" href="#enhancements-and-new-features" title="Permanent link">¶</a></h2>
@@ -3244,6 +3370,11 @@
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/187">#187</a></td>
 </tr>
 <tr>
+<td>Trento</td>
+<td><code>&lt;Trento&gt;&lt;Averaging&gt;</code>: an initial-state profile averaged over many Trento events (<code>&lt;enableAveraging&gt;</code>, <code>&lt;nEvents&gt;</code>), with progress output. Off by default.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/134">#134</a></td>
+</tr>
+<tr>
 <td>ISR</td>
 <td><code>&lt;Hard&gt;&lt;ISR&gt;</code> in the XML task list builds the PythiaIsrMUSIC chain. <code>&lt;JetHadronization&gt;&lt;name&gt;iColored</code>. PythiaIsrGun gets <code>&lt;pTHatBins&gt;</code>. The subtracted hard momentum is reported, with a warning for <code>Subtract_hard_momentum</code> other than 1.</td>
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/164">#164</a></td>
@@ -3272,8 +3403,8 @@
 <tbody>
 <tr>
 <td>Matter, LBT, iColoredHadronization</td>
-<td>Colour flow: Matter's recoils and holes keep their colour flow, LBT partons carry colour tags, and iColoredHadronization closes colour lines that end in the medium (<code>&lt;colour_closure&gt;</code>, default <code>reconnect</code>). See <code>README_ColourFlow.md</code>.</td>
-<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/182">#182</a></td>
+<td>Colour flow: Matter's recoils and holes keep their colour flow, LBT's partons carry colour tags with <code>&lt;Eloss&gt;&lt;Lbt&gt;&lt;colour_tags&gt;1</code> (an experimental opt-in; the default 0 gives them none, as in JETSCAPE, since <code>3e0779d2</code>), and iColoredHadronization closes colour lines that end in the medium (<code>&lt;colour_closure&gt;</code>, default <code>reconnect</code>). See <a href="https://github.com/JETSCAPE/X-SCAPE/blob/contrib/docs/README_ColourFlow.md"><code>docs/README_ColourFlow.md</code></a>.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/182">#182</a>, <code>8f538941</code>, <code>3e0779d2</code></td>
 </tr>
 <tr>
 <td>Energy loss (Matter, LBT)</td>
@@ -3309,6 +3440,36 @@
 <td>CausalLiquefier</td>
 <td><code>&lt;frame&gt;fluid</code>: the diffusion in the rest frame of the background fluid where the droplet was made (the droplet stores that cell's velocity and energy density). Opt-in; a droplet without a usable fluid takes the Bjorken frame.</td>
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/189">#189</a></td>
+</tr>
+<tr>
+<td>HybridHadronization</td>
+<td>In the chain with initial-state radiation: the surface from the slim copy of the evolution, thermal partons sampled again with every hydro event (<code>&lt;nReuseHydro&gt;</code>), the beam remnants as an option (<code>&lt;beam_remnants&gt;</code>, default 0).</td>
+<td><code>1f9b4d13</code></td>
+</tr>
+<tr>
+<td>HybridHadronization</td>
+<td><code>&lt;surface_from_hydro&gt;</code>: the hydro's own freeze-out surface with its freeze-out temperature as Tc (default 1), or SurfaceFinder on the stored evolution at <code>&lt;hydro_Tc&gt;</code> (0, the original design; on a 3+1D MUSIC evolution about 20 times slower per hydro event).</td>
+<td><code>fdf919de</code>, <code>f25ac78f</code></td>
+</tr>
+<tr>
+<td>HybridHadronization</td>
+<td><code>&lt;thermal_partons&gt;0</code>: the medium is ignored (no thermal partons, vacuum propagation), for a vacuum p+p reference in a chain whose events may have a fluid (bug item 7). Default 1.</td>
+<td><code>e148de14</code></td>
+</tr>
+<tr>
+<td>HybridHadronization</td>
+<td><code>&lt;scale_negative_hadrons&gt;</code>: the negative hadrons' common energy factor as a switch, reported (default 1, as before). <code>&lt;reco_prefilter&gt;</code>: an exact pre-filter of thermal partons in recombination (same output). Diagnostics <code>&lt;debug_string_pt&gt;</code>, <code>&lt;debug_bookkeeping&gt;</code> (prints only).</td>
+<td><code>ae76e4c0</code>, <code>cdaa9448</code>, <code>422c6a5d</code>, <code>1c61608e</code></td>
+</tr>
+<tr>
+<td>Hadronization</td>
+<td><code>&lt;JetHadronization&gt;&lt;n_frag&gt;</code>: every event's partons hadronized N times in the job (fragmentation oversamples, any model); Hybrid samples its thermal partons again per sample (<code>&lt;resample_per_sample&gt;</code>). Default 1.</td>
+<td><code>5024c425</code></td>
+</tr>
+<tr>
+<td>ColorlessHadronization</td>
+<td><code>&lt;close_pair_shift&gt;0</code>: no shift of collinear partons along the beam (the shift adds energy, bug item 9). Default 1, as before.</td>
+<td><code>3306f45c</code></td>
 </tr>
 </tbody>
 </table>
@@ -3451,6 +3612,26 @@
 <td>Configs</td>
 <td>Finite-volume solver vs MUSIC comparison configs and run script.</td>
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/136">#136</a></td>
+</tr>
+<tr>
+<td>Configs</td>
+<td><code>config/jetscape_user_AuAu_2stage_MUSIC2_hadrons.xml</code>: one 0-10% Au+Au event with a jet from <code>runJetscape</code> alone (two-stage hydro, MUSIC4GPU settings, iSS on the jet leg with <code>&lt;hydro_id&gt;</code>), the physics of js-contrib's production file. What it cannot do yet without Python (both legs' hadrons, background reuse with iSS, oversampling, seeds per leg, stage 2) and the XML work planned for it: <a href="https://github.com/JETSCAPE/X-SCAPE/blob/contrib/docs/README_MUSIC4GPU.md#example-one-two-stage-auau-event-from-xml"><code>docs/README_MUSIC4GPU.md</code></a>.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/135d74b0"><code>135d74b0</code></a></td>
+</tr>
+<tr>
+<td>Configs</td>
+<td><code>config/jetscape_user_AuAu_2stage_MUSIC2_hadrons.xml</code>: JETSCAPE's AA22 energy loss (arXiv:2204.01163 Table II, Type 3: Matter <code>QhatParametrizationType</code> 5, alphas 0.3, <code>qhatA</code> 10, <code>qhatB</code> 100, <code>vir_factor</code> 0.25; LBT alphas 0.3) and the RHIC bulk tune's 3dMCGlauber parameters, as js-contrib's two-stage production XMLs; was q-hat type 1 with alphas 0.25 (2026-12-02; events before and after not combinable; not validated in the two-stage chain).</td>
+<td><code>hadronization_fixes</code></td>
+</tr>
+<tr>
+<td>Documentation</td>
+<td>README rewritten for 3.0, with the <a href="https://jhputschke.github.io/js-contrib/">js-contrib website</a> as the main guide to installing and running. User documents moved to <code>docs/</code> (<code>README_MUSIC4GPU.md</code>, new, with the MUSIC4GPU part of the old README; <code>README_ColourFlow.md</code>, <code>README_Launcher.md</code>, <code>README_BulkFast.md</code>); the working notes <code>XSCAPE-CodeAnalysis.md</code>, <code>PlanInstall.md</code> and <code>BulkWriterImprovements.md</code> removed (they stay in the git history). Version 3.0 in <code>Version.h</code> and the Doxygen configuration.</td>
+<td></td>
+</tr>
+<tr>
+<td>Development</td>
+<td>An optional git hook that formats the staged C++ and CMake files before each commit (<code>bin/setup-hooks.sh</code>, <code>.githooks/pre-commit</code>, <code>bin/format-staged-files.sh</code>; see CONTRIBUTING.md), and the whole code base formatted with clang-format 14 and cmake-format 0.6.13. CI: macOS builds on macos-15 and macos-26, Ubuntu 24.04 for the format check, <code>actions/checkout@v7</code>.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/128">#128</a>, <a href="https://github.com/JETSCAPE/X-SCAPE/pull/135">#135</a>, <a href="https://github.com/JETSCAPE/X-SCAPE/pull/139">#139</a></td>
 </tr>
 </tbody>
 </table><script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">

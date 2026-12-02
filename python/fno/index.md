@@ -185,7 +185,7 @@ In the future, trained models and training data will also be shared on the OSDF,
 
 A model is only as good as its training set, and js-contrib's productions write it directly in the HDF5 layout of the FNO4d training code (`/arr` of shape `(nevents, 4, nx, ny, neta, ntau)` with `e, vx, vy, vz`, plus the grid as attributes), with no ROOT step in between:
 
-- **Hydro only:** `prod_AuAu_0_10` writes one MUSIC evolution per event (`H5BulkWriter`).
+- **Hydro only:** `prod_AuAu_0_10` writes one MUSIC evolution per event (`H5BulkWriter`). Its medium's string parameters became the RHIC bulk tune on 2026-12-02: Hydro evolutions made before and after are not the same medium: do not mix them in one training set.
 - **Jet + medium pairs:** `prod_AuAu_0_10_jet` runs the two-stage hydro: MUSIC_1 evolves the background, Matter + LBT lose energy in it, and MUSIC_2 evolves the **same** initial condition with the lost energy deposited. Each event is written as a pair: `arr` (with the jet), `arr_bg` (without), the droplets that were deposited (`source/droplets`) and the parton shower (`shower/`). `arr - arr_bg` is the jet's effect alone, the target of a deposition model. How to run it, also on clusters: [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md).
 - **FastHydro** writes the same pair layout with a fast PyTorch solver, for large samples: [FastHydro](https://jhputschke.github.io/js-contrib/python/fasthydro/index.md).
 

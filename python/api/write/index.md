@@ -29,6 +29,7 @@ with js.JobDir("out", "oo_workflow.xml") as job, \
 
 - **The bulk hadrons** of iSS go into a second writer with `tag="bulk_bg"` and `n_samples=` the number of oversamples: call `driver.soft_particlization.use_compact_output()` before the loop and append `driver.soft_particlization.hadron_array().to_dict()` per event. The complete version is `pythonic/oo_workflow.py` in the examples.
 - **Extra keywords** of `append_unit` (`seed=`, `pthat=`, `n_cells=`, ...) are stored per unit, in the file's `units/` table.
+- **Cheap events: `flush_every=N`.** By default every `append_unit` writes its unit at once and flushes the file, so a crashed job loses nothing. For events of a few ms (p+p in vacuum) those small writes cost more than the event. With `HadronH5Writer(..., flush_every=100)` the hadrons, the unit offsets, the `units/` table and the flush are written every 100 units, and the rest at `close()`. The file is the same; after a crash every unit up to the last commit reads back. `run_prod_oo_isr.py --flush-every` sets it (100 with `--vacuum`).
 
 ### What the productions write
 
@@ -44,7 +45,7 @@ The drivers use the other writers on this page themselves:
 
 ## Reference
 
-### `jetscape.hadrons_h5.HadronH5Writer(path, *, tag, n_samples, attrs=None, compression=DEFAULT_COMPRESSION, force=True, keep_bits=None, initiators=False, eta_max=None, charged_only=False, positions=True, hadronization_input=False, partons=False, x_had='none', hadron_scatter=False)`
+### `jetscape.hadrons_h5.HadronH5Writer(path, *, tag, n_samples, attrs=None, compression=DEFAULT_COMPRESSION, force=True, keep_bits=None, initiators=False, eta_max=None, charged_only=False, positions=True, hadronization_input=False, partons=False, x_had='none', hadron_scatter=False, flush_every=1)`
 
 Append units of samples of hadrons (see the module docstring).
 

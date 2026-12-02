@@ -69,7 +69,7 @@ With only the [analysis environment](https://jhputschke.github.io/js-contrib/ins
 
 ## A first event from Python
 
-This runs one O+O event through the whole chain (3D MC-Glauber, Pythia with initial-state radiation, MUSIC, Matter + LBT, hadronization) with the user XML of the Pythonic example, `pythonic/oo_workflow.xml` in the copied examples, and prints what the jet left behind:
+This runs one O+O event through the whole chain (3D MC-Glauber, Pythia with initial-state radiation, MUSIC, Matter, hadronization) with the user XML of the Pythonic example, `pythonic/oo_workflow.xml` in the copied examples, and prints what the jet left behind:
 
 ```python
 import numpy as np

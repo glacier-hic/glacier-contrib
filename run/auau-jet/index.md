@@ -13,7 +13,7 @@ IS (3dMCGlauber) -> Hard (PythiaGun) -> NullPreDynamics
 
 **Why pairs.** Both legs start from the same initial condition and are bit-identical until the first droplet deposits, so `arr - arr_bg` is the jet's effect on the medium and nothing else: no event-by-event fluctuation of the bulk to subtract statistically. The same holds at hadron level: iSS on the jet leg's surface minus iSS on the background's.
 
-The background leg doesn't depend on the jet. So a background can be **shared** by several jets (`--reuse N`, or several pT̂ windows with `--pthat-bins`): MUSIC_1 runs once per background, MUSIC_2 once per jet. MUSIC_2 also starts from MUSIC_1's saved state just before the first droplet can deposit (τ ≈ 1 fm/c), with bit-identical output; this is on by default. The physics settings (EOS, liquefier, Matter and LBT) are discussed in [The physics](https://jhputschke.github.io/js-contrib/about/physics/index.md).
+The background leg doesn't depend on the jet. So a background can be **shared** by several jets (`--reuse N`, or several pT̂ windows with `--pthat-bins`): MUSIC_1 runs once per background, MUSIC_2 once per jet. MUSIC_2 also starts from MUSIC_1's saved state just before the first droplet can deposit (τ ≈ 1 fm/c), with bit-identical output; this is on by default. The physics settings (EOS, liquefier, Matter and LBT) are discussed in [The physics](https://jhputschke.github.io/js-contrib/about/physics/index.md). The energy loss is JETSCAPE's AA22 Type 3 setting (arXiv:2204.01163) since 2026-12-02, q̂ type 1 with α_s 0.25 before; samples from before and after are not combinable.
 
 ## 1. Checks before a campaign
 
@@ -257,6 +257,10 @@ On a cluster, the sizing per GPU type and a 12,000-event SLURM example are in [C
 Pin the image, one per campaign
 
 The moving tags (`cu126`) change with every build, and different builds can differ in the last digits or more. For a campaign use a dated tag (`cu126-<YYYYMMDD>-<commit>`) or the digest, the same one on every machine, and note it: the files don't record which image made them. Run the whole campaign on GPUs: MUSIC's CPU path differs systematically (~0.2 % in multiplicity).
+
+## One hydro leg (`run_prod_jet_single.py`)
+
+When the medium's response to the jet is not needed (inclusive jet and hadron RAA with recoils and holes, JETSCAPE's picture), one MUSIC run per medium, reused for many jets and without the liquefier, is several times cheaper: [Au+Au jets in one stage](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md), with its settings (`config/AuAu_JS_tune_AA22_3d.xml`), options, outputs and costs.
 
 ## After the campaign
 

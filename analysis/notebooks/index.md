@@ -67,6 +67,12 @@ Nch, [pT] and vₙ2 per class are a script, `bulk_obs.py`: [Bulk and flow](https
 
 More on the Pythonic notebooks: [The Pythonic interface](https://jhputschke.github.io/js-contrib/python/pythonic/index.md).
 
+## Au+Au RAA at RHIC
+
+| notebook                                                                                                                                                              | what it shows                                                                                                                                                                                                                                                                           | input                                                                                                      | environment |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------- |
+| [`analysis/AuAu-RHIC/auau_validation.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/AuAu-RHIC/auau_validation.ipynb) | the one-stage Au+Au 200 GeV validation: hadron and charged-jet RAA against PHENIX, STAR and JETSCAPE's published curve, the p+p reference against the p+p data and Pythia 8 ([the page](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/index.md)); tracked with its outputs | the tracked `results/*.json` (no event files needed); to redo them `AUAU_RUN1`, `PP19_ROOT`, `PYTHIA_REFS` | venv        |
+
 ## ROOT
 
 | notebook                                                                                                                                              | what it shows                                                                                                       | input                                                                                 | environment                                               |

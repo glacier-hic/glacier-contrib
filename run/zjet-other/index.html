@@ -928,6 +928,8 @@
       
         
       
+        
+      
     
     
     
@@ -1000,6 +1002,34 @@
     
   
     Your first event
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auau-one-stage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au jets (one stage)
   
 
     
@@ -1397,6 +1427,8 @@
       
         
       
+        
+      
     
     
     
@@ -1578,6 +1610,34 @@
     
   
     O+O
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../analysis/auau-rhic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au R_AA at RHIC: the validation
   
 
     
@@ -3214,6 +3274,11 @@ energy. It runs on the CPU, ~0.02 s per event on the GB10, so 12,000 events take
 </code></pre></div>
 <p>It writes one <code>&lt;stem&gt;_hadrons_jet_frag.h5</code> (attribute <code>vacuum</code>), read like the Pb+Pb jet files.
 Give it seeds of its own: the Pb+Pb campaigns' seeds would give the same Pythia events.</p>
+<p>Matter in vacuum then runs down to the XML's <code>Q0</code> of 2 GeV. The p+p reference that belongs to the
+AA22 energy loss of the two-stage XMLs (since 2026-12-02, <a href="../../about/physics/#4-jet-energy-loss-matter-and-lbt">The physics</a>)
+is JETSCAPE's PP19, with <code>Q0</code> 1 GeV: <code>config/pp19_5020_ZJet.xml</code> has this file's Z+jet hard process with
+PP19's Matter, so for the PP19 reference pass <code>--user-xml $D/pp19_5020_ZJet.xml</code> instead (<code>pp19_5020.xml</code> and
+<code>pp19_5360.xml</code> are the hard-QCD ones for Pb+Pb, O+O and Ne+Ne).</p>
 <h3 id="what-to-know-in-the-files">What to know in the files<a class="headerlink" href="#what-to-know-in-the-files" title="Permanent link">¶</a></h3>
 <ul>
 <li><strong>The Z per event</strong> is in <code>units/</code> of the hadron files (<code>z_pt</code>, <code>z_y</code>, <code>z_phi</code>, <code>z_m</code>,

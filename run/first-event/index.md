@@ -1,6 +1,6 @@
 # Your first event
 
-Before a campaign, run one event through the whole chain and look at what comes out. This page does that twice: first one O+O event at 200 GeV with the Pythonic example `oo_workflow.py` (3D MC-Glauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter + LBT, iColored and iSS: under a minute), then two Au+Au jet events with the production driver of the [two-stage production](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md). You need the [production container](https://jhputschke.github.io/js-contrib/install/container/index.md), the [xscape wheel](https://jhputschke.github.io/js-contrib/install/mac/index.md) on a Mac, or a [source build](https://jhputschke.github.io/js-contrib/install/source/index.md).
+Before a campaign, run one event through the whole chain and look at what comes out. This page does that twice: first one O+O event at 200 GeV with the Pythonic example `oo_workflow.py` (3D MC-Glauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter, iColored and iSS: under a minute), then two Au+Au jet events with the production driver of the [two-stage production](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md). You need the [production container](https://jhputschke.github.io/js-contrib/install/container/index.md), the [xscape wheel](https://jhputschke.github.io/js-contrib/install/mac/index.md) on a Mac, or a [source build](https://jhputschke.github.io/js-contrib/install/source/index.md).
 
 ## 1. One O+O event
 
@@ -39,7 +39,7 @@ cd ~/xscape/examples/pythonic
 python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
 ```
 
-MUSIC runs on the Mac's GPU (Metal) without any setting; the event takes under a minute (27 s on an M3 Max). The LBT tables must have been fetched once (`xscape-fetch-data lbt`, part of the [installation](https://jhputschke.github.io/js-contrib/install/mac/index.md)).
+MUSIC runs on the Mac's GPU (Metal) without any setting; the event takes under a minute (27 s on an M3 Max with Matter + LBT, the example's setting before 2026-12-02). The LBT tables (`xscape-fetch-data lbt`, part of the [installation](https://jhputschke.github.io/js-contrib/install/mac/index.md)) are needed for the Au+Au events below and for Matter + LBT in O+O, not for this event.
 
 **Source build:**
 
@@ -64,15 +64,17 @@ The options of `oo_workflow.py`:
 
 ### What it prints and writes
 
-Between the modules' own log lines (MUSIC, iSS, LBT, Matter), the script prints one line per event and a summary. One event on an M3 Max (source build) gave:
+Between the modules' own log lines (MUSIC, iSS, Matter), the script prints one line per event and a summary. One event on the GB10 (source build, 2026-12-02) gave:
 
 ```text
 oo_workflow: /…/out_oo/oo_workflow.xml
-event 0: 17 final partons, 157350 surface cells, 8361 bulk hadrons, 116 jet hadrons, 15.7 s
+event 0: 8 final partons, 135184 surface cells, 7819 bulk hadrons, 87 jet hadrons, 2.2 s
 oo_workflow: 1 event(s) written, skipped none
   /…/out_oo/oo_workflow_hadrons_jet_frag.h5
   /…/out_oo/oo_workflow_hadrons_bulk_bg.h5
 ```
+
+**The energy loss is Matter alone** (no LBT, no recoils, so no holes), the O+O default since 2026-12-02. Matter + LBT is experimental with iColored (LBT's colour tags and iColored's colour closure): set Matter's `recoil_on` to 1 and put back the `<Lbt>` block that `oo_workflow.xml` keeps as a comment in `<Eloss>`.
 
 The bulk-hadron count is summed over the event's 20 oversamples. In `out_oo/`:
 

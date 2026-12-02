@@ -928,6 +928,8 @@
       
         
       
+        
+      
     
     
     
@@ -1000,6 +1002,34 @@
     
   
     Your first event
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auau-one-stage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au jets (one stage)
   
 
     
@@ -1134,6 +1164,28 @@
     <span class="md-ellipsis">
       
         Hadronization: in the job or afterwards
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-pp-reference-vacuum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The p+p reference: --vacuum
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auau-with-the-same-chain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Au+Au with the same chain
       
     </span>
   </a>
@@ -1312,6 +1364,8 @@
       
         
           
+        
+      
         
       
         
@@ -1511,6 +1565,34 @@
     
   
     O+O
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../analysis/auau-rhic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au R_AA at RHIC: the validation
   
 
     
@@ -2878,6 +2960,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-pp-reference-vacuum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The p+p reference: --vacuum
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#auau-with-the-same-chain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Au+Au with the same chain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2939,7 +3043,8 @@
 <p><code>prod_OO_isr</code> runs O+O collisions at 200 GeV with X-SCAPE's initial-state radiation (ISR)
 workflow: the hard scattering's incoming partons are showered backward in time by iMATTER,
 the 3D MC-Glauber strings are made from what the hard scattering left, MUSIC evolves that
-medium, and Matter + LBT shower the jets through it. The jet hadrons come from
+medium, and Matter showers the jets through it (Matter + LBT with <code>--eloss matter+lbt</code>, an
+experimental option for iColored). The jet hadrons come from
 iColoredHadronization, which follows the colour flow of the ISR and the beam remnants; the
 bulk hadrons from iSS. Use it for small-system studies where the hard process and the bulk
 come from the same nucleon–nucleon collisions: multiplicity and centrality biases of
@@ -2951,7 +3056,7 @@ parameters are those of X-SCAPE's O+O example, tuned at 200 GeV.</p>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>          -&gt; IsrManager / iMATTER       ISR, backward in time
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>          -&gt; MCGlauberGenString         strings, the hard partons' momentum subtracted
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a> -&gt; MUSIC                              ONE hydro run per event
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a> -&gt; Eloss: Matter + LBT in the medium   the final-state shower
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a> -&gt; Eloss: Matter in the medium         the final-state shower (--eloss matter+lbt: + LBT)
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a> -&gt; JetHadronization: iColored          jet hadrons, in the job
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a> -&gt; SoftParticlization: iSS             bulk hadrons, in the job or later
 </code></pre></div>
@@ -2959,7 +3064,8 @@ parameters are those of X-SCAPE's O+O example, tuned at 200 GeV.</p>
 <li><strong>One MUSIC run per event, no pair.</strong> The medium is made from what each event's hard
   scattering left (its partons' momentum is subtracted from the colliding nucleons), so a
   medium belongs to one hard event: there is no background leg, no jet − background, no
-  hydro reuse, and no jet deposition into the fluid.</li>
+  hydro reuse (Au+Au can opt in: <a href="#auau-with-the-same-chain">below</a>), and no jet deposition into
+  the fluid.</li>
 <li><strong>Every event is hard-triggered:</strong> exactly one hard scattering, at a binary collision drawn
   uniformly. <code>glauber_ncoll</code> is recorded per event to weight the geometry
   (<a href="../../analysis/oo/">O+O analysis</a>). Centrality comes from the impact parameter: the
@@ -3061,6 +3167,89 @@ On SLURM: <code>PROD=oo</code> for <code>utils/slurm_hadronize.sh</code> (<a hre
 <p>The bulk made in the job and afterwards are sampled alike (both use <code>config/hadronize.xml</code>);
 only the seeds differ. An event at hadron level is unit <em>i</em> of the jet file plus unit <em>i</em> of
 the bulk file; the bulk's N oversamples share one fluid.</p>
+<h2 id="the-pp-reference-vacuum">The p+p reference: <code>--vacuum</code><a class="headerlink" href="#the-pp-reference-vacuum" title="Permanent link">¶</a></h2>
+<p><code>--vacuum</code> runs the same chain without a medium: no pre-equilibrium, MUSIC or LBT, Matter in
+vacuum, no hydro or particlize file. 3D MC-Glauber still runs, because PythiaIsrGun puts the
+hard scattering at a binary collision and iColoredHadronization takes the beam remnants from
+it. p+p and O+O are thus hadronized the same way, which is what R_AA needs, and the jet file
+has the same per-event record and per-window cross sections as the O+O one, so the same
+analysis reads both.</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>python<span class="w"> </span>run_prod_oo_isr.py<span class="w"> </span>--vacuum<span class="w"> </span>--user-xml<span class="w"> </span>../config/pp200_isr_vacuum.xml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">       </span>--events<span class="w"> </span><span class="m">2100</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">1</span><span class="w"> </span>--pthat-bins<span class="w"> </span><span class="m">5</span>-7,7-9,9-11,11-15,15-20,20-30,30-60<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">       </span>--pythia-line<span class="w"> </span><span class="s2">"SigmaProcess:alphaSvalue = 0.13"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">       </span>--pythia-line<span class="w"> </span><span class="s2">"MultipartonInteractions:alphaSvalue = 0.13"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">       </span>--store-hadronization-input<span class="w"> </span>--eloss-threads<span class="w"> </span><span class="m">0</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>./run_jobs.sh<span class="w"> </span>-j<span class="w"> </span><span class="m">16</span><span class="w"> </span><span class="m">40</span><span class="w"> </span><span class="m">2100</span><span class="w"> </span><span class="m">0</span><span class="w"> </span>out_pp<span class="w"> </span>--vacuum<span class="w"> </span>--user-xml<span class="w"> </span>../config/pp200_isr_vacuum.xml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">       </span>--pthat-bins<span class="w"> </span><span class="m">5</span>-7,7-9,9-11,11-15,15-20,20-30,30-60<span class="w"> </span>--eloss-threads<span class="w"> </span><span class="m">0</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>python<span class="w"> </span>run_prod_oo_isr.py<span class="w"> </span>--vacuum<span class="w"> </span>--events<span class="w"> </span><span class="m">20</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">1</span><span class="w"> </span>--pthat-bins<span class="w"> </span><span class="m">10</span>-20,20-40
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">            </span><span class="c1"># O+O (the default XML) without a medium: the vacuum reference of the same system</span>
+</code></pre></div>
+<ul>
+<li><strong><code>config/pp200_isr_vacuum.xml</code></strong>: p+p at 200 GeV with the O+O 3D MC-Glauber settings,
+  pT̂ 5–60 GeV, <code>MultipartonInteractions:pTmin = 5.0</code>, Matter <code>Q0</code> 2 and <code>vir_factor</code> 0.25
+  (iMATTER reads both there), iColored. The windows start at 5 GeV, above iMATTER's floor
+  Q0/√vir_factor (4 GeV at 0.25): below it a hard scattering gets no initial-state radiation.
+  Copy it to change <code>Q0</code> or <code>vir_factor</code>.</li>
+<li><strong>Pythia settings from the command line</strong>: <code>--pythia-line</code> goes to the hard process
+  (α_s, the MPI cut, the PDF), <code>--hadronization-line</code> to iColored's Pythia (e.g.
+  <code>"StringFlav:probStoUD = 0.25"</code>). Both repeat and are recorded in the files.</li>
+<li><strong>Fragmentation settings afterwards</strong>: with <code>--store-hadronization-input</code>,
+  <code>rehadronize_jets.py --line "StringFlav:probStoUD = 0.3"</code> redoes the jet hadrons of the same
+  showers with that setting; with the stored seeds the result is exactly that of a job run with
+  it. A fragmentation parameter can be scanned without rerunning the events.</li>
+<li><strong>Output</strong>: only <code>&lt;proj&gt;&lt;targ&gt;_isr_vacuum_seedNNNN_hadrons_jet_frag.h5</code> and the <code>.json</code>.
+  <code>HadronFileReader(OUTDIR)</code> reads the campaign (the jet file is marked as a hadrons-only
+  job's, like every job without a particlize file), with the windows and
+  <code>pthat_bin_sigma(k)</code>. Weight with the per-window cross sections as for O+O
+  (<a href="../../analysis/oo/">O+O analysis</a>); every event is one hard scattering, no <code>glauber_ncoll</code>
+  weight in p+p.</li>
+<li><strong>Speed</strong>: about 11 ms per event on one core (GB10, seven windows 5–60 GeV, about 4.6 ms at
+  5–7 GeV), the same as <code>runJetscape</code> on the job's XML. Set <code>OMP_NUM_THREADS=1</code> and
+  <code>--eloss-threads 0</code> and run one job per core; no GPU is used.</li>
+</ul>
+<h2 id="auau-with-the-same-chain">Au+Au with the same chain<a class="headerlink" href="#auau-with-the-same-chain" title="Permanent link">¶</a></h2>
+<p>The O+O chain runs Au+Au too, by default with one MUSIC run per event, so jets and
+the medium come from the same nucleon–nucleon collisions as in O+O: ISR, strings, iColored with
+the real beam remnants. Use it to test an O+O setting (energy loss, hadronization) against Au+Au
+data; the command below is the Au+Au calibration of the RHIC tune, with Matter + LBT as it was run (the
+one-stage validation of JETSCAPE's released chain is <code>analysis/AuAu-RHIC</code>). Add to the O+O command:</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>python<span class="w"> </span>run_prod_oo_isr.py<span class="w"> </span>--user-xml<span class="w"> </span>../config/OO_MCGlauber_MUSIC_isr_rhictune.xml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span>--events<span class="w"> </span><span class="m">50</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">1</span><span class="w"> </span>--pthat-bins<span class="w"> </span><span class="m">23</span>-30<span class="w"> </span>--b-min<span class="w"> </span><span class="m">0</span><span class="w"> </span>--b-max<span class="w"> </span><span class="m">4</span>.7<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span>--xml-set<span class="o">=</span>IS/MCGlauber/projectile<span class="o">=</span>Au<span class="w"> </span>--xml-set<span class="o">=</span>IS/MCGlauber/target<span class="o">=</span>Au<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span>--xml-set<span class="o">=</span>IS/MCGlauber/nucleon_configuration_from_file<span class="o">=</span><span class="m">0</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span>--xml-set<span class="o">=</span>IS/grid_max_x<span class="o">=</span><span class="m">13</span><span class="w"> </span>--xml-set<span class="o">=</span>IS/grid_max_y<span class="o">=</span><span class="m">13</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span>--parton-ymax<span class="w"> </span><span class="m">1</span>.0<span class="w"> </span>--parton-y-mode<span class="w"> </span>any<span class="w"> </span>--eloss<span class="w"> </span>matter+lbt<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span>--no-particlize<span class="w"> </span>--no-hydro-file<span class="w"> </span>--eta-max<span class="w"> </span><span class="m">5</span>.2<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span>--store-partons<span class="w"> </span>--store-hadronization-input<span class="w"> </span>--outdir<span class="w"> </span>OUT
+</code></pre></div>
+<ul>
+<li><code>--b-max 4.7</code> is 0–10 % of the Au+Au cross section (geometric); the generated nucleon
+  positions replace O+O's from file, and MUSIC's grid is ±13 fm.</li>
+<li><code>--store-partons --store-hadronization-input</code> keep the holes and the hadronization input, for
+  the hole subtraction and for re-hadronizing the same partons later.</li>
+<li>An Au+Au event is much heavier than an O+O one: about 3,000 events/h on 2 × RTX 3090
+  (10 jobs per GPU), against O+O's 13,700.</li>
+</ul>
+<p><strong>Hydro reuse for Au+Au (<code>--reuse N</code>, opt-in).</strong> In Au+Au the hard-momentum subtraction changes the
+bulk by about 0.1 %, so a medium made for one hard event can serve others. <code>--reuse N</code> runs MUSIC once
+every N events; 3dMCGlauber, the ISR, the hard scattering and its strings and remnants still run
+every event, so each jet keeps its own nucleon configuration and production point, but the
+medium was made for another event. Add <code>--reuse 20</code> (and <code>--events</code> a multiple of 20) to the
+command above.</p>
+<ul>
+<li>Needs X-SCAPE with the <code>&lt;allowReuseWithISR&gt;</code> opt-in (<code>oo_rhic_run</code> 3306f45c and later; images
+  <code>cu124-oo_rhic_run</code> from 2026-11-28, <code>cu124-20261128-3306f45</code>). The driver sets it with
+  <code>setReuseHydro</code> and <code>nReuseHydro</code>; without the opt-in X-SCAPE refuses reuse with ISR.</li>
+<li>Implies <code>--no-particlize --no-hydro-file</code>; not with <code>--vacuum</code>, <code>--bulk-hadrons</code> or
+  <code>--keep-primaries</code>: jets and jet hadrons only, no bulk observables.</li>
+<li>Events that share a medium are correlated: group them for the errors. <code>units/</code> records
+  <code>hydro_event</code> (the medium's index in the job), <code>reuse_index</code>, <code>hydro_ran</code> and the medium's
+  Glauber values (<code>hydro_glauber_b</code>, <code>_npart</code>, <code>_ncoll</code>) next to the jet event's (<code>glauber_*</code>).</li>
+<li>Not for O+O: there the hard scattering changes the medium noticeably, so every event keeps its
+  own MUSIC run. Checked for central Au+Au against one MUSIC run per event; for other centralities
+  check it again (the jet's production point no longer follows the medium's hot spots).</li>
+<li>About 25,000 events/h of 0–10 % Au+Au with <code>--reuse 20</code> on the GB10 (10 jobs).</li>
+</ul>
 <h2 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -3080,6 +3269,11 @@ the bulk file; the bulk's N oversamples share one fluid.</p>
 <td><code>--pthat-bins A-B,C-D,…</code></td>
 <td></td>
 <td>K windows in one job, one Pythia each, event <em>i</em> in window <em>i</em> mod K; no background is shared. Use a multiple of K events</td>
+</tr>
+<tr>
+<td><code>--reuse N</code></td>
+<td>1</td>
+<td>Au+Au only: one MUSIC run per N events (opt-in, X-SCAPE with <code>&lt;allowReuseWithISR&gt;</code>): <a href="#auau-with-the-same-chain">hydro reuse</a>. <code>--events</code> a multiple of N; any N works with <code>--pthat-bins</code></td>
 </tr>
 <tr>
 <td><code>--parton-ymax Y</code>, <code>--parton-y-mode {both,any}</code></td>
@@ -3112,6 +3306,21 @@ the bulk file; the bulk's N oversamples share one fluid.</p>
 <td>store less, as for <code>hadronize.py</code>, on both in-job hadron files</td>
 </tr>
 <tr>
+<td><code>--flush-every N</code></td>
+<td>100 with <code>--vacuum</code>, else 1</td>
+<td>commit the in-job hadron files every N events (offsets, per-event record, flush) instead of every event: the same file, much faster for events of a few ms; after a crash every committed event reads back</td>
+</tr>
+<tr>
+<td><code>--vacuum</code></td>
+<td></td>
+<td>no medium: the <a href="#the-pp-reference-vacuum">p+p reference</a>, or O+O without a medium</td>
+</tr>
+<tr>
+<td><code>--pythia-line LINE</code>, <code>--hadronization-line LINE</code></td>
+<td></td>
+<td>add a Pythia setting to the hard process or to iColored's Pythia (repeatable, recorded)</td>
+</tr>
+<tr>
 <td><code>--keep-primaries N</code></td>
 <td></td>
 <td>with <code>--bulk-hadrons</code>: also the undecayed bulk hadrons of the first N oversamples, for SMASH later</td>
@@ -3122,14 +3331,29 @@ the bulk file; the bulk's N oversamples share one fluid.</p>
 <td>how iColored closes colour lines that end in the medium: <code>reconnect</code>, <code>reconnect_global</code>, <code>thermal</code>, <code>fake</code>, <code>none</code></td>
 </tr>
 <tr>
+<td><code>--eloss matter\|matter+lbt</code></td>
+<td>by the jet hadronization: <code>matter</code> for iColored, <code>matter+lbt</code> for Hybrid</td>
+<td>the energy loss in the medium: Matter alone (no LBT, no recoils) or Matter with recoils + LBT. With iColored <code>matter+lbt</code> is experimental (LBT's colour tags and the colour closure); it was the default until 2026-12-02</td>
+</tr>
+<tr>
 <td><code>--matter-only</code></td>
 <td></td>
-<td>Matter alone, no LBT and no recoils: a reference for colour studies</td>
+<td>the same as <code>--eloss matter</code></td>
+</tr>
+<tr>
+<td><code>--lbt-colour-tags 0\|1</code></td>
+<td>by the jet hadronization: 1 for iColored with <code>--eloss matter+lbt</code>, 0 for Hybrid</td>
+<td>LBT's colour tags (X-SCAPE's <code>&lt;Eloss&gt;&lt;Lbt&gt;&lt;colour_tags&gt;</code>, default 0 since 2026-12-02, as in JETSCAPE); iColored with LBT needs them</td>
+</tr>
+<tr>
+<td><code>--jet-hadronization hybrid</code></td>
+<td><code>icolored</code></td>
+<td>X-SCAPE's HybridHadronization in the job, with Matter + LBT, LBT's colour tags off, <code>&lt;eCMforHadronization&gt;</code> 0 with a nucleus (the collision energy in p+p) and no thermal partons with <code>--vacuum</code>; its options <code>--hybrid-remnants</code> (default 0), <code>--hybrid-surface hydro\|finder</code> (MUSIC's surface, or the original SurfaceFinder, about 20 times slower), <code>--hybrid-original</code> (every fix with a switch at its original value; X-SCAPE's <a href="https://github.com/JETSCAPE/X-SCAPE/blob/contrib/docs/README_HadronizationFixes.md"><code>docs/README_HadronizationFixes.md</code></a>); details in <code>prod_OO_isr/README.md</code>, "Energy loss and hadronization defaults"</td>
 </tr>
 <tr>
 <td><code>--store-hadronization-input</code></td>
 <td></td>
-<td>keep what was handed to Pythia, so <code>rehadronize_jets.py</code> can redo the jet hadrons later</td>
+<td>keep what was handed to Pythia, so <code>rehadronize_jets.py</code> can redo the jet hadrons later: decays off, new seeds, other Pythia settings (<code>--line</code>)</td>
 </tr>
 <tr>
 <td><code>--no-subtraction</code></td>

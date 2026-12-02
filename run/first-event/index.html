@@ -15,7 +15,7 @@
         <link rel="prev" href="../">
       
       
-        <link rel="next" href="../auau-jet/">
+        <link rel="next" href="../auau-one-stage/">
       
       
         
@@ -928,6 +928,8 @@
       
         
       
+        
+      
     
     
     
@@ -1139,6 +1141,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../auau-one-stage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au jets (one stage)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../auau-jet/" class="md-nav__link">
         
   
@@ -1318,6 +1348,8 @@
       
         
           
+        
+      
         
       
         
@@ -1517,6 +1549,34 @@
     
   
     O+O
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../analysis/auau-rhic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au R_AA at RHIC: the validation
   
 
     
@@ -2951,7 +3011,7 @@
 <p>Before a campaign, run one event through the whole chain and look at what comes out. This
 page does that twice: first one O+O event at 200 GeV with the Pythonic example
 <code>oo_workflow.py</code> (3D MC-Glauber, Pythia with initial-state radiation, MUSIC on the GPU,
-Matter + LBT, iColored and iSS: under a minute), then two Au+Au jet events with the
+Matter, iColored and iSS: under a minute), then two Au+Au jet events with the
 production driver of the <a href="../auau-jet/">two-stage production</a>. You need the
 <a href="../../install/container/">production container</a>, the <a href="../../install/mac/">xscape wheel</a> on
 a Mac, or a <a href="../../install/source/">source build</a>.</p>
@@ -2992,8 +3052,9 @@ batch script, or after <code>salloc</code>).</p>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>python<span class="w"> </span>oo_workflow.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/xscape/out_oo
 </code></pre></div>
 <p>MUSIC runs on the Mac's GPU (Metal) without any setting; the event takes under a minute
-(27 s on an M3 Max). The LBT tables must have been fetched once (<code>xscape-fetch-data lbt</code>,
-part of the <a href="../../install/mac/">installation</a>).</p>
+(27 s on an M3 Max with Matter + LBT, the example's setting before 2026-12-02). The LBT tables
+(<code>xscape-fetch-data lbt</code>, part of the <a href="../../install/mac/">installation</a>) are needed for the Au+Au
+events below and for Matter + LBT in O+O, not for this event.</p>
 </div>
 <div class="tabbed-block">
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/pythonic
@@ -3054,14 +3115,17 @@ overrides both).</p>
 </tbody>
 </table>
 <h3 id="what-it-prints-and-writes">What it prints and writes<a class="headerlink" href="#what-it-prints-and-writes" title="Permanent link">¶</a></h3>
-<p>Between the modules' own log lines (MUSIC, iSS, LBT, Matter), the script prints one line per
-event and a summary. One event on an M3 Max (source build) gave:</p>
+<p>Between the modules' own log lines (MUSIC, iSS, Matter), the script prints one line per
+event and a summary. One event on the GB10 (source build, 2026-12-02) gave:</p>
 <div class="language-text highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>oo_workflow: /…/out_oo/oo_workflow.xml
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>event 0: 17 final partons, 157350 surface cells, 8361 bulk hadrons, 116 jet hadrons, 15.7 s
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>event 0: 8 final partons, 135184 surface cells, 7819 bulk hadrons, 87 jet hadrons, 2.2 s
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>oo_workflow: 1 event(s) written, skipped none
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  /…/out_oo/oo_workflow_hadrons_jet_frag.h5
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>  /…/out_oo/oo_workflow_hadrons_bulk_bg.h5
 </code></pre></div>
+<p><strong>The energy loss is Matter alone</strong> (no LBT, no recoils, so no holes), the O+O default since 2026-12-02.
+Matter + LBT is experimental with iColored (LBT's colour tags and iColored's colour closure): set Matter's
+<code>recoil_on</code> to 1 and put back the <code>&lt;Lbt&gt;</code> block that <code>oo_workflow.xml</code> keeps as a comment in <code>&lt;Eloss&gt;</code>.</p>
 <p>The bulk-hadron count is summed over the event's 20 oversamples. In <code>out_oo/</code>:</p>
 <table>
 <thead>
@@ -3383,13 +3447,13 @@ same initial condition and are bit-identical until the first droplet deposits. W
         
         
           
-          <a href="../auau-jet/" class="md-footer__link md-footer__link--next" aria-label="Next: Au+Au jets (two stages)">
+          <a href="../auau-one-stage/" class="md-footer__link md-footer__link--next" aria-label="Next: Au+Au jets (one stage)">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Au+Au jets (two stages)
+                Au+Au jets (one stage)
               </div>
             </div>
             <div class="md-footer__button md-icon">

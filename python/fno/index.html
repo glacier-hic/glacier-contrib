@@ -926,6 +926,8 @@
       
         
       
+        
+      
     
     
     
@@ -995,6 +997,34 @@
     
   
     Your first event
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../run/auau-one-stage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au jets (one stage)
   
 
     
@@ -1212,6 +1242,8 @@
       
         
       
+        
+      
     
     
     
@@ -1393,6 +1425,34 @@
     
   
     O+O
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../analysis/auau-rhic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au R_AA at RHIC: the validation
   
 
     
@@ -3267,7 +3327,8 @@ HDF5 layout of the FNO4d training code (<code>/arr</code> of shape
 <code>(nevents, 4, nx, ny, neta, ntau)</code> with <code>e, vx, vy, vz</code>, plus the grid as attributes), with no
 ROOT step in between:</p>
 <ul>
-<li><strong>Hydro only:</strong> <code>prod_AuAu_0_10</code> writes one MUSIC evolution per event (<code>H5BulkWriter</code>).</li>
+<li><strong>Hydro only:</strong> <code>prod_AuAu_0_10</code> writes one MUSIC evolution per event (<code>H5BulkWriter</code>). Its medium's
+  string parameters became the RHIC bulk tune on 2026-12-02: Hydro evolutions made before and after are not the same medium: do not mix them in one training set.</li>
 <li><strong>Jet + medium pairs:</strong> <code>prod_AuAu_0_10_jet</code> runs the two-stage hydro: MUSIC_1 evolves the
   background, Matter + LBT lose energy in it, and MUSIC_2 evolves the <strong>same</strong> initial condition
   with the lost energy deposited. Each event is written as a pair: <code>arr</code> (with the jet),

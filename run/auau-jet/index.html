@@ -12,7 +12,7 @@
         <link rel="canonical" href="https://jhputschke.github.io/js-contrib/run/auau-jet/">
       
       
-        <link rel="prev" href="../first-event/">
+        <link rel="prev" href="../auau-one-stage/">
       
       
         <link rel="next" href="../oo-isr/">
@@ -928,6 +928,8 @@
       
         
       
+        
+      
     
     
     
@@ -1000,6 +1002,34 @@
     
   
     Your first event
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auau-one-stage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au jets (one stage)
   
 
     
@@ -1224,6 +1254,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#one-hydro-leg-run_prod_jet_singlepy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One hydro leg (run_prod_jet_single.py)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#after-the-campaign" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1401,6 +1442,8 @@
       
         
           
+        
+      
         
       
         
@@ -1600,6 +1643,34 @@
     
   
     O+O
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../analysis/auau-rhic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au R_AA at RHIC: the validation
   
 
     
@@ -3078,6 +3149,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#one-hydro-leg-run_prod_jet_singlepy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One hydro leg (run_prod_jet_single.py)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#after-the-campaign" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3137,7 +3219,9 @@ jets (<code>--reuse N</code>, or several pT̂ windows with <code>--pthat-bins</c
 background, MUSIC_2 once per jet. MUSIC_2 also starts from MUSIC_1's saved state just before
 the first droplet can deposit (τ ≈ 1 fm/c), with bit-identical output; this is on by default.
 The physics settings (EOS, liquefier, Matter and LBT) are discussed in
-<a href="../../about/physics/">The physics</a>.</p>
+<a href="../../about/physics/">The physics</a>. The energy loss is JETSCAPE's AA22 Type 3 setting
+(arXiv:2204.01163) since 2026-12-02, q̂ type 1 with α_s 0.25 before; samples from before and after
+are not combinable.</p>
 <h2 id="1-checks-before-a-campaign">1. Checks before a campaign<a class="headerlink" href="#1-checks-before-a-campaign" title="Permanent link">¶</a></h2>
 <p>The driver <code>run_prod_jet.py</code> runs one job: one seed, N events. Run these from the production
 folder (in the container: <code>/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/prod_AuAu_0_10_jet</code>,
@@ -3584,6 +3668,11 @@ the digest, the same one on every machine, and note it: the files don't record w
 image made them. Run the whole campaign on GPUs: MUSIC's CPU path differs systematically
 (~0.2 % in multiplicity).</p>
 </div>
+<h2 id="one-hydro-leg-run_prod_jet_singlepy">One hydro leg (<code>run_prod_jet_single.py</code>)<a class="headerlink" href="#one-hydro-leg-run_prod_jet_singlepy" title="Permanent link">¶</a></h2>
+<p>When the medium's response to the jet is not needed (inclusive jet and hadron R<sub>AA</sub> with
+recoils and holes, JETSCAPE's picture), one MUSIC run per medium, reused for many jets and without
+the liquefier, is several times cheaper: <a href="../auau-one-stage/">Au+Au jets in one stage</a>, with its
+settings (<code>config/AuAu_JS_tune_AA22_3d.xml</code>), options, outputs and costs.</p>
 <h2 id="after-the-campaign">After the campaign<a class="headerlink" href="#after-the-campaign" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>Watch and check it:</strong> <code>utils/jobmon.py OUTDIR --watch</code>, and the deposition check
@@ -3743,7 +3832,7 @@ and <a href="https://github.com/jhputschke/js-contrib/blob/main/docs/README_2sta
       <nav class="md-footer__inner md-grid" aria-label="Footer">
         
           
-          <a href="../first-event/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Your first event">
+          <a href="../auau-one-stage/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Au+Au jets (one stage)">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
@@ -3753,7 +3842,7 @@ and <a href="https://github.com/jhputschke/js-contrib/blob/main/docs/README_2sta
                 Previous
               </span>
               <div class="md-ellipsis">
-                Your first event
+                Au+Au jets (one stage)
               </div>
             </div>
           </a>

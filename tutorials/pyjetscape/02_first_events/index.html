@@ -926,6 +926,8 @@
       
         
       
+        
+      
     
     
     
@@ -995,6 +997,34 @@
     
   
     Your first event
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../run/auau-one-stage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au jets (one stage)
   
 
     
@@ -1212,6 +1242,8 @@
       
         
       
+        
+      
     
     
     
@@ -1393,6 +1425,34 @@
     
   
     O+O
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../analysis/auau-rhic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au R_AA at RHIC: the validation
   
 
     
@@ -3515,7 +3575,9 @@ every event. Which modules run, and with which settings, is set by two XML files
 <strong>main XML</strong> (<code>config/jetscape_main.xml</code>), which holds a default for every setting, and the
 <strong>user XML</strong>, which names the modules of this run and changes what differs from the
 defaults. We start from the user XML of the example <code>pythonic/oo_workflow.py</code> (its
-<a href="https://jhputschke.github.io/js-contrib/run/first-event/">page</a>). It runs the physics settings of the O+O production.</p>
+<a href="https://jhputschke.github.io/js-contrib/run/first-event/">page</a>). It runs the physics settings of the O+O production; its energy loss is Matter alone (the O+O default since
+2026-12-02), and this tutorial switches LBT on as well (Matter + LBT, experimental with iColored), so that the
+showers carry recoils and holes.</p>
 <p>From the first stage to the last:</p>
 <ol>
 <li><strong>Initial state</strong> (3dMCGlauber). The nucleons of the two oxygen nuclei are placed in
@@ -3580,6 +3642,15 @@ hadrons</em>).</li>
 
 <span class="n">tree</span> <span class="o">=</span> <span class="n">ET</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">TEMPLATE</span><span class="p">)</span>
 <span class="n">root</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">getroot</span><span class="p">()</span>
+<span class="c1"># The example XML runs Matter alone, the O+O default since 2026-12-02. This tutorial switches LBT on (Matter's</span>
+<span class="c1"># recoils and the &lt;Lbt&gt; block, experimental with iColored), so that the showers below have recoils and holes.</span>
+<span class="n">eloss</span> <span class="o">=</span> <span class="n">root</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"Eloss"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">eloss</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"Lbt"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">eloss</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"Matter/recoil_on"</span><span class="p">)</span><span class="o">.</span><span class="n">text</span> <span class="o">=</span> <span class="s2">" 1 "</span>
+    <span class="n">lbt</span> <span class="o">=</span> <span class="n">ET</span><span class="o">.</span><span class="n">SubElement</span><span class="p">(</span><span class="n">eloss</span><span class="p">,</span> <span class="s2">"Lbt"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">tag</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">"Lbt"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"Q0"</span><span class="p">,</span> <span class="s2">"2.0"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"in_vac"</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"only_leading"</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"hydro_Tc"</span><span class="p">,</span> <span class="s2">"0.16"</span><span class="p">),</span>
+                     <span class="p">(</span><span class="s2">"alphas"</span><span class="p">,</span> <span class="s2">"0.25"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"run_alphas"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"colour_tags"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">)):</span>
+        <span class="n">ET</span><span class="o">.</span><span class="n">SubElement</span><span class="p">(</span><span class="n">lbt</span><span class="p">,</span> <span class="n">tag</span><span class="p">)</span><span class="o">.</span><span class="n">text</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">" </span><span class="si">{</span><span class="n">val</span><span class="si">}</span><span class="s2"> "</span>
 <span class="n">get</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">path</span><span class="p">:</span> <span class="n">root</span><span class="o">.</span><span class="n">findtext</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
 
 <span class="n">stages</span> <span class="o">=</span> <span class="p">[</span>
@@ -3619,6 +3690,15 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 tree = ET.parse(TEMPLATE)
 root = tree.getroot()
+# The example XML runs Matter alone, the O+O default since 2026-12-02. This tutorial switches LBT on (Matter's
+# recoils and the &lt;Lbt&gt; block, experimental with iColored), so that the showers below have recoils and holes.
+eloss = root.find("Eloss")
+if eloss.find("Lbt") is None:
+    eloss.find("Matter/recoil_on").text = " 1 "
+    lbt = ET.SubElement(eloss, "Lbt")
+    for tag, val in (("name", "Lbt"), ("Q0", "2.0"), ("in_vac", "0"), ("only_leading", "0"), ("hydro_Tc", "0.16"),
+                     ("alphas", "0.25"), ("run_alphas", "1"), ("colour_tags", "1")):
+        ET.SubElement(lbt, tag).text = f" {val} "
 get = lambda path: root.findtext(path).strip()
 
 stages = [

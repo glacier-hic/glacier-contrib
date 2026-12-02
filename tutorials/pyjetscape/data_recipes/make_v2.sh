@@ -80,14 +80,14 @@ pp_ref() {
 
 # ── OO_mini: 15 O+O events with initial-state radiation ───────────────────────────────────
 # O+O at 200 GeV, b < 3 fm (about 0-24%), PythiaIsrGun pTHat > 20 GeV, iMATTER ISR, Matter +
-# LBT in the medium: the hydro file, the particlize file, the jet hadrons and 50 bulk
+# LBT in the medium (--eloss matter+lbt: the driver's default until 2026-12-02, as the data were made): the hydro file, the particlize file, the jet hadrons and 50 bulk
 # oversamples per event, made in the job; then the ROOT files.  Tutorials 02 (without
 # X-SCAPE), 04, 05.
 oo_mini() {
   local D="$OUT/OO_mini"
   log "OO_mini -> $D"
   (cd "$EX/prod_OO_isr" &&
-   $PY run_prod_oo_isr.py --events 15 --seed 301 --bulk-hadrons 50 --outdir "$D" &&
+   $PY run_prod_oo_isr.py --events 15 --seed 301 --eloss matter+lbt --bulk-hadrons 50 --outdir "$D" &&
    $PY ../prod_AuAu_0_10_jet/run_h5toROOT.py "$D" --writer uproot --tags bulk_bg,jet_frag)
 }
 

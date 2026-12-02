@@ -35,7 +35,7 @@ assert ok, f"this tutorial needs {missing}: see 01_check_setup.ipynb"
 
 ## 1. The chain of stages
 
-An X-SCAPE run is a list of *modules*, one per stage of a collision, called in order for every event. Which modules run, and with which settings, is set by two XML files: the **main XML** (`config/jetscape_main.xml`), which holds a default for every setting, and the **user XML**, which names the modules of this run and changes what differs from the defaults. We start from the user XML of the example `pythonic/oo_workflow.py` (its [page](https://jhputschke.github.io/js-contrib/run/first-event/)). It runs the physics settings of the O+O production.
+An X-SCAPE run is a list of *modules*, one per stage of a collision, called in order for every event. Which modules run, and with which settings, is set by two XML files: the **main XML** (`config/jetscape_main.xml`), which holds a default for every setting, and the **user XML**, which names the modules of this run and changes what differs from the defaults. We start from the user XML of the example `pythonic/oo_workflow.py` (its [page](https://jhputschke.github.io/js-contrib/run/first-event/)). It runs the physics settings of the O+O production; its energy loss is Matter alone (the O+O default since 2026-12-02), and this tutorial switches LBT on as well (Matter + LBT, experimental with iColored), so that the showers carry recoils and holes.
 
 From the first stage to the last:
 
@@ -62,6 +62,15 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 tree = ET.parse(TEMPLATE)
 root = tree.getroot()
+# The example XML runs Matter alone, the O+O default since 2026-12-02. This tutorial switches LBT on (Matter's
+# recoils and the <Lbt> block, experimental with iColored), so that the showers below have recoils and holes.
+eloss = root.find("Eloss")
+if eloss.find("Lbt") is None:
+    eloss.find("Matter/recoil_on").text = " 1 "
+    lbt = ET.SubElement(eloss, "Lbt")
+    for tag, val in (("name", "Lbt"), ("Q0", "2.0"), ("in_vac", "0"), ("only_leading", "0"), ("hydro_Tc", "0.16"),
+                     ("alphas", "0.25"), ("run_alphas", "1"), ("colour_tags", "1")):
+        ET.SubElement(lbt, tag).text = f" {val} "
 get = lambda path: root.findtext(path).strip()
 
 stages = [

@@ -15,7 +15,7 @@
         <link rel="prev" href="../hydro-hadrons/">
       
       
-        <link rel="next" href="../bulk/">
+        <link rel="next" href="../auau-rhic/">
       
       
         
@@ -926,6 +926,8 @@
       
         
       
+        
+      
     
     
     
@@ -995,6 +997,34 @@
     
   
     Your first event
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../run/auau-one-stage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au jets (one stage)
   
 
     
@@ -1196,6 +1226,8 @@
       
         
           
+        
+      
         
       
         
@@ -1618,6 +1650,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../auau-rhic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au R_AA at RHIC: the validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -3153,7 +3213,7 @@ hard-triggered, and the hadrons are usually made in the job. Running the product
   H --&gt; ISR["ISR (iMATTER),&lt;br/&gt;backward in time"]
   ISR --&gt; S["strings from what&lt;br/&gt;the hard pair left"]
   S --&gt; M["MUSIC&lt;br/&gt;one hydro per event"]
-  M --&gt; E["Matter + LBT&lt;br/&gt;in MUSIC's medium"]
+  M --&gt; E["Matter (+ LBT with --eloss matter+lbt)&lt;br/&gt;in MUSIC's medium"]
   E --&gt; JH["iColored:&lt;br/&gt;jet hadrons"]
   M --&gt; SP["iSS:&lt;br/&gt;bulk hadrons"]</code></pre>
 <p>What matters for an analysis:</p>
@@ -3167,7 +3227,7 @@ hard-triggered, and the hadrons are usually made in the job. Running the product
 <li><strong>The hard partons' momentum is taken from the strings</strong> (the default): the bulk loses what the
   hard pair and its remnants carry. That biases a multiplicity-based centrality towards
   peripheral, more so at small N_part.</li>
-<li><strong>The jet hadrons are the whole hard nucleon pair:</strong> the dijet showered by Matter + LBT, the
+<li><strong>The jet hadrons are the whole hard nucleon pair:</strong> the dijet showered by Matter (+ LBT), the
   ISR emissions, Pythia's MPI partons and the pair's beam remnants, hadronized together by
   iColored. Their pstat is mostly 1000 (the gun's mark, which the shower's daughters keep); that
   does not mean "unshowered".</li>
@@ -3226,11 +3286,16 @@ hard-triggered, and the hadrons are usually made in the job. Running the product
 --no-hydro-file</code>), 0.13 MB per event; the bulk can then not be resampled later. Download a
 campaign with <code>js_osdf.py download &lt;campaign&gt; --what h5</code> (<a href="../../run/osdf/">Data on the OSDF</a>).</p>
 <div class="admonition warning">
-<p class="admonition-title">Unit i is event i, and <a class="autorefs autorefs-internal" title="              jetscape.hadrons_h5.HadronFileReader(source, *, check_uuid=True)" href="../../python/api/analyse/#jetscape.hadrons_h5.HadronFileReader"><code>HadronFileReader</code></a> does not apply</p>
-<p>Unit i of the jet file and unit i of the bulk file are the same event. Hadron files made in
-the job have no <code>source_uuid</code>, so <code>HadronFileReader</code> and <code>run_h5toROOT.py</code>, made for the
-Au+Au pairs, refuse them. Read them as in §5 (or with <a class="autorefs autorefs-internal" title="              jetscape.hadrons_h5.Hadrons(pid, pstat, p, x, sample_offsets, unit_offsets, attrs=None, units=None)" href="../../python/api/analyse/#jetscape.hadrons_h5.Hadrons"><code>Hadrons</code></a> / <a class="autorefs autorefs-internal" title="              jetscape.hadrons_h5.HadronFile(path)" href="../../python/api/analyse/#jetscape.hadrons_h5.HadronFile"><code>HadronFile</code></a> /
-<a class="autorefs autorefs-internal" title="              HadronArray(pid, pstat, p, x, mass, sample_offsets=None, info=None)" href="../../python/api/analyse/#jetscape.hadron_array.HadronArray"><code>HadronArray</code></a>), and convert them to ROOT as in §13.</p>
+<p class="admonition-title">Unit i is event i; <a class="autorefs autorefs-internal" title="              jetscape.hadrons_h5.HadronFileReader(source, *, check_uuid=True)" href="../../python/api/analyse/#jetscape.hadrons_h5.HadronFileReader"><code>HadronFileReader</code></a> for hadron-file jobs</p>
+<p>Unit i of the jet file and unit i of the bulk file are the same event. A job without a
+particlize file (<code>--no-particlize</code>, <code>--vacuum</code>) marks its jet file as a <code>--hadrons-only</code>
+job's (attribute <code>hadrons_only</code>, <code>units/bg_unit</code> = the event's own unit, as
+<code>pythonic/oo_workflow.py</code> does), so <code>HadronFileReader(OUTDIR)</code> reads the campaign, with the
+pT̂ windows and <code>pthat_bin_sigma(k)</code>. Jobs written before 2026-11-22 lack the marker; add it
+once (the folder's <code>docs/README_OO.md</code>, §2), or read them as in §5 (or with
+<a class="autorefs autorefs-internal" title="              jetscape.hadrons_h5.Hadrons(pid, pstat, p, x, sample_offsets, unit_offsets, attrs=None, units=None)" href="../../python/api/analyse/#jetscape.hadrons_h5.Hadrons"><code>Hadrons</code></a> / <a class="autorefs autorefs-internal" title="              jetscape.hadrons_h5.HadronFile(path)" href="../../python/api/analyse/#jetscape.hadrons_h5.HadronFile"><code>HadronFile</code></a> /
+<a class="autorefs autorefs-internal" title="              HadronArray(pid, pstat, p, x, mass, sample_offsets=None, info=None)" href="../../python/api/analyse/#jetscape.hadron_array.HadronArray"><code>HadronArray</code></a>). <code>run_h5toROOT.py</code>, made for the Au+Au
+pairs, still refuses them: convert them to ROOT as in §13.</p>
 </div>
 <h2 id="3-the-per-event-record">3. The per-event record<a class="headerlink" href="#3-the-per-event-record" title="Permanent link">¶</a></h2>
 <p><code>units/</code> of the jet file (and of an in-job bulk file), <code>diag/</code> of the hydro file and <code>events/</code> of
@@ -3318,8 +3383,8 @@ Npart √s_NN / 2</code>.</p>
 </tr>
 <tr>
 <td>energy loss</td>
-<td>Matter + LBT (current default) or Matter alone (<code>--matter-only</code>, and older campaigns)</td>
-<td>the <code>eloss</code> attribute (absent: Matter alone)</td>
+<td>Matter alone (iColored's default before 2026-10-21 and since 2026-12-02) or Matter + LBT (<code>--eloss matter+lbt</code>, the default in between; experimental with iColored)</td>
+<td>the <code>eloss</code> attribute (absent: Matter alone), <code>eloss_mode</code> since 2026-12-02</td>
 </tr>
 <tr>
 <td>jet colour handling</td>
@@ -3565,8 +3630,11 @@ sample 0 with them:</p>
 <li><strong>Relative to the hard partons:</strong> the initiators of event (file i, unit u) are in the jet file,
   <code>HadronFile(path).initiators(u)</code> → <code>(K, 11)</code>, columns <code>shower, pid, pstat, px, py, pz, E, x, y,
   z, t</code>; the two hardest partons after the ISR are also in <code>parton_{y,pt}_{lead,sub}</code>.</li>
-<li><strong>A p+p reference</strong> with the same chain (ISR, Matter in vacuum, iColored) is not part of the
-  production.</li>
+<li><strong>A p+p reference</strong> with the same chain (ISR, Matter in vacuum, iColored):
+  <code>run_prod_oo_isr.py --vacuum --user-xml ../config/pp200_isr_vacuum.xml</code>
+  (<a href="../../run/oo-isr/#the-pp-reference-vacuum">the p+p reference</a>). Its jet file has this page's
+  layout and per-window cross sections: read and weight it as here, without <code>glauber_ncoll</code>.
+  <code>--vacuum</code> with the O+O XML gives O+O without a medium.</li>
 </ul>
 <h2 id="12-the-hydro-and-particlize-files">12. The hydro and particlize files<a class="headerlink" href="#12-the-hydro-and-particlize-files" title="Permanent link">¶</a></h2>
 <p>With the default outputs:</p>
@@ -3638,6 +3706,14 @@ N_coll-weighted bulk dN_ch/dη on these files is
 </tr>
 </tbody>
 </table>
+<p><strong>The O+O physics run of the RHIC tune</strong> (the selection bias against quenching, with its p+p
+reference) is run and analysed with
+<a href="https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/OO-RHIC"><code>analysis/OO-RHIC</code></a>:
+the samples and their jobs (<code>oo_bias.py</code>), the analysis (<code>oo_analysis_rhic.py</code> and its notebook) and the tune
+XMLs. It is <strong>not vetted, experimental</strong>; the tunes it rests on and the studies (p+p hard tune, bulk tune,
+closure and centrality-bias tests, the reading of the O+O results, the hadronization study) are on js-contrib
+branch <code>oo_rhic_run</code>, not in the main branch. Its samples of 24–25 November 2026 were made with Matter + LBT,
+the driver's default then (<code>--eloss matter+lbt</code> reproduces them).</p>
 <p>The production itself, its options and physics notes:
 <a href="https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md"><code>prod_OO_isr/README.md</code></a>;
 the full analysis guide:
@@ -3809,13 +3885,13 @@ the full analysis guide:
         
         
           
-          <a href="../bulk/" class="md-footer__link md-footer__link--next" aria-label="Next: Bulk and flow">
+          <a href="../auau-rhic/" class="md-footer__link md-footer__link--next" aria-label="Next: Au+Au R_AA at RHIC: the validation">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Bulk and flow
+                Au+Au R_AA at RHIC: the validation
               </div>
             </div>
             <div class="md-footer__button md-icon">

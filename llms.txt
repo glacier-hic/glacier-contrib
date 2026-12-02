@@ -34,8 +34,9 @@ examples, not vetted physics results.
 ## Run
 
 - [Running the productions](https://jhputschke.github.io/js-contrib/run/index.md): what a production is, the drivers and run_jobs.sh, seeds and campaigns
+- [Au+Au jets (one stage)](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md): Au+Au 0-10 % with a jet in one hydro leg reused for many jets (no liquefier); run_prod_jet_single.py, config/AuAu_JS_tune_AA22_3d.xml with all settings, options, outputs, costs, the p+p reference
 - [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md): the main production, Au+Au 0-10 % with a jet in two hydro legs; run_prod_jet.py, run_jobs.sh, hadronize.py
-- [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md): O+O at 200 GeV with initial-state radiation; run_prod_oo_isr.py
+- [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md): O+O at 200 GeV with initial-state radiation; run_prod_oo_isr.py; Au+Au with the same chain
 - [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md): Z+jet, Pb+Pb and other systems by changing the user XML
 - [Extra hard scatterings, O+O and Ne+Ne](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md): extra hard scatterings per event, O+O and Ne+Ne, minimum bias
 - [Clusters, GPUs and monitoring](https://jhputschke.github.io/js-contrib/run/clusters/index.md): jobs per GPU, SLURM, several GPUs, jobmon, checking a run, troubleshooting
@@ -49,6 +50,7 @@ examples, not vetted physics results.
 - [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/index.md): jets with FastJet from Python, areas and background subtraction
 - [Hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/index.md): the hydro pair and the hadron pair together, the jet wake
 - [O+O](https://jhputschke.github.io/js-contrib/analysis/oo/index.md): analysing the O+O production
+- [Au+Au R_AA at RHIC: the validation](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/index.md): the one-stage Au+Au 200 GeV validation of the jet chain with JETSCAPE's AA22 settings against STAR, PHENIX and JETSCAPE's curve; run_validation.sh, the notebook, check_stored.py, run_bulk.sh
 - [Bulk and flow](https://jhputschke.github.io/js-contrib/analysis/bulk/index.md): bulk observables and flow
 - [ROOT and C++](https://jhputschke.github.io/js-contrib/analysis/root/index.md): the ROOT export, uproot, RDataFrame and the C++ reader
 - [Notebooks](https://jhputschke.github.io/js-contrib/analysis/notebooks/index.md): index of the analysis notebooks

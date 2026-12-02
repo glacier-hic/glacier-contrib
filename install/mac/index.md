@@ -115,7 +115,7 @@ python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
 
 `xscape-examples` copies every example into a directory of yours: the production scripts, the Pythonic examples (`pythonic/`), the toy Python modules (`python_modules/`), the analysis notebooks and their XMLs. The examples write next to themselves, so they run from this copy. `xscape-utils` does the same for js-contrib's `utils/` (`jobmon.py`, `prodwizard.py`, `h5_inspect.py`, `remote_transfer/`, ...); you don't need the copy to use them, they are commands of the environment ([Command reference](#command-reference)). Neither ever overwrites: for a fresh copy, give a new directory.
 
-The event is one O+O collision through the whole chain: 3dMCGlauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter + LBT, iColored + iSS. It takes under a minute (27 s on an M3 Max) and writes two hadron files to `~/xscape/out_oo/`. What it did: [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md).
+The event is one O+O collision through the whole chain: 3dMCGlauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter (the O+O default), iColored + iSS. It takes under a minute (27 s on an M3 Max with Matter + LBT, the setting before 2026-12-02) and writes two hadron files to `~/xscape/out_oo/`. What it did: [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md).
 
 ## The rules
 

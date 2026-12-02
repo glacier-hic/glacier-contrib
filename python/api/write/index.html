@@ -926,6 +926,8 @@
       
         
       
+        
+      
     
     
     
@@ -995,6 +997,34 @@
     
   
     Your first event
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../run/auau-one-stage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au jets (one stage)
   
 
     
@@ -1212,6 +1242,8 @@
       
         
       
+        
+      
     
     
     
@@ -1393,6 +1425,34 @@
     
   
     O+O
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../analysis/auau-rhic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au R_AA at RHIC: the validation
   
 
     
@@ -4336,6 +4396,12 @@ production files. Which file holds what is on
   The complete version is <code>pythonic/oo_workflow.py</code> in the examples.</li>
 <li><strong>Extra keywords</strong> of <code>append_unit</code> (<code>seed=</code>, <code>pthat=</code>, <code>n_cells=</code>, ...) are stored per unit,
   in the file's <code>units/</code> table.</li>
+<li><strong>Cheap events: <code>flush_every=N</code>.</strong> By default every <code>append_unit</code> writes its unit at once
+  and flushes the file, so a crashed job loses nothing. For events of a few ms (p+p in vacuum)
+  those small writes cost more than the event. With <code>HadronH5Writer(..., flush_every=100)</code> the
+  hadrons, the unit offsets, the <code>units/</code> table and the flush are written every 100 units, and
+  the rest at <code>close()</code>. The file is the same; after a crash every unit up to the last commit
+  reads back. <code>run_prod_oo_isr.py --flush-every</code> sets it (100 with <code>--vacuum</code>).</li>
 </ul>
 <h3 id="what-the-productions-write">What the productions write<a class="headerlink" href="#what-the-productions-write" title="Permanent link">¶</a></h3>
 <p>The drivers use the other writers on this page themselves:</p>
@@ -4376,7 +4442,7 @@ droplets out of the liquefier during a run.</p>
 
 
 <h3 id="jetscape.hadrons_h5.HadronH5Writer" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>              <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">HadronH5Writer</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">tag</span><span class="p">,</span> <span class="n">n_samples</span><span class="p">,</span> <span class="n">attrs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">compression</span><span class="o">=</span><span class="n">DEFAULT_COMPRESSION</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">keep_bits</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">initiators</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">eta_max</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">charged_only</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">positions</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">hadronization_input</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">partons</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">x_had</span><span class="o">=</span><span class="s1">'none'</span><span class="p">,</span> <span class="n">hadron_scatter</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>              <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">HadronH5Writer</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">tag</span><span class="p">,</span> <span class="n">n_samples</span><span class="p">,</span> <span class="n">attrs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">compression</span><span class="o">=</span><span class="n">DEFAULT_COMPRESSION</span><span class="p">,</span> <span class="n">force</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">keep_bits</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">initiators</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">eta_max</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">charged_only</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">positions</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">hadronization_input</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">partons</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">x_had</span><span class="o">=</span><span class="s1">'none'</span><span class="p">,</span> <span class="n">hadron_scatter</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">flush_every</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span></code>
 
 <a href="#jetscape.hadrons_h5.HadronH5Writer" class="headerlink" title="Permanent link">¶</a></h3>
 

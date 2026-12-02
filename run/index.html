@@ -928,6 +928,8 @@
       
         
       
+        
+      
     
     
     
@@ -1000,6 +1002,34 @@
     
   
     Your first event
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="auau-one-stage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au jets (one stage)
   
 
     
@@ -1217,6 +1247,8 @@
       
         
       
+        
+      
     
     
     
@@ -1398,6 +1430,34 @@
     
   
     O+O
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../analysis/auau-rhic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Au+Au R_AA at RHIC: the validation
   
 
     
@@ -2850,10 +2910,22 @@ for campaigns. In the container they are under
 <td><a href="auau-jet/">Au+Au jets</a></td>
 </tr>
 <tr>
+<td><code>prod_AuAu_0_10_jet</code>, one hydro leg (<code>run_prod_jet_single.py</code>)</td>
+<td>Au+Au with a jet in one MUSIC run that stays as it is (no liquefier), reused for <code>--reuse N</code> jets; Matter + LBT with recoils and holes, Colorless in the job: JETSCAPE's recoil-and-hole picture of jet and hadron suppression</td>
+<td>the jet hadrons with the holes for their subtraction and, by default, the medium's bulk hadrons (<code>--no-bulk-hadrons</code>: jets only); no hydro files</td>
+<td><a href="auau-one-stage/">Au+Au jets in one stage</a></td>
+</tr>
+<tr>
 <td><code>prod_OO_isr</code></td>
-<td>O+O at 200 GeV with initial-state radiation (PythiaIsrGun + iMATTER), one MUSIC run per event, Matter + LBT, iColored jet hadronization</td>
+<td>O+O at 200 GeV with initial-state radiation (PythiaIsrGun + iMATTER), one MUSIC run per event, Matter (+ LBT with <code>--eloss matter+lbt</code>, experimental with iColored), iColored or Hybrid jet hadronization</td>
 <td>the hydro evolution, the jet hadrons, the bulk hadrons (in the job or later)</td>
 <td><a href="oo-isr/">O+O with ISR</a></td>
+</tr>
+<tr>
+<td><code>prod_OO_isr</code> for Au+Au</td>
+<td>the O+O chain with Au nuclei: ISR, one MUSIC run per event or, opt-in, one per N events (<code>--reuse N</code>), Matter (+ LBT experimental), iColored with the real beam remnants</td>
+<td>as O+O</td>
+<td><a href="oo-isr/#auau-with-the-same-chain">Au+Au with the same chain</a></td>
 </tr>
 <tr>
 <td>Z+jet (<code>utils/zjet/</code>)</td>
@@ -2936,7 +3008,8 @@ and uses the same <code>run_jobs.sh</code> as the others:</p>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>./run_jobs.sh<span class="w"> </span>--campaign<span class="w"> </span>mb_a<span class="w"> </span><span class="m">20</span><span class="w"> </span><span class="m">25</span><span class="w"> </span><span class="m">0</span><span class="w">            </span><span class="c1"># 20 jobs x 25 events, unique seeds</span>
 </code></pre></div>
 <p>Each job writes <code>&lt;stem&gt;.h5</code> (the evolutions), <code>.xml</code>, <code>.json</code> and, through <code>run_jobs.sh</code>,
-<code>.log</code>. Full options: the folder's
+<code>.log</code>. Since 2026-12-02 the medium's string parameters are the RHIC bulk tune, as in the other Au+Au
+files (<a href="../about/physics/#7-hydrodynamics-music">The physics</a>). Hydro evolutions made before and after are not the same medium: do not mix them in one training set. Full options: the folder's
 <a href="https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10/README.md">README</a>.
 What the files hold: <a href="../analysis/files/">What a production writes</a>.</p>
 <h2 id="what-a-job-writes">What a job writes<a class="headerlink" href="#what-a-job-writes" title="Permanent link">¶</a></h2>
