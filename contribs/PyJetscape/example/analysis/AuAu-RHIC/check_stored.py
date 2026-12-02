@@ -3,18 +3,26 @@
 analysis/AuAu-RHIC/check_stored.py -- compare a job made again (run_validation.sh, the same part and seed)
 with the stored file of that job, dataset group by dataset group, and replay the stored hadronization.
 
-    python check_stored.py NEW_hadrons_jet_frag.h5 STORED_hadrons_jet_frag.h5 [--build DIR] [--no-replay]
+    python check_stored.py NEW_hadrons_jet_frag.h5 STORED_hadrons_jet_frag.h5 [--build DIR] [--replay|--no-replay]
 
 What "identical" means.  Everything before the hadronization (partons, initiators, the per-event records)
-repeats bit for bit for the same seed and settings.  The hadrons of a plain rerun do not: the drivers
-(run_prod_jet_single.py, run_prod_vacuum.py) seed Colorless per event from the job's file identifier, a new
-random UUID per run (seed_scheme production_file), so a rerun hadronizes the same partons with other seeds.
-The replay closes that gap: the NEW file's partons hadronized on this build with the STORED file's
-hadronization settings and seeds (from its source_uuid) must give the STORED hadrons exactly.
+repeats bit for bit for the same seed and settings, in the same build environment.  The hadrons repeat when
+the job also has the stored file's identifier: the drivers (run_prod_jet_single.py, run_prod_vacuum.py)
+seed Colorless per event from the job's file identifier, a new random UUID per run unless --file-uuid
+gives one (seed_scheme production_file).
 
-Groups: partons (kinematics: every column but col/acol; colour: col, acol), initiators, units (every
-units/ dataset but seed, which follows the file identifier), hadrons (as stored), the replay.  Exit status 1
-if anything that should repeat differs (the colour columns and the plain hadrons are reported only).
+- NEW made with --file-uuid STORED (the same source_uuid): a plain comparison, every dataset group must be
+  identical (hadrons and units/seed included); the attributes that legitimately differ (host, paths, wall
+  time, the reuse record) are listed.
+- NEW made without it (another source_uuid): the hadrons and units/seed differ by construction; the replay
+  hadronizes the NEW file's partons on this build with the STORED file's hadronization settings and seeds,
+  which must give the STORED hadrons exactly (for files made elsewhere, or before --file-uuid).
+
+Groups: partons (kinematics: every column but col/acol; colour: col, acol), initiators, units, hadrons, the
+replay.  Exit status 1 if anything that should repeat differs (the colour columns are reported only: LBT's
+colour tags are off by default since hadronization_fixes, and Colorless does not read them).  Files made in
+another build environment (another machine or container) are not reproduced: the Pythia event sequences
+diverge there.
 """
 from __future__ import annotations
 
@@ -42,7 +50,7 @@ def same(x, y):
     return x.shape == y.shape and np.array_equal(x, y, equal_nan=x.dtype.kind == "f")
 
 
-def compare(new, old):
+def compare(new, old, same_uuid=False):
     """{group: (identical, detail)} for the dataset groups."""
     A, B = datasets(new), datasets(old)
     res = {}
@@ -64,13 +72,28 @@ def compare(new, old):
         if ks:
             bad = [k for k in ks if not same(A[k][()], B[k][()])]
             res[grp] = (not bad, ", ".join(bad))
-    ks = [k for k in A if k.startswith("units/") and k in B and k != "units/seed"]
+    ks = [k for k in A if k.startswith("units/") and k in B and (same_uuid or k != "units/seed")]
     bad = [k for k in ks if not same(A[k][()], B[k][()])]
-    res[f"units ({len(ks)} datasets, without seed)"] = (not bad, ", ".join(bad[:8]))
+    res[f"units ({len(ks)} datasets{'' if same_uuid else ', without seed'})"] = (not bad, ", ".join(bad[:8]))
     ks = [k for k in A if k.startswith("hadrons/") and k in B]
     bad = [k for k in ks if not same(A[k][()], B[k][()])]
-    res["hadrons (plain rerun)"] = (not bad, "differ as expected: new file identifier, new Colorless seeds" if bad else "")
+    if same_uuid:
+        res[f"hadrons ({len(ks)} datasets, the same file identifier)"] = (not bad, ", ".join(bad))
+    else:
+        res["hadrons (plain rerun)"] = (not bad, "differ as expected: new file identifier, new Colorless "
+                                        "seeds (rerun with -- --file-uuid STORED for a plain comparison)" if bad else "")
     return res
+
+
+def attr_diff(new, old):
+    """The root attributes that differ (names only)."""
+    a, b = dict(new.attrs), dict(old.attrs)
+    def eq(x, y):
+        try:
+            return bool(np.array_equal(np.asarray(x), np.asarray(y)))
+        except Exception:
+            return str(x) == str(y)
+    return sorted(k for k in set(a) | set(b) if k not in a or k not in b or not eq(a[k], b[k]))
 
 
 def replay(new_path, old_path, build, tree, work):
@@ -134,18 +157,25 @@ def main(argv=None):
     ap.add_argument("stored")
     ap.add_argument("--build", default=os.environ.get("XSCAPE_BUILD") or os.environ.get("JETSCAPE_BUILD"),
                     help="X-SCAPE build tree for the replay (default $XSCAPE_BUILD, else $JETSCAPE_BUILD)")
-    ap.add_argument("--no-replay", action="store_true", dest="no_replay")
+    ap.add_argument("--no-replay", action="store_true", dest="no_replay",
+                    help="no replay (default: replay only when the file identifiers differ)")
+    ap.add_argument("--replay", action="store_true", help="replay also with the same file identifier")
     ap.add_argument("--work", default=None, help="working directory of the replay (default next to NEW)")
     a = ap.parse_args(argv)
     new, old = os.path.abspath(a.new), os.path.abspath(a.stored)
-    res = compare(h5py.File(new, "r"), h5py.File(old, "r"))
-    if not a.no_replay:
+    fn, fo = h5py.File(new, "r"), h5py.File(old, "r")
+    same_uuid = str(fn.attrs.get("source_uuid", "")) == str(fo.attrs.get("source_uuid", "x"))
+    print(("the same file identifier (--file-uuid): plain comparison" if same_uuid else
+           "other file identifiers: the hadrons are checked by the replay"))
+    res = compare(fn, fo, same_uuid)
+    print("attributes that differ:", ", ".join(attr_diff(fn, fo)) or "none")
+    if not a.no_replay and (a.replay or not same_uuid):
         if not a.build:
             sys.exit("check_stored.py: the replay needs --build (or --no-replay)")
         tree = str(Path(a.build).resolve().parent)
         res["replay (stored seeds on the new partons)"] = replay(
             new, old, os.path.abspath(a.build), tree, a.work or os.path.join(os.path.dirname(new), "replay_work"))
-    reported_only = ("partons (colour tags col, acol)", "hadrons (plain rerun)")
+    reported_only = ("partons (colour tags col, acol)", "hadrons (plain rerun)", "layout")
     fail = False
     for k, (ok, detail) in res.items():
         print(f"{'identical' if ok else 'DIFFERS  '}  {k}" + (f": {detail}" if detail else ""))

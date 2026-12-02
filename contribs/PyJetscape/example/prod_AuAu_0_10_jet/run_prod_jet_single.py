@@ -138,6 +138,7 @@ def parse_args() -> argparse.Namespace:
     h.add_argument("--eta-max", type=float, default=None, dest="eta_max")
     h.add_argument("--charged", action="store_true")
     h.add_argument("--no-x", action="store_true", dest="no_x")
+    rv.add_file_uuid_arg(h)
     b = p.add_argument_group("bulk", "iSS on MUSIC's freeze-out surface: the medium alone (see above)")
     b.add_argument("--bulk-hadrons", action="store_true", dest="bulk_hadrons", default=True,
                    help="write <stem>_hadrons_bulk_bg.h5 next to the jet file (the default): "
@@ -350,6 +351,12 @@ def main() -> int:
               f"{rj._text(root, 'IS/MCGlauber/target') or '?'} {ecm:g} GeV, b in "
               f"[{rj._text(root, 'IS/MCGlauber/b_min') or 0}, {rj._text(root, 'IS/MCGlauber/b_max') or '?'}] fm")
     out_bulk = f"{stem}_hadrons_bulk_bg.h5" if a.bulk_hadrons else None
+    if a.bulk_only and a.file_uuid:
+        sys.exit("run_prod_jet_single.py: --file-uuid seeds the fragmentation; --bulk-only has none "
+                 "(its bulk follows the job seed)")
+    file_uuid, uuid_reuse = rv.resolve_file_uuid(
+        a, [p for p in (None if a.bulk_only else f"{stem}_hadrons_jet_frag.h5", out_bulk, f"{stem}.json") if p],
+        "run_prod_jet_single.py")
     n_bulk = a.bulk_oversample if a.bulk_only else a.reuse   # samples of the in-task iSS run
     if a.bulk_only:
         hard_desc = "none (--bulk-only)"
@@ -381,6 +388,8 @@ def main() -> int:
               + ("" if a.bulk_only else f", {a.bulk_oversample} per jet event")
               + (f", |eta| < {a.bulk_eta_max:g}" if a.bulk_eta_max else ", full acceptance"))
         print(f"  output   {out_bulk}")
+    if uuid_reuse:
+        print(f"  file id  {file_uuid} (reused, from {uuid_reuse['file_uuid_from']})")
     if a.dry_run:
         return 0
 
@@ -391,9 +400,9 @@ def main() -> int:
     from jetscape.particlize_h5 import FINAL_PARTON_COLUMNS
     from jetscape.showers import initiators_from_manager
 
-    file_uuid = str(uuidlib.uuid4())
     provenance = {
         "prod": "PyJetscape/example/prod_AuAu_0_10_jet/run_prod_jet_single.py",
+        **uuid_reuse,
         **rp.seed_provenance(a),
         "prod_host": socket.gethostname(),
         "prod_platform": platform.platform(),
@@ -588,7 +597,7 @@ def main() -> int:
                "events_requested": a.events, "events_written": n, "n_frag": a.n_frag,
                "particles_per_fragmentation": round(n_had / max(n, 1), 1),
                "holes_per_event": round(n_holes / max(n, 1), 1),
-               "hadronize_base_seed": a.hadronize_seed, "file_uuid": file_uuid,
+               "hadronize_base_seed": a.hadronize_seed, "file_uuid": file_uuid, **uuid_reuse,
                "wall_s": round(time.time() - t_job, 1)}
     if windows is not None:
         summary.update(pthat_bins=windows["pthat_bins"].tolist(),

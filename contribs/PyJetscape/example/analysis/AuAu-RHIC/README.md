@@ -70,6 +70,7 @@ Arguments after `--` go to the drivers (e.g. `-- --xml-set Eloss/Lbt/colour_tags
 | both | `-j N` | Au+Au and bulk 6 (one GPU, CUDA MPS); p+p and Pythia 10 (CPU) | jobs at a time |
 | both | `--dry-run` | off | print the commands, run nothing |
 | both | `-- ARGS…` | none | passed on to the drivers after the settings (`run_validation.sh`: Au+Au and p+p, not Pythia) |
+| `run_validation.sh` | `-- --file-uuid STORED.h5` (with `--njobs 1` and the job's part) | a new identifier per job | remake one stored job exactly: the driver takes the stored file's identifier, so its fragmentation seeds repeat; refuses to overwrite an existing output (section "Checking a remade job") |
 | `run_validation.sh` | `PART…` | (required) | `a`, `b`, `c` (run 1), `pp19`, `pp19ext`, `pythia`, `all` (= a b c pp19 pp19ext), `quick` (one small job of a, pp19, pythia); seeds, jobs, events and windows in `--help` |
 | `run_validation.sh` | `--njobs N` | all of the part | only N jobs of each part |
 | `run_validation.sh` | `--first-job K` | 0 | start with job K (seed = first seed + K) |
@@ -183,16 +184,24 @@ bulk file is about 200 kB per jet event and bulk sample at full acceptance and a
 ## Checking a remade job against the stored one
 
 ```bash
-python check_stored.py NEW_hadrons_jet_frag.h5 STORED_hadrons_jet_frag.h5 --build BUILD
+STORED=~/prod/AuAu-RHIC_runs/run1/a/single_jet_seed942001_hadrons_jet_frag.h5   # e.g. run 1, part a, first job
+./run_validation.sh --out NEWOUT --njobs 1 a -- --file-uuid $STORED            # the same job, the stored file's identifier
+python check_stored.py NEWOUT/run1/a/single_jet_seed942001_hadrons_jet_frag.h5 $STORED --build BUILD
 ```
 
-compares the dataset groups and replays the stored hadronization. "Identical" means: everything before the
-hadronization (partons, initiators, the per-event records) repeats bit for bit for the same seed and settings,
-and the stored hadrons are reproduced exactly when the new partons are hadronized with the stored file's
-seeds. A plain rerun does not repeat its hadrons: the drivers seed Colorless per event from the job's file
-identifier, a new random UUID per run. Since X-SCAPE `hadronization_fixes` (LBT's colour tags off by default)
-the Au+Au partons also differ in their colour tags, which Colorless does not read; with
-`-- --xml-set Eloss/Lbt/colour_tags=1` they repeat in every column.
+"Identical" means: with the same seed, settings and file identifier (`--file-uuid`, which takes the stored
+file's `source_uuid`) a remade job repeats the stored file in every dataset, partons, initiators, the
+per-event records and the hadrons. `check_stored.py` then compares the files dataset by dataset and lists the
+attributes that legitimately differ (host, build and working paths, wall times, the record of the reuse).
+Without `--file-uuid` a rerun does not repeat its hadrons (the drivers seed Colorless per event from the job's
+file identifier, a new random UUID per run); `check_stored.py` then replays the stored hadronization on the new
+partons instead, which also serves for files made before `--file-uuid` existed. Two limits: since X-SCAPE
+`hadronization_fixes` (LBT's colour tags off by default) the Au+Au partons differ in their colour tags, which
+Colorless does not read (with `-- --xml-set Eloss/Lbt/colour_tags=1` they repeat in every column); and files
+made in another build environment are not reproduced on this machine: the PP19 set made in the production
+container on the 2 × RTX 3090 box (x86_64) diverges on the GB10 (aarch64): in a rerun of one of its jobs with
+the same seed only 12,243 of 20,000 events had the same p̂<sub>T</sub>, three of the ten windows diverging; its
+extension, made on the GB10, is reproduced exactly.
 
 ## Files
 

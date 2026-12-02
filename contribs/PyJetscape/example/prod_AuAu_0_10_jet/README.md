@@ -102,6 +102,7 @@ MUSIC's freeze-out surface -> iSS (in the job; default)         -> <stem>_hadron
 | option | default | what it does |
 |---|---|---|
 | `--reuse N` | 1 | jets per hydro event (`setReuseHydro`): event i uses hydro event i // N; `--events` a multiple of N and of the p̂<sub>T</sub> windows |
+| `--file-uuid UUID\|FILE` | a new random identifier per job | the job's file identifier, which seeds the fragmentation: a UUID or a stored hadron file (its `source_uuid`; its `base_seed` must equal `--hadronize-seed`). With the stored job's seed and settings the job repeats that file in every dataset (same build environment). Refuses to overwrite an existing output; recorded as `file_uuid_reused`, `file_uuid_from` in the files and the `.json`. `run_prod_vacuum.py` has the same option |
 | `--n-frag F` | 1 | Colorless fragmentations of each event's partons in the job (samples of the jet unit; the seed of sample s depends only on the file identifier, the event and s, so sample 0 is the F = 1 fragmentation); the hadrons grow F-fold, the partons and the event record not (F = 3 at \|η\| < 1.5: p+p 3.7 → 5.4 kB per event, central Au+Au 25 → 30 kB, the partons dominating) |
 | `--bulk-hadrons` | on | the bulk file: B independent iSS samples per jet event (B = `--bulk-oversample`) |
 | `--no-bulk-hadrons` | (off) | no bulk file, no surface, no iSS: the job as before the bulk default (the AuAu-RHIC validation passes it, to repeat the stored run-1 files and their cost) |
