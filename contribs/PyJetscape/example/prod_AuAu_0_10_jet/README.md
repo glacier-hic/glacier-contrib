@@ -52,7 +52,7 @@ same initial condition, and before the first droplet deposits they are bit-ident
 | `run_prod_jet.py` | one job: one seed, N events, one `.h5` file |
 | `run_jobs.sh` | many jobs, `-j P` at a time, resumable (wraps `../prod_AuAu_0_10/run_jobs.sh`) |
 | `run_prod_vacuum.py` | the pp (vacuum) reference: the user XML's PythiaGun (windows, cuts, trigger) and Matter in vacuum, no medium; Colorless `--n-frag` times per event → a `--hadrons-only`-style `jet_frag` file (eCMforHadronization from the PythiaGun's eCM) |
-| `run_prod_jet_single.py` | **one hydro leg**: the user XML's initial state and first MUSIC block (the background leg) as the medium, reused for `--reuse N` jets; Matter + LBT in it with recoils and holes; no liquefier, no jet leg, iSS only with `--bulk-hadrons`; Colorless in the job → a `jet_frag` file with the holes in `partons/` (pstat −1). For jet and hadron suppression without the medium's hydrodynamic response (JETSCAPE's recoil + hole picture). See [One hydro leg](#one-hydro-leg-run_prod_jet_singlepy) |
+| `run_prod_jet_single.py` | **one hydro leg**: the user XML's initial state and first MUSIC block (the background leg) as the medium, reused for `--reuse N` jets; Matter + LBT in it with recoils and holes; no liquefier, no jet leg; Colorless in the job, and by default the medium's bulk hadrons (iSS in the job; `--no-bulk-hadrons` for jets only) → a `jet_frag` file with the holes in `partons/` (pstat −1). For jet and hadron suppression without the medium's hydrodynamic response (JETSCAPE's recoil + hole picture). See [One hydro leg](#one-hydro-leg-run_prod_jet_singlepy) |
 | `hadronize.py` | offline: iSS on the stored surfaces, Colorless on the stored partons → hadron files |
 | `run_hadronize.py` | `hadronize.py` over a whole campaign, `-j P` at a time; `--follow` runs it alongside `run_jobs.sh` |
 | `add_initiators.py` | makes older particlize files (before 2026-10-01) self-contained: copies the shower initiators in from their pair files |
@@ -72,12 +72,13 @@ many jets. `run_prod_jet_single.py` builds that job from any user XML with `<IS>
 IS (3dMCGlauber) -> Hard (PythiaGun; Pythia's ISR/MPI from its LinesToRead) -> MUSIC (once per --reuse jets)
    -> Matter + LBT in MUSIC's medium (recoils, holes)          -> final partons
    -> Colorless (run_prod_vacuum.py's code, in the job)          -> <stem>_hadrons_jet_frag.h5
+MUSIC's freeze-out surface -> iSS (in the job; default)         -> <stem>_hadrons_bulk_bg.h5
 ```
 
 - The first `<Hydro><MUSIC>` block is kept (MUSIC_1), every other `<Hydro>`, `<Liquefier>`,
   `<JetHadronization>` and `<SoftParticlization>` is dropped; `AddLiquefier` false, Matter and
-  LBT `in_vac 0`, MUSIC keeps its evolution in memory and builds no freeze-out surface (unless
-  `--bulk-hadrons`, below).
+  LBT `in_vac 0`, MUSIC keeps its evolution in memory; it builds its freeze-out surface for the
+  bulk hadrons (the default) and none with `--no-bulk-hadrons`.
 - `--reuse N` sets `setReuseHydro`: event i uses hydro event i // N (and pTHat window i mod K), so
   `--events` must be a multiple of both. Valid because the medium does not depend on the jet (not
   so with iMATTER ISR, where the hard scattering takes its momentum from the strings: there use
@@ -88,23 +89,52 @@ IS (3dMCGlauber) -> Hard (PythiaGun; Pythia's ISR/MPI from its LinesToRead) -> M
   weight, leading partons), `initiators/`, and `partons/` with the holes (pstat −1) for the hole
   subtraction; the summary `.json` records the reuse, the `--xml-set` lines and the holes per event.
 - The p+p reference is `run_prod_vacuum.py` with the same PythiaGun and hadronization XML.
-- `--bulk-hadrons` (default off): also the bulk, `<stem>_hadrons_bulk_bg.h5`. MUSIC builds its
-  freeze-out surface (same evolution), iSS (`--iss-xml`, default `../config/hadronize.xml`) samples
-  each hydro event `--reuse` times in the job, and jet event i gets sample i mod reuse as its own unit:
-  one independent bulk sample per jet event, the unmodified background (no medium response here).
-  `units/bg_unit` in the jet file pairs the files in `HadronFileReader`. iSS is seeded per hydro
-  event from the job seed and the task counter is set back after Init, so the partons and Colorless
-  seeds are those of the same job without the switch. `--bulk-eta-max`, `--bulk-charged`,
-  `--bulk-keep-bits-p/-x`, `--bulk-no-x` select and round what the bulk file keeps.
-  `--bulk-only`: no hard process, no energy loss, no jet file, `--bulk-oversample N` samples per
-  hydro event (`../analysis/AuAu-RHIC/run_bulk.sh`).
+- **Bulk hadrons, on by default** (`--no-bulk-hadrons` switches them off), so that a job gives all
+  hadrons of the event. The medium here does not respond to the jet (no liquefier, no second hydro leg), so
+  its bulk is the unmodified background event. MUSIC builds its freeze-out surface (same evolution),
+  iSS samples each hydro event in the job, and the bulk goes to `<stem>_hadrons_bulk_bg.h5`, one unit
+  per jet event; jet events that share a hydro event get independent samples of the same medium;
+  `units/bg_unit` in the jet file pairs the files in `HadronFileReader`. iSS is seeded per hydro event
+  from the job seed and the task counter is set back after Init, so the partons and the Colorless
+  seeds are those of the same job with `--no-bulk-hadrons`, and a rerun repeats the bulk. Cost: about
+  +28 % time (+2.7 s per hydro event for the surface and iSS at reuse 20), file sizes below.
+
+| option | default | what it does |
+|---|---|---|
+| `--reuse N` | 1 | jets per hydro event (`setReuseHydro`): event i uses hydro event i // N; `--events` a multiple of N and of the p̂<sub>T</sub> windows |
+| `--n-frag F` | 1 | Colorless fragmentations of each event's partons in the job (samples of the jet unit; the seed of sample s depends only on the file identifier, the event and s, so sample 0 is the F = 1 fragmentation); the hadrons grow F-fold, the partons and the event record not (F = 3 at \|η\| < 1.5: p+p 3.7 → 5.4 kB per event, central Au+Au 25 → 30 kB, the partons dominating) |
+| `--bulk-hadrons` | on | the bulk file: B independent iSS samples per jet event (B = `--bulk-oversample`) |
+| `--no-bulk-hadrons` | (off) | no bulk file, no surface, no iSS: the job as before the bulk default (the AuAu-RHIC validation passes it, to repeat the stored run-1 files and their cost) |
+| `--bulk-oversample B` | 1 | with jets: B independent samples per jet event. Pass 0 is the in-task iSS run (reuse samples per hydro event, jet event i takes sample i mod reuse); passes 1 … B − 1 sample the same surface cells again, each with its own seed, and give samples 1 … B − 1 the same way, so sample 0 is the B = 1 sample (one pass with reuse × B samples would not keep that: iSS draws all samples of a species from one stream). With `--bulk-only`: B samples per hydro event |
+| `--bulk-only` | off | no hard process, no energy loss, no jet file: the medium's bulk only, one unit per hydro event (`../analysis/AuAu-RHIC/run_bulk.sh`); no `--reuse`, `--pthat-bins`, `--parton-ymax`, `--trigger` |
+| `--iss-xml FILE` | `../config/hadronize.xml` | the `<SoftParticlization><iSS>` settings (those of `hadronize.py`) |
+| `--bulk-eta-max X` | the jet file's `--eta-max` (full acceptance without one) | bulk file: keep only hadrons with \|η\| < X (iSS still samples everything); `0`: full acceptance. The default gives both files the same acceptance, so jet + bulk observables are right and the reader does not warn |
+| `--bulk-charged` | off | bulk file: charged hadrons only |
+| `--bulk-keep-bits-p B`, `--bulk-keep-bits-x B` | exact | bulk file: round p, x to B float32 mantissa bits (1..23) |
+| `--bulk-no-x` | off | bulk file: no positions |
+
+  **Pairing** of a jet event with F fragmentations and B bulk samples: combined sample k (k = 0 …
+  max(F, B) − 1) takes fragmentation k mod F and bulk sample k mod B. This is the reader's rule
+  (`JetEvents.jet_event`: oversample k with fragmentation k mod F; `background_event(event, k)`: bulk
+  sample k); histograms (`HadronFileReader.hist`) average the samples of each file per event and need
+  no pairing.
+  **Size** (GB10, central Au+Au, 20 events, seed 942001): the bulk file is about 200 kB per jet event and
+  bulk sample at full acceptance, about 90 kB at \|η\| < 1.5 (the default with the run-1 settings),
+  growing linearly with B (B = 3: 281 kB at \|η\| < 1.5); the jet file about 25 kB per event at F = 1. Time: about 2.7 s more per
+  hydro event for the surface and iSS (B = 1, reuse 20), about +28 % for the job; each further bulk
+  pass adds one iSS pass per hydro event.
+  **Decays** differ between the bulk and the jet hadrons: iSS (EOS 91, the SMASH list,
+  `decay_smash_list` 1) decays the resonances and keeps π⁰, η, Σ⁰, K⁰/K̄⁰ (as K⁰), Λ, Σ<sup>±</sup>, Ξ,
+  Ω stable; Colorless with τ<sub>0</sub> < 10 mm decays (`hadronize_pp19_icdecays.xml`) also decays π⁰, η
+  and Σ⁰, writes K⁰<sub>S</sub>/K⁰<sub>L</sub>, and keeps K⁰<sub>S</sub>, K⁰<sub>L</sub>, Λ, Σ<sup>±</sup>, Ξ, Ω stable. For a
+  subtraction, decay the bulk's π⁰, η, Σ⁰ the same way first or use species both treat alike.
 
 ```bash
 # JETSCAPE's MATTER+LBT default (2204.01163, Type 3) on the RHIC-tune Au+Au 0-10 % medium: the settings of
 # the Au+Au validation (run 1), tracked in ../analysis/AuAu-RHIC/auau_run1_args.txt and auau_run1.xml (b < 4.7 fm included)
 python run_prod_jet_single.py --events 200 --seed 942001 --reuse 20 \
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
-    $(cat ../analysis/AuAu-RHIC/auau_run1_args.txt) --outdir OUT
+    $(cat ../analysis/AuAu-RHIC/auau_run1_args.txt) --no-bulk-hadrons --outdir OUT   # as run 1: no bulk file
 python run_prod_jet_single.py --events 1 --seed 1 --dry-run      # check, print the plan
 ```
 

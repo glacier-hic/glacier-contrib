@@ -22,25 +22,37 @@ One call = one job = one seed:
                                  units/ the event record (pthat, window, weight, the leading
                                  partons), initiators/, partons/ (with the holes, pstat -1, for the
                                  subtraction); attributes: the windows' cross sections, reuse
+    <stem>_hadrons_bulk_bg.h5    the medium's bulk hadrons, one unit per jet event (default; not
+                                 with --no-bulk-hadrons; see below)
     <stem>.json, <stem>.xml      the summary and the job XML that ran
 
     python run_prod_jet_single.py --events 20 --seed 1 --reuse 10 --pthat-bins 10-20,20-30 \\
         --user-xml ../config/AuAu_MCGlauber_MUSIC_0_10_jet.xml
     python run_prod_jet_single.py --events 1 --seed 1 --dry-run         # check, print the plan
+    python run_prod_jet_single.py ... --no-bulk-hadrons                 # jets only, no bulk file
 
 --xml-set PATH=VALUE changes an element of the user XML first (e.g.
 Eloss/Matter/QhatParametrizationType=5).  Event i uses pTHat window i mod K and hydro event
 i // reuse, so --events must be a multiple of the windows and of --reuse.
 
-Bulk hadrons (default off).  The medium here does not respond to the jet (no liquefier, no
-second leg), so its hadrons are the unmodified background event:
+Bulk hadrons (on by default; --no-bulk-hadrons switches them off).  The medium here does not
+respond to the jet (no liquefier, no second leg), so its hadrons are the unmodified background
+event.  They cost about +28 % time and ~200 kB per jet event and sample at full acceptance
+(~90 kB at |eta| < 1.5); their decays differ from the jet hadrons' (iSS keeps pi0, eta, Sigma0
+stable, Colorless with tau0 < 10 mm decays them):
 
-    --bulk-hadrons               also <stem>_hadrons_bulk_bg.h5: MUSIC builds its freeze-out
-                                 surface (the evolution is bit-identical), iSS samples it in the
-                                 job once per hydro event with --reuse oversamples, and jet event
-                                 i gets sample i mod reuse as its own unit (one independent bulk
-                                 sample per jet event; units/bg_unit = i in the jet file, so
-                                 jetscape.hadrons_h5.HadronFileReader reads the two together).
+    --bulk-hadrons (default)     <stem>_hadrons_bulk_bg.h5: MUSIC builds its freeze-out surface
+                                 (the evolution is bit-identical), iSS samples it in the job once
+                                 per hydro event with reuse oversamples, and jet event i gets
+                                 sample i mod reuse as its own unit; with --bulk-oversample B > 1,
+                                 B - 1 further iSS passes over the same surface cells (own seeds)
+                                 give samples 1 .. B - 1 the same way, so sample 0 is the B = 1
+                                 sample.  units/bg_unit = i in the jet file, so
+                                 jetscape.hadrons_h5.HadronFileReader reads the two together.
+                                 Acceptance: --bulk-eta-max, default the jet file's --eta-max.
+                                 Pairing with F fragmentations (--n-frag): combined sample k uses
+                                 fragmentation k mod F and bulk sample k mod B (the reader's
+                                 JetEvents rule: background sample k, fragmentation k mod F).
                                  iSS is seeded per hydro event from the job seed (bulk_seed), and
                                  the task counter is set back after Init: Matter, LBT and their
                                  per-shower clones keep the random engines of the same job without
@@ -127,19 +139,29 @@ def parse_args() -> argparse.Namespace:
     h.add_argument("--charged", action="store_true")
     h.add_argument("--no-x", action="store_true", dest="no_x")
     b = p.add_argument_group("bulk", "iSS on MUSIC's freeze-out surface: the medium alone (see above)")
-    b.add_argument("--bulk-hadrons", action="store_true", dest="bulk_hadrons",
-                   help="also write <stem>_hadrons_bulk_bg.h5: one independent iSS sample per jet "
-                        "event (a hydro event is sampled --reuse times). Default off")
+    b.add_argument("--bulk-hadrons", action="store_true", dest="bulk_hadrons", default=True,
+                   help="write <stem>_hadrons_bulk_bg.h5 next to the jet file (the default): "
+                        "--bulk-oversample independent iSS samples per jet event of the unmodified medium "
+                        "(it does not respond to the jet); about +28%% time and ~200 kB per jet event and "
+                        "sample at full acceptance, ~90 kB at |eta| < 1.5")
+    b.add_argument("--no-bulk-hadrons", action="store_false", dest="bulk_hadrons",
+                   help="no bulk file (no surface, no iSS): the job as before the bulk default, e.g. to "
+                        "repeat the stored run-1 files and their cost")
     b.add_argument("--bulk-only", action="store_true", dest="bulk_only",
                    help="no hard process, no energy loss, no jet file: the medium's bulk hadrons only "
                         "(implies --bulk-hadrons; --reuse 1)")
     b.add_argument("--bulk-oversample", type=int, default=1, dest="bulk_oversample", metavar="N",
-                   help="with --bulk-only: iSS samples per hydro event (default 1)")
+                   help="bulk samples per unit (default 1): with jets N independent samples per jet event "
+                        "(sample 0 is the N = 1 sample; samples 1.. come from further iSS passes over the "
+                        "same surface with their own seeds); with --bulk-only N per hydro event. With F "
+                        "fragmentations, combined sample k uses fragmentation k mod F and bulk sample k mod N")
     b.add_argument("--iss-xml", default=os.path.join(rp.CONFIG, "hadronize.xml"), dest="iss_xml",
                    help="the <SoftParticlization><iSS> settings (default ../config/hadronize.xml, "
                         "those of hadronize.py)")
     b.add_argument("--bulk-eta-max", type=float, default=None, dest="bulk_eta_max",
-                   help="bulk file: keep only hadrons with |eta| < ETA (default: all)")
+                   help="bulk file: keep only hadrons with |eta| < ETA (default: the jet file's --eta-max, so "
+                        "both files cover the same acceptance; full acceptance without one; 0: full "
+                        "acceptance)")
     b.add_argument("--bulk-charged", action="store_true", dest="bulk_charged",
                    help="bulk file: keep only charged hadrons")
     b.add_argument("--bulk-keep-bits-p", type=int, default=None, dest="bulk_keep_bits_p", metavar="B",
@@ -163,16 +185,20 @@ def check_args(a) -> None:
         if a.reuse != 1 or a.pthat_bins or a.parton_ymax is not None or a.trigger not in (None, "none"):
             problems.append("--bulk-only runs no jets: no --reuse, --pthat-bins, --parton-ymax, --trigger")
         a.trigger_kind, a.pthat_windows = "none", None     # (set by configure_pythia_gun with jets)
-    elif a.bulk_oversample != 1:
-        problems.append("--bulk-oversample goes with --bulk-only (with jets: one sample per jet event)")
+    elif a.bulk_oversample != 1 and not a.bulk_hadrons:
+        problems.append("--bulk-oversample goes with --bulk-hadrons or --bulk-only")
     if a.bulk_oversample < 1:
         problems.append("--bulk-oversample must be >= 1")
     for k in ("bulk_keep_bits_p", "bulk_keep_bits_x"):
         v = getattr(a, k)
         if v is not None and not 1 <= v <= 23:
             problems.append(f"--{k.replace('_', '-')} must be 1..23")
-    if a.bulk_eta_max is not None and not a.bulk_eta_max > 0:
-        problems.append("--bulk-eta-max must be > 0")
+    if a.bulk_eta_max is None and not a.bulk_only:
+        a.bulk_eta_max = a.eta_max                   # the jet file's acceptance
+    elif a.bulk_eta_max is not None and a.bulk_eta_max < 0:
+        problems.append("--bulk-eta-max must be >= 0 (0: full acceptance)")
+    elif a.bulk_eta_max == 0:
+        a.bulk_eta_max = None
     if a.reuse < 1:
         problems.append("--reuse must be >= 1")
     elif a.events % a.reuse:
@@ -283,10 +309,12 @@ def add_inline_iss(root, iss_xml, n_samples) -> None:
     root.append(soft)
 
 
-def bulk_seed(seed: int, hydro_event: int) -> int:
-    """iSS's seed for one hydro event: from the job seed, so a rerun repeats the bulk."""
+def bulk_seed(seed: int, hydro_event: int, b: int = 0) -> int:
+    """iSS's seed for one hydro event (pass b of --bulk-oversample; b = 0 the in-task run): from
+    the job seed, so a rerun repeats the bulk."""
     import hashlib
-    h = hashlib.sha256(f"{seed}:bulk_bg:{hydro_event}".encode()).digest()
+    key = f"{seed}:bulk_bg:{hydro_event}" + (f":{b}" if b else "")
+    h = hashlib.sha256(key.encode()).digest()
     return int.from_bytes(h[:4], "little") % 2147483646 + 1
 
 
@@ -322,7 +350,7 @@ def main() -> int:
               f"{rj._text(root, 'IS/MCGlauber/target') or '?'} {ecm:g} GeV, b in "
               f"[{rj._text(root, 'IS/MCGlauber/b_min') or 0}, {rj._text(root, 'IS/MCGlauber/b_max') or '?'}] fm")
     out_bulk = f"{stem}_hadrons_bulk_bg.h5" if a.bulk_hadrons else None
-    n_bulk = a.bulk_oversample if a.bulk_only else a.reuse     # iSS samples per hydro event
+    n_bulk = a.bulk_oversample if a.bulk_only else a.reuse   # samples of the in-task iSS run
     if a.bulk_only:
         hard_desc = "none (--bulk-only)"
     elif a.pthat_windows:
@@ -350,7 +378,8 @@ def main() -> int:
         print(f"  output   {stem}_hadrons_jet_frag.h5")
     if out_bulk:
         print(f"  bulk     iSS from {a.iss_xml}, {n_bulk} sample(s) per hydro event"
-              + ("" if a.bulk_only else ", one per jet event"))
+              + ("" if a.bulk_only else f", {a.bulk_oversample} per jet event")
+              + (f", |eta| < {a.bulk_eta_max:g}" if a.bulk_eta_max else ", full acceptance"))
         print(f"  output   {out_bulk}")
     if a.dry_run:
         return 0
@@ -450,7 +479,7 @@ def main() -> int:
                       "none" if eos == "91" else "iSS, pole masses")
         keep = {"p": a.bulk_keep_bits_p, "x": a.bulk_keep_bits_x}
         bwriter = HadronH5Writer(
-            out_bulk, tag="bulk_bg", n_samples=1 if not a.bulk_only else n_bulk,
+            out_bulk, tag="bulk_bg", n_samples=a.bulk_oversample,
             keep_bits=keep if any(v is not None for v in keep.values()) else None,
             eta_max=a.bulk_eta_max, charged_only=a.bulk_charged, positions=not a.bulk_no_x,
             attrs={"inline": True, "source": os.path.basename(stem), "source_uuid": file_uuid,
@@ -461,8 +490,11 @@ def main() -> int:
                    "iss_decays": iss_decays, "decayed": iss_decays != "none",
                    "bulk_sampling": ("--bulk-only: one unit per hydro event, "
                                      f"{n_bulk} samples" if a.bulk_only else
-                                     f"one unit per jet event: iSS samples each hydro event {n_bulk} "
-                                     "times, jet event i takes sample i mod reuse"),
+                                     f"one unit per jet event with {a.bulk_oversample} sample(s): iSS pass b "
+                                     f"(b = 0 in the task, b > 0 on the same surface cells, seed bulk_seed(seed, "
+                                     f"hydro, b)) samples each hydro event {n_bulk} times, and sample b of jet event "
+                                     "i is sample i mod reuse of pass b; with F fragmentations and B bulk samples, "
+                                     "combined sample k uses fragmentation k mod F and bulk sample k mod B"),
                    "medium_responds_to_jet": False, "hadrons_only": bool(a.bulk_only),
                    **provenance})
 
@@ -480,12 +512,20 @@ def main() -> int:
             jetscape.ExecPerEvent()
             if bwriter is not None and i % a.reuse == 0:   # iSS ran (this hydro event's first)
                 tb = time.time()
-                n_cells = int(len(hydro.surface_to_numpy()))
+                cells = hydro.surface_to_numpy()
+                n_cells = int(len(cells))
                 bulk = core.soft_hadrons_numpy(iss) if n_cells else None
                 iss_seed = int(core.soft_last_random_seed(iss))
-                bulk_samples = (split_samples(bulk, n_bulk) if bulk is not None
-                                else [{"pid": np.zeros(0, np.int64), "pstat": np.zeros(0, np.int64),
-                                        "p": np.zeros((0, 4)), "x": np.zeros((0, 4))}] * n_bulk)
+                empty = {"pid": np.zeros(0, np.int64), "pstat": np.zeros(0, np.int64),
+                         "p": np.zeros((0, 4)), "x": np.zeros((0, 4))}
+                bulk_samples = split_samples(bulk, n_bulk) if bulk is not None else [empty] * n_bulk
+                for b in range(1, 1 if a.bulk_only else a.bulk_oversample):
+                    # further passes over the same cells, each with its own seed: iSS draws all
+                    # samples of a species from one stream, so one pass with reuse x B samples would
+                    # not keep pass 0 equal to the B = 1 bulk
+                    extra = (core.soft_sample_cells(iss, cells, bulk_seed(a.seed, i // a.reuse, b), a.reuse)
+                             if n_cells else None)
+                    bulk_samples += split_samples(extra, a.reuse) if extra is not None else [empty] * a.reuse
                 t_bulk += time.time() - tb
             if a.bulk_only:
                 bwriter.append_unit(bulk_samples, unit=i, event=i, seed=iss_seed, n_cells=n_cells,
@@ -498,10 +538,10 @@ def main() -> int:
                       flush=True)
                 continue
             if bwriter is not None:
-                b = bulk_samples[i % a.reuse]
-                bwriter.append_unit([b], unit=i, event=i, seed=iss_seed, sample=i % a.reuse,
+                bs = [bulk_samples[b * a.reuse + i % a.reuse] for b in range(a.bulk_oversample)]
+                bwriter.append_unit(bs, unit=i, event=i, seed=iss_seed, sample=i % a.reuse,
                                     hydro_event=i // a.reuse, n_cells=n_cells)
-                n_bulk_had += len(b["pid"])
+                n_bulk_had += sum(len(b["pid"]) for b in bs)
             d = rj.pthat_diag(gun, a.trigger_kind)
             if bwriter is not None:
                 d.update(bg_unit=i, n_cells_bg=n_cells)
@@ -542,6 +582,7 @@ def main() -> int:
                "campaign": a.campaign, "index": a.index, "system": system, "hard": hard_desc,
                "jet": provenance["jet"], "reuse": a.reuse, "xml_set": a.xml_set,
                **({"bulk_bg": out_bulk, "bulk_samples_per_hydro": n_bulk,
+                   "bulk_samples_per_unit": a.bulk_oversample,
                    "bulk_hadrons_per_unit": round(n_bulk_had / max(n, 1), 1),
                    "bulk_wall_s_extraction": round(t_bulk, 2)} if out_bulk else {}),
                "events_requested": a.events, "events_written": n, "n_frag": a.n_frag,

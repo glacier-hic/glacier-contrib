@@ -388,6 +388,7 @@ are not needed, and the medium does not depend on the jet, so one hydro event se
 IS (3dMCGlauber) -> Hard (PythiaGun) -> MUSIC (once per --reuse jets)
    -> Matter + LBT in MUSIC's medium (recoils, holes)   -> final partons
    -> Colorless, in the job                             -> <stem>_hadrons_jet_frag.h5
+MUSIC's freeze-out surface -> iSS, in the job (default)  -> <stem>_hadrons_bulk_bg.h5
 ```
 
 - `--reuse N`: event i uses hydro event i // N. With `--pthat-bins`, event i is in window
@@ -396,11 +397,20 @@ IS (3dMCGlauber) -> Hard (PythiaGun) -> MUSIC (once per --reuse jets)
 - Output: the jet's hadrons (recoils included), `partons/` with the holes (pstat −1) for the
   hole subtraction, and the event record in `units/`; no hydro or particlize files. The summary
   `.json` records the reuse and the holes per event.
+- Bulk hadrons, on by default (`--no-bulk-hadrons`: jets only): the medium does not respond to the
+  jet here, so the bulk is the unmodified background event; iSS in the job gives each jet event its
+  own sample (`--bulk-oversample B`: B samples) in `<stem>_hadrons_bulk_bg.h5`, with the jet file's
+  acceptance unless `--bulk-eta-max` says otherwise, and the reader pairs the two files. Cost: about
+  +28 % time, about 200 kB per jet event and sample at full acceptance (90 kB at \|η\| < 1.5). The
+  bulk's decays are iSS's (π⁰, η, Σ⁰ stable), the jet hadrons' Pythia's: match them before a
+  subtraction. Options and the pairing rule with `--n-frag`: the folder's README.
 - The p+p reference is `run_prod_vacuum.py` with the same PythiaGun and hadronization XML.
-- Rate: about 23,000 events/h of 0–10 % Au+Au with `--reuse 20` on the GB10 (6 jobs, MPS).
+- Rate: about 23,000 events/h of 0–10 % Au+Au with `--reuse 20` on the GB10 (6 jobs, MPS), jets
+  only (`--no-bulk-hadrons`); the bulk default costs about 28 % of that.
 
 ```bash
-# JETSCAPE's MATTER + LBT Type 3 setting (arXiv:2204.01163) in a 0-10 % Au+Au medium
+# JETSCAPE's MATTER + LBT Type 3 setting (arXiv:2204.01163) in a 0-10 % Au+Au medium;
+# writes the jet file and the bulk file (add --no-bulk-hadrons for the jet file only)
 python run_prod_jet_single.py --events 200 --seed 1 --reuse 20 \
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
     --parton-ymax 1 --parton-y-mode any --eta-max 1.5 \
