@@ -21,7 +21,7 @@ flowchart LR
   H --> ISR["ISR (iMATTER),<br/>backward in time"]
   ISR --> S["strings from what<br/>the hard pair left"]
   S --> M["MUSIC<br/>one hydro per event"]
-  M --> E["Matter + LBT<br/>in MUSIC's medium"]
+  M --> E["Matter (+ LBT with --eloss matter+lbt)<br/>in MUSIC's medium"]
   E --> JH["iColored:<br/>jet hadrons"]
   M --> SP["iSS:<br/>bulk hadrons"]
 ```
@@ -37,7 +37,7 @@ What matters for an analysis:
 - **The hard partons' momentum is taken from the strings** (the default): the bulk loses what the
   hard pair and its remnants carry. That biases a multiplicity-based centrality towards
   peripheral, more so at small N_part.
-- **The jet hadrons are the whole hard nucleon pair:** the dijet showered by Matter + LBT, the
+- **The jet hadrons are the whole hard nucleon pair:** the dijet showered by Matter (+ LBT), the
   ISR emissions, Pythia's MPI partons and the pair's beam remnants, hadronized together by
   iColored. Their pstat is mostly 1000 (the gun's mark, which the shower's daughters keep); that
   does not mean "unshowered".
@@ -64,11 +64,16 @@ The usual production setting is **hadron files only** (`--bulk-hadrons 10 --no-p
 --no-hydro-file`), 0.13 MB per event; the bulk can then not be resampled later. Download a
 campaign with `js_osdf.py download <campaign> --what h5` ([Data on the OSDF](../run/osdf.md)).
 
-!!! warning "Unit i is event i, and [`HadronFileReader`][jetscape.hadrons_h5.HadronFileReader] does not apply"
-    Unit i of the jet file and unit i of the bulk file are the same event. Hadron files made in
-    the job have no `source_uuid`, so `HadronFileReader` and `run_h5toROOT.py`, made for the
-    Au+Au pairs, refuse them. Read them as in §5 (or with [`Hadrons`][jetscape.hadrons_h5.Hadrons] / [`HadronFile`][jetscape.hadrons_h5.HadronFile] /
-    [`HadronArray`][jetscape.hadron_array.HadronArray]), and convert them to ROOT as in §13.
+!!! warning "Unit i is event i; [`HadronFileReader`][jetscape.hadrons_h5.HadronFileReader] for hadron-file jobs"
+    Unit i of the jet file and unit i of the bulk file are the same event. A job without a
+    particlize file (`--no-particlize`, `--vacuum`) marks its jet file as a `--hadrons-only`
+    job's (attribute `hadrons_only`, `units/bg_unit` = the event's own unit, as
+    `pythonic/oo_workflow.py` does), so `HadronFileReader(OUTDIR)` reads the campaign, with the
+    pT̂ windows and `pthat_bin_sigma(k)`. Jobs written before 2026-11-22 lack the marker; add it
+    once (the folder's `docs/README_OO.md`, §2), or read them as in §5 (or with
+    [`Hadrons`][jetscape.hadrons_h5.Hadrons] / [`HadronFile`][jetscape.hadrons_h5.HadronFile] /
+    [`HadronArray`][jetscape.hadron_array.HadronArray]). `run_h5toROOT.py`, made for the Au+Au
+    pairs, still refuses them: convert them to ROOT as in §13.
 
 ## 3. The per-event record
 
@@ -99,7 +104,7 @@ Npart √s_NN / 2`.
 | `subtract_hard_momentum` | 1 (default) or 0 (`--no-subtraction`, a reference that counts the hard pair's energy twice) | attribute of every file; `.json` |
 | the b range, √s | e.g. `O+O 200 GeV, b in [0.0, 3.0] fm` | the `system` attribute |
 | MUSIC's late time step | the freeze-out surface is 0.20 % larger and the bulk +0.05 % against a constant step: one setting per campaign | `<late_delta_tau>` in the job XML (`<stem>.xml`, or `prod_user_xml` of the hydro/particlize file) |
-| energy loss | Matter + LBT (current default) or Matter alone (`--matter-only`, and older campaigns) | the `eloss` attribute (absent: Matter alone) |
+| energy loss | Matter alone (iColored's default before 2026-10-21 and since 2026-12-02) or Matter + LBT (`--eloss matter+lbt`, the default in between; experimental with iColored) | the `eloss` attribute (absent: Matter alone), `eloss_mode` since 2026-12-02 |
 | jet colour handling | the jet hadrons differ between campaigns with and without colour tags in the energy loss; `<colour_closure>` must be the same across a campaign | `units/colour_partons` present or not; the `jet_hadronization_xml` attribute |
 | pT̂ windows, parton rapidity cut | the cross section per window | `pthat_bins`, `pthat_bin_sigma_gen`, `pthat_bin_acceptance`, `parton_ymax` |
 | bulk oversamples, hadron selection | `--eta-max`, `--charged`, `--no-x`, `--keep-bits-*` | `n_samples`, `eta_max`, `charged_only`, `positions` |
@@ -332,8 +337,11 @@ for e in range(n_ev):
 - **Relative to the hard partons:** the initiators of event (file i, unit u) are in the jet file,
   `HadronFile(path).initiators(u)` → `(K, 11)`, columns `shower, pid, pstat, px, py, pz, E, x, y,
   z, t`; the two hardest partons after the ISR are also in `parton_{y,pt}_{lead,sub}`.
-- **A p+p reference** with the same chain (ISR, Matter in vacuum, iColored) is not part of the
-  production.
+- **A p+p reference** with the same chain (ISR, Matter in vacuum, iColored):
+  `run_prod_oo_isr.py --vacuum --user-xml ../config/pp200_isr_vacuum.xml`
+  ([the p+p reference](../run/oo-isr.md#the-pp-reference-vacuum)). Its jet file has this page's
+  layout and per-window cross sections: read and weight it as here, without `glauber_ncoll`.
+  `--vacuum` with the O+O XML gives O+O without a medium.
 
 ## 12. The hydro and particlize files
 
@@ -398,6 +406,15 @@ N_coll-weighted bulk dN_ch/dη on these files is
 | [`prod_OO_isr/oo_isr_overview.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/oo_isr_overview.ipynb) | one job: the medium at three τ with the freeze-out contour and the dijet; η, φ, pT and Δφ to the leading parton of bulk and jet hadrons (`OO_STEM`, `XSCAPE_BUILD` for the EoS) |
 | [`prod_OO_isr/hard_sub_compare/hard_sub_compare.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/hard_sub_compare/hard_sub_compare.ipynb) | two campaigns with and without the hard-momentum subtraction: the centrality bias, dN/dη, dE/dη and spectra of bulk and jet hadrons, energy against the parton pT; N_coll-weighted (`HSC_DIR`) |
 | [`pythonic/oo_analysis.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_analysis.ipynb) | the O+O hadron files of a public test run, streamed from the OSDF: event record, awkward views, spectra, jets with FastJet (`OO_DIR` for local copies) |
+
+**The O+O physics run of the RHIC tune** (the selection bias against quenching, with its p+p
+reference) is run and analysed with
+[`analysis/OO-RHIC`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/OO-RHIC):
+the samples and their jobs (`oo_bias.py`), the analysis (`oo_analysis_rhic.py` and its notebook) and the tune
+XMLs. It is **not vetted, experimental**; the tunes it rests on and the studies (p+p hard tune, bulk tune,
+closure and centrality-bias tests, the reading of the O+O results, the hadronization study) are on js-contrib
+branch `oo_rhic_run`, not in the main branch. Its samples of 24–25 November 2026 were made with Matter + LBT,
+the driver's default then (`--eloss matter+lbt` reproduces them).
 
 The production itself, its options and physics notes:
 [`prod_OO_isr/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md);

@@ -1,4 +1,11 @@
 <?xml version="1.0"?>
+<!-- RHIC bulk tune since 2026-12-02: the 3dMCGlauber string parameters are those of
+     config/AuAu_JS_tune_AA22_3d.xml and the two-stage AuAu_MCGlauber_MUSIC_0_10_jet.xml (BG 5.0,
+     shadowing_factor 0.45, yloss nodes 1.6 / 2.15 / 2.15 / 2.15, variance 0.45; was BG 3.960, shadowing 0.0,
+     yloss 1.610 / 1.685 / 1.685 / 2.95, variance 0.682, the MAP of arXiv:2601.17234 Table IV), so all three
+     Au+Au files have the same medium; MUSIC is unchanged.  Hydro evolutions made before and after are not the
+     same medium: do not mix them in one training set.  (The header below, "The <MCGlauber> ... unchanged",
+     predates this change.) -->
 
 <!-- Copyright (c) The JETSCAPE Collaboration, 2018 -->
 <!-- Modular, task-based framework for simulating all aspects of heavy-ion collisions -->
@@ -107,24 +114,26 @@
       <nucleon_configuration_from_file>0</nucleon_configuration_from_file> <!--0: generate nucleon configuration, 1: read from file-->
       <useQuarks>1</useQuarks> <!--Switch to use valence quarks-->
       <Q2>1.0</Q2> <!--Scale when evaluating the PDF-->
-      <shadowing_factor>0.0</shadowing_factor> <!--Shadowing factor for producing strings from multiple scatterings-->
+      <shadowing_factor>0.45</shadowing_factor> <!--Shadowing factor for producing strings from multiple scatterings-->
       <baryon_junctions>0</baryon_junctions> <!--0: baryon number assumed to be at string end, 1: baryon number transported assuming baryon junctions (at smaller x) see arXiv:nucl-th/9602027-->
       <N_sea_partons>1</N_sea_partons> <!--Number of allowed soft partons-->
       <d_min>0.9</d_min> <!--Minimum distance between two nucleons in fm-->
       <lambdaB>0.2</lambdaB> <!--Strength of the baryon junction stopping-->
-      <BG>3.960</BG> <!--Gaussian width square for sampling the valence quark positions (GeV^2)-->
+      <BG>5.0</BG> <!--Gaussian width square for sampling the valence quark positions (GeV^2)-->
       <Subtract_hard_momentum>0</Subtract_hard_momentum>
       <lambdaBs>0.0</lambdaBs> <!--Fraction of single-to-double junction stopping-->
       <baryonInStringProb>0.0</baryonInStringProb> <!--Relative probility to put a baryon charge in the string rather than at the wounded nucleon remnant-->
       <fluct_Nstrings_per_NN_collision>1</fluct_Nstrings_per_NN_collision> <!--Fluctuate number of strings produced per NN collision-->
       <QCD_string_production_mode>1</QCD_string_production_mode> <!--1: strings are produced randomly in the binary collision list, 2: strings are produced at the last binary collision-->
+      <!--RHIC bulk tune since 2026-12-02 (header): BG, shadowing_factor and the yloss values below; was BG 3.960,
+          shadowing 0.0, yloss 1.610 / 1.685 / 1.685 / 2.95, variance 0.682-->
       <!--Rapidity loss parameters (only mode 4 supported in XML, other modes have to be set in mcglauber.input)-->
       <rapidity_loss_method>4</rapidity_loss_method>
-      <ylossParam4At2>1.610</ylossParam4At2>
-      <ylossParam4At4>1.685</ylossParam4At4>
-      <ylossParam4At6>1.685</ylossParam4At6>
-      <ylossParam4At10>2.95</ylossParam4At10>
-      <ylossParam4var>0.682</ylossParam4var>
+      <ylossParam4At2>1.6</ylossParam4At2>
+      <ylossParam4At4>2.15</ylossParam4At4>
+      <ylossParam4At6>2.15</ylossParam4At6>
+      <ylossParam4At10>2.15</ylossParam4At10>
+      <ylossParam4var>0.45</ylossParam4var>
       <remnant_energy_loss_fraction>0.536</remnant_energy_loss_fraction> <!--Nucleon remnant's energy loss fraction (fraction of string's y_loss) [0, 1]-->
       <fluctuation_remnant_energy_loss_fraction>0</fluctuation_remnant_energy_loss_fraction>
       <remnant_energy_loss_fraction_var>0.4</remnant_energy_loss_fraction_var>

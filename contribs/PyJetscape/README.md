@@ -1550,9 +1550,11 @@ totals = core.jet_hadronization_colour_totals(mgr)   # events, failed, events_op
 jetscape.Finish()
 ```
 
-`example/prod_OO_isr/run_prod_oo_isr.py` (Matter + LBT by default) writes the audit per
-event to the jet hadron file (`units/colour_*`) and the totals to the job summary
-(`jet_colour_totals`); a build without the closure needs `--matter-only`. See
+`example/prod_OO_isr/run_prod_oo_isr.py` writes the audit per event to the jet hadron file
+(`units/colour_*`) and the totals to the job summary (`jet_colour_totals`). Its default for
+iColored is Matter alone, where no colour line ends in the medium; with `--eloss matter+lbt`
+(experimental: LBT's colour tags and the closure) the closure acts, and a build without the
+closure refuses it. See
 `example/prod_OO_isr/README.md`, "Jet hadronization colour checks".
 
 **Offline, on stored partons** (`FINAL_PARTON_COLUMNS`, e.g. a particlize file's
@@ -1573,7 +1575,9 @@ for mode in ("reconnect", "reconnect_global", "thermal"):
 holes, joins within and across showers, partners, soft end partons). Related work (JEWEL,
 Pythia/Herwig colour reconnection, Hybrid Hadronization, Beraudo–Milhano–Wiedemann) and
 references: `docs/Plans/PLAN_lbt_colour_tags.md`, "Related work and references". For runJetscape
-(no Python) the same chain is X-SCAPE's `config/jetscape_user_OO_ISR_MatterLBT_iColored.xml`.
+(no Python) the same chain is X-SCAPE's `config/jetscape_user_OO_ISR_MatterLBT_iColored.xml`, the experimental
+Matter + LBT option (LBT's colour tags and the colour closure are not vetted; the default O+O chain with
+iColored is Matter alone).
 
 ---
 

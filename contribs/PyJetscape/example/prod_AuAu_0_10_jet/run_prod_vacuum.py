@@ -122,11 +122,51 @@ def parse_args() -> argparse.Namespace:
     h.add_argument("--charged", action="store_true",
                    help="store only charged particles (jetscape.hadrons_h5.CHARGED)")
     h.add_argument("--no-x", action="store_true", dest="no_x", help="store no positions")
+    add_file_uuid_arg(h)
     p.add_argument("--dry-run", action="store_true", dest="dry_run",
                    help="check the XMLs, write the job XML, print the plan; do not run")
     rp.add_seed_args(p, "Pythia, Matter")
     rp.add_workdir_args(p)
     return p.parse_args()
+
+
+def add_file_uuid_arg(group) -> None:
+    """--file-uuid: shared with run_prod_jet_single.py."""
+    group.add_argument("--file-uuid", default=None, dest="file_uuid", metavar="UUID|FILE",
+                       help="the job's file identifier, which seeds the fragmentation (default: a new "
+                            "random one per job): a UUID, or a stored hadron file whose source_uuid is "
+                            "taken.  With the same seed and settings the job then repeats that file "
+                            "completely (in the same build environment).  Refuses to overwrite an "
+                            "existing output; recorded as file_uuid_reused in the files and the .json")
+
+
+def resolve_file_uuid(a, outputs, prog):
+    """--file-uuid -> (file uuid, attributes recording the reuse); a new uuid4 without it.  Refuses an
+    output that exists already, and a stored file made with another --hadronize-seed."""
+    if a.file_uuid is None:
+        return str(uuidlib.uuid4()), {}
+    v, src = a.file_uuid, "given"
+    if os.path.isfile(v):
+        import h5py
+        with h5py.File(v, "r") as f:
+            u = f.attrs.get("source_uuid")
+            bs = f.attrs.get("base_seed")
+        if u is None:
+            sys.exit(f"{prog}: --file-uuid {v}: the file has no source_uuid attribute")
+        u = u if isinstance(u, str) else u.decode()
+        if bs is not None and int(bs) != int(a.hadronize_seed):
+            sys.exit(f"{prog}: --file-uuid {v}: made with --hadronize-seed {int(bs)}, this job has "
+                     f"{a.hadronize_seed}")
+        v, src = u, os.path.basename(a.file_uuid)
+    try:
+        u = str(uuidlib.UUID(v))
+    except ValueError:
+        sys.exit(f"{prog}: --file-uuid {a.file_uuid!r}: neither a UUID nor a hadron file")
+    there = [p for p in outputs if os.path.exists(p)]
+    if there:
+        sys.exit(f"{prog}: --file-uuid: refusing to overwrite {', '.join(there)} (a reused identifier "
+                 "must not replace the file it came from; give another --outdir)")
+    return u, {"file_uuid_reused": True, "file_uuid_from": src}
 
 
 def check_args(a) -> None:
@@ -234,6 +274,8 @@ def main() -> int:
     out_h5 = os.path.join(a.outdir, rp.output_name(a, "vacuum_jet"))
     stem = os.path.splitext(out_h5)[0]
     rp.resolve_seed(a, out_h5, record=not a.dry_run)
+    file_uuid, uuid_reuse = resolve_file_uuid(
+        a, [f"{stem}_hadrons_jet_frag.h5", f"{stem}.json"], "run_prod_vacuum.py")
     xml, ecm, matter_desc = job_xml(a, stem)
     had_text, had_doc, had_was = hadronize_blocks(a, ecm)
 
@@ -259,6 +301,8 @@ def main() -> int:
     print(f"  hadrons  Colorless from {a.hadronize_xml}, eCMforHadronization {ecm:g}"
           + (f" (the file has {had_was})" if had_was and float(had_was) != ecm else ""))
     print(f"  output   {stem}_hadrons_jet_frag.h5")
+    if uuid_reuse:
+        print(f"  file id  {file_uuid} (reused, from {uuid_reuse['file_uuid_from']})")
     if a.dry_run:
         return 0
 
@@ -273,9 +317,9 @@ def main() -> int:
     if a.trigger_kind == "Z" and not getattr(core, "PYTHIA_GUN_HAS_Z_TRIGGER", False):
         sys.exit("run_prod_vacuum.py: trigger Z needs X-SCAPE's PythiaGun with <trigger> "
                  "(branch zjet) and PyJetscape built against it")
-    file_uuid = str(uuidlib.uuid4())
     provenance = {
         "prod": "PyJetscape/example/prod_AuAu_0_10_jet/run_prod_vacuum.py",
+        **uuid_reuse,
         **rp.seed_provenance(a),
         "prod_host": socket.gethostname(),
         "prod_platform": platform.platform(),
@@ -372,7 +416,7 @@ def main() -> int:
                "campaign": a.campaign, "index": a.index, "system": provenance["system"],
                "hard": hard_desc, "events_requested": a.events, "events_written": n,
                "n_frag": a.n_frag, "particles_per_fragmentation": round(n_had / max(n, 1), 1),
-               "hadronize_base_seed": a.hadronize_seed, "file_uuid": file_uuid,
+               "hadronize_base_seed": a.hadronize_seed, "file_uuid": file_uuid, **uuid_reuse,
                "wall_s": round(time.time() - t_job, 1)}
     if a.trigger_kind != "none":
         summary.update(trigger=a.trigger_kind, z_columns=list(Z_COLUMNS),

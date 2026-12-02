@@ -180,7 +180,7 @@ notebooks and their XMLs, editable on the host with your own editor. `xscape-exa
 never overwrites: for a fresh copy give a new directory.
 
 Run one, here the O+O workflow as a script ([`oo_workflow.py`](../contribs/PyJetscape/example/pythonic/oo_workflow.py):
-3dMCGlauber → Pythia + ISR → MUSIC → Matter + LBT → iColored + iSS → two hadron files):
+3dMCGlauber → Pythia + ISR → MUSIC → Matter (the O+O default; LBT experimental) → iColored + iSS → two hadron files):
 
 ```bash
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" \

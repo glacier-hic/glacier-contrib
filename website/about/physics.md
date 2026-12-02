@@ -16,6 +16,7 @@ settings. Publications are linked where each model appears and collected in
 | setup | system | centrality | hard process | hydro | hadrons |
 |---|---|---|---|---|---|
 | Au+Au with a jet | Au+Au, \(\sqrt{s_{NN}}\) = 200 GeV | 0–10 % (\(b < 4.7\) fm) | PYTHIA 8 dijet, \(\hat p_T\) 50–70 GeV by default | background/jet pair of MUSIC runs | iSS + Colorless, afterwards on CPUs (or in the job) |
+| Au+Au with a jet, one hydro leg | Au+Au, 200 GeV | 0–10 % (\(b < 4.7\) fm) | PYTHIA 8 dijet, \(\hat p_T\) windows | one MUSIC run reused for N jets, no liquefier | Colorless and iSS in the job ([one stage](../run/auau-one-stage.md), [the validation](../analysis/auau-rhic.md)) |
 | Au+Au hydro only | Au+Au, 200 GeV | 0–10 % | none | one MUSIC run | none (FNO training data) |
 | O+O with ISR | O+O, 200 GeV | \(b < 3\) fm (about 0–24 %) | PYTHIA 8 + iMATTER initial-state radiation, \(\hat p_T\) 20–40 GeV by default | one MUSIC run | iColored in the job; iSS in the job or afterwards |
 | Pb+Pb with a jet | Pb+Pb, 5.02 TeV | 0–10 % (\(b < 4.95\) fm) | PYTHIA 8 dijet | background/jet pair | iSS + Colorless |
@@ -110,7 +111,11 @@ The hard scattering comes from PYTHIA 8 ([arXiv:1410.3012](https://arxiv.org/abs
   partons pass \(|y| < Y\). Rejected events are regenerated before any shower or hydro, and the
   stored cross sections are corrected by the kept/tried fraction.
 - **A pp reference:** `run_prod_vacuum.py` runs the same PythiaGun and MATTER in vacuum, with
-  no medium.
+  no medium. The reference that belongs to the AA22 energy loss is JETSCAPE's PP19
+  ([arXiv:1910.05481](https://arxiv.org/abs/1910.05481): MATTER in vacuum down to
+  \(Q_0\) = 1 GeV); given a two-stage XML, `run_prod_vacuum.py` takes that file's MATTER with
+  \(Q_0\) = 2 GeV instead, so pass the PP19 file of the energy: `config/pp19_200.xml`,
+  `pp19_5020.xml`, `pp19_5020_ZJet.xml` (Z+jet's hard process) or `pp19_5360.xml`.
 - **The event's other hard scatterings (optional):** `--extra-hard` adds
   \(N \sim\) Poisson\((N_{\rm coll}\,\sigma(\hat p_T > p_0)/\sigma_{NN})\) more, each at
   its own binary collision: section [15](#15-the-events-other-hard-scatterings).
@@ -133,17 +138,33 @@ low virtuality.
   on-shell partons with elastic scatterings and medium-induced radiation. It takes over below
   \(Q_0\). The switch between the two is arbitrated by `<mutex>ON</mutex>`; MATTER comes first in
   the XML because it sets the virtuality LBT takes over at.
-- **Couplings and \(\hat q\).** Both use \(\alpha_s\) = 0.25; LBT runs its coupling
-  (`run_alphas` 1). MATTER's \(\hat q\) has the HTL form with one running and one fixed coupling
-  and no virtuality dependence (`QhatParametrizationType` 1):
+- **Couplings and \(\hat q\): JETSCAPE's AA22 setting** (arXiv:2204.01163, Table II, "Type 3"),
+  in all two-stage XMLs since 2026-12-02 and in the one-leg `config/AuAu_JS_tune_AA22_3d.xml`:
+  \(\alpha_s^{\rm fix}\) = 0.3 in MATTER and LBT (LBT runs its coupling, `run_alphas` 1), and
+  MATTER's \(\hat q\) is the HTL form with one running and one fixed coupling times a
+  virtuality factor (`QhatParametrizationType` 5, `qhatA` 10, `qhatB` 100):
 
     \[
     \hat q = C_A\,\frac{42\,\zeta(3)}{\pi}\;\alpha_s^{\rm run}(2ET)\,\alpha_s^{\rm fix}\,T^3
-    \ln\frac{2ET}{m_D^2},\qquad m_D^2 = \frac{4\pi\alpha_s^{\rm fix}\,T^2\,(6+N_f)}{6},\; N_f = 3.
+    \ln\frac{2ET}{m_D^2}\; f(Q^2),\qquad
+    f(Q^2) = \frac{1 + 10\ln^2 Q_{\rm sw}^2 + 100\ln^4 Q_{\rm sw}^2}{1 + 10\ln^2 Q^2 + 100\ln^4 Q^2}
+    \;(Q^2 > Q_{\rm sw}^2),\quad 1 \text{ otherwise},
     \]
 
+  with \(m_D^2 = 4\pi\alpha_s^{\rm fix}T^2(6+N_f)/6\), \(N_f\) = 3, \(Q_{\rm sw} = Q_0\) = 2 GeV and the
+  initial virtuality limited by \(p_T^2/4\) (`vir_factor` 0.25). Before 2026-12-02 the two-stage
+  XMLs had \(\alpha_s\) = 0.25 without the virtuality factor (`QhatParametrizationType` 1, the
+  paper's Type 2); samples made before and after are not combinable. The basis: with these values
+  unchanged, the one-stage chain on our 3D medium comes out close to JETSCAPE's published curve
+  and compatible with the RHIC data ([the Au+Au validation](../analysis/auau-rhic.md)); a Pb+Pb
+  comparison at the LHC is still to be done. AA22 was tuned with recoils, holes and Colorless on
+  a 2+1D medium without a liquefier; the two-stage chain is not validated with it.
+
 - **Where the medium acts.** Both modules interact only where \(T \ge\) 160 MeV (`hydro_Tc`),
-  and only from the hydro start time on. The time step is 0.1 fm/c, up to 20 fm/c (Au+Au,
+  and only from the hydro start time on: MUSIC's \(\tau_0\) = 0.424 fm/c, which replaces
+  `<Eloss><tStart>` (MATTER at each point's own proper time, `tStart_at_point` 1). AA22's own
+  start is \(\tau_0\) = 0.6 fm/c; the paper finds the \(R_{AA}\) insensitive to it between 0.3
+  and 0.9 fm/c (its Fig. 9). The time step is 0.1 fm/c, up to 20 fm/c (Au+Au,
   Pb+Pb) or 50 fm/c (O+O).
 - **Recoils and holes.** MATTER runs with `recoil_on` 1 and LBT always produces them: a
   scattering kicks a medium parton out (the recoil) and leaves a hole, a negative-energy parton
@@ -298,6 +319,11 @@ fit: the productions freeze out at T_fo = 150 MeV rather than on the paper's ene
 pass it to MUSIC, and no afterburner runs after iSS. The Pb+Pb, Z+jet, O+O and Ne+Ne inputs use
 the RHIC set unchanged; the paper's Pb+Pb 5.02 TeV refit (Table V: e_sw = 0.120 GeV/fm³,
 T ≈ 136 MeV, and y_loss(y = 10) = 2.800) is not applied.
+Since 2026-12-02 all three Au+Au XMLs (the hydro-only `AuAu_MCGlauber_MUSIC_0_10_fast.xml`, the two-stage
+`AuAu_MCGlauber_MUSIC_0_10_jet.xml` and the one-stage `AuAu_JS_tune_AA22_3d.xml`, the Au+Au validation's
+medium) use instead the string parameters of this project's RHIC bulk tune: BG 5.0, shadowing factor 0.45, rapidity-loss nodes 1.6 / 2.15 / 2.15 /
+2.15 with variance 0.45 (the MAP values above: 3.96, 0.0, 1.61 / 1.685 / 1.685 / 2.95, 0.682);
+MUSIC's settings are unchanged. Hydro evolutions made before and after are not the same medium: do not mix them in one training set.
 
 | | setting |
 |---|---|
@@ -385,15 +411,32 @@ are not. A string that cannot be closed gets a beam remnant with 1/6 of
 `eCMforHadronization`, which is always set to the collision's \(\sqrt{s_{NN}}\). Hadron decays
 are done by Pythia. The productions store the final partons (in double precision), so the jets
 are hadronized afterwards on CPUs, as often as wanted (`--n-frag` fragmentations per event).
+Colorless shifts collinear partons apart along the beam before fragmenting them (the close-pair
+shift, which adds a little energy); `<close_pair_shift>0` switches it off, the default stays 1, as
+in the [one-stage Au+Au validation](../analysis/auau-rhic.md).
 
 **O+O: iColored.** With initial-state radiation the jet hadrons are the whole hard nucleon
-pair: the dijet showered by MATTER and LBT, the ISR emissions, Pythia's MPI partons and the
-pair's beam remnants from 3dMCGlauber. `iColoredHadronization` fragments them along their
-colour flow. MATTER's recoils and LBT's partons carry colour tags, and the colour lines that
-end in the medium, at the holes, are closed by reconnection (`<colour_closure>reconnect`).
-Holes are not hadronized. Because it needs the beam remnants of the live event, this runs in
+pair: the dijet showered by MATTER, the ISR emissions, Pythia's MPI partons and the pair's beam
+remnants from 3dMCGlauber. `iColoredHadronization` fragments them along their colour flow. Since
+2026-12-02 the O+O driver runs **MATTER alone** with iColored (no LBT, no recoils, so no holes);
+MATTER + LBT (`--eloss matter+lbt`, the default before) is **experimental**: it needs LBT's colour
+tags (`<Eloss><Lbt><colour_tags>1`, which the driver sets; X-SCAPE's default is now 0, as in
+JETSCAPE, since Colorless and Hybrid do not read them) and closes the colour lines that end in the
+medium, at the holes, by reconnection (`<colour_closure>reconnect`). Holes are not hadronized. Because it needs the beam remnants of the live event, this runs in
 the production job. The mechanism is described in X-SCAPE's
 [`README_ColourFlow.md`](https://github.com/JETSCAPE/X-SCAPE/blob/contrib/README_ColourFlow.md).
+
+**Hybrid hadronization** (`--jet-hadronization hybrid` in the O+O driver: recombination with
+thermal partons from the medium plus string fragmentation) runs with a set of fixes since
+2026-12-02: the thermal partons on the 3+1D surface, the hydro's own freeze-out surface
+(`<surface_from_hydro>` 1; the original SurfaceFinder with `--hybrid-surface finder`), the
+negative pass local in rapidity, the holes of the recombined thermal partons hadronized
+(`<negative_pass_reco_holes>` 1), partons handed over before the hydro's start followed until
+they meet the fluid, and more. The O+O driver runs it with Matter + LBT, LBT's colour tags off,
+no beam remnants and `<eCMforHadronization>` 0 with a nucleus; `--hybrid-original` sets every fix
+that has a switch to its original value. The fixes, their switches and the bug items are listed
+in X-SCAPE's
+[`docs/README_HadronizationFixes.md`](https://github.com/JETSCAPE/X-SCAPE/blob/contrib/docs/README_HadronizationFixes.md).
 
 ## 11. Hadronic afterburner
 
@@ -419,7 +462,7 @@ IS: 3dMCGlauber (O-16, positions only)
           -> iMATTER                                 ISR, backward in time
           -> MCGlauberGenString                      strings from what the hard pair left
  -> MUSIC                                            one hydro per event
- -> Eloss: MATTER + LBT in MUSIC's medium            the final-state shower
+ -> Eloss: MATTER in MUSIC's medium                  the final-state shower (+ LBT: experimental)
  -> JetHadronization: iColored                       jet hadrons
  -> SoftParticlization: iSS                          bulk hadrons
 ```
@@ -439,8 +482,10 @@ IS: 3dMCGlauber (O-16, positions only)
   (\(\tau_{\rm form}\) = 0.5 fm/c, EOS 91, the viscosities and freeze-out above).
 - **One MUSIC run per event,** no background leg and no liquefier: the medium is made from
   what each event's hard scattering left, so a background cannot be reused.
-- **Energy loss:** MATTER (with recoils) + LBT with the Au+Au settings; there is no medium,
-  and no \(\hat q\), before \(t = 0\).
+- **Energy loss:** MATTER alone (no recoils) since 2026-12-02; MATTER with recoils + LBT
+  (`--eloss matter+lbt`, the default before) is experimental with iColored (section
+  [10](#10-jet-hadronization)) and the default with Hybrid. There is no medium, and no
+  \(\hat q\), before \(t = 0\).
 - **Hard-triggered events.** Every event has exactly one hard scattering; weight with
   \(N_{\rm coll}\) for the geometry of hard events. When the hard collision is the event's only
   one, no string forms and there is no medium (about 5 % of the events at \(b < 5.6\) fm).

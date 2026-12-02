@@ -98,6 +98,7 @@ the fragments of the event's other hard scatterings (productions with `--extra-h
 | [Jets with FastJet](jets.md) | the jet conventions, the classic and the awkward interface, areas and ρ subtraction, embedding, and the Z+jet, Z+hadron and dijet Δη analyses as worked examples |
 | [Hydro and hadrons together](hydro-hadrons.md) | the background/jet hydro pair, the wake in the fluid and in hadrons, matching hadron files to pair events, `jet_wake.ipynb`, and hadrons from the stored hydro history |
 | [O+O](oo.md) | the O+O event record, cross-section and Ncoll weights, multiplicity, centrality, flow from oversamples, jets |
+| [Au+Au R<sub>AA</sub> at RHIC](auau-rhic.md) | the one-stage validation of the jet chain with JETSCAPE's AA22 settings against STAR, PHENIX and JETSCAPE's published curve: the samples, the notebook and its figures |
 | [Bulk and flow](bulk.md) | Nch, [pT] and its fluctuation, vₙ{2} with an η gap, per N_coll class, and the paired difference to the background: what the extra hard scatterings and the wakes do to the bulk |
 | [ROOT and C++](root.md) | `run_h5toROOT.py`, uproot, RDataFrame, `HadronFileReader.h`, FastJet in C++, the ROOT Z+jet map steps |
 | [Notebooks](notebooks.md) | every analysis notebook, its input, its environment |

@@ -112,7 +112,7 @@ Where things are inside the container:
 
 `xscape-examples` copies every example into a writable directory (the examples write next to
 themselves, so they can't run inside the read-only image). Then one O+O event runs through the
-whole chain: 3dMCGlauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter + LBT,
+whole chain: 3dMCGlauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter (the O+O default),
 iColored + iSS. It takes under a minute on a GPU and leaves two hadron files in
 `./work/out_oo/`.
 

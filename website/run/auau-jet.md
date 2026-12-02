@@ -28,7 +28,9 @@ jets (`--reuse N`, or several pT̂ windows with `--pthat-bins`): MUSIC_1 runs on
 background, MUSIC_2 once per jet. MUSIC_2 also starts from MUSIC_1's saved state just before
 the first droplet can deposit (τ ≈ 1 fm/c), with bit-identical output; this is on by default.
 The physics settings (EOS, liquefier, Matter and LBT) are discussed in
-[The physics](../about/physics.md).
+[The physics](../about/physics.md). The energy loss is JETSCAPE's AA22 Type 3 setting
+(arXiv:2204.01163) since 2026-12-02, q̂ type 1 with α_s 0.25 before; samples from before and after
+are not combinable.
 
 ## 1. Checks before a campaign
 
@@ -375,6 +377,13 @@ On a cluster, the sizing per GPU type and a 12,000-event SLURM example are in
     the digest, the same one on every machine, and note it: the files don't record which
     image made them. Run the whole campaign on GPUs: MUSIC's CPU path differs systematically
     (~0.2 % in multiplicity).
+
+## One hydro leg (`run_prod_jet_single.py`)
+
+When the medium's response to the jet is not needed (inclusive jet and hadron R<sub>AA</sub> with
+recoils and holes, JETSCAPE's picture), one MUSIC run per medium, reused for many jets and without
+the liquefier, is several times cheaper: [Au+Au jets in one stage](auau-one-stage.md), with its
+settings (`config/AuAu_JS_tune_AA22_3d.xml`), options, outputs and costs.
 
 ## After the campaign
 

@@ -1,0 +1,9 @@
+# generated: the analyses' results, data tables and caches; results not public yet
+data/
+design/
+results/
+__pycache__/
+# HEPData tables (refs/star_oo_icp/*.yaml: downloaded by hand, see README.md)
+refs/**/*.yaml
+# physics results, kept local until public
+phys_readme.md

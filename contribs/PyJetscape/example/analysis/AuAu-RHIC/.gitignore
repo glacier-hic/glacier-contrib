@@ -1,0 +1,13 @@
+# generated: HEPData tables (fetch_data.py), executed notebook copies and HTML exports
+data/
+__pycache__/
+*_executed.ipynb
+*.html
+# the analyses' outputs stay local, except the two results of the validation (public)
+results/*
+!results/auau_raa_run1.json
+!results/pp_ref_check.json
+# the notebook builder is kept local (the tracked notebook, with its outputs, is what to run)
+make_auau_validation_nb.py
+# local notes
+phys_readme.md
