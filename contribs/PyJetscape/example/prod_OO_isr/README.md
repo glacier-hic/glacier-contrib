@@ -3,7 +3,8 @@
 This folder runs O+O 200 GeV events with X-SCAPE's initial-state radiation (ISR) workflow:
 the hard scattering's initial-state partons are showered backward in time by iMATTER, the
 3D MC-Glauber strings are made from what the hard scattering left, MUSIC (music4gpu) evolves
-that medium, and Matter + LBT shower the jet through it. There is **one** MUSIC run per event (no
+that medium, and Matter showers the jet through it (Matter + LBT with `--eloss matter+lbt`, see
+[Energy loss and hadronization defaults](#energy-loss-and-hadronization-defaults)). There is **one** MUSIC run per event (no
 two-stage hydro, no jet deposition). The hadrons can be made in the same job, or the bulk
 later from stored freeze-out surfaces (see [Hadronization](#hadronization-in-the-job-or-afterwards)).
 
@@ -13,9 +14,11 @@ IS: 3dMCGlauber (O16, positions only)
           -> IsrManager / iMATTER       ISR, backward from 0 to -maxT
           -> MCGlauberGenString         strings, the hard partons' momentum subtracted
  -> NullPreDynamics -> MUSIC            the medium
- -> Eloss: Matter + LBT in the medium  the final-state shower, from -maxT (Matter with recoils)
+ -> Eloss: Matter in the medium        the final-state shower, from -maxT (--eloss matter+lbt:
+                                        Matter with recoils + LBT)
  -> JetHadronization: iColored          jet hadrons (final partons + beam remnants), through the
-                                        colour flow; the lines that end in the medium closed
+                                        colour flow (with LBT: the lines that end in the medium
+                                        closed); or Hybrid (--jet-hadronization hybrid)
  -> SoftParticlization: iSS             bulk hadrons, only with --bulk-hadrons
 ```
 
@@ -43,7 +46,7 @@ the automatic task list to it.
 
 | file | purpose |
 |---|---|
-| `../config/OO_MCGlauber_MUSIC_isr.xml` | user XML: tuned 3dMCGlauber + MUSIC for O+O, `<Hard>` with `<PythiaGun>` + `<ISR>`, Matter (`recoil_on` 1) + LBT, iColored with `<colour_closure>` |
+| `../config/OO_MCGlauber_MUSIC_isr.xml` | user XML: tuned 3dMCGlauber + MUSIC for O+O, `<Hard>` with `<PythiaGun>` + `<ISR>`, Matter (`recoil_on` 1) + LBT (`<colour_tags>` 1), iColored with `<colour_closure>`. The driver removes `<Lbt>` and sets `recoil_on` 0 unless the energy loss is Matter + LBT (`--eloss`) |
 | `../config/OO_MCGlauber_MUSIC_isr_rhictune.xml` | the same with the Pythia settings of the RHIC p+p 200 GeV hard tune (`analysis/OO-RHIC`): `PDF:pSet = 20` (iMATTER's NNPDF3.1 NNLO), α<sub>s</sub>(M<sub>Z</sub>) 0.152 for the hard process and the MPI, MPI `pTmin = 5` (~1.7 GeV effective). The default XML runs Pythia's defaults (α<sub>s</sub> 0.130, `pSet` 13, soft MPI with `pTmin` 0.2). Since 2026-11-24 also the RHIC bulk tune in `<IS><MCGlauber>` (`analysis/OO-RHIC`, set `g_v045_n215`: yloss nodes 1.6 / 2.15 / 2.15 / 2.15, variance 0.45, shadowing 0.45, BG 5, and `tau_form_mean` 0.424, the MAP's formation time as in the Au+Au and LHC XMLs, instead of 0.5; the default XML keeps the JETSCAPE MAP with `tau_form_mean` 0.5, which makes 15–30 % too few particles in this chain); the reasons and results are in the file's header. Use `--user-xml ../config/OO_MCGlauber_MUSIC_isr_rhictune.xml` for O+O compared with the tune's p+p reference |
 | `../config/pp200_isr_vacuum.xml` | user XML for `--vacuum`: p+p 200 GeV hard sector, ISR, Matter in vacuum, iColored ([Vacuum](#vacuum-the-pp-hard-reference-and-oo-without-a-medium)) |
 | `../config/grid_oo.yaml` | output grid of the hydro file: 64 × 64 × 32 at 0.3125 fm × 0.3125 fm × 0.3125 (x, y ±9.84 fm) |
@@ -248,11 +251,15 @@ Options for the hadrons made in the job:
 | `--no-hydro-file` | no `<stem>.h5`: the hydro evolution is not stored (`hydro_row` is then -1 for every event) |
 | `--no-jet-hadrons` | no jet hadronization (iColored or Hybrid), no `<stem>_hadrons_jet_frag.h5` |
 | `--colour-closure MODE` | iColored's `<colour_closure>` for the job (reconnect, reconnect_global, thermal, fake, none; default the XML's, reconnect) |
-| `--jet-hadronization icolored\|hybrid` | the jet hadronization in the job: `icolored` (default, iColoredHadronization) or `hybrid` (X-SCAPE's HybridHadronization: recombination, also with thermal partons sampled on MUSIC's freeze-out surface, then Pythia strings; X-SCAPE branch `hybrid_hadronization` or later). With `hybrid` MUSIC hands its surface to the framework (also with `--no-particlize`), Hybrid's Tc is MUSIC's `<freezeout_temperature>`, and the thermal partons are sampled again whenever MUSIC ran (with `--reuse N` every N-th event). Hybrid hadronizes in the job only: no `--store-hadronization-input`, no `--colour-closure`, no re-hadronization later. Its hadrons carry pstat ±811/812 (recombination shower-shower / shower-thermal) and ±821/822 (strings without / with a thermal parton); negative pstat = the hadrons of the holes (LBT's and the used thermal partons'), to be subtracted at hadron level |
+| `--jet-hadronization icolored\|hybrid` | the jet hadronization in the job: `icolored` (default, iColoredHadronization) or `hybrid` (X-SCAPE's HybridHadronization: recombination, also with thermal partons sampled on MUSIC's freeze-out surface, then Pythia strings; X-SCAPE branch `hybrid_hadronization` or later). With `hybrid` MUSIC hands its surface to the framework (also with `--no-particlize`), Hybrid's Tc is MUSIC's `<freezeout_temperature>`, and the thermal partons are sampled again whenever MUSIC ran (with `--reuse N` every N-th event). Hybrid hadronizes in the job only: no `--store-hadronization-input`, no `--colour-closure`, no re-hadronization later. Its defaults: Matter + LBT with LBT's partons untagged, no beam remnants, `<eCMforHadronization>` 0 when a nucleus takes part and the collision energy in p+p (with or without a medium; an `--xml-set` value wins), `<thermal_partons>` 0 with `--vacuum`; the job records them (`hybrid_remnants`, `hybrid_ecm`, `hybrid_thermal_partons`, `hybrid_surface_option`, `hybrid_original`). Its hadrons carry pstat ±811/812 (recombination shower-shower / shower-thermal) and ±821/822 (strings without / with a thermal parton); negative pstat = the hadrons of the holes (LBT's and the used thermal partons'), to be subtracted at hadron level |
 | `--n-frag N` | hadronize every event's partons N times in the job (fragmentation oversamples; X-SCAPE `<JetHadronization><n_frag>`, branch `hybrid_hadronization` or later; any jet hadronization): N samples per unit in the jet file, as `rehadronize_jets.py --n-frag` writes them. Sample 0 is the event's hadron list as with N = 1 (iColored with its per-event reseeding: identical, the extra samples are seeded from sample 0's seed; its stored input, colour audit and seed stay sample 0's). Hybrid samples its thermal partons again for every extra sample (`<resample_per_sample>`; ~0.6 s per sample in central Au+Au, X-SCAPE cdaa9448). Default 1 |
-| `--hybrid-remnants 0\|1` | with `hybrid`: `<beam_remnants>` (1, default: the hard scattering's beam remnants as iColored takes them; 0: only Hybrid's own closure with thermal or fake partons) |
+| `--hybrid-remnants 0\|1` | with `hybrid`: `<beam_remnants>` (0, default since 2026-12-02, as released: only Hybrid's own closure with thermal or fake partons; 1: the hard scattering's beam remnants as iColored takes them, the default before) |
+| `--hybrid-surface hydro\|finder` | with `hybrid`: Hybrid's `<surface_from_hydro>`. `hydro` (default): MUSIC's own freeze-out surface, kept in memory for it, Tc = MUSIC's freeze-out temperature; `finder`: SurfaceFinder on the stored evolution at Hybrid's `<hydro_Tc>` (0.16 GeV in X-SCAPE's main XML), the original design, about 20 times slower per hydro event; MUSIC then keeps no surface for Hybrid |
+| `--hybrid-original` | with `hybrid`: the original design of every Hybrid fix that has a switch: `<thermal_lab_flow>`, `<thermal_surface_tau>`, `<negative_pass_local>`, `<negative_pass_reco_holes>` and `<junction_baryon_mmax>` all 0 (X-SCAPE `docs/README_HadronizationFixes.md`). Together with `--hybrid-surface finder` this runs Hybrid as designed, with the coding faults that have no switch fixed (not bit-identical to X-SCAPE `main`). An `--xml-set` of one of these tags to another value stops the job |
 | `--hybrid-strip-recoil-colour` | with `hybrid`: `<strip_recoil_colour>` 1, the recoils (pstat 1) enter without colour tags |
-| `--matter-only` | Matter alone (no `<Lbt>`, `recoil_on` 0), the energy loss before 2026-10-21. With a current X-SCAPE this is the reference for the colour studies: unique tags and iColored's checks, no hole, so the closure never acts (add `--colour-closure none` to make an open line throw). Also for an X-SCAPE without the colour closure, and to extend Matter-only campaigns |
+| `--eloss matter\|matter+lbt` | the energy loss in the medium. `matter`: Matter alone (no `<Lbt>`, `recoil_on` 0); `matter+lbt`: Matter with recoils + LBT. Default by the jet hadronization: `matter` for iColored and `--no-jet-hadrons`, `matter+lbt` for Hybrid. `matter+lbt` with iColored is **experimental** (LBT's colour tags and iColored's colour closure) and was this driver's default until 2026-12-02. Not with `--vacuum` / `--vacuum-jet`; the job prints and records the mode (`eloss_mode`, `eloss_mode_source`) |
+| `--lbt-colour-tags 0\|1` | `<Eloss><Lbt><colour_tags>` when the job has LBT. Default by the jet hadronization: 0 for Hybrid (no tags, as in JETSCAPE), 1 for iColored and `--no-jet-hadrons` (the closure needs them; 0 there stops the job). Recorded as `lbt_colour_tags` (-1: no LBT) |
+| `--matter-only` | the same as `--eloss matter` (kept for existing scripts). With a current X-SCAPE Matter alone is the reference for the colour studies: unique tags and iColored's checks, no hole, so the closure never acts (add `--colour-closure none` to make an open line throw) |
 | `--store-hadronization-input` | opt-in: also store each event's Pythia input of the jet hadronization in the jet file (`hadronization_input/`, ~2 kB per event), so `rehadronize_jets.py` can redo the jet hadrons later |
 | `--store-partons` | opt-in: also store each event's final partons in the jet file (`partons/`, `jetscape.hadrons_h5.PARTON_COLUMNS`; `HadronFileReader`/`Hadrons.partons(unit)`): what the jet hadronization is handed, shower partons, recoils and the medium's holes (pstat −1, which iColored does not hadronize), e.g. to subtract the holes from jets. With `--store-hadronization-input` the colour partners iColored inserts for holes are in `hadronization_input/` (the same 3-momentum as their hole). **Use both for every physics run with the jet in the medium** ([Holes and partners](#holes-and-partners-what-a-physics-run-must-store)) |
 | `--keep-primaries N` | with `--bulk-hadrons`: also write the undecayed bulk hadrons of the first N oversamples → `<stem>_hadrons_bulk_bg_primary.h5`, for SMASH later (full precision, positions, no selection; the decayed hadrons are the same with or without it) |
@@ -319,8 +326,9 @@ a recoil (pstat 1, hadronized) and a hole (pstat −1, the medium's lost four-mo
 hydro does not take the hole back, so the event balances only as recoil − hole. iColored
 hadronizes the recoils, drops the holes, and for a hole whose colour line stays open after
 the reconnection inserts a colour partner with the hole's three-momentum into the strings.
-An event therefore carries (recoil + partner) instead of (recoil − hole). `--matter-only`
-(`recoil_on` 0, no LBT) is the only setting without holes and partners.
+An event therefore carries (recoil + partner) instead of (recoil − hole). This concerns
+`--eloss matter+lbt`; Matter alone (`recoil_on` 0, no LBT: `--eloss matter`, iColored's
+default) is the only setting without holes and partners.
 
 What the two flags store and what they make possible:
 
@@ -555,6 +563,53 @@ events, CUDA MPS, `OMP_NUM_THREADS` = 20 cores / j (2026-10-10, GB10: 20 cores, 
   (92 %), so both should help it most: ~3,500–4,500 events/h expected
   ([`REPORT_SUMMARY_CLUSTER.md`](../../../../docs/REPORT_SUMMARY_CLUSTER.md)).
 
+## Energy loss and hadronization defaults
+
+Since 2026-12-02 (js-contrib and X-SCAPE branch `hadronization_fixes`) the energy loss follows
+the jet hadronization, and Hybrid runs with the defaults of its released design where its
+fixes allow it. Every job prints the resolved values (`eloss` line) and records them in the
+`.json` and the jet file.
+
+| | iColored (default) | Hybrid (`--jet-hadronization hybrid`) |
+|---|---|---|
+| energy loss (`--eloss`) | `matter`: Matter alone, `recoil_on` 0 | `matter+lbt`: Matter with recoils + LBT |
+| LBT's colour tags (`--lbt-colour-tags`) | 1 with `--eloss matter+lbt` (experimental) | 0, as in JETSCAPE |
+| beam remnants | always (iColored takes them) | 0 (`--hybrid-remnants 1` adds them) |
+| `<eCMforHadronization>` | the XML's | 0 with a nucleus; the collision energy in p+p |
+| thermal partons | — | from MUSIC's surface; none with `--vacuum` |
+| surface (`--hybrid-surface`) | — | `hydro` (MUSIC's); `finder` = the original SurfaceFinder at `<hydro_Tc>` |
+
+With `--no-jet-hadrons` the energy loss is iColored's default (Matter alone); add
+`--eloss matter+lbt` for partons meant to be hadronized with iColored and LBT later.
+
+**Running as before 2026-12-02.** The O+O physics run, the Au+Au calibration and the p+p
+references of 1 December were made with the former defaults. To reproduce them:
+
+```bash
+# iColored with Matter + LBT, LBT's colour tags and the colour closure (the former default)
+python run_prod_oo_isr.py ... --eloss matter+lbt
+# Hybrid as run before: beam remnants on, eCMforHadronization = the collision energy
+python run_prod_oo_isr.py ... --jet-hadronization hybrid --hybrid-remnants 1 \
+    --xml-set JetHadronization/eCMforHadronization=200
+```
+
+(The Hybrid runs of the Au+Au calibration set `--hybrid-remnants 0 --lbt-colour-tags 0` and
+`eCMforHadronization` 0 explicitly; they run unchanged.)
+
+**Hybrid's original design.** `--hybrid-original` sets every fix of Hybrid that has a switch to
+its original value; `--hybrid-surface finder` adds the original surface (SurfaceFinder at
+`<hydro_Tc>` 0.16 GeV), about 20 times slower per hydro event:
+
+```bash
+python run_prod_oo_isr.py ... --jet-hadronization hybrid --hybrid-original --hybrid-surface finder
+```
+
+The coding faults without a switch stay fixed, so this is not X-SCAPE `main`; X-SCAPE
+`docs/README_HadronizationFixes.md` lists the fixes, the switches and the bug items. With the
+switches at their original values and MUSIC's surface, a test job (central Au+Au, run 1'
+settings) reproduced the code before the fixes bit for bit until the fix of bug item 16, which
+changes the output.
+
 ## Physics notes and limits
 
 - **MUSIC's anisotropy diagnostic is off.** The XML sets
@@ -631,16 +686,17 @@ python run_prod_oo_isr.py --events 20 --seed 1 --outdir out_nosub --bulk-hadrons
   there averages with 0); two runs of 100 events are then bit-identical, with no skip or
   crash. `cu124-final_optim` doesn't have it yet (see
   *Containers*). The Au+Au production has no ISR and is unchanged.
-- **Jet energy loss: Matter + LBT** (since 2026-10-21, X-SCAPE `lbt_colored_hadro`): Matter
+- **Jet energy loss: Matter + LBT** (`--eloss matter+lbt`; the driver's default for iColored
+  from 2026-10-21 to 2026-12-02, X-SCAPE `lbt_colored_hadro`; Hybrid's default): Matter
   above Q0 = 2 GeV with recoils (`recoil_on` 1), LBT below, `<mutex>` on, the settings of the
-  Au+Au and Pb+Pb jet productions. LBT gives its partons the large-Nc colour flow (Matter's
+  Au+Au and Pb+Pb jet productions. With iColored this is experimental. LBT gives its partons the large-Nc colour flow (Matter's
   rules per channel), Matter's recoils keep theirs, and iColored closes the colour lines that
   end in the medium (`<JetHadronization><colour_closure>`, above). Tested on two 75-event
   jobs: 632 holes, every line closed (no soft fallback, no failure), every tag paired once,
   hadron energy = Pythia input energy.
-  - **Before 2026-10-21 the energy loss was Matter alone** (`recoil_on` 0): LBT's partons
-    carried no colour, which iColored could not take. `--matter-only` runs that (it removes
-    `<Lbt>` and sets `recoil_on` 0): for an X-SCAPE without the colour closure (which refuses
+  - **Before 2026-10-21, and again since 2026-12-02, iColored's energy loss is Matter alone**
+    (`recoil_on` 0): without LBT's colour tags iColored cannot take LBT's partons.
+    `--eloss matter` (or `--matter-only`) runs that (it removes `<Lbt>` and sets `recoil_on` 0): for an X-SCAPE without the colour closure (which refuses
     `<Eloss><Lbt>` unless `--no-jet-hadrons`) and to extend Matter-only campaigns such as
     `hard_sub_compare/`. Matter-only and Matter + LBT jet hadrons are different campaigns; the
     files' `eloss` attribute says which (absent before 2026-10-21: Matter alone).

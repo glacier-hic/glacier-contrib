@@ -1550,9 +1550,11 @@ totals = core.jet_hadronization_colour_totals(mgr)   # events, failed, events_op
 jetscape.Finish()
 ```
 
-`example/prod_OO_isr/run_prod_oo_isr.py` (Matter + LBT by default) writes the audit per
-event to the jet hadron file (`units/colour_*`) and the totals to the job summary
-(`jet_colour_totals`); a build without the closure needs `--matter-only`. See
+`example/prod_OO_isr/run_prod_oo_isr.py` writes the audit per event to the jet hadron file
+(`units/colour_*`) and the totals to the job summary (`jet_colour_totals`). Its default for
+iColored is Matter alone, where no colour line ends in the medium; with `--eloss matter+lbt`
+(experimental: LBT's colour tags and the closure) the closure acts, and a build without the
+closure refuses it. See
 `example/prod_OO_isr/README.md`, "Jet hadronization colour checks".
 
 **Offline, on stored partons** (`FINAL_PARTON_COLUMNS`, e.g. a particlize file's
