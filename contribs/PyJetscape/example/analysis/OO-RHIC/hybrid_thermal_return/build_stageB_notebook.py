@@ -70,8 +70,10 @@ iColored's own reconnection and fake partners (0.52 per event).
 
 **Mixed closure, real stored remnants (section 1).** Each colour line is closed according to where it ends. A line that
 reaches a remnant or a surviving parton is closed as in tuned iColored. Only a line whose partner went into the fluid can
-get a medium end. In p+p no line ends in the fluid, so all three reduce by construction to tuned iColored with the stored
-remnants, PPHSER, which is their R_AA reference. They were not run separately in p+p here. Per event there are about 5.5
+get a medium end. In p+p no line ends in the fluid, so the medium options have nothing to act on. GB10 checked this on
+p+p seeds 967001-967002 (2 x 2000 events): the R, R+A2 and R+A2S2 hadron files (R+A2S2 is the drag without j) are
+byte-identical to each other. R+A2S2j was not in that check. All three use the surface path, which is not byte-identical
+to the tuned reconnect path (PPHSER, their R_AA reference): the two agree statistically, not bit for bit. Per event there are about 5.5
 medium ends: about 2.5 on the jet's own colour lines and about 3 on remnant lines whose partner was deposited or is a hole.
 
 - **R**: tuned iColored as it is (reconnection plus the stored remnants) with nothing special for the medium ends
