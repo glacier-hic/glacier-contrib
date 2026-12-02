@@ -75,7 +75,7 @@ and the .json are written, with the same per-event record and per-window cross s
 <LinesToRead> and <JetHadronization><LinesToRead>, e.g. "StringFlav:probStoUD = 0.25"; the
 latter can also be changed afterwards with rehadronize_jets.py --line.
 
-Bulk variants without a new XML (the p+p / O+O bulk screening, analysis/OO-RHIC/oo_bias.py).
+Bulk variants without a new XML (the p+p / O+O bulk screening, analysis/OO-RHIC/oo_bias.py on branch oo_rhic_run).
 --xml-set PATH=VALUE sets any element of the user XML (3dMCGlauber's yloss nodes, shadowing,
 BG, the system, MUSIC's viscosities ...); --mcglauber-param KEY=VALUE what only 3dMCGlauber's
 input file holds (rapidity_loss_method 3 and its yloss_param_*), through a job copy of

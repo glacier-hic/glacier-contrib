@@ -3,7 +3,8 @@
 `prod_OO_isr` runs O+O collisions at 200 GeV with X-SCAPE's initial-state radiation (ISR)
 workflow: the hard scattering's incoming partons are showered backward in time by iMATTER,
 the 3D MC-Glauber strings are made from what the hard scattering left, MUSIC evolves that
-medium, and Matter + LBT shower the jets through it. The jet hadrons come from
+medium, and Matter showers the jets through it (Matter + LBT with `--eloss matter+lbt`, an
+experimental option for iColored). The jet hadrons come from
 iColoredHadronization, which follows the colour flow of the ISR and the beam remnants; the
 bulk hadrons from iSS. Use it for small-system studies where the hard process and the bulk
 come from the same nucleon–nucleon collisions: multiplicity and centrality biases of
@@ -18,7 +19,7 @@ IS: 3dMCGlauber (O16, positions only)
           -> IsrManager / iMATTER       ISR, backward in time
           -> MCGlauberGenString         strings, the hard partons' momentum subtracted
  -> MUSIC                              ONE hydro run per event
- -> Eloss: Matter + LBT in the medium   the final-state shower
+ -> Eloss: Matter in the medium         the final-state shower (--eloss matter+lbt: + LBT)
  -> JetHadronization: iColored          jet hadrons, in the job
  -> SoftParticlization: iSS             bulk hadrons, in the job or later
 ```
@@ -168,7 +169,8 @@ python run_prod_oo_isr.py --vacuum --events 20 --seed 1 --pthat-bins 10-20,20-40
 The O+O chain runs Au+Au too, by default with one MUSIC run per event, so jets and
 the medium come from the same nucleon–nucleon collisions as in O+O: ISR, strings, iColored with
 the real beam remnants. Use it to test an O+O setting (energy loss, hadronization) against Au+Au
-data. Add to the O+O command:
+data; the command below is the Au+Au calibration of the RHIC tune, with Matter + LBT as it was run (the
+one-stage validation of JETSCAPE's released chain is `analysis/AuAu-RHIC`). Add to the O+O command:
 
 ```bash
 python run_prod_oo_isr.py --user-xml ../config/OO_MCGlauber_MUSIC_isr_rhictune.xml \
@@ -176,7 +178,7 @@ python run_prod_oo_isr.py --user-xml ../config/OO_MCGlauber_MUSIC_isr_rhictune.x
     --xml-set=IS/MCGlauber/projectile=Au --xml-set=IS/MCGlauber/target=Au \
     --xml-set=IS/MCGlauber/nucleon_configuration_from_file=0 \
     --xml-set=IS/grid_max_x=13 --xml-set=IS/grid_max_y=13 \
-    --parton-ymax 1.0 --parton-y-mode any \
+    --parton-ymax 1.0 --parton-y-mode any --eloss matter+lbt \
     --no-particlize --no-hydro-file --eta-max 5.2 \
     --store-partons --store-hadronization-input --outdir OUT
 ```
@@ -226,7 +228,9 @@ command above.
 | `--pythia-line LINE`, `--hadronization-line LINE` | | add a Pythia setting to the hard process or to iColored's Pythia (repeatable, recorded) |
 | `--keep-primaries N` | | with `--bulk-hadrons`: also the undecayed bulk hadrons of the first N oversamples, for SMASH later |
 | `--colour-closure MODE` | the XML's (`reconnect`) | how iColored closes colour lines that end in the medium: `reconnect`, `reconnect_global`, `thermal`, `fake`, `none` |
-| `--matter-only` | | Matter alone, no LBT and no recoils: a reference for colour studies |
+| `--eloss matter\|matter+lbt` | by the jet hadronization: `matter` for iColored, `matter+lbt` for Hybrid | the energy loss in the medium: Matter alone (no LBT, no recoils) or Matter with recoils + LBT. With iColored `matter+lbt` is experimental (LBT's colour tags and the colour closure); it was the default until 2026-12-02 |
+| `--matter-only` | | the same as `--eloss matter` |
+| `--jet-hadronization hybrid` | `icolored` | X-SCAPE's HybridHadronization in the job; its options `--hybrid-remnants` (default 0), `--hybrid-surface hydro\|finder`, `--hybrid-original` (`prod_OO_isr/README.md`, "Energy loss and hadronization defaults") |
 | `--store-hadronization-input` | | keep what was handed to Pythia, so `rehadronize_jets.py` can redo the jet hadrons later: decays off, new seeds, other Pythia settings (`--line`) |
 | `--no-subtraction` | | the reference without the hard-momentum subtraction (counts the hard pair's energy twice, on purpose); keep it in its own OUTDIR |
 | `--late-dtau 0` | late step on | MUSIC at a constant 0.02 fm/c; keep one setting per campaign |

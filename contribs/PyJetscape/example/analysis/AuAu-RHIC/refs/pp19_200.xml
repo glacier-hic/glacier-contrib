@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!--
-  analysis/OO-RHIC/refs/pp19_200.xml: JETSCAPE's PP19 p+p tune (arXiv:1910.05481, Table I and
+  analysis/AuAu-RHIC/refs/pp19_200.xml: JETSCAPE's PP19 p+p tune (arXiv:1910.05481, Table I and
   section II.E) at sqrt(s) = 200 GeV for prod_AuAu_0_10_jet/run_prod_vacuum.py (which takes
   from a user XML the general settings, <Hard><PythiaGun> and <Eloss> with Matter; in_vac 1
   and recoil_on 0 forced; Colorless from the hadronize XML).

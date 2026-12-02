@@ -21,7 +21,7 @@ flowchart LR
   H --> ISR["ISR (iMATTER),<br/>backward in time"]
   ISR --> S["strings from what<br/>the hard pair left"]
   S --> M["MUSIC<br/>one hydro per event"]
-  M --> E["Matter + LBT<br/>in MUSIC's medium"]
+  M --> E["Matter (+ LBT with --eloss matter+lbt)<br/>in MUSIC's medium"]
   E --> JH["iColored:<br/>jet hadrons"]
   M --> SP["iSS:<br/>bulk hadrons"]
 ```
@@ -37,7 +37,7 @@ What matters for an analysis:
 - **The hard partons' momentum is taken from the strings** (the default): the bulk loses what the
   hard pair and its remnants carry. That biases a multiplicity-based centrality towards
   peripheral, more so at small N_part.
-- **The jet hadrons are the whole hard nucleon pair:** the dijet showered by Matter + LBT, the
+- **The jet hadrons are the whole hard nucleon pair:** the dijet showered by Matter (+ LBT), the
   ISR emissions, Pythia's MPI partons and the pair's beam remnants, hadronized together by
   iColored. Their pstat is mostly 1000 (the gun's mark, which the shower's daughters keep); that
   does not mean "unshowered".
@@ -104,7 +104,7 @@ Npart √s_NN / 2`.
 | `subtract_hard_momentum` | 1 (default) or 0 (`--no-subtraction`, a reference that counts the hard pair's energy twice) | attribute of every file; `.json` |
 | the b range, √s | e.g. `O+O 200 GeV, b in [0.0, 3.0] fm` | the `system` attribute |
 | MUSIC's late time step | the freeze-out surface is 0.20 % larger and the bulk +0.05 % against a constant step: one setting per campaign | `<late_delta_tau>` in the job XML (`<stem>.xml`, or `prod_user_xml` of the hydro/particlize file) |
-| energy loss | Matter + LBT (current default) or Matter alone (`--matter-only`, and older campaigns) | the `eloss` attribute (absent: Matter alone) |
+| energy loss | Matter alone (iColored's default before 2026-10-21 and since 2026-12-02) or Matter + LBT (`--eloss matter+lbt`, the default in between; experimental with iColored) | the `eloss` attribute (absent: Matter alone), `eloss_mode` since 2026-12-02 |
 | jet colour handling | the jet hadrons differ between campaigns with and without colour tags in the energy loss; `<colour_closure>` must be the same across a campaign | `units/colour_partons` present or not; the `jet_hadronization_xml` attribute |
 | pT̂ windows, parton rapidity cut | the cross section per window | `pthat_bins`, `pthat_bin_sigma_gen`, `pthat_bin_acceptance`, `parton_ymax` |
 | bulk oversamples, hadron selection | `--eta-max`, `--charged`, `--no-x`, `--keep-bits-*` | `n_samples`, `eta_max`, `charged_only`, `positions` |

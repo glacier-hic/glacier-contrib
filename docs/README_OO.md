@@ -41,7 +41,7 @@ IS: 3dMCGlauber (O16, positions only)
           -> IsrManager / iMATTER                    ISR, backward in time
           -> MCGlauberGenString                      strings from what the hard pair left
  -> MUSIC                                            ONE hydro per event (no two-stage pair)
- -> Eloss: Matter + LBT in MUSIC's medium          the final-state shower
+ -> Eloss: Matter in MUSIC's medium                the final-state shower (--eloss matter+lbt: + LBT)
  -> JetHadronization: iColored                       jet hadrons, in the job
  -> SoftParticlization: iSS                          bulk hadrons, in the job or later
 ```
@@ -62,8 +62,10 @@ Differences from the Au+Au jet production that matter for an analysis:
   emissions, Pythia's MPI partons and the pair's beam remnants, hadronized together by
   iColored. Their pstat is mostly 1000 (PythiaIsrGun's mark, which Matter's daughters keep);
   that is not "unshowered".
-- **Energy loss: Matter + LBT** (since 2026-10-21; Matter alone before, `--matter-only`).
-  The partons carry the colour flow of every scattering off the medium, the holes are not
+- **Energy loss: Matter alone, or Matter + LBT** (`--eloss`). With iColored the driver's default
+  is Matter alone (before 2026-10-21 and again since 2026-12-02); Matter + LBT (`--eloss
+  matter+lbt`, the default from 2026-10-21 to 2026-12-02, so the O+O physics run and the Au+Au
+  calibration) is experimental with iColored. With Matter + LBT the partons carry the colour flow of every scattering off the medium, the holes are not
   hadronized, and iColored closes the colour lines that end in the medium
   (`<colour_closure>`, default `reconnect`); the jet file's `units/colour_*` and the job
   summary's `jet_colour_totals` record it per event and per job
@@ -154,7 +156,7 @@ Npart √s_NN / 2` (with the subtraction; checked in §7).
 | pT̂ windows, parton rapidity cut | the cross section per window; `--parton-ymax` keeps events with both hard partons at \|y\| < Y (before the ISR) | `pthat_bins`, `pthat_bin_sigma_gen`, `pthat_bin_acceptance`, `parton_ymax` attributes |
 | bulk oversamples, hadron selection | `n_samples`; `--eta-max`, `--charged`, `--no-x`, `--keep-bits-*` | `n_samples`, `eta_max`, `charged_only`, `positions` attributes |
 | jet colour tags (X-SCAPE `lbt_colored_hadro`) | before it, most events had duplicate colour tags (strung silently) and a failed fragmentation wrote the partons out as hadrons (`hard_sub_compare/` `sub/` seeds 0103, 0129); since, the jet hadrons differ: don't combine jobs from before and after. The jobs since have `units/colour_*` in the jet file; `<colour_closure>` must be the same across a campaign | `units/colour_partons` present or not; `<colour_closure>` in the job XML (`jet_hadronization_xml` attribute) |
-| energy loss | Matter + LBT (the default since 2026-10-21) or Matter alone (`--matter-only`, and every job before): different campaigns | the `eloss` attribute (absent before 2026-10-21: Matter alone); `<Eloss><Lbt>` in the job XML |
+| energy loss | Matter alone (iColored's default before 2026-10-21 and since 2026-12-02) or Matter + LBT (`--eloss matter+lbt`; the default in between): different campaigns | the `eloss` attribute (absent before 2026-10-21: Matter alone), `eloss_mode` since 2026-12-02; `<Eloss><Lbt>` in the job XML |
 
 ```python
 # the settings of every job of a campaign

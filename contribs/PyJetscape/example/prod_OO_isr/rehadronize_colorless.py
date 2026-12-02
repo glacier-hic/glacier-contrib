@@ -9,14 +9,14 @@ hadronization_input/.  With both, the same partons can be hadronized either way:
 own effect on R_AA, at fixed energy loss.
 
     python rehadronize_colorless.py IN_hadrons_jet_frag.h5 --out OUT_hadrons_jet_frag.h5
-    python rehadronize_colorless.py IN.h5 --out OUT.h5 --hadronize-xml ../analysis/OO-RHIC/refs/hadronize_pp19_icdecays.xml
+    python rehadronize_colorless.py IN.h5 --out OUT.h5 --hadronize-xml ../analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml
 
 Colorless (X-SCAPE ColorlessHadronization) takes the <JetHadronization> block of --hadronize-xml
 (default ../config/hadronize.xml; eCMforHadronization from the source job's XML).  With take_recoil it
 hadronizes the positive partons (pstat 0, 1; the O+O chain's status 1000, PythiaIsrGun's hard partons and
 their Matter daughters, is relabelled 0 first, else Colorless drops them) and, separately, the holes into
 hadrons with pstat -1
-(stored with E > 0): an analysis subtracts those (analysis/OO-RHIC/auau_calibration/auau_raa.py does).  The beam
+(stored with E > 0): an analysis subtracts those (analysis/AuAu-RHIC/auau_raa.py does).  The beam
 remnants and the colour-balancing partons of iColored (hadronization_input/) are not used.
 
 Output: a jet_frag file (jetscape.hadrons_h5) with one sample per event, the source's units/ event

@@ -47,7 +47,7 @@ the automatic task list to it.
 | file | purpose |
 |---|---|
 | `../config/OO_MCGlauber_MUSIC_isr.xml` | user XML: tuned 3dMCGlauber + MUSIC for O+O, `<Hard>` with `<PythiaGun>` + `<ISR>`, Matter (`recoil_on` 1) + LBT (`<colour_tags>` 1), iColored with `<colour_closure>`. The driver removes `<Lbt>` and sets `recoil_on` 0 unless the energy loss is Matter + LBT (`--eloss`) |
-| `../config/OO_MCGlauber_MUSIC_isr_rhictune.xml` | the same with the Pythia settings of the RHIC p+p 200 GeV hard tune (`analysis/OO-RHIC`): `PDF:pSet = 20` (iMATTER's NNPDF3.1 NNLO), α<sub>s</sub>(M<sub>Z</sub>) 0.152 for the hard process and the MPI, MPI `pTmin = 5` (~1.7 GeV effective). The default XML runs Pythia's defaults (α<sub>s</sub> 0.130, `pSet` 13, soft MPI with `pTmin` 0.2). Since 2026-11-24 also the RHIC bulk tune in `<IS><MCGlauber>` (`analysis/OO-RHIC`, set `g_v045_n215`: yloss nodes 1.6 / 2.15 / 2.15 / 2.15, variance 0.45, shadowing 0.45, BG 5, and `tau_form_mean` 0.424, the MAP's formation time as in the Au+Au and LHC XMLs, instead of 0.5; the default XML keeps the JETSCAPE MAP with `tau_form_mean` 0.5, which makes 15–30 % too few particles in this chain); the reasons and results are in the file's header. Use `--user-xml ../config/OO_MCGlauber_MUSIC_isr_rhictune.xml` for O+O compared with the tune's p+p reference |
+| `../config/OO_MCGlauber_MUSIC_isr_rhictune.xml` | the same with the Pythia settings of the RHIC p+p 200 GeV hard tune (`analysis/OO-RHIC/hard_tune/` on branch `oo_rhic_run`): `PDF:pSet = 20` (iMATTER's NNPDF3.1 NNLO), α<sub>s</sub>(M<sub>Z</sub>) 0.152 for the hard process and the MPI, MPI `pTmin = 5` (~1.7 GeV effective). The default XML runs Pythia's defaults (α<sub>s</sub> 0.130, `pSet` 13, soft MPI with `pTmin` 0.2). Since 2026-11-24 also the RHIC bulk tune in `<IS><MCGlauber>` (`analysis/OO-RHIC`, set `g_v045_n215`: yloss nodes 1.6 / 2.15 / 2.15 / 2.15, variance 0.45, shadowing 0.45, BG 5, and `tau_form_mean` 0.424, the MAP's formation time as in the Au+Au and LHC XMLs, instead of 0.5; the default XML keeps the JETSCAPE MAP with `tau_form_mean` 0.5, which makes 15–30 % too few particles in this chain); the reasons and results are in the file's header. Use `--user-xml ../config/OO_MCGlauber_MUSIC_isr_rhictune.xml` for O+O compared with the tune's p+p reference |
 | `../config/pp200_isr_vacuum.xml` | user XML for `--vacuum`: p+p 200 GeV hard sector, ISR, Matter in vacuum, iColored ([Vacuum](#vacuum-the-pp-hard-reference-and-oo-without-a-medium)) |
 | `../config/grid_oo.yaml` | output grid of the hydro file: 64 × 64 × 32 at 0.3125 fm × 0.3125 fm × 0.3125 (x, y ±9.84 fm) |
 | `run_prod_oo_isr.py` | one job: one seed, N events |
@@ -114,7 +114,7 @@ is ~0.1 % of the bulk; not for O+O. It implies `--no-particlize --no-hydro-file`
 `--vacuum`, `--bulk-hadrons`, `--keep-primaries`), `--events` must be a multiple of N, and
 `units/` records `reuse_index`, `hydro_event`, `hydro_ran` and the medium's Glauber values
 (`hydro_glauber_b`, `_npart`, `_ncoll`): analyses group events by `hydro_event` for the errors
-(`analysis/OO-RHIC/auau_calibration/auau_raa.py` does).
+(`analysis/AuAu-RHIC/auau_raa.py` does).
 `--pthat-bins 10-20,20-40,40-60` runs one Pythia per window (PythiaIsrGun's `<pTHatBins>`,
 as PythiaGun's) and event *i* uses window *i* mod K; unlike the Au+Au `--pthat-bins`, no
 background is shared between the windows. Per event `pthat_bin` is recorded (`diag/`,
@@ -338,7 +338,7 @@ What the two flags store and what they make possible:
 | `--store-hadronization-input` | what iColored handed to Pythia (`hadronization_input/`), with the partners (found by the hole's three-momentum; not every hole has one) | subtracting the partners; `negative_hadrons.py`; `rehadronize_jets.py` |
 
 What each observable needs (validated 2026-11-23 on 4,500 O+O events, p̂<sub>T</sub> 18–55 GeV,
-`analysis/OO-RHIC/closure_bias/validate_holes.py`; holes carry 6.1 GeV and partners 2.4 GeV per event in
+`analysis/OO-RHIC/closure_bias/validate_holes.py` on branch `oo_rhic_run`; holes carry 6.1 GeV and partners 2.4 GeV per event in
 0–20 %, 0.25 + 0.16 GeV in 80–100 %, mostly outside a jet cone):
 
 | observable | treatment | size without it |
@@ -360,7 +360,7 @@ They are made separately: the event's hadrons are not touched, and the negative 
 exactly to holes + partner copies. Subtraction removes the partners' momentum, not their
 effect on how the jet's strings fragment; that is iColored's model.
 
-Runs made without the two flags (e.g. the 50k `jets_quench` of `analysis/OO-RHIC`) can only
+Runs made without the two flags (e.g. the 50k `jets_quench` of `analysis/OO-RHIC` on branch `oo_rhic_run`) can only
 quote the sizes above as a systematic: full jets and charged jets ≈ 2 %, hadrons above 3 GeV
 unaffected, soft observables not usable.
 
@@ -732,10 +732,9 @@ hard partons and their Matter daughters, see below) is relabelled 0 first, and e
 the job's collision energy (problems 1 and 2 below), so Colorless takes every final parton; holes come
 out as pstat −1 hadrons for the hadron-level subtraction. The output keeps the source's event record,
 cross sections and parton cut. Colorless contains a close-pair loop (ColorlessHadronization.cc, "Making collinear partons not collinear": every pair
-of partons closer than 4 Λ<sub>QCD</sub> gets ±0.8 GeV in p<sub>z</sub>, not energy-conserving). A switch
-`<JetHadronization><close_pair_shift>0` exists only as a patch
-(`analysis/OO-RHIC/hadronization/colorless_close_pair_shift.diff`, X-SCAPE 299fd3f, not in X-SCAPE); its use is in
-`analysis/OO-RHIC/hadronization/`.
+of partons closer than 4 Λ<sub>QCD</sub> gets ±0.8 GeV in p<sub>z</sub>, not energy-conserving). X-SCAPE's
+`<JetHadronization><close_pair_shift>0` switches it off (default 1, as released; X-SCAPE 3306f45c); its use is in
+`analysis/OO-RHIC/hadronization/` on branch `oo_rhic_run`.
 
 ## Re-hadronizing the stored partons with iColored, without remnants (`rehadronize_icolored.py`)
 
@@ -765,7 +764,7 @@ reproduces the job (the same partners per event, hadrons and high-p<sub>T</sub> 
 (samples of one unit). Sample 0 has the seed of a 1-sample run and reproduces it exactly; the others
 have seeds derived from it. `rehadronize_jets.py` (iColored with the job's real remnants, from
 `hadronization_input/`) now also copies the source's `units/` event record, cross-section attributes and
-`partons/` (the holes), so its output is read by `analysis/OO-RHIC/auau_calibration/auau_raa.py` like a job's file (B2 at
+`partons/` (the holes), so its output is read by an R_AA analysis such as `analysis/AuAu-RHIC/auau_raa.py` like a job's file (B2 at
 one fragmentation reproduces the job's R_AA bit for bit). `auau_raa.py` analyses every sample as a
 sub-event (jets clustered per sample, the event's holes and partners subtracted in each) and averages the
 samples per event (weight 1/N), so errors stay per event.

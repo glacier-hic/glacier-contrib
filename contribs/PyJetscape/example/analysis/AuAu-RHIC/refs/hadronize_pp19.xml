@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- analysis/OO-RHIC/refs/hadronize_pp19.xml: config/hadronize.xml's JetHadronization block
+<!-- analysis/AuAu-RHIC/refs/hadronize_pp19.xml: config/hadronize.xml's JetHadronization block
      (Colorless, eCMforHadronization 200, decays c tau < 1 cm) with pi0 and eta undecayed, for
      the PP19 reference (run_prod_vacuum.py, option hadronize-xml). -->
 <jetscape>
