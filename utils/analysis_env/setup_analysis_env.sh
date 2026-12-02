@@ -130,8 +130,15 @@ pip_install "${REQS[@]}"
 # Pythia 8 (requirements_pythia.txt): its own step, wheels only and never fatal. pythia8mc
 # 8.312.1 has wheels for Linux x86_64 (Python 3.9-3.13) and Apple-silicon macOS >= 13
 # (3.9-3.12); elsewhere it is skipped with a note instead of compiling from source. Skipped as
-# well where a pythia8 module is already there (the Mac wheel's environment, a JETSCAPE or
-# X-SCAPE build with --system-site-packages): two Pythias in one prefix share share/Pythia8.
+# well where a pythia8 Python module is already there (for example a JETSCAPE or X-SCAPE build
+# with Pythia's Python interface, with --system-site-packages): two Pythias in one prefix share
+# share/Pythia8.
+# The Mac wheel (xscape-macos) is not such a case: it bundles the C++ Pythia (8.310 in version
+# 1.5, libpythia8.dylib inside the xscape package, with its own xmldoc there) and has no Python
+# module, so this step tries the wheel. A pythia8mc wheel installs beside it without overwriting
+# anything (its data go to <venv>/share/Pythia8), but `import jetscape` sets PYTHIA8DATA to the
+# bundled xmldoc: give a pythia8mc Pythia its own xmldoc path in the same process (Pythia
+# refuses an xmldoc of another version).
 if [ "$PYTHIA" = 1 ]; then
     if "$VPY" -c "import pythia8" 2>/dev/null; then
         echo "==> Pythia 8: a pythia8 module is already in this environment; not installing pythia8mc"
