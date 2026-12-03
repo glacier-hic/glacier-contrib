@@ -9,6 +9,51 @@ data with its full covariance, all in GPBayesTools-HIC's formats. It does not im
 **Model results, not vetted.** Sketch: the observable set, the error model and the run size per point
 are first choices, to be revisited before a campaign.
 
+## Install
+
+Three stages, and each can run in its own environment:
+
+| stage | what runs | needs |
+|---|---|---|
+| design, collect, expdata | `pyjs_bayes.py` | `numpy`, `PyYAML`; `scipy` (≥ 1.7, `scipy.stats.qmc`) for `design` only |
+| the design points | `commands_<set>.sh`: `run_validation.sh`, `auau_raa.py` | the X-SCAPE / PyJetscape environment of `../AuAu-RHIC` (GPU build, `hdf5plugin`, `h5py`) |
+| emulators and sampling | GPBayesTools-HIC | see below |
+
+`pyjs_bayes.py` alone:
+
+```bash
+pip install numpy pyyaml scipy
+```
+
+GPBayesTools-HIC is not a pip package. Clone it, and import it from the clone (`sys.path`):
+
+```bash
+git clone https://github.com/Hendrik1704/GPBayesTools-HIC.git
+pip install "surmise==0.4.0" "pocomc==1.2.6" "emcee>=3.1.4" "dill>=0.3.8" \
+            "scikit-learn>=1.4.0" "scipy>=1.10.1" "numpy>=1.26.0" "multiprocess>=0.70.16"
+```
+
+```python
+import sys; sys.path.insert(0, "/path/to/GPBayesTools-HIC")
+from src.emulator_BAND import EmulatorBAND    # surmise, scikit-learn
+from src.mcmc import Chain                    # emcee, pocomc, dill, scipy
+```
+
+- **What needs which package:**
+  - `src/mcmc.py` imports `pocomc` at the top, so it is needed even if you only run emcee.
+  - `EmulatorBAND` (PCGP, PCSK) needs `surmise` and `scikit-learn`.
+  - The plain scikit-learn emulator (`src/emulator.py`) needs only `scikit-learn`.
+- **Optional:**
+  - `hetgpy==1.0.4`, only for `src/emulator_hetGPy.py`.
+  - R with the `MaxPro` package, only for GPBayesTools-HIC's own `src/design.py`. `pyjs_bayes.py design`
+    does not need it.
+- **Checked with:** Python 3.13, numpy 2.1.3, scipy 1.14.1, PyYAML 6.0.3, surmise 0.4.0, pocomc 1.2.6,
+  emcee 3.1.6, dill 0.4.1, scikit-learn 1.9.1, multiprocess 0.70.19, and GPBayesTools-HIC at
+  `dc26ec0` (13 July 2026). That covers the end-to-end test: collect → EmulatorBAND (PCSK) → Chain with
+  the full covariance → emcee.
+- **One environment for everything:** install the packages above into the X-SCAPE / PyJetscape
+  environment. They have no conflicts with it that we know of, but this has not been tested.
+
 ## The spec
 
 `spec_hard_2d.yaml` is the first calibration: MATTER + LBT on the 2+1D medium
