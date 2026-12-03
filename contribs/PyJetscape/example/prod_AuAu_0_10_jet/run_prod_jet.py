@@ -1036,7 +1036,7 @@ def eloss_diag(bg, rule) -> dict:
         return {"eloss_tstart": float(tstart)}
     if bg is None or not hasattr(bg, "GetHydroStartTime"):
         return {}
-    return {"eloss_tstart": float(bg.GetHydroStartTime())}
+    return {"eloss_tstart": round(float(bg.GetHydroStartTime()), 6)}   # MUSIC keeps it in float
 
 
 #: |pid| of the leptons PythiaGun hands over (a Z's decay; Parton::isLepton)

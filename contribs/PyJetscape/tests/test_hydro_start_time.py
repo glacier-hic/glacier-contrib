@@ -9,9 +9,14 @@ tstart_hydro_tau0).  Before, the members were left uninitialised, and a module m
 another one had freed inherited that one's value.  Needs the compiled extension.
 """
 
+import sys
+from pathlib import Path
+
 import pytest
 
-core = pytest.importorskip("jetscape.pyjetscape_core")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
+# a pyjetscape_core that is there but does not load is an error, not a skip
+core = pytest.importorskip("jetscape.pyjetscape_core", exc_type=ModuleNotFoundError)
 
 
 def test_a_new_hydro_module_starts_at_zero():

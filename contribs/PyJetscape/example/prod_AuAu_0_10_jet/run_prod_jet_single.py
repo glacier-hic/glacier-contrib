@@ -672,7 +672,7 @@ def main() -> int:
                "nevents": n, "complete_job": finished, **fs_attrs}
         # the energy loss's start: <Eloss><tStart>, or MUSIC's tau0 with <tStartFromHydro> 1
         if eloss_hydro and music_task is not None:
-            eloss_t = float(music_task.GetHydroStartTime())
+            eloss_t = round(float(music_task.GetHydroStartTime()), 6)   # MUSIC keeps it in float
         eloss_attrs = ({} if a.bulk_only else
                        {"eloss_tstart": eloss_t, "eloss_tstart_from_hydro": int(eloss_hydro)})
         if h is not None:
