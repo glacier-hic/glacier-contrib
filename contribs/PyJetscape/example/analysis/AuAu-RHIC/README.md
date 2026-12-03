@@ -276,6 +276,7 @@ between macOS and Linux.
 |---|---|
 | `run_validation.sh` | the launcher: run 1 (a, b, c), PP19 (pp19, pp19ext), Pythia 8, quick test; `--bulk` for the bulk hadrons |
 | `run_bulk.sh` | bulk samples of run 1's medium and nothing more (`run_prod_jet_single.py --bulk-only`), quick test and size |
+| `bulk_2d_vs_3d/` | central dN_ch/dη of the 2+1D medium (TRENTo SIMS + free streaming, branch `music_2d_gpu`) against this 3D chain and PHOBOS: samples, analysis, notebook (its own README) |
 | `../../config/AuAu_JS_tune_AA22_3d.xml` | run 1's user XML (moved to `config/` so that it can be used directly): `config/AuAu_MCGlauber_MUSIC_0_10_jet.xml` with run 1's settings in place (the RHIC bulk tune's 3dMCGlauber parameters, b < 4.7 fm, the MUSIC grid, JETSCAPE's Type 3 MATTER + LBT, Pythia's ISR and MPI lines explicit) |
 | `auau_run1_args.txt` | run 1's driver options for `run_prod_jet_single.py` (the user XML above, the parton rapidity cut, the hadronization XML, the acceptance); the physics settings are all in the XML |
 | `auau_raa.py`, `pp_ref_check.py` | the Au+Au R<sub>AA</sub> and the p+p comparison → `results/` |

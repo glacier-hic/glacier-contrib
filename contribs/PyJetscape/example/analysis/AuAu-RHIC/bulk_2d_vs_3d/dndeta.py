@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""
+analysis/AuAu-RHIC/bulk_2d_vs_3d/dndeta.py -- charged dN/deta of central Au+Au 200 GeV from the two
+media of the one-leg jet driver, against PHOBOS 0-10 %.
+
+    python dndeta.py --data DIR          # DIR from run_samples.sh: DIR/b2d/, DIR/b3d/bulk/
+    -> results/bulk_2d_vs_3d.json
+
+* 3D (3dMCGlauber + 3+1D MUSIC, config/AuAu_JS_tune_AA22_3d.xml, b < 4.7 fm): the charged hadrons
+  of each event in eta bins (-5.4 .. 5.4, 0.2 wide), and at |eta| < 1 and |eta| < 0.5.  As a check
+  of the 2D method below, also sum(pT/mT) of the hadrons at |y| < 0.5 (= dN/deta(0) for a source
+  that is flat in y near 0).
+* 2D (TRENTo + free streaming + 2+1D MUSIC, config/AuAu_SIMS_2d_AA22.xml, TRENTo 0-10 %): the medium
+  is boost-invariant and iSS samples only eta_s in [eta_s_lb, eta_s_rb] (width W, 1 in the jobs), so
+  the hadrons of a sample are a slice, not an event in eta.  dN/dy = N / W, and dN/deta at eta = 0
+  = (1/W) sum over the charged hadrons of pT/mT (each hadron boosted to y = 0, where
+  dy/deta = pT/mT).  Counting a 2D file at |eta| < 1 directly is wrong (printed for reference).
+* PHOBOS, PRC 83, 024913 (2011): Table V (tracklets, |eta| < 1, 90 % C.L. systematic) and Fig. 18
+  (refs/phobos_auau200/phobos_auau200_dndeta.json), 0-10 % as the average of the 0-3, 3-6 and
+  6-10 % bins weighted by their widths (3, 3, 4).
+
+Charged: jetscape.hadrons_h5.CHARGED, the stable charged species after iSS's decays (the SMASH list,
+decay_smash_list 1 in config/hadronize.xml), the same in both media.  No hadronic afterburner.
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import os
+import sys
+from pathlib import Path
+
+import h5py
+import hdf5plugin  # noqa: F401
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+AUAU = HERE.parent
+sys.path.insert(0, str(AUAU.parents[2] / "python"))        # contribs/PyJetscape/python
+from jetscape.hadrons_h5 import CHARGED  # noqa: E402
+
+CH = np.asarray(sorted({abs(int(x)) for x in CHARGED}))
+EDGES = np.linspace(-5.4, 5.4, 55)                          # 0.2 wide
+PHOBOS_JSON = AUAU / "refs" / "phobos_auau200" / "phobos_auau200_dndeta.json"
+PHOBOS_BINS = (("0-3", 3), ("3-6", 3), ("6-10", 4))         # 0-10 %, weighted by width
+
+
+def phobos_0_10() -> dict:
+    """PHOBOS 0-10 %: Table V mid-rapidity, N_part, and Fig. 18's points (eta, value, sys band)."""
+    b = json.loads(PHOBOS_JSON.read_text())["bins"]
+    wsum = sum(w for _, w in PHOBOS_BINS)
+    avg = lambda f: sum(w * f(b[k]) for k, w in PHOBOS_BINS) / wsum      # noqa: E731
+    pts = [b[k]["points"] for k, _ in PHOBOS_BINS]
+    out = {"mid_eta1": avg(lambda x: x["table_mid"]), "mid_eta1_sys": avg(lambda x: x["table_mid_err"]),
+           "npart": avg(lambda x: x["npart"]), "nch_5p4": avg(lambda x: x["table_nch_5p4"]),
+           "fig18": {"eta": [], "value": [], "sys_lo": [], "sys_hi": []}}
+    for i in range(len(pts[0])):
+        out["fig18"]["eta"].append(sum(w * p[i]["eta"] for p, (_, w) in zip(pts, PHOBOS_BINS)) / wsum)
+        for k in ("value", "sys_lo", "sys_hi"):
+            out["fig18"][k].append(sum(w * p[i][k] for p, (_, w) in zip(pts, PHOBOS_BINS)) / wsum)
+    out["source"] = ("PHOBOS, PRC 83, 024913 (2011), arXiv:1011.1940: Table V and Fig. 18, 0-10 % as the "
+                     "width-weighted average of 0-3, 3-6, 6-10 %")
+    return out
+
+
+def _kinematics(p):
+    pt = np.hypot(p[:, 1], p[:, 2])
+    pabs = np.sqrt(pt ** 2 + p[:, 3] ** 2)
+    eta = 0.5 * np.log(np.maximum(pabs + p[:, 3], 1e-12) / np.maximum(pabs - p[:, 3], 1e-12))
+    y = 0.5 * np.log(np.maximum(p[:, 0] + p[:, 3], 1e-12) / np.maximum(p[:, 0] - p[:, 3], 1e-12))
+    mt = np.sqrt(pt ** 2 + np.maximum(p[:, 0] ** 2 - pabs ** 2, 0.0))
+    return pt, eta, y, pt / np.maximum(mt, 1e-12)
+
+
+def samples(files):
+    """Per sample (event): charged eta histogram, |eta|<1 and <0.5 densities, sum pT/mT (all and |y|<0.5),
+    the number of charged hadrons; and the iSS eta_s window of the files."""
+    rows = {"hist": [], "eta1": [], "eta05": [], "jac_all": [], "jac_y05": [], "n": [], "mean_pt": []}
+    window = set()
+    for fn in files:
+        with h5py.File(fn, "r") as f:
+            p = f["hadrons/p"][:].astype(np.float64)
+            ch = np.isin(np.abs(f["hadrons/pid"][:]), CH)
+            so, uo = f["hadrons/sample_offsets"][:], f["hadrons/unit_offsets"][:]
+            xml = f.attrs.get("hadronize_xml", "")
+        xml = xml.decode() if isinstance(xml, bytes) else str(xml)
+        window.add(xml)
+        pt, eta, y, jac = _kinematics(p)
+        for s in range(uo[-1]):
+            sl = slice(so[s], so[s + 1])
+            c = ch[sl]
+            e = eta[sl][c]
+            rows["hist"].append(np.histogram(e, EDGES)[0])
+            rows["eta1"].append(np.count_nonzero(np.abs(e) < 1) / 2.0)
+            rows["eta05"].append(np.count_nonzero(np.abs(e) < 0.5) / 1.0)
+            rows["jac_all"].append(jac[sl][c].sum())
+            rows["jac_y05"].append(jac[sl][c & (np.abs(y[sl]) < 0.5)].sum())
+            rows["n"].append(np.count_nonzero(c))
+            rows["mean_pt"].append(pt[sl][c].mean() if c.any() else np.nan)
+    return {k: np.asarray(v, dtype=float) for k, v in rows.items()}
+
+
+def mean_err(x):
+    x = np.asarray(x, dtype=float)
+    return float(np.nanmean(x)), float(np.nanstd(x, ddof=1) / np.sqrt(np.count_nonzero(~np.isnan(x))))
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--data", default=os.environ.get("BULK_2D3D_DATA"),
+                    help="run_samples.sh's --out (default $BULK_2D3D_DATA)")
+    ap.add_argument("--eta-s-width", type=float, default=1.0, dest="width",
+                    help="iSS's eta_s window in the 2D jobs (eta_s_rb - eta_s_lb; default 1)")
+    ap.add_argument("--out", default=str(HERE / "results" / "bulk_2d_vs_3d.json"))
+    a = ap.parse_args(argv)
+    if not a.data:
+        sys.exit("dndeta.py: give --data DIR (run_samples.sh's --out) or set BULK_2D3D_DATA")
+    data = Path(a.data)
+    f2d = sorted(glob.glob(str(data / "b2d" / "*_bulk_bg.h5")))
+    f3d = sorted(glob.glob(str(data / "b3d" / "bulk" / "*_bulk_bg.h5")))
+    ph = phobos_0_10()
+    res = {"phobos_0_10": ph, "eta_edges": EDGES.tolist(), "inputs": {"b2d": len(f2d), "b3d": len(f3d)},
+           "data_pattern": {"b2d": "$BULK_2D3D_DATA/b2d/*_bulk_bg.h5",
+                            "b3d": "$BULK_2D3D_DATA/b3d/bulk/*_bulk_bg.h5"}}
+    print(f"PHOBOS 0-10 %: dN_ch/deta(|eta| < 1) = {ph['mid_eta1']:.1f} +- {ph['mid_eta1_sys']:.1f} "
+          f"(90 % C.L.), N_part {ph['npart']:.0f}")
+    if f2d:
+        d = samples(f2d)
+        mid, err = mean_err(d["jac_all"] / a.width)
+        dndy, dndy_e = mean_err(d["n"] / a.width)
+        res["2d"] = {"events": int(len(d["n"])), "files": len(f2d), "eta_s_width": a.width,
+                     "dndeta0": mid, "dndeta0_err": err, "dndy": dndy, "dndy_err": dndy_e,
+                     "mean_pt": mean_err(d["mean_pt"])[0], "ratio_phobos": mid / ph["mid_eta1"],
+                     "slice_counts_not_dndeta": {"eta1": float(d["eta1"].mean()), "eta05": float(d["eta05"].mean())},
+                     "config": "config/AuAu_SIMS_2d_AA22.xml (TRENTo SIMS, 0-10 %), --bulk-only --fs-gpu"}
+        print(f"2D: {len(d['n'])} events, dN_ch/deta(0) = {mid:.1f} +- {err:.1f} "
+              f"({mid / ph['mid_eta1']:.3f} x PHOBOS), dN_ch/dy = {dndy:.1f}")
+    if f3d:
+        d = samples(f3d)
+        h = d["hist"] / np.diff(EDGES)
+        e1, e1e = mean_err(d["eta1"])
+        e05, e05e = mean_err(d["eta05"])
+        jy, jye = mean_err(d["jac_y05"])
+        res["3d"] = {"events": int(len(d["n"])), "files": len(f3d), "dndeta": h.mean(0).tolist(),
+                     "dndeta_err": (h.std(0, ddof=1) / np.sqrt(len(h))).tolist(),
+                     "eta1": e1, "eta1_err": e1e, "eta05": e05, "eta05_err": e05e,
+                     "jacobian_check_y05": jy, "jacobian_check_y05_err": jye,
+                     "nch_5p4": float(d["hist"][:, :].sum(1).mean()),
+                     "mean_pt": mean_err(d["mean_pt"])[0], "ratio_phobos": e1 / ph["mid_eta1"],
+                     "config": "config/AuAu_JS_tune_AA22_3d.xml (b < 4.7 fm), run_bulk.sh"}
+        print(f"3D: {len(d['n'])} events, dN_ch/deta |eta|<1 = {e1:.1f} +- {e1e:.1f} "
+              f"({e1 / ph['mid_eta1']:.3f} x PHOBOS), |eta|<0.5 = {e05:.1f}; check sum pT/mT at "
+              f"|y|<0.5 = {jy:.1f}")
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.out).write_text(json.dumps(res, indent=1))
+    print("->", a.out)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
