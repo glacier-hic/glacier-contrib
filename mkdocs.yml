@@ -191,8 +191,8 @@ plugins:
           - install/source.md: building X-SCAPE contrib with js-contrib in the js_fno conda environment
         Run:
           - run/index.md: what a production is, the drivers and run_jobs.sh, seeds and campaigns
-          - run/auau-one-stage.md: Au+Au 0-10 % with a jet in one hydro leg reused for many jets (no liquefier); run_prod_jet_single.py, config/AuAu_JS_tune_AA22_3d.xml with all settings, options, outputs, costs, the p+p reference
           - run/rapid-2d.md: the one-stage Au+Au jets on a 2+1D medium (TRENTo SIMS + free streaming + 2+1D MUSIC, after v1.6); run_prod_jet_single.py --fs-gpu with config/AuAu_SIMS_2d_AA22.xml, campaign and validation commands, events per hour and memory against 3D
+          - run/auau-one-stage.md: Au+Au 0-10 % with a jet in one hydro leg reused for many jets (no liquefier); run_prod_jet_single.py, config/AuAu_JS_tune_AA22_3d.xml with all settings, options, outputs, costs, the p+p reference
           - run/auau-jet.md: the main production, Au+Au 0-10 % with a jet in two hydro legs; run_prod_jet.py, run_jobs.sh, hadronize.py
           - run/oo-isr.md: O+O at 200 GeV with initial-state radiation; run_prod_oo_isr.py; Au+Au with the same chain
           - run/zjet-other.md: Z+jet, Pb+Pb and other systems by changing the user XML
@@ -288,8 +288,8 @@ nav:
   - Run:
       - run/index.md
       - Your first event: run/first-event.md
-      - Au+Au jets (one stage): run/auau-one-stage.md
       - "Rapid: 2+1D hydro": run/rapid-2d.md
+      - Au+Au jets (one stage): run/auau-one-stage.md
       - Au+Au jets (two stages): run/auau-jet.md
       - O+O with ISR: run/oo-isr.md
       - Z+jet and other systems: run/zjet-other.md
