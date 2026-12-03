@@ -1,0 +1,1 @@
+--user-xml ../config/AuAu_SIMS_2d_AA22.xml --fs-gpu --parton-ymax 1 --parton-y-mode any --hadronize-xml ../analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml --eta-max 1.5 --seed-registry none

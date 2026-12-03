@@ -5,7 +5,7 @@ reuses the O+O analysis's jet, stitching and histogram code (oo_analysis_rhic.py
     sys.path.insert(0, str(Path(__file__).resolve().parent))   # in this directory
     import _auau_paths as P                                     # noqa: E402
 
-Outputs stay here: results/ and data/ (generated, git-ignored), refs/ (the reference data).
+Outputs stay here: results/ (tracked: what the notebook draws), data/ (generated, git-ignored), refs/ (the reference data).
 """
 from __future__ import annotations
 

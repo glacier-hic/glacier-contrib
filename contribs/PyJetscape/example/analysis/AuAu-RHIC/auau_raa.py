@@ -7,6 +7,7 @@ PHENIX.  Model results, not vetted.
     python auau_raa.py -j 12                                  # $AUAU_RUN1, $PP19_ROOT -> results/auau_raa_run1.json
     python auau_raa.py --auau-glob 'DIR/*/*_hadrons_jet_frag.h5' --pp-glob 'P/*/*_hadrons_jet_frag.h5' --tag t
     python auau_raa.py --min-entries 5                        # the stitching rule (below) -> ..._min5.json
+    python auau_raa.py --medium 2d -j 12                      # $AUAU_RUN1_2D, $PP19_ROOT -> results/auau_raa_run1_2d.json
 
 Inputs: the jet_frag files of finished jobs (a job's .json is written at its end).  Au+Au: run 1 of
 run_validation.sh (prod_AuAu_0_10_jet/run_prod_jet_single.py: 0-10 % by b < 4.7 fm, hard partons |y| < 1
@@ -68,6 +69,8 @@ import oo_bias as B  # noqa: E402            (hadron reading, charged species)
 
 #: the default inputs: run 1 and PP19 as run_validation.sh writes them (OUT/run1/<part>, OUT/pp19/<part>)
 AUAU_RUN1 = os.environ.get("AUAU_RUN1", "")
+#: the same three parts on the 2+1D medium (run_validation.sh --medium 2d: OUT/run1_2d/<part>)
+AUAU_RUN1_2D = os.environ.get("AUAU_RUN1_2D", "")
 PP19_ROOT = os.environ.get("PP19_ROOT", "")
 #: the two layouts of a root: the files one level below it (run_validation.sh's OUT/run1/{a,b,c}) or
 #: directly in it (the flat folders on the OSDF)
@@ -317,7 +320,12 @@ def main(argv=None):
                     help="glob of the Au+Au jet_frag files (default: the files in $AUAU_RUN1 or one level below it)")
     ap.add_argument("--pp-glob", default=None, dest="pp_glob",
                     help="glob of the p+p jet_frag files (default: the files in $PP19_ROOT or one level below it)")
-    ap.add_argument("--tag", default="run1", help="output tag: results/auau_raa_<tag>.json (default run1)")
+    ap.add_argument("--medium", choices=("3d", "2d"), default="3d",
+                    help="which Au+Au sample the default input is: 3d, run 1 ($AUAU_RUN1), or 2d, the same parts "
+                         "on the 2+1D medium ($AUAU_RUN1_2D, run_validation.sh --medium 2d); the default tag "
+                         "follows (run1 / run1_2d)")
+    ap.add_argument("--tag", default=None, help="output tag: results/auau_raa_<tag>.json (default run1, with "
+                                                  "--medium 2d run1_2d)")
     ap.add_argument("-j", type=int, default=8)
     ap.add_argument("--min-entries", type=int, default=0, dest="min_entries",
                     help="stitching rule: a window enters a bin only where the p+p reference (--min-entries-on "
@@ -327,12 +335,15 @@ def main(argv=None):
                     help="which samples' entries the rule counts: the p+p reference (default; counting the "
                          "suppressed Au+Au entries biases R_AA upward) or both")
     a = ap.parse_args(argv)
-    if not (a.auau_glob or AUAU_RUN1) or not (a.pp_glob or PP19_ROOT):
-        sys.exit("auau_raa.py: give --auau-glob and --pp-glob, or set AUAU_RUN1 and PP19_ROOT")
+    aa_env, aa_root = ("AUAU_RUN1_2D", AUAU_RUN1_2D) if a.medium == "2d" else ("AUAU_RUN1", AUAU_RUN1)
+    if a.tag is None:
+        a.tag = "run1_2d" if a.medium == "2d" else "run1"
+    if not (a.auau_glob or aa_root) or not (a.pp_glob or PP19_ROOT):
+        sys.exit(f"auau_raa.py: give --auau-glob and --pp-glob, or set {aa_env} and PP19_ROOT")
     # the environment roots: files directly in the folder or one level below it
-    fa, la = (files(a.auau_glob), a.auau_glob) if a.auau_glob else from_root(AUAU_RUN1)
+    fa, la = (files(a.auau_glob), a.auau_glob) if a.auau_glob else from_root(aa_root)
     fp, lp = (files(a.pp_glob), a.pp_glob) if a.pp_glob else from_root(PP19_ROOT)
-    ga = a.auau_glob or os.path.join(AUAU_RUN1, la)
+    ga = a.auau_glob or os.path.join(aa_root, la)
     gp = a.pp_glob or os.path.join(PP19_ROOT, lp)
     if not fa:
         sys.exit(f"auau_raa.py: no finished Au+Au jobs in {ga}")
@@ -343,7 +354,8 @@ def main(argv=None):
     edges = {"pion": PI_EDGES, "had": HAD_EDGES, "fjet_R0.4": FJ_EDGES, "pion_star": STAR_PI_EDGES, "had_star": STAR_H_EDGES}
     hole_hadrons = RA["rows"]["_hole_mode"].max() > 0
     out = {"tag": a.tag, "auau_events": na, "auau_files": len(fa), "auau_windows": wla,
-           "pp_events": npp, "pp_events_in_cut": npk, "auau_glob": symbolic(a.auau_glob or la, a.auau_glob, "AUAU_RUN1"),
+           "pp_events": npp, "pp_events_in_cut": npk, "medium": a.medium,
+           "auau_glob": symbolic(a.auau_glob or la, a.auau_glob, aa_env),
            "pp_glob": symbolic(a.pp_glob or lp, a.pp_glob, "PP19_ROOT"),
            "hole_subtraction": "hadron level (pstat < 0 hadrons)" if hole_hadrons else "none (no negative hadrons)",
            "min_entries": a.min_entries, "min_entries_on": a.min_on if a.min_entries > 0 else None, "raa": {}}

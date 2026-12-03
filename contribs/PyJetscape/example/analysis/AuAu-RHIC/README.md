@@ -44,6 +44,24 @@ python pp_ref_check.py -j 6                                # -> results/pp_ref_c
 jupyter nbconvert --to notebook --execute auau_validation.ipynb --output-dir results --output auau_validation_executed.ipynb
 ```
 
+**The same run on the 2+1D medium** (branch `music_2d_gpu`: X-SCAPE built with `USE_FREESTREAM`, free
+streaming on the GPU). `--medium 2d` runs parts a, b and c with run 1's seeds, jobs, events, p̂<sub>T</sub>
+windows and reuse on TRENTo with JETSCAPE's SIMS tune + free streaming + 2+1D MUSIC
+(`auau_run1_args_2d.txt`: `config/AuAu_SIMS_2d_AA22.xml`, TRENTo's own 0–10 %, the same `<Eloss>` block and
+hadronization), into `OUT/run1_2d/{a,b,c}`; the p+p references are the same. The notebook overlays its
+R<sub>AA</sub> (green circles) when `results/auau_raa_run1_2d.json` exists:
+
+```bash
+./run_validation.sh --out /data/AuAu-RHIC_val --medium 2d --n-frag 10 -j 10 a b c  # 78k events, 57 min on an M3 Max
+export AUAU_RUN1_2D=/data/AuAu-RHIC_val/run1_2d PP19_ROOT=...                     # PP19 as above (or the OSDF's)
+python auau_raa.py --medium 2d -j 12                                             # -> results/auau_raa_run1_2d.json
+```
+
+Two differences besides the medium: its energy loss starts at `<Eloss><tStart>` = 0.6 fm/c, inside free
+streaming (which ends at 1.46 fm/c), while run 1 started at MUSIC's τ<sub>0</sub> = 0.40 fm/c (X-SCAPE's rule
+up to v1.6); and the 2D tune is provisional (`bulk_2d_vs_3d/`: 0.92 × PHOBOS at mid-rapidity, 3D 1.03).
+`--n-frag 10` gives the ten Colorless fragmentations per event that run 1's stored partons got afterwards.
+
 **The tracked results.** `results/auau_raa_run1.json`, `results/pp_ref_check.json` and the outputs of
 `auau_validation.ipynb` (its figures) are from the stored samples with **10 Colorless fragmentations per
 event**: run 1 (78,042 Au+Au events, 323 jobs, made 26–27 November 2026 on the GB10) and PP19 (8 × 20k events,
@@ -191,6 +209,17 @@ holes subtracted at hadron level; the stored samples above.
   uncertainty there; for charged hadrons 0.77–1.0 at 6–10 GeV. Pythia 8 (Monash, Detroit; 160k events each)
   scatters by similar amounts with larger errors. PP19's charged jets (underlying event subtracted) over
   Pythia 8's are 0.82–1.24.
+- **The 2+1D medium** (green circles in Figures 1 and 2; `results/auau_raa_run1_2d.json`, 78,042 events, 323
+  jobs, made 3 December 2026 on an M3 Max with `--medium 2d --n-frag 10 -j 10` in 57 min): less suppression
+  than run 1 in almost every bin, R<sub>AA</sub> typically 1.2–1.4 times run 1's (two pion bins with large
+  errors, 8.5–9 and 18–20 GeV, below). Charged jets (STAR's definition) 0.20 → 0.34 for R = 0.2 and
+  0.12 → 0.33 for R = 0.4 from 8 to 30 GeV, close to STAR's points and JETSCAPE's published Type 3 curve
+  (itself on a 2+1D medium, TRENTo + VISHNU), mostly within STAR's systematic band (above it for R = 0.2 at
+  16–20 GeV); full jets
+  R = 0.4 0.30–0.36. Pions (|η| < 0.35) 0.21–0.36 and (h⁺+h⁻)/2 0.27–0.33, at or above STAR's points and above
+  PHENIX's π⁰ (about 0.2) by about 0.1. Not a like-for-like comparison of the media: this energy loss starts
+  at 0.6 fm/c, inside free streaming, run 1's at 0.40 fm/c (see "Running"); the 2D tune is provisional and
+  its mid-rapidity multiplicity is 0.92 × PHOBOS against 3D's 1.03 (`bulk_2d_vs_3d/`).
 
 ## Bulk hadrons
 
@@ -274,14 +303,15 @@ between macOS and Linux.
 
 | file | |
 |---|---|
-| `run_validation.sh` | the launcher: run 1 (a, b, c), PP19 (pp19, pp19ext), Pythia 8, quick test; `--bulk` for the bulk hadrons |
+| `run_validation.sh` | the launcher: run 1 (a, b, c), PP19 (pp19, pp19ext), Pythia 8, quick test; `--bulk` for the bulk hadrons; `--medium 2d` for run 1's parts on the 2+1D medium |
 | `run_bulk.sh` | bulk samples of run 1's medium and nothing more (`run_prod_jet_single.py --bulk-only`), quick test and size |
 | `bulk_2d_vs_3d/` | central dN_ch/dη of the 2+1D medium (TRENTo SIMS + free streaming, branch `music_2d_gpu`) against this 3D chain and PHOBOS: samples, analysis, notebook (its own README) |
 | `../../config/AuAu_JS_tune_AA22_3d.xml` | run 1's user XML (moved to `config/` so that it can be used directly): `config/AuAu_MCGlauber_MUSIC_0_10_jet.xml` with run 1's settings in place (the RHIC bulk tune's 3dMCGlauber parameters, b < 4.7 fm, the MUSIC grid, JETSCAPE's Type 3 MATTER + LBT, Pythia's ISR and MPI lines explicit) |
+| `auau_run1_args_2d.txt` | the same for the 2+1D medium (`config/AuAu_SIMS_2d_AA22.xml`, free streaming on the GPU) |
 | `auau_run1_args.txt` | run 1's driver options for `run_prod_jet_single.py` (the user XML above, the parton rapidity cut, the hadronization XML, the acceptance); the physics settings are all in the XML |
 | `auau_raa.py`, `pp_ref_check.py` | the Au+Au R<sub>AA</sub> and the p+p comparison → `results/` |
 | `auau_validation.ipynb` | the notebook, tracked with its outputs (the figures of the stored samples); further executed copies go to `results/` (git-ignored) |
-| `results/auau_raa_run1.json`, `results/pp_ref_check.json` | the tracked results of the stored samples (the rest of `results/` is git-ignored) |
+| `results/` | the results the notebook draws, tracked: `auau_raa_run1.json`, `pp_ref_check.json` (the stored samples), `auau_raa_run1_2d.json` (the 2+1D run); executed notebook copies there are git-ignored |
 | `check_stored.py` | a remade job against the stored one: dataset groups and the replay |
 | `fetch_data.py` | HEPData tables of the p+p spectra → `data/` (git-ignored) |
 | `_auau_paths.py` | this folder and `../OO-RHIC` on `sys.path`: the jet, stitching and histogram code of `oo_analysis_rhic.py`, `oo_bias.py` and `hstat.py` is reused |
