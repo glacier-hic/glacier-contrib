@@ -4,6 +4,8 @@
  * Binds concrete C++ modules as first-class Python types:
  *   - MpiMusic      (MUSIC viscous hydrodynamics, registered as "MUSIC")
  *   - TrentoInitial (TRENTo initial conditions, registered as "TrentoInitial")
+ *   - FreestreamMilneWrapper (free streaming, registered as "FreestreamMilne";
+ *     only when X-SCAPE was built with USE_FREESTREAM: HAS_FREESTREAM)
  *
  * Both classes are subclasses of already-bound base classes (FluidDynamics and
  * InitialState respectively), so pybind11 exposes the full method resolution
@@ -37,6 +39,9 @@
 #include "InitialState.h"
 #include "MusicWrapper.h"
 #include "TrentoInitial.h"
+#ifdef PYJS_FREESTREAM
+#include "FreestreamMilneWrapper.h"
+#endif
 
 namespace py = pybind11;
 using namespace Jetscape;
@@ -148,6 +153,17 @@ void bind_music(py::module_ &m) {
            py::arg("other"))
       .def("get_restart_status", &MpiMusic::get_restart_status,
            "What the last evolution did with set_restart_from ('' if not set).")
+      .def("get_history_info", &MpiMusic::get_history_info,
+           R"pbdoc(
+             The combined (pre-equilibrium + hydro) history of the last run, when the
+             pre-equilibrium evolution is kept in memory (free streaming with
+             ``<evolutionInMemory>1``), as a dict: ``tau_min``, ``dtau``, ``ntau``,
+             ``tau_last`` (its last frame), ``pre_eq_frames``, ``music_tau0``,
+             ``music_dtau``, ``music_last`` (MUSIC's last stored frame) and
+             ``consistent`` (1.0: the history ends at MUSIC's last frame, i.e. the
+             energy loss reads the medium at the right times).  Empty for a
+             hydro-only history.
+           )pbdoc")
       .def("get_hit_grid_boundary", &MpiMusic::get_hit_grid_boundary,
            "True if the last evolution stopped because the freeze-out "
            "surface reached the transverse grid boundary (MUSIC's "
@@ -388,4 +404,42 @@ void bind_music(py::module_ &m) {
              eccentricities (dict {order: epsilon_n}),
              participant_planes (dict {order: psi_n}).
            )pbdoc");
+
+  // ── FreestreamMilneWrapper ──────────────────────────────────────────────────
+  // freestream-milne (TRENTo + free streaming + MUSIC, the 2+1D chain), registered
+  // as "FreestreamMilne".  Bound only when X-SCAPE was built with USE_FREESTREAM.
+#ifdef PYJS_FREESTREAM
+  py::class_<FreestreamMilneWrapper, PreequilibriumDynamics, py::smart_holder>(
+      m, "FreestreamMilneWrapper",
+      R"pbdoc(
+        Free streaming (freestream-milne) from the initial state to the hydro's start.
+
+        Registered module name: ``"FreestreamMilne"``.  Its settings are XML elements of
+        ``<Preequilibrium><FreestreamMilne>``: ``<ntau>`` (time steps; with
+        ``<evolutionInMemory>1`` the history's frame spacing, MUSIC then steps with
+        spacing / ``output_evolution_every_N_timesteps``), ``<dim_phip>`` (directions of
+        the angular integral; 0: the input file's 500) and ``<gpu>`` (1: the streaming
+        and the stress tensor on the GPU, 2+1D, Metal or CUDA builds).  The getters
+        report what a run used.
+      )pbdoc")
+      .def("get_directions", &FreestreamMilneWrapper::GetDirections,
+           "Directions phi_p of the angular integral (after the code's arc-length "
+           "minimum, once it ran); 0 before Init.")
+      .def("get_time_steps", &FreestreamMilneWrapper::GetTimeSteps,
+           "Free-streaming time steps (<ntau>); the history has one frame more.")
+      .def("get_gpu_requested", &FreestreamMilneWrapper::GetGpuRequested,
+           "<gpu> was 1.")
+      .def("get_streaming_backend", &FreestreamMilneWrapper::GetStreamingBackend,
+           "What did the streaming and the stress tensor in the last run: 'CPU', the GPU "
+           "back-end (e.g. 'Metal (Apple M3 Max)'), or '' before a run.")
+      .def("get_streaming_seconds", &FreestreamMilneWrapper::GetStreamingSeconds,
+           "Wall time of the last run's free streaming [s].")
+      .def_static("gpu_available", &FreestreamMilneWrapper::GpuAvailable,
+                  "This build has GPU free streaming (Metal or CUDA) and a device for it.")
+      .def_static("gpu_backend", &FreestreamMilneWrapper::GpuBackendName,
+                  "The GPU back-end's name, or '' without one.");
+  m.attr("HAS_FREESTREAM") = true;
+#else
+  m.attr("HAS_FREESTREAM") = false;
+#endif
 }

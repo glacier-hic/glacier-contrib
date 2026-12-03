@@ -31,6 +31,16 @@ One call = one job = one seed:
     python run_prod_jet_single.py --events 1 --seed 1 --dry-run         # check, print the plan
     python run_prod_jet_single.py ... --no-bulk-hadrons                 # jets only, no bulk file
 
+The medium is the user XML's: 3dMCGlauber + 3+1D MUSIC (the default, the RHIC bulk tune), or
+TRENTo + free streaming + 2+1D MUSIC (JETSCAPE's original chain, e.g. config/AuAu_SIMS_2d_AA22.xml:
+the SIMS soft tune with this driver's AA22 energy loss).  For the latter, --fs-gpu puts free
+streaming's expensive part on the GPU (Metal or CUDA builds) and --fs-dim-phip / --fs-ntau set its
+directions and time steps; the job .json records what ran (free_streaming_*), and a medium whose
+free-streaming + MUSIC history does not line up is reported:
+
+    python run_prod_jet_single.py --events 20 --seed 1 --reuse 20 --pthat-bins 10-20,20-30 \\
+        --user-xml ../config/AuAu_SIMS_2d_AA22.xml --fs-gpu --no-bulk-hadrons
+
 --xml-set PATH=VALUE changes an element of the user XML first (e.g.
 Eloss/Matter/QhatParametrizationType=5).  Event i uses pTHat window i mod K and hydro event
 i // reuse, so --events must be a multiple of the windows and of --reuse.
@@ -129,6 +139,18 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--trigger-ymax", type=float, default=None, dest="trigger_ymax", metavar="Y")
     p.add_argument("--lepton-ptmin", type=float, default=None, dest="lepton_ptmin", metavar="PT")
     p.add_argument("--lepton-etamax", type=float, default=None, dest="lepton_etamax", metavar="ETA")
+    f = p.add_argument_group(
+        "free streaming", "for a user XML with <Preequilibrium><FreestreamMilne> (TRENTo + free "
+        "streaming + 2+1D MUSIC, e.g. config/AuAu_SIMS_2d_AA22.xml); the same as --xml-set "
+        "Preequilibrium/FreestreamMilne/...")
+    f.add_argument("--fs-gpu", action="store_true", dest="fs_gpu",
+                   help="free streaming's streaming and stress tensor on the GPU (<gpu>1; 2+1D, "
+                        "Metal or CUDA builds; otherwise the CPU with a warning)")
+    f.add_argument("--fs-dim-phip", type=int, default=None, dest="fs_dim_phip", metavar="N",
+                   help="directions of the angular integral (<dim_phip>; 0: the input file's 500)")
+    f.add_argument("--fs-ntau", type=int, default=None, dest="fs_ntau", metavar="N",
+                   help="free-streaming time steps (<ntau>): the history's frame spacing is "
+                        "(taus - tauj) / N, and MUSIC steps with that / output_evolution_every_N_timesteps")
     h = p.add_argument_group("hadrons", "Colorless on the final partons (run_prod_vacuum.py's code)")
     h.add_argument("--hadronize-xml", default=rj.HADRONIZE_XML, dest="hadronize_xml")
     h.add_argument("--hadronize-seed", type=int, default=1, dest="hadronize_seed")
@@ -228,6 +250,18 @@ def job_xml(a, stem: str):
     root = copy.deepcopy(ET.parse(a.user_xml).getroot())
     apply_xml_set(root, a.xml_set)
     problems = []
+    fs = root.find("Preequilibrium/FreestreamMilne")
+    if a.fs_gpu or a.fs_dim_phip is not None or a.fs_ntau is not None:
+        if fs is None:
+            problems.append("--fs-gpu / --fs-dim-phip / --fs-ntau need <Preequilibrium>"
+                            "<FreestreamMilne> in the user XML")
+        else:
+            if a.fs_gpu:
+                rj._set(fs, "gpu", 1)
+            if a.fs_dim_phip is not None:
+                rj._set(fs, "dim_phip", a.fs_dim_phip)
+            if a.fs_ntau is not None:
+                rj._set(fs, "ntau", a.fs_ntau)
     for tag in DROP + (("Hard", "Eloss") if a.bulk_only else ()):
         for node in root.findall(tag):
             root.remove(node)
@@ -293,6 +327,29 @@ def job_xml(a, stem: str):
     return path, float(rj._text(pg, "eCM")), "; ".join(desc)
 
 
+def medium_desc(root, ecm) -> str:
+    """The job's system: 3dMCGlauber (b range) or TRENTo (centrality, free streaming, MUSIC's
+    dimension)."""
+    if root.find("IS/MCGlauber") is not None:
+        return (f"{rj._text(root, 'IS/MCGlauber/projectile') or '?'}+"
+                f"{rj._text(root, 'IS/MCGlauber/target') or '?'} {ecm:g} GeV, b in "
+                f"[{rj._text(root, 'IS/MCGlauber/b_min') or 0}, "
+                f"{rj._text(root, 'IS/MCGlauber/b_max') or '?'}] fm")
+    tr = root.find("IS/Trento")
+    if tr is None:
+        return f"{ecm:g} GeV"
+    phys, cut = tr.find("PhysicsInputs"), tr.find("CutInputs")
+    desc = (f"{phys.get('projectile', '?') if phys is not None else '?'}+"
+            f"{phys.get('target', '?') if phys is not None else '?'} {ecm:g} GeV, TRENTo")
+    if cut is not None:
+        desc += f" centrality {cut.get('centrality-low', '?')}-{cut.get('centrality-high', '?')} %"
+    if root.find("Preequilibrium/FreestreamMilne") is not None:
+        desc += f", free streaming to {rj._text(root, 'Preequilibrium/taus') or '?'} fm/c"
+    zmax = rj._text(root, "IS/grid_max_z")
+    desc += ", MUSIC " + ("2+1D" if zmax is not None and float(zmax) == 0 else "3+1D")
+    return desc
+
+
 def add_inline_iss(root, iss_xml, n_samples) -> None:
     """--bulk-hadrons: <SoftParticlization> of iss_xml (hadronize.py's settings) as the job's last
     task (its own random engine, so the other tasks' engines and the partons are unchanged), on
@@ -344,12 +401,12 @@ def main() -> int:
     xml, ecm, eloss_desc = job_xml(a, stem)
     root = ET.parse(xml).getroot()
     if ecm is None:
-        ecm = float(rj._text(root, "IS/MCGlauber/sqrts") or "nan")
+        trento = root.find("IS/Trento/PhysicsInputs")
+        ecm = float(rj._text(root, "IS/MCGlauber/sqrts")
+                    or (trento.get("sqrts") if trento is not None else None) or "nan")
     if not a.bulk_only:
         had_text, had_doc, had_was = rv.hadronize_blocks(a, ecm)
-    system = (f"{rj._text(root, 'IS/MCGlauber/projectile') or '?'}+"
-              f"{rj._text(root, 'IS/MCGlauber/target') or '?'} {ecm:g} GeV, b in "
-              f"[{rj._text(root, 'IS/MCGlauber/b_min') or 0}, {rj._text(root, 'IS/MCGlauber/b_max') or '?'}] fm")
+    system = medium_desc(root, ecm)
     out_bulk = f"{stem}_hadrons_bulk_bg.h5" if a.bulk_hadrons else None
     if a.bulk_only and a.file_uuid:
         sys.exit("run_prod_jet_single.py: --file-uuid seeds the fragmentation; --bulk-only has none "
@@ -378,6 +435,12 @@ def main() -> int:
               f"(reuse {a.reuse}), seed {a.seed}, {system}, {hard_desc}")
     print(f"  build    {a.build}")
     print(f"  job XML  {xml}")
+    fsx = root.find("Preequilibrium/FreestreamMilne")
+    if fsx is not None:
+        print(f"  free streaming  to {rj._text(root, 'Preequilibrium/taus')} fm/c, "
+              f"{rj._text(fsx, 'ntau') or 'the main XML'} steps, "
+              f"{rj._text(fsx, 'dim_phip') or 'the input file'} directions (0: the input file), "
+              f"gpu {rj._text(fsx, 'gpu') or 0}")
     if not a.bulk_only:
         print(f"  eloss    {eloss_desc}; no liquefier, one hydro leg")
         print(f"  hadrons  Colorless from {a.hadronize_xml}, eCMforHadronization {ecm:g}"
@@ -507,6 +570,11 @@ def main() -> int:
                    "medium_responds_to_jet": False, "hadrons_only": bool(a.bulk_only),
                    **provenance})
 
+    # free streaming (TRENTo + free streaming + MUSIC): what each medium used, and whether
+    # its combined history is consistent (MpiMusic.get_history_info)
+    fs_task = tasks.get("Freestream-Milne")
+    music_task = next((t for k, t in sorted(tasks.items()) if k.startswith("MUSIC")), None)
+    fs_rec = {"backends": set(), "seconds": 0.0, "media": 0, "history_bad": 0}
     t_job = time.time()
     n, n_had, n_holes, t_bulk, n_bulk_had = 0, 0.0, 0, 0.0, 0
     bulk_samples, iss_seed, n_cells = [], -1, 0
@@ -519,6 +587,18 @@ def main() -> int:
             if bwriter is not None and i % a.reuse == 0:   # iSS runs in this event
                 core.soft_set_next_random_seed(iss, bulk_seed(a.seed, i // a.reuse))
             jetscape.ExecPerEvent()
+            if fs_task is not None and i % a.reuse == 0 and hasattr(fs_task, "get_streaming_backend"):
+                fs_rec["backends"].add(fs_task.get_streaming_backend())
+                fs_rec["seconds"] += fs_task.get_streaming_seconds()
+                fs_rec["media"] += 1
+                hist = (music_task.get_history_info()
+                        if music_task is not None and hasattr(music_task, "get_history_info") else {})
+                if hist and hist.get("consistent", 1.0) != 1.0:
+                    fs_rec["history_bad"] += 1
+                    print(f"run_prod_jet_single.py: WARNING -- hydro event {i // a.reuse}: the "
+                          f"free-streaming + MUSIC history ends at {hist['tau_last']:.4g} fm/c, MUSIC "
+                          f"at {hist['music_last']:.4g} fm/c: the energy loss reads the medium at "
+                          "wrong times", file=sys.stderr)
             if bwriter is not None and i % a.reuse == 0:   # iSS ran (this hydro event's first)
                 tb = time.time()
                 cells = hydro.surface_to_numpy()
@@ -577,8 +657,15 @@ def main() -> int:
         jetscape.Finish()
         finished = True
     finally:
+        fs_attrs = {}
+        if fs_task is not None and fs_rec["media"]:
+            fs_attrs = {"free_streaming_backend": ", ".join(sorted(fs_rec["backends"])),
+                        "free_streaming_directions": int(fs_task.get_directions()),
+                        "free_streaming_time_steps": int(fs_task.get_time_steps()),
+                        "free_streaming_s_total": round(fs_rec["seconds"], 3),
+                        "free_streaming_history_bad": fs_rec["history_bad"]}
         end = {**(windows or {}), "prod_wall_s_total": time.time() - t_job,
-               "nevents": n, "complete_job": finished}
+               "nevents": n, "complete_job": finished, **fs_attrs}
         if h is not None:
             h.set_attrs(end)
             h.close(complete=finished and n == a.events)
@@ -598,7 +685,7 @@ def main() -> int:
                "particles_per_fragmentation": round(n_had / max(n, 1), 1),
                "holes_per_event": round(n_holes / max(n, 1), 1),
                "hadronize_base_seed": a.hadronize_seed, "file_uuid": file_uuid, **uuid_reuse,
-               "wall_s": round(time.time() - t_job, 1)}
+               **fs_attrs, "wall_s": round(time.time() - t_job, 1)}
     if windows is not None:
         summary.update(pthat_bins=windows["pthat_bins"].tolist(),
                        pthat_bin_sigma_gen_mb=list(windows["pthat_bin_sigma_gen"]),

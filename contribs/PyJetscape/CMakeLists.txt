@@ -93,6 +93,11 @@ else()
 endif()
 target_compile_definitions(pyjetscape_core PRIVATE
   PYJS_MUSIC_BACKEND="${_pyjs_music_backend}")
+# freestream-milne built into X-SCAPE (USE_FREESTREAM, a private define of libJetScape):
+# bind FreestreamMilneWrapper (HAS_FREESTREAM in Python)
+if(USE_FREESTREAM)
+  target_compile_definitions(pyjetscape_core PRIVATE PYJS_FREESTREAM)
+endif()
 
 # The compiled extension lives inside the contrib source tree so that the
 # jetscape Python package works directly via sys.path or PYTHONPATH without
