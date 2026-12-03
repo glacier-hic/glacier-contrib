@@ -121,9 +121,9 @@ events per tune). Errors are statistical, with the events that share a MUSIC eve
 windows and reuse on TRENTo with JETSCAPE's SIMS tune + free streaming + 2+1D MUSIC
 (`config/AuAu_SIMS_2d_AA22.xml`, TRENTo's own 0–10 %), the same energy loss, hadronization and p+p reference:
 78,042 events made on 3 December 2026 on an M3 Max in 57 minutes (`run_validation.sh --medium 2d --n-frag 10
--j 10 a b c`, branch `music_2d_gpu`; `results/auau_raa_run1_2d.json`). Not a like-for-like comparison of the
+-j 10 a b c`, js-contrib after v1.6; `results/auau_raa_run1_2d.json`). Not a like-for-like comparison of the
 two media: its energy loss starts at `<Eloss><tStart>` = 0.6 fm/c, inside free streaming, run 1's at MUSIC's
-τ<sub>0</sub> = 0.40 fm/c; and its tune is provisional (mid-rapidity multiplicity 0.92 × PHOBOS, the 3D medium
+τ<sub>0</sub> = 0.40 fm/c; and its tune is provisional (multiplicity at \|η\| < 1 0.95 × PHOBOS, the 3D medium
 1.03).
 
 ![Hadron R_AA](../assets/img/auau_rhic_hadrons.png)
