@@ -14,7 +14,7 @@ hadronization variants: those studies are on branch `oo_rhic_run` (`analysis/OO-
 
 | | Au+Au (run 1) | p+p reference (PP19) |
 |---|---|---|
-| medium | 3dMCGlauber (RHIC bulk tune) + 3D MUSIC, b < 4.7 fm (0–10 % geometric), one MUSIC event reused for 20 (part b: 21) jets | none |
+| medium | 3dMCGlauber + 3D MUSIC, b < 4.7 fm (0–10 % geometric), one MUSIC event reused for 20 (part b: 21) jets. Bulk: the RHIC best fit (MAP) of JETSCAPE's 3D Bayesian calibration (arXiv:2601.17234, Table IV: η/s(T), ζ/s(T), the hydro settings) with this project's string parameters, the RHIC bulk tune (BG 5.0, shadowing 0.45, y-loss nodes 1.6 / 2.15 / 2.15 / 2.15, variance 0.45); T<sub>fo</sub> 150 MeV, no afterburner; initial state: Shen and Schenke's 3D MC Glauber (arXiv:2203.04685) | none |
 | hard process | PythiaGun, 200 GeV, `HardQCD:all`, Pythia's ISR and MPI on, FSR off, p̂<sub>T</sub> windows from 5 GeV | the same |
 | energy loss | MATTER (Q0 2 GeV, recoils) + LBT with JETSCAPE's Type 3 settings (arXiv:2204.01163: QhatParametrizationType 5, α<sub>s</sub> 0.3, q̂A 10, q̂B 100, LBT α<sub>s</sub> 0.3) | MATTER in vacuum to Q0 1 GeV (`config/pp19_200.xml`) |
 | hadronization | Colorless (close-pair shift at its default 1), π⁰, η and resonances decayed, weakly decaying strange hadrons not (`refs/hadronize_pp19_icdecays.xml`); the medium's holes in Colorless's negative pass | the same |
