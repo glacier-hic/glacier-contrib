@@ -2,6 +2,10 @@
 
 A *production* is a set of ready-made scripts that run one physics setup of X-SCAPE many times and write the results as HDF5 files for analysis and for training the ML hydro surrogates. This section shows how to run them: a first event, the two-stage Au+Au jet production, O+O with initial-state radiation, Z+jet and other collision systems, and how to scale up to clusters with many GPUs and share the outputs on the OSDF. You need one of the two ready-made setups, the [production container](https://jhputschke.github.io/js-contrib/install/container/index.md) (Linux with an NVIDIA GPU, or an HPC cluster) or the [xscape wheel](https://jhputschke.github.io/js-contrib/install/mac/index.md) (Apple Silicon Mac), or a [source build](https://jhputschke.github.io/js-contrib/install/source/index.md).
 
+Energy-loss start time: `<Eloss><tStart>` decides after v1.6
+
+From the release after v1.6 on, the `<Eloss><tStart>` of the user XML is the start of the medium interaction of MATTER, LBT and AdS/CFT, also with a hydro (as in JETSCAPE). Up to v1.6 X-SCAPE replaced it by MUSIC's τ0, 0.40 fm/c in the 3D chain (the strings are deposited at 0.424 fm/c). The A+A XMLs now set AA22's (the hard tune's) 0.6 fm/c, so samples made with v1.6 and earlier and with later versions are not combinable; JETSCAPE's paper finds RAA insensitive to the start between 0.3 and 0.9 fm/c (2204.01163, Fig. 9). `<Eloss><tStartFromHydro> 1` restores the old rule. MUSIC prints the start per event (`Energy loss start time = ... fm/c`), MATTER and LBT once at the start of the run, and the production files record it (`eloss_tstart`).
+
 ## The productions
 
 All productions live in [`contribs/PyJetscape/example/`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example), each in a folder with a driver script, a user XML in `example/config/`, and a `run_jobs.sh` for campaigns. In the container they are under `/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example`; on a Mac `xscape-examples` copies them into a directory of yours.

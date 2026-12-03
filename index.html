@@ -1088,14 +1088,14 @@
   
   
     <li class="md-nav__item">
-      <a href="run/auau-one-stage/" class="md-nav__link">
+      <a href="run/rapid-2d/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Au+Au jets (one stage)
+    Rapid: 2+1D hydro
   
 
     
@@ -1116,14 +1116,14 @@
   
   
     <li class="md-nav__item">
-      <a href="run/rapid-2d/" class="md-nav__link">
+      <a href="run/auau-one-stage/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Rapid: 2+1D hydro
+    Au+Au jets (one stage)
   
 
     
@@ -2987,10 +2987,10 @@ account, either by downloading them or by opening them in place over <code>osdf:
 <div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Linux + NVIDIA GPU (container)</label><label for="__tabbed_1_2">Mac, Apple Silicon (wheel)</label><label for="__tabbed_1_3">Any computer (analysis only)</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>jhputschke/xscape-prod:cu126
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>jhputschke/xscape-prod:cu126-v1.7
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>work
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>--user<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>id<span class="w"> </span>-u<span class="k">)</span><span class="s2">:</span><span class="k">$(</span>id<span class="w"> </span>-g<span class="k">)</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/work:/work"</span><span class="w"> </span>-w<span class="w"> </span>/work<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>jhputschke/xscape-prod:cu126<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>jhputschke/xscape-prod:cu126-v1.7<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="s1">'xscape-examples /work/examples &amp;&amp; cd /work/examples/pythonic &amp;&amp;</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="s1">   python oo_workflow.py --events 1 --outdir /work/out_oo'</span>
 </code></pre></div>
@@ -3000,7 +3000,7 @@ account, either by downloading them or by opening them in place over <code>osdf:
 </div>
 <div class="tabbed-block">
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>curl<span class="w"> </span>-LsSf<span class="w"> </span>https://raw.githubusercontent.com/jhputschke/xscape-macos/main/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/xscape-1.6/bin/activate<span class="w">                </span><span class="c1"># the line the script printed</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/xscape-1.7/bin/activate<span class="w">                </span><span class="c1"># the line the script printed</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>xscape-examples<span class="w"> </span>~/xscape/examples
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/examples/pythonic<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>oo_workflow.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/xscape/out_oo
 </code></pre></div>
@@ -3010,7 +3010,7 @@ runs the self-test. The same event then runs on the Mac's GPU in under a minute.
 <details class="note">
 <summary>The same by hand</summary>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>curl<span class="w"> </span>-LsSf<span class="w"> </span>https://astral.sh/uv/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh<span class="w">        </span><span class="c1"># once; then open a new Terminal</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">VER</span><span class="o">=</span><span class="m">1</span>.6<span class="w">                                                </span><span class="c1"># latest: github.com/jhputschke/xscape-macos/releases</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">VER</span><span class="o">=</span><span class="m">1</span>.7<span class="w">                                                </span><span class="c1"># latest: github.com/jhputschke/xscape-macos/releases</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/xscape<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>~/xscape
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>curl<span class="w"> </span>-LO<span class="w"> </span>https://github.com/jhputschke/xscape-macos/releases/download/v<span class="nv">$VER</span>/xscape-<span class="nv">$VER</span>-cp313.lock.txt
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>uv<span class="w"> </span>venv<span class="w"> </span>--managed-python<span class="w"> </span>~/.venvs/xscape-<span class="nv">$VER</span><span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.13
@@ -3074,10 +3074,11 @@ simulations in a publication, cite the papers listed in
 <div class="admonition info">
 <p class="admonition-title">Status</p>
 <p>js-contrib follows the X-SCAPE <code>contrib</code> branch and MUSIC4GPU <code>XSCAPE</code>. The Mac wheel's
-current release is <strong>v1.6</strong> (the hadronization fixes, MUSIC4GPU's conservation fixes on by
-default, the GPU active region, the one-stage Au+Au validation). From 1.5 on, the Mac wheel, the <code>pyjetscape</code> package and
+current release is <strong>v1.7</strong> (the 2+1D chain: TRENTo + free streaming + 2+1D MUSIC, with free
+streaming and the strings' source optionally on the GPU; the energy loss starting at
+<code>&lt;Eloss&gt;&lt;tStart&gt;</code>, 0.6 fm/c in the A+A configs; the faster iSS). From 1.5 on, the Mac wheel, the <code>pyjetscape</code> package and
 the production container images all carry js-contrib's release number: the images are
-tagged by CUDA version (<code>cu126</code>, <code>cu130</code>, <code>cu124</code>) and, per release, <code>cu126-v1.6</code> etc. See <a href="reference/contribs/">Contribs and repositories</a>
+tagged by CUDA version (<code>cu126</code>, <code>cu130</code>, <code>cu124</code>) and, per release, <code>cu126-v1.7</code> etc. See <a href="reference/contribs/">Contribs and repositories</a>
 for the full list of components.</p>
 </div><script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
 /* Shared by full pages and Material's instant navigation. */
