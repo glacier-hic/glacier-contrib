@@ -426,6 +426,7 @@ def parse_args() -> argparse.Namespace:
                    help="check the XML and grid, write the job XML, print the plan; do not run")
     rp.add_seed_args(p, "3dMCGlauber, Pythia, iMATTER, Matter")
     rp.add_active_region_arg(p)
+    rp.add_string_gpu_arg(p)
     rp.add_hydro_fixes_arg(p)
     rp.add_eloss_threads_arg(p, default=ELOSS_THREADS_DEFAULT)
     rp.add_workdir_args(p)
@@ -710,6 +711,7 @@ def job_xml(a, out_h5: str):
         if a.late_tau is not None:
             _set(m, "late_tau_switch", a.late_tau)
         problems += rp.apply_active_region(a, m, a.main_xml)
+        problems += rp.apply_string_gpu(a, m, a.main_xml)
         problems += rp.apply_hydro_fixes(a, m, a.main_xml)
         # Hybrid samples its thermal partons on MUSIC's own surface (at MUSIC's freeze-out
         # temperature): exported to the framework also with --no-particlize

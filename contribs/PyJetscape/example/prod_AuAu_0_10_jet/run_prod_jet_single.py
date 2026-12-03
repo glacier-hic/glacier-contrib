@@ -194,6 +194,7 @@ def parse_args() -> argparse.Namespace:
     b.add_argument("--bulk-no-x", action="store_true", dest="bulk_no_x",
                    help="bulk file: no positions")
     p.add_argument("--dry-run", action="store_true", dest="dry_run")
+    rp.add_string_gpu_arg(p)
     rp.add_seed_args(p, "Pythia, the initial state, MUSIC, Matter, LBT")
     rp.add_workdir_args(p)
     return p.parse_args()
@@ -278,6 +279,7 @@ def job_xml(a, stem: str):
         m = hy.find("MUSIC")
         rj._set(m, "output_evolution_to_memory", 1)  # Matter and LBT read the medium
         rj._set(m, "dump_hydro_only", 0)
+        problems += rp.apply_string_gpu(a, m, a.main_xml)
         # the surface only for iSS (--bulk-hadrons); MUSIC's evolution is the same either way
         rj._set(m, "freeze_out_surface", int(a.bulk_hadrons))
         if rj._text(m, "skip_surface") is not None or a.bulk_hadrons:

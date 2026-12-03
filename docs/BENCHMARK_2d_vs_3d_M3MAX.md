@@ -102,6 +102,30 @@ One Au+Au medium, 3 threads, 87 x 87 cells (`FS profile` line of freestream-miln
   (`FS_BACKEND_CHECK=1`); the fields handed to MUSIC agree to 1e-4 of their maxima
   (`tests/test_freestream_2d.py`).
 
+### 3D with the strings' source on the GPU (`--string-gpu`)
+
+The CPU cost of a 3D medium is mostly MUSIC's loop over all cells that asks the 3dMCGlauber strings
+for their source, in the steps where they deposit (four fills of ~0.8 s at 3 threads). The opt-in
+`<Hydro><MUSIC><string_source_gpu>1` (drivers: `--string-gpu`; MUSIC4GPU `StringSourceGPU`, kernel
+`string_source_fill`, Metal and CUDA) fills it with one GPU kernel: 3.3 s -> 0.04 s per medium.
+The same jobs and seeds as the 3D column above:
+
+| jobs at once | 3D | 3D, `--string-gpu` | gain |
+|---|---|---|---|
+| 1 | 7,820 | 11,030 | +41 % |
+| 3 | 17,840 (17,842 rerun) | 23,760 | +33 % |
+| 6 | 22,930 | 26,940 | +17 % |
+
+* The gain shrinks with more jobs at once: the fill was CPU time, and at 6 jobs the GPU is the
+  limit (and 8 GB per job the memory).
+* Against the CPU fill: 1.7e-6 of the largest source value (`MUSIC_STRING_GPU_CHECK=1` compares every
+  fill); one medium with the same seed: freeze-out surface cells 1,141,341 vs 1,141,721, charged
+  dN/deta at |eta| < 1 (200 iSS samples) 705.2 +- 1.5 vs 702.2 +- 1.6, <pT> equal to 1e-5. Float, not
+  bit-identical: one setting per campaign.
+* Only without baryon source (`Include_Rhob` 0) and transverse pre-flow (`stringPreEqFlowFactor`
+  0), as in the RHIC tune; otherwise MUSIC keeps the CPU fill and says why. The two-leg driver
+  with the MUSIC_2 restart runs with it unchanged. CUDA written, not yet tested.
+
 ## Fixes found on the way (branch `music_2d_gpu`)
 
 * **The free-streaming + MUSIC history (X-SCAPE `MusicWrapper.cc`).** With the free-streaming
@@ -119,6 +143,8 @@ One Au+Au medium, 3 threads, 87 x 87 cells (`FS profile` line of freestream-miln
 
 ## The options
 
+* `<Hydro><MUSIC><string_source_gpu>` (1: the 3dMCGlauber strings' source on the GPU); drivers
+  `--string-gpu` (`run_prod.py`, `run_prod_jet.py`, `run_prod_jet_single.py`, `run_prod_oo_isr.py`).
 * `<Preequilibrium><FreestreamMilne>`: `<dim_phip>` (0: the input file's 500), `<ntau>`, `<gpu>`
   (1: streaming + stress tensor on the GPU, 2+1D; Metal tested, CUDA written and untested).
 * `run_prod_jet_single.py --fs-gpu --fs-dim-phip N --fs-ntau N`; the job `.json` records
