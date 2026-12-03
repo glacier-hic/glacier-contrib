@@ -11,8 +11,10 @@ media of the one-leg jet driver, against PHOBOS 0-10 %.
   of the 2D method below, also sum(pT/mT) of the hadrons at |y| < 0.5 (= dN/deta(0) for a source
   that is flat in y near 0).
 * 2D (TRENTo + free streaming + 2+1D MUSIC, config/AuAu_SIMS_2d_AA22.xml, TRENTo 0-10 %): the medium
-  is boost-invariant and iSS samples only eta_s in [eta_s_lb, eta_s_rb] (width W, 1 in the jobs), so
-  the hadrons of a sample are a slice, not an event in eta.  dN/dy = N / W, and dN/deta at eta = 0
+  is boost-invariant: MUSIC's 2+1D surface elements carry one unit of eta_s (DETA = 1 in its
+  boost-invariant Cornelius), and iSS (hydro_mode 2) emits every hadron at its cell's eta_s = 0, with
+  y - eta_s up to +-3 (sample_y_minus_eta_s_range).  So a sample is the yield of one unit of eta_s
+  (W = 1), not an event in eta (iSS's eta_s_LB / eta_s_RB are not used).  dN/dy = N / W, and dN/deta at eta = 0
   = (1/W) sum over the charged hadrons of pT/mT (each hadron boosted to y = 0, where
   dy/deta = pT/mT).  Counting a 2D file at |eta| < 1 directly is wrong (printed for reference).
 * PHOBOS, PRC 83, 024913 (2011): Table V (tracklets, |eta| < 1, 90 % C.L. systematic) and Fig. 18
@@ -75,8 +77,9 @@ def _kinematics(p):
 
 def samples(files):
     """Per sample (event): charged eta histogram, |eta|<1 and <0.5 densities, sum pT/mT (all and |y|<0.5),
-    the number of charged hadrons; and the iSS eta_s window of the files."""
-    rows = {"hist": [], "eta1": [], "eta05": [], "jac_all": [], "jac_y05": [], "n": [], "mean_pt": []}
+    the number of charged hadrons; and the hadronization XMLs of the files."""
+    rows = {"hist": [], "eta1": [], "eta05": [], "jac_all": [], "jac_y05": [], "n": [], "mean_pt": [],
+            "ywin": []}
     window = set()
     for fn in files:
         with h5py.File(fn, "r") as f:
@@ -84,6 +87,9 @@ def samples(files):
             ch = np.isin(np.abs(f["hadrons/pid"][:]), CH)
             so, uo = f["hadrons/sample_offsets"][:], f["hadrons/unit_offsets"][:]
             xml = f.attrs.get("hadronize_xml", "")
+            # run_prod_jet_single.py --bulk-2d-ymax: a complete boost-invariant event at |eta| < ywin
+            # (0 or absent: the yield of one unit of eta_s, emitted at eta_s = 0)
+            ywin = float(f.attrs.get("bulk_y_window", 0.0))
         xml = xml.decode() if isinstance(xml, bytes) else str(xml)
         window.add(xml)
         pt, eta, y, jac = _kinematics(p)
@@ -98,6 +104,7 @@ def samples(files):
             rows["jac_y05"].append(jac[sl][c & (np.abs(y[sl]) < 0.5)].sum())
             rows["n"].append(np.count_nonzero(c))
             rows["mean_pt"].append(pt[sl][c].mean() if c.any() else np.nan)
+            rows["ywin"].append(ywin)
     return {k: np.asarray(v, dtype=float) for k, v in rows.items()}
 
 
@@ -111,7 +118,8 @@ def main(argv=None) -> int:
     ap.add_argument("--data", default=os.environ.get("BULK_2D3D_DATA"),
                     help="run_samples.sh's --out (default $BULK_2D3D_DATA)")
     ap.add_argument("--eta-s-width", type=float, default=1.0, dest="width",
-                    help="iSS's eta_s window in the 2D jobs (eta_s_rb - eta_s_lb; default 1)")
+                    help="the eta_s width W a 2D sample stands for (default 1: MUSIC's 2+1D surface elements "
+                         "carry one unit of eta_s)")
     ap.add_argument("--out", default=str(HERE / "results" / "bulk_2d_vs_3d.json"))
     a = ap.parse_args(argv)
     if not a.data:
@@ -127,6 +135,28 @@ def main(argv=None) -> int:
           f"(90 % C.L.), N_part {ph['npart']:.0f}")
     if f2d:
         d = samples(f2d)
+        ywins = set(d["ywin"].tolist())
+        if len(ywins) > 1:
+            sys.exit(f"dndeta.py: the 2D files mix bulk windows {sorted(ywins)}: one kind per sample")
+    if f2d and 0 < min(ywins) < 1.0:
+        sys.exit(f"dndeta.py: the 2D files are complete only at |eta| < {min(ywins):g}; PHOBOS's is |eta| < 1")
+    if f2d and min(ywins) >= 1.0:
+        # complete boost-invariant events at |eta| < ywin (--bulk-2d-ymax): counted as the 3D ones
+        e1, e1e = mean_err(d["eta1"])
+        e05, e05e = mean_err(d["eta05"])
+        jy, jye = mean_err(d["jac_y05"])
+        h = d["hist"] / np.diff(EDGES)
+        res["2d"] = {"events": int(len(d["n"])), "files": len(f2d), "bulk_y_window": min(ywins),
+                     "dndeta": h.mean(0).tolist(), "dndeta_err": (h.std(0, ddof=1) / np.sqrt(len(h))).tolist(),
+                     "eta1": e1, "eta1_err": e1e, "eta05": e05, "eta05_err": e05e,
+                     "dndeta0": jy, "dndeta0_err": jye, "mean_pt": mean_err(d["mean_pt"])[0],
+                     "ratio_phobos": e1 / ph["mid_eta1"],
+                     "config": "config/AuAu_SIMS_2d_AA22.xml (TRENTo SIMS, 0-10 %), --bulk-only --fs-gpu "
+                               "(--bulk-2d-ymax: complete events at |eta| < 1)"}
+        print(f"2D: {len(d['n'])} events (complete at |eta| < {min(ywins):g}), dN_ch/deta |eta|<1 = {e1:.1f} +- "
+              f"{e1e:.1f} ({e1 / ph['mid_eta1']:.3f} x PHOBOS), |eta|<0.5 = {e05:.1f}, dN/deta(0) from sum "
+              f"pT/mT at |y|<0.5 = {jy:.1f}")
+    elif f2d:
         mid, err = mean_err(d["jac_all"] / a.width)
         dndy, dndy_e = mean_err(d["n"] / a.width)
         res["2d"] = {"events": int(len(d["n"])), "files": len(f2d), "eta_s_width": a.width,

@@ -78,6 +78,22 @@ how the free-streaming and MUSIC histories are joined; 2D timings made before it
   jets per medium the medium is a small part of a 2D job, so the gain grows with fewer jets per
   medium and with busier CPUs.
 
+### With the bulk hadrons (freeze-out surface + iSS)
+
+The tables above are jet events only (`--no-bulk-hadrons`): MUSIC builds no freeze-out surface and iSS
+does not run. With the driver's default, one bulk sample per jet event (`<stem>_hadrons_bulk_bg.h5`:
+MUSIC's surface, iSS on it, one sample for every jet event of a medium), a job takes longer. Measured
+2026-12-03 on the M3 Max, one job alone, 3 threads, `run_prod_jet_single.py` with the settings above
+(200 events, one medium for 20 jets, the ten windows, seed 11), with the iSS table cache (iSS 839f33e):
+
+| job | jets only | with bulk hadrons | per jet event |
+|---|---|---|---|
+| 2D (free streaming on the GPU; the bulk a complete boost-invariant event at \|eta\| < 1) | 31.4 s | 40.4 s | +29 % (+0.045 s) |
+| 3D | 86.8 s | 123.4 s | +42 % (+0.18 s) |
+
+`--bulk-oversample N` adds further iSS passes over the same surface (each about 50-65 ms less than
+before the table cache). The events per hour above scale down accordingly when the bulk is written.
+
 ### Free streaming: where the time went
 
 One Au+Au medium, 3 threads, 87 x 87 cells (`FS profile` line of freestream-milne on the branch):

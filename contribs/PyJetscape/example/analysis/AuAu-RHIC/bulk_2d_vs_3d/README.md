@@ -10,7 +10,7 @@ surface, the SMASH list's decays, no hadronic afterburner), against PHOBOS.
 | user XML | `config/AuAu_SIMS_2d_AA22.xml` | `config/AuAu_JS_tune_AA22_3d.xml` |
 | medium | TRENTo with JETSCAPE's SIMS tune (arXiv:2011.01430), free streaming to 1.46 fm/c, 2+1D MUSIC, T_sw 136 MeV | 3dMCGlauber with the RHIC bulk tune, 3+1D MUSIC, T_sw 150 MeV |
 | centrality | TRENTo's own table, 0–10 % | b < 4.7 fm (geometric 0–10 %) |
-| sample | `run_prod_jet_single.py --bulk-only --fs-gpu`, 1000 hydro events | `../run_bulk.sh`, 300 hydro events |
+| sample | `run_prod_jet_single.py --bulk-only --fs-gpu`, 1000 hydro events, each a complete boost-invariant event at \|η\| < 1 (`--bulk-2d-ymax 1`) | `../run_bulk.sh`, 300 hydro events |
 
 **The 2D tune is provisional.** The SIMS parameters are taken from the example XML in the X-SCAPE
 repository (`config/jetscape_user_sims.xml`), which may not be JETSCAPE's best or final SIMS tune
@@ -30,32 +30,44 @@ width-weighted average of the 0–3, 3–6 and 6–10 % bins: dN_ch/dη(|η| < 1
 | `bulk_2d_vs_3d.ipynb` | the figure and the numbers from the JSON (it runs `dndeta.py` only when the JSON is missing and `BULK_2D3D_DATA` is set); tracked with its outputs |
 | `results/` | `bulk_2d_vs_3d.json`, `bulk_2d_vs_3d.png` |
 
-The event files are not tracked. The build needs free streaming (`USE_FREESTREAM`; X-SCAPE, js-contrib,
-MUSIC4GPU and freestream-milne on branch `music_2d_gpu`), and the Python environment X-SCAPE was built
-with on the `PATH`.
+The event files are not tracked. The build needs free streaming (`USE_FREESTREAM`), and the Python
+environment X-SCAPE was built with on the `PATH`. `run_samples.sh --2d-ymax Y` sets the 2D bulk window
+(default 1; 0: one unit of η_s, the first version of this comparison).
 
 ## dN/dη of a boost-invariant medium
 
-The 2+1D medium is boost-invariant, and iSS samples its surface only for η_s in [−0.5, 0.5]
-(`eta_s_lb`, `eta_s_rb`): a 2D sample is a slice one unit of η_s wide, not an event in η. Counting its
-hadrons at |η| < 1 undercounts (the neighbouring slices that would feed |η| < 1 are not sampled). For a
-boost-invariant source dN/dy = N / W, with N the charged hadrons of the slice and W = 1 its width, and
-dN/dη at η = 0 = (1/W) Σ p_T/m_T over the charged hadrons: each hadron boosted to y = 0, where
-dy/dη = p_T/m_T. The same sum over the hadrons at |y| < 0.5 of the 3D sample is printed as a check of the
-method against the 3D sample's direct count.
+The 2+1D medium is boost-invariant: MUSIC's 2+1D surface elements carry one unit of η_s (`DETA = 1` in
+its boost-invariant Cornelius). The driver (`--bulk-2d-ymax 1`, its default for a 2+1D medium) runs iSS in
+its boost-invariant mode (`hydro_mode` 1): it samples the primary hadrons with y uniform in |y| < 3 (the
+yield scaled by the width) and keeps the hadrons at |η| < 1, so each sample is a complete boost-invariant
+event at |η| < 1, filled from both sides by the resonance decays. `dndeta.py` counts it directly, as the 3D
+ones. (Sampled only in |y| < 1, the decays empty the window's edges: on 100 events dN/dη at |η| < 1 came
+out 6.5 % low.)
+
+A boost-invariant source is flat in y, so its dN/dη rises away from η = 0 (dy/dη = p_T/m_T at η = 0, closer
+to 1 further out): the average over |η| < 1 is about 3 % above dN/dη(0). dN/dη(0) itself is
+Σ p_T/m_T over the hadrons at |y| < 0.5, printed as a check for both media.
+
+The first version of this comparison (2 December 2026) used iSS's other mode (`hydro_mode` 2, `--bulk-2d-ymax
+0`): every hadron emitted at its cell's η_s = 0, with y − η_s up to ±3, a sample being the yield of one unit
+of η_s. Its dN/dη(0) = Σ p_T/m_T / 1 = 560.2 ± 2.3 agrees with this sample's 559.0 ± 2.2, but it was compared
+with PHOBOS's |η| < 1 average, 3 % too low for a boost-invariant source (0.92 instead of 0.95 × PHOBOS).
 
 ## Results
 
-Measured 2026-12-02 on an M3 Max (`run_samples.sh` defaults; 2D: 10 jobs of 100 events, free
-streaming on the GPU; 3D: 30 jobs of 10 events). Charged hadrons, statistical errors only:
+Measured on an M3 Max (`run_samples.sh` defaults; 2D: 10 jobs of 100 events, free streaming on the
+GPU, 3 December 2026, 233 s; 3D: 30 jobs of 10 events, 2 December 2026). Charged hadrons, statistical
+errors only:
 
 | | events | dN_ch/dη | / PHOBOS |
 |---|---|---|---|
 | PHOBOS 0–10 %, \|η\| < 1 | | 609 ± 46 (90 % C.L.) | 1 |
-| 2D, TRENTo SIMS 0–10 %, dN/dη(0) (boost-invariant) | 1000 | 560.2 ± 2.3 | 0.920 |
+| 2D, TRENTo SIMS 0–10 %, \|η\| < 1 | 1000 | 577.9 ± 2.3 | 0.949 |
+| 2D, \|η\| < 0.5 | 1000 | 566.2 ± 2.3 | 0.930 |
+| 2D, dN/dη(0) (Σ p_T/m_T at \|y\| < 0.5) | 1000 | 559.0 ± 2.2 | 0.918 |
 | 3D, RHIC tune b < 4.7 fm, \|η\| < 1 | 300 | 628.9 ± 4.6 | 1.033 |
 | 3D, \|η\| < 0.5 | 300 | 623.6 ± 4.7 | 1.024 |
-| 3D, the 2D method (Σ p_T/m_T at \|y\| < 0.5) | 300 | 618.6 ± 4.6 | 1.016 |
+| 3D, dN/dη(0) (Σ p_T/m_T at \|y\| < 0.5) | 300 | 618.6 ± 4.6 | 1.016 |
 
 ![dN/deta](results/bulk_2d_vs_3d.png)
 
@@ -65,10 +77,11 @@ ratios; right: |η| < 1.6 enlarged, where they are visible. PHOBOS: the 90 % C.L
 
 * **3D agrees with PHOBOS** at mid-rapidity (1.03) and follows Fig. 18's shape to |η| ≈ 2.5 within
   the band; beyond, it falls 3–12 % below the measured tails (more in the outermost bins).
-* **2D is 8 % below PHOBOS** (560 against 609 ± 46): at the lower edge of the 90 % C.L. band (563),
-  and 11 % below the 3D chain. Its ⟨p_T⟩ is higher (0.518 against 0.481 GeV).
-* **The 2D method holds**: on the 3D sample the Σ p_T/m_T estimate at |y| < 0.5 (618.6) is within
-  1 % of the direct count at |η| < 0.5 (623.6).
+* **2D is 5 % below PHOBOS** at |η| < 1 (578 against 609 ± 46), inside the 90 % C.L. band, and 8 %
+  below the 3D chain. Its dN/dη has the dip at η = 0 of a boost-invariant source (559 at η = 0, about
+  600 at |η| ≈ 0.9), where the data and the 3D chain are flat.
+* **The two estimates agree**: dN/dη(0) from Σ p_T/m_T at |y| < 0.5 and the direct count at |η| < 0.5
+  differ by 1.3 % in 2D and 0.8 % in 3D, as the shape of dN/dη near η = 0 makes them.
 * Not checked here: JETSCAPE calibrated SIMS with SMASH after iSS, this sample has no afterburner
   (it changes spectra more than the charged multiplicity); TRENTo's 0–10 % comes from its own
   entropy table, not from a PHOBOS-like multiplicity selection. Either can move the 2D number by a

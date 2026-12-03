@@ -178,6 +178,13 @@ def parse_args() -> argparse.Namespace:
                         "(sample 0 is the N = 1 sample; samples 1.. come from further iSS passes over the "
                         "same surface with their own seeds); with --bulk-only N per hydro event. With F "
                         "fragmentations, combined sample k uses fragmentation k mod F and bulk sample k mod N")
+    b.add_argument("--bulk-2d-ymax", type=float, default=1.0, dest="bulk_2d_ymax", metavar="Y",
+                   help="2+1D (boost-invariant) media: the bulk file holds the hadrons of a complete "
+                        "boost-invariant event at |eta| < Y (default 1, RHIC's usual jet acceptance): iSS in its "
+                        f"boost-invariant mode (hydro_mode 1) samples the primaries in |y| < Y + {BULK_2D_Y_MARGIN:g}, "
+                        "so that resonance decays fill |eta| < Y from both sides, and the file keeps |eta| < Y "
+                        "(or --bulk-eta-max if smaller). 0: --iss-xml's hydro_mode 2, the yield of one unit of "
+                        "eta_s emitted at eta_s = 0 (the files before this option). 3D media: not used")
     b.add_argument("--iss-xml", default=os.path.join(rp.CONFIG, "hadronize.xml"), dest="iss_xml",
                    help="the <SoftParticlization><iSS> settings (default ../config/hadronize.xml, "
                         "those of hadronize.py)")
@@ -315,7 +322,15 @@ def job_xml(a, stem: str):
     rnd = root.find("Random") if root.find("Random") is not None else ET.SubElement(root, "Random")
     rj._set(rnd, "seed", a.seed)
     if a.bulk_hadrons:
-        add_inline_iss(root, a.iss_xml, a.bulk_oversample if a.bulk_only else a.reuse)
+        # a 2+1D medium (TRENTo + free streaming, or any IS grid without eta): its boost-invariant
+        # surface sampled in iSS's boost-invariant mode, in |y| < --bulk-2d-ymax
+        two_d = (root.find("Preequilibrium/FreestreamMilne") is not None
+                 or (root.findtext("IS/grid_max_z") or "").strip() in ("0", "0.0"))
+        a.bulk_y_window = a.bulk_2d_ymax if (two_d and a.bulk_2d_ymax > 0) else 0.0
+        a.bulk_y_sampled = a.bulk_y_window + BULK_2D_Y_MARGIN if a.bulk_y_window > 0 else 0.0
+        if a.bulk_y_window > 0 and (a.bulk_eta_max is None or a.bulk_eta_max > a.bulk_y_window):
+            a.bulk_eta_max = a.bulk_y_window            # complete only there
+        add_inline_iss(root, a.iss_xml, a.bulk_oversample if a.bulk_only else a.reuse, a.bulk_y_sampled)
     path = stem + ".xml"
     ET.ElementTree(root).write(path)
     if a.bulk_only:
@@ -352,7 +367,7 @@ def medium_desc(root, ecm) -> str:
     return desc
 
 
-def add_inline_iss(root, iss_xml, n_samples) -> None:
+def add_inline_iss(root, iss_xml, n_samples, y_window: float = 0.0) -> None:
     """--bulk-hadrons: <SoftParticlization> of iss_xml (hadronize.py's settings) as the job's last
     task (its own random engine, so the other tasks' engines and the partons are unchanged), on
     MUSIC's surface, n_samples oversamples per hydro event; '../' paths are made absolute with
@@ -366,7 +381,17 @@ def add_inline_iss(root, iss_xml, n_samples) -> None:
     rj._set(iss, "iSS_working_path", ".").text = "."
     rj._set(iss, "number_of_repeated_sampling", int(n_samples))
     rj._set(iss, "keep_primaries", 0)
+    if y_window > 0:      # a boost-invariant surface: iSS's boost-invariant mode, |y| < y_window
+        rj._set(iss, "hydro_mode", 1)
+        rj._set(iss, "y_LB", -float(y_window))
+        rj._set(iss, "y_RB", float(y_window))
     root.append(soft)
+
+
+#: --bulk-2d-ymax: the primaries are sampled this much wider in y than the kept |eta| < Y, so that the
+#: decay products that leave |eta| < Y are replaced by those that come in (a 100-event check: sampled
+#: only in |y| < 1, dN/deta at |eta| < 1 came out 6.5 % low)
+BULK_2D_Y_MARGIN = 2.0
 
 
 def bulk_seed(seed: int, hydro_event: int, b: int = 0) -> int:
@@ -679,7 +704,10 @@ def main() -> int:
             h.set_attrs({**end, **eloss_attrs})
             h.close(complete=finished and n == a.events)
         if bwriter is not None:
-            for k, v in {**end, "prod_wall_s_bulk": t_bulk}.items():
+            # 2+1D: the bulk is a boost-invariant event in |y| < bulk_y_window (0: one unit of eta_s)
+            for k, v in {**end, "prod_wall_s_bulk": t_bulk,
+                         "bulk_y_window": float(getattr(a, "bulk_y_window", 0.0)),
+                         "bulk_y_sampled": float(getattr(a, "bulk_y_sampled", 0.0))}.items():
                 bwriter.f.attrs[k] = v
             bwriter.close(complete=finished and n == a.events)
 
@@ -689,7 +717,9 @@ def main() -> int:
                **({"bulk_bg": out_bulk, "bulk_samples_per_hydro": n_bulk,
                    "bulk_samples_per_unit": a.bulk_oversample,
                    "bulk_hadrons_per_unit": round(n_bulk_had / max(n, 1), 1),
-                   "bulk_wall_s_extraction": round(t_bulk, 2)} if out_bulk else {}),
+                   "bulk_wall_s_extraction": round(t_bulk, 2),
+                   "bulk_y_window": float(getattr(a, "bulk_y_window", 0.0)),
+                   "bulk_y_sampled": float(getattr(a, "bulk_y_sampled", 0.0))} if out_bulk else {}),
                "events_requested": a.events, "events_written": n, "n_frag": a.n_frag,
                "particles_per_fragmentation": round(n_had / max(n, 1), 1),
                "holes_per_event": round(n_holes / max(n, 1), 1),

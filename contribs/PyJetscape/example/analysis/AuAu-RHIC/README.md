@@ -59,7 +59,7 @@ python auau_raa.py --medium 2d -j 12                                            
 
 Two differences besides the medium: its energy loss starts at `<Eloss><tStart>` = 0.6 fm/c, inside free
 streaming (which ends at 1.46 fm/c), while run 1 started at MUSIC's τ<sub>0</sub> = 0.40 fm/c (X-SCAPE's rule
-up to v1.6); and the 2D tune is provisional (`bulk_2d_vs_3d/`: 0.92 × PHOBOS at mid-rapidity, 3D 1.03).
+up to v1.6); and the 2D tune is provisional (`bulk_2d_vs_3d/`: 0.95 × PHOBOS at |η| < 1, 3D 1.03).
 `--n-frag 10` gives the ten Colorless fragmentations per event that run 1's stored partons got afterwards.
 
 **The tracked results.** `results/auau_raa_run1.json`, `results/pp_ref_check.json` and the outputs of
@@ -219,7 +219,7 @@ holes subtracted at hadron level; the stored samples above.
   R = 0.4 0.30–0.36. Pions (|η| < 0.35) 0.21–0.36 and (h⁺+h⁻)/2 0.27–0.33, at or above STAR's points and above
   PHENIX's π⁰ (about 0.2) by about 0.1. Not a like-for-like comparison of the media: this energy loss starts
   at 0.6 fm/c, inside free streaming, run 1's at 0.40 fm/c (see "Running"); the 2D tune is provisional and
-  its mid-rapidity multiplicity is 0.92 × PHOBOS against 3D's 1.03 (`bulk_2d_vs_3d/`).
+  its multiplicity at |η| < 1 is 0.95 × PHOBOS against 3D's 1.03 (`bulk_2d_vs_3d/`).
 
 ## Bulk hadrons
 
