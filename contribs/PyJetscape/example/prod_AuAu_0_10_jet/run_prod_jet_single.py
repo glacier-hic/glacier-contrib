@@ -490,6 +490,8 @@ def main() -> int:
 
     workdir = rp.job_workdir(a, out_h5)
     main_xml = rp.enter_workdir(a, workdir, xml)
+    # the energy loss's start (<Eloss><tStart>, or MUSIC's tau0 with <tStartFromHydro> 1)
+    eloss_t, eloss_hydro = rp.eloss_start_rule(xml, main_xml)
     print(f"  workdir  {workdir}")
     jetscape = js.JetScapePerEvent()
     jetscape.SetXMLMainFileName(main_xml)
@@ -668,8 +670,13 @@ def main() -> int:
                         "free_streaming_history_bad": fs_rec["history_bad"]}
         end = {**(windows or {}), "prod_wall_s_total": time.time() - t_job,
                "nevents": n, "complete_job": finished, **fs_attrs}
+        # the energy loss's start: <Eloss><tStart>, or MUSIC's tau0 with <tStartFromHydro> 1
+        if eloss_hydro and music_task is not None:
+            eloss_t = float(music_task.GetHydroStartTime())
+        eloss_attrs = ({} if a.bulk_only else
+                       {"eloss_tstart": eloss_t, "eloss_tstart_from_hydro": int(eloss_hydro)})
         if h is not None:
-            h.set_attrs(end)
+            h.set_attrs({**end, **eloss_attrs})
             h.close(complete=finished and n == a.events)
         if bwriter is not None:
             for k, v in {**end, "prod_wall_s_bulk": t_bulk}.items():
@@ -687,7 +694,7 @@ def main() -> int:
                "particles_per_fragmentation": round(n_had / max(n, 1), 1),
                "holes_per_event": round(n_holes / max(n, 1), 1),
                "hadronize_base_seed": a.hadronize_seed, "file_uuid": file_uuid, **uuid_reuse,
-               **fs_attrs, "wall_s": round(time.time() - t_job, 1)}
+               **fs_attrs, **eloss_attrs, "wall_s": round(time.time() - t_job, 1)}
     if windows is not None:
         summary.update(pthat_bins=windows["pthat_bins"].tolist(),
                        pthat_bin_sigma_gen_mb=list(windows["pthat_bin_sigma_gen"]),

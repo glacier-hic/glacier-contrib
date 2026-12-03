@@ -12,9 +12,9 @@
      VISHNU), without a liquefier or a second hydro leg; in this two-stage chain (liquefier, jet
      hydro leg) it is not validated.  For this LHC system there is no comparison with data on our
      media at all.  Model results with this file are not vetted.
-     Differences from Table II: the energy loss starts with the hydro, at MUSIC's tau0 (0.424
-     fm/c here; X-SCAPE replaces <Eloss><tStart> by the hydro's start time, Matter at each point's
-     own proper time, tStart_at_point 1), not at the paper's tau_0 = 0.6 fm/c; the medium is
+     Differences from Table II: none in the start of the energy loss, <Eloss><tStart> = the paper's
+     tau_0 = 0.6 fm/c (Matter at each point's own proper time, tStart_at_point 1; up to js-contrib
+     v1.6 X-SCAPE replaced it by MUSIC's tau0, 0.4 fm/c here); the medium is
      3dMCGlauber + 3D MUSIC, not the paper's.  The older comments below (FastHydro's Eloss settings,
      an unchanged MCGlauber) predate this change. -->
 <!-- Ne+Ne 5.36 TeV, 0-10 % (b < 2.41 fm), two-stage jet production with the event's other
@@ -349,11 +349,11 @@
          best set per job with the eloss-threads option of run_prod_*.py, which records it. -->
     <deltaT> 0.1 </deltaT>
     <maxT> 20 </maxT>
-    <!-- With a hydro (MUSIC) Matter and LBT replace tStart by the hydro's start time,
-         MUSIC's tau0 of the run (X-SCAPE tstart_hydro_tau0; recorded per event as
-         eloss_tstart): the medium interaction begins with the stored evolution, before it
-         the lookup is vacuum.  This value applies only without a hydro. -->
-    <tStart> 0.5 </tStart>
+    <!-- The start of the medium interaction (Matter, LBT), proper time, fm/c.  It decides
+         also with a hydro: up to js-contrib v1.6 X-SCAPE replaced it by MUSIC's tau0
+         (<tStartFromHydro> 1 restores that).  MUSIC prints the start per event; its stored
+         medium is vacuum before its first frame.  0.6 fm/c: AA22's (the hard tune's) value. -->
+    <tStart> 0.6 </tStart>
     <mutex> ON </mutex>
     <AddLiquefier> true </AddLiquefier>
 

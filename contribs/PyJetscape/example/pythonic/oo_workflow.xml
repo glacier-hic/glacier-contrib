@@ -154,7 +154,7 @@
   <Eloss>
     <deltaT> 0.1 </deltaT>
     <maxT> 50 </maxT>
-    <tStart> 0.5 </tStart>
+    <tStart> 0.6 </tStart>
     <mutex> ON </mutex>
     <Matter>
       <name> Matter </name>

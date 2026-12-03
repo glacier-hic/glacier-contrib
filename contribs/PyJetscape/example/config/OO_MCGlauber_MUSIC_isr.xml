@@ -270,11 +270,11 @@
          Changes the events (own random streams per shower): one setting per campaign. -->
     <deltaT> 0.1 </deltaT>
     <maxT> 50 </maxT>
-    <!-- With a hydro (MUSIC) Matter and LBT replace tStart by the hydro's start time,
-         MUSIC's tau0 of the run (X-SCAPE tstart_hydro_tau0): the medium interaction begins
-         with the stored evolution, before it the lookup is vacuum.  This value applies only
-         without a hydro. -->
-    <tStart> 0.5 </tStart>
+    <!-- The start of the medium interaction (Matter, LBT), proper time, fm/c.  It decides
+         also with a hydro: up to js-contrib v1.6 X-SCAPE replaced it by MUSIC's tau0
+         (<tStartFromHydro> 1 restores that).  MUSIC prints the start per event; its stored
+         medium is vacuum before its first frame.  0.6 fm/c: AA22's (the hard tune's) value. -->
+    <tStart> 0.6 </tStart>
     <mutex> ON </mutex>
     <Matter>
       <name> Matter </name>

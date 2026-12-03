@@ -11,6 +11,16 @@
     and its container image and Mac wheel do not have the one-stage driver options, the configuration file or the
     validation folder.
 
+!!! warning "Energy-loss start time: `<Eloss><tStart>` decides after v1.6"
+    From the release after v1.6 on, the `<Eloss><tStart>` of the user XML is the start of the
+    medium interaction of MATTER, LBT and AdS/CFT, also with a hydro (as in JETSCAPE). Up to v1.6
+    X-SCAPE replaced it by MUSIC's τ<sub>0</sub>, 0.40 fm/c in this chain (the strings are
+    deposited at 0.424 fm/c), so the results on this page started the energy loss there. The A+A
+    XMLs now set AA22's (the hard tune's) 0.6 fm/c; the paper finds R<sub>AA</sub> insensitive to
+    the start between 0.3 and 0.9 fm/c (its Fig. 9). `<Eloss><tStartFromHydro> 1` restores the old
+    rule. MUSIC prints the start per event (`Energy loss start time = ... fm/c`), MATTER and LBT once
+    at the start of the run, and the production files record it (`eloss_tstart`).
+
 **Model results, not vetted.** Does X-SCAPE's jet chain, with JETSCAPE's published energy-loss
 settings and nothing tuned, give the measured R<sub>AA</sub> in central Au+Au collisions at 200 GeV on
 our 3D medium? This page shows the chain, how to run it, and its comparison with STAR, PHENIX and

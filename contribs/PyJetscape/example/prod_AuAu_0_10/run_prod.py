@@ -186,6 +186,27 @@ def add_string_gpu_arg(p: argparse.ArgumentParser) -> None:
                         "XML (branch music_2d_gpu)")
 
 
+def eloss_start_rule(user_xml, main_xml: str = MAIN_XML) -> tuple:
+    """A job's energy-loss start rule, (<Eloss><tStart>, <Eloss><tStartFromHydro> on), each from
+    the user XML (a path or an ElementTree root), else from the main XML, the order X-SCAPE reads
+    them in.  tStartFromHydro 0 (the default after js-contrib v1.6): Matter, LBT and
+    AdSCFT start at tStart; 1: at the hydro's start time (MUSIC's tau0), X-SCAPE's only rule up to
+    v1.6."""
+    roots = [user_xml if not isinstance(user_xml, str) else ET.parse(user_xml).getroot()]
+    try:
+        roots.append(ET.parse(main_xml).getroot())
+    except (OSError, ET.ParseError):
+        pass
+
+    def val(path, default):
+        for r in roots:
+            n = r.find(path) if r is not None else None
+            if n is not None and n.text and n.text.strip():
+                return n.text.strip()
+        return default
+    return float(val("Eloss/tStart", 0.0)), int(float(val("Eloss/tStartFromHydro", 0))) != 0
+
+
 def apply_string_gpu(a, music, main_xml: str) -> list:
     """Put --string-gpu into the job XML's first <Hydro><MUSIC> block (every MUSIC
     instance reads it there); returns problems."""

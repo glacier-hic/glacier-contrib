@@ -161,9 +161,10 @@ low virtuality.
   a 2+1D medium without a liquefier; the two-stage chain is not validated with it.
 
 - **Where the medium acts.** Both modules interact only where \(T \ge\) 160 MeV (`hydro_Tc`),
-  and only from the hydro start time on: MUSIC's \(\tau_0\) = 0.424 fm/c, which replaces
-  `<Eloss><tStart>` (MATTER at each point's own proper time, `tStart_at_point` 1). AA22's own
-  start is \(\tau_0\) = 0.6 fm/c; the paper finds the \(R_{AA}\) insensitive to it between 0.3
+  and only from `<Eloss><tStart>` on (MATTER at each point's own proper time,
+  `tStart_at_point` 1): AA22's \(\tau_0\) = 0.6 fm/c in the A+A XMLs. Up to v1.6 X-SCAPE replaced
+  it by the hydro's start, MUSIC's \(\tau_0\) = 0.40 fm/c (`<Eloss><tStartFromHydro>` 1 restores
+  that); the paper finds the \(R_{AA}\) insensitive to it between 0.3
   and 0.9 fm/c (its Fig. 9). The time step is 0.1 fm/c, up to 20 fm/c (Au+Au,
   Pb+Pb) or 50 fm/c (O+O).
 - **Recoils and holes.** MATTER runs with `recoil_on` 1 and LBT always produces them: a

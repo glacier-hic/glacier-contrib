@@ -19,8 +19,11 @@
   Free streaming and the energy loss: the free-streaming evolution is kept in memory (evolutionInMemory 1)
   and joined to MUSIC's frames, 0.1 fm/c apart: (taus - tauj) / ntau = (1.46 - 0.06) / 14, and MUSIC steps
   0.1 / output_evolution_every_N_timesteps = 0.02 fm/c (late_delta_tau 0.05 divides the 0.1 fm/c).
-  Matter and LBT start at MUSIC's tau0 (1.46 fm/c), not at the card's tStart: X-SCAPE takes the hydro's
-  start (see the open item on the energy-loss start time); AA22 started at 0.6 fm/c.  dim_phip 100: the
+  Matter and LBT start at <Eloss><tStart> 0.6 fm/c (AA22's, as the 3D XML), i.e. in the free-
+  streaming medium (its T from free streaming's conformal EoS, (e/a)^1/4 with a = 13.9; MUSIC's
+  lattice EoS gives a higher T at the same e, so T jumps at 1.46 fm/c, most in the dilute edges).
+  Up to js-contrib v1.6 X-SCAPE started them at MUSIC's tau0, 1.46 fm/c (<Eloss><tStartFromHydro> 1
+  restores that).  dim_phip 100: the
   angular integral with 100 directions (the input file's 500 gave the same hadrons within errors and
   costs 5x on the CPU; on the GPU either is cheap).  Grid +-15 fm, 0.2 fm, as the SIMS runs.
 -->
@@ -258,11 +261,11 @@
          best set per job with the eloss-threads option of run_prod_*.py, which records it. -->
     <deltaT> 0.1 </deltaT>
     <maxT> 20 </maxT>
-    <!-- With a hydro (MUSIC) Matter and LBT replace tStart by the hydro's start time,
-         MUSIC's tau0 of the run (X-SCAPE tstart_hydro_tau0; recorded per event as
-         eloss_tstart): the medium interaction begins with the stored evolution, before it
-         the lookup is vacuum.  This value applies only without a hydro. -->
-    <tStart> 0.5 </tStart>
+    <!-- The start of the medium interaction (Matter, LBT), proper time, fm/c.  It decides
+         also with a hydro: up to js-contrib v1.6 X-SCAPE replaced it by MUSIC's tau0
+         (<tStartFromHydro> 1 restores that).  MUSIC prints the start per event; its stored
+         medium is vacuum before its first frame.  0.6 fm/c: AA22's (the hard tune's) value. -->
+    <tStart> 0.6 </tStart>
     <mutex> ON </mutex>
     <AddLiquefier> true </AddLiquefier>
 

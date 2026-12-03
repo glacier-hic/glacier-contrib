@@ -2,8 +2,9 @@
 tests/test_hydro_start_time.py
 
 FluidDynamics' hydro start time is what Matter and LBT use as their tStart (the start of the
-medium interaction, GetHydroTau0Signal), so it must be defined from the moment a hydro module
-exists: 0 until the module sets it (MpiMusic: MUSIC's tau0 after each run, X-SCAPE branch
+medium interaction, GetHydroTau0Signal) with <Eloss><tStartFromHydro> 1 (X-SCAPE's only rule up
+to js-contrib v1.6; the default now is <Eloss><tStart>), so it must be defined from the moment a
+hydro module exists: 0 until the module sets it (MpiMusic: MUSIC's tau0 after each run, X-SCAPE branch
 tstart_hydro_tau0).  Before, the members were left uninitialised, and a module made in memory
 another one had freed inherited that one's value.  Needs the compiled extension.
 """

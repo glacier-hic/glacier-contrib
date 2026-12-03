@@ -1023,13 +1023,17 @@ def geometry_diag(ini) -> dict:
     return {"n_coll": int(n)} if n >= 0 else {}
 
 
-def eloss_diag(bg) -> dict:
+def eloss_diag(bg, rule) -> dict:
     """Where Matter's and LBT's medium interaction started, for diag/ (and events/, units/):
-    they replace their <Eloss><tStart> by the background hydro's start time
-    (FluidDynamics::GetHydroStartTime via GetHydroTau0Signal), which X-SCAPE's MpiMusic sets to
-    MUSIC's tau0 of the run since branch tstart_hydro_tau0 (2026-10-19); before, it was left
-    uninitialised (0 where it was read, so no cut: the medium began with the stored evolution
-    anyway).  Recorded so that every file shows the value its energy loss used."""
+    ``rule`` = rp.eloss_start_rule(...) = (<Eloss><tStart>, <Eloss><tStartFromHydro>).  The
+    default (tStartFromHydro 0) starts it at <Eloss><tStart>; with 1 at the background hydro's
+    start time (FluidDynamics::GetHydroStartTime, MUSIC's tau0), which was X-SCAPE's only rule up
+    to js-contrib v1.6 (files of v1.6 and before record that, MUSIC_1's tau0; before branch
+    tstart_hydro_tau0, 2026-10-19, it was left uninitialised, 0 where it was read).  Recorded so
+    that every file shows the value its energy loss used."""
+    tstart, from_hydro = rule
+    if not from_hydro:
+        return {"eloss_tstart": float(tstart)}
     if bg is None or not hasattr(bg, "GetHydroStartTime"):
         return {}
     return {"eloss_tstart": float(bg.GetHydroStartTime())}
@@ -1633,12 +1637,13 @@ def main() -> int:
     try:
         jetscape.ExecInit()
         bg_hydro = {t.GetId(): t for t in jetscape.GetTaskList()}.get(BG_ID)
+        eloss_rule = rp.eloss_start_rule(root, main_xml)
         for i in range(jetscape.GetNumberOfEvents()):
             t0 = time.time()
             jetscape.ExecPerEvent()
             xd, scat, shower_scat = extra_hard_event(xgun)
             idx = writer.Exec(**pthat_diag(gun, a.trigger_kind), **pgun_diag(pgun),  # both legs live
-                              **geometry_diag(ini), **eloss_diag(bg_hydro), **xd,
+                              **geometry_diag(ini), **eloss_diag(bg_hydro, eloss_rule), **xd,
                               **({"scatterings": scat} if a.extra_hard else {}))
             if idx is not None and pwriter is not None:
                 d = writer.last_event_diag
