@@ -61,8 +61,10 @@ def test_music_history_info_is_empty_before_a_run():
     assert core.create_module("MUSIC").get_history_info() == {}
 
 
-# A small 2+1D event: 40 x 40 cells of 0.4 fm, free streaming to 1 fm/c in 9 steps of 0.1 fm/c,
-# MUSIC storing every 5th step (0.02 fm/c), 60 directions.  No hard process.
+# A small 2+1D event: 60 x 60 cells of 0.4 fm, free streaming to 1 fm/c in 9 steps of 0.1 fm/c,
+# MUSIC storing every 5th step (0.02 fm/c), 60 directions.  No hard process.  24 fm, not 16: on
+# 16 fm some events reach the edge (seed 17 on Linux: TRENTo's random distributions differ between
+# libstdc++ and libc++) and MUSIC's 2+1D freeze-out finder exits.
 USER_XML = """<jetscape>
   <nEvents>1</nEvents>
   <vlevel>0</vlevel>
@@ -78,8 +80,8 @@ USER_XML = """<jetscape>
       <LongiInputs mean-coeff="1.0" std-coeff="3.0" skew-coeff="0.0" skew-type="1" jacobian="0.8">
       </LongiInputs>
     </Trento>
-    <grid_max_x>8</grid_max_x>
-    <grid_max_y>8</grid_max_y>
+    <grid_max_x>12</grid_max_x>
+    <grid_max_y>12</grid_max_y>
     <grid_max_z>0</grid_max_z>
     <grid_step_x>0.4</grid_step_x>
     <grid_step_y>0.4</grid_step_y>
@@ -186,7 +188,7 @@ def test_cpu_run_reports_and_history_lines_up(tmp_path):
     assert h["music_dtau"] == pytest.approx(h["dtau"], rel=1e-5)
     assert h["pre_eq_frames"] == 9                # 10 frames from tauj to taus, the last left out
     assert h["music_tau0"] == pytest.approx(1.0)
-    assert fields["e"].size == 40 * 40 and fields["e"].max() > 0   # TRENTo: 2 * 8 / 0.4 cells
+    assert fields["e"].size == 60 * 60 and fields["e"].max() > 0   # TRENTo: 2 * 12 / 0.4 cells
 
 
 @needs_fs

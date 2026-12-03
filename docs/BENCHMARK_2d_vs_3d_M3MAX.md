@@ -124,7 +124,45 @@ The same jobs and seeds as the 3D column above:
   bit-identical: one setting per campaign.
 * Only without baryon source (`Include_Rhob` 0) and transverse pre-flow (`stringPreEqFlowFactor`
   0), as in the RHIC tune; otherwise MUSIC keeps the CPU fill and says why. The two-leg driver
-  with the MUSIC_2 restart runs with it unchanged. CUDA written, not yet tested.
+  with the MUSIC_2 restart runs with it unchanged. CUDA: checked on the GB10, below.
+
+## CUDA: the same checks on the NVIDIA GB10
+
+Measured 2026-12-03 on the DGX Spark (GB10) with the same branches (X-SCAPE 519e1a84, MUSIC4GPU
+a4fd188, freestream-milne 2e56ac0, js-contrib 8b26e95), a separate build tree with
+`USE_FREESTREAM`, `OMP_WAIT_POLICY=passive`, 8 threads unless noted. Both CUDA files
+(`FreeStreamGPU_cuda.cu`, `StringSourceGPU_cuda.cu`) compile without warnings; the PyJetscape tests
+of the branch pass (after the test grid fix below).
+
+| check | GB10 (CUDA) | M3 Max (Metal) |
+|---|---|---|
+| free-streaming kernel against the CPU (`FS_BACKEND_CHECK=1`), max \|ΔT^μν\| / max T^ττ | 3.4-4.1e-7 | 4e-7 |
+| 2D, free streaming on CPU vs GPU: charged dN/dη(0), 10 media, 50 iSS samples each | 542.3 vs 542.5 (paired difference +0.03 % ± 0.03 %) | |
+| free streaming per medium, CPU -> GPU | 0.36 -> 0.16 s | 0.19 -> 0.06 s (3 threads) |
+| string source on the GPU against the CPU (`MUSIC_STRING_GPU_CHECK=1`), max \|Δj^τ\| / max j^τ | 1.73e-6 | 1.7e-6 |
+| one 3D medium, CPU vs GPU string fill: freeze-out cells | 1,181,243 vs 1,181,227 | 1,141,721 vs 1,141,341 |
+| the same: charged dN/dη, \|η\| < 1, 200 iSS samples | 708.2 vs 708.0 (± 1.6) | 702.2 vs 705.2 (± 1.6) |
+| string fill per call, CPU -> GPU | 353 ms -> 4 ms (8 threads) | ~800 ms -> 10 ms (3 threads) |
+| two-leg `run_prod_jet.py --string-gpu`: MUSIC_2 restarts from the checkpoint | every event | every event |
+| memory over 100 2D media with GPU free streaming | flat (~0.025 MB per medium) | flat |
+
+(The two machines' 3D media are different events for the same seed: libstdc++ and libc++
+draw different random numbers.)
+
+**3D jet events per hour with `--string-gpu`** (`run_prod_jet.py`, two legs with the MUSIC_2
+restart, `run_jobs.sh --mps`, 3 threads per job; short batches, about ±5 %):
+
+| jobs at once | GPU MUSIC | + string source on the GPU | gain | M3 Max gain |
+|---|---|---|---|---|
+| 1 | 242 | 307 | +27 % | +41 % |
+| 3 | 418 | 460 | +10 % | +33 % |
+| 6 | 470 | 487 | +4 % | +17 % |
+
+The GB10's CPU fill was already faster (353 ms per call at 8 threads, against ~800 ms on the
+M3 Max at 3), and with
+several jobs at once its GPU is the limit, so the string fill matters less there; at 6 jobs the
+gain is within the batches' noise. (These are two-leg jet events with the liquefier, slower than
+the single-leg events of the Mac tables above.)
 
 ## Fixes found on the way (branch `music_2d_gpu`)
 
@@ -137,6 +175,12 @@ The same jobs and seeds as the 3D column above:
   first), shifting every hydro frame one spacing late, also with N = 1. The wrapper now logs the
   history's range and warns when its last frame is not MUSIC's; `MpiMusic.get_history_info()`
   returns the check in Python.
+* **2D test grid**: `tests/test_freestream_2d.py` ran a 16 fm grid; seed 17 gives a different
+  TRENTo event on Linux (libstdc++'s random distributions), which reached the edge, and MUSIC's
+  2+1D freeze-out finder exits there. The test grid is now 24 fm.
+* **Metal buffers**: the MUSIC4GPU library is built without ARC, and `FreeStreamGPU` made new Metal
+  buffers for every medium without releasing the old ones (~10 MB per 2D medium; fixed in
+  a4fd188).
 * **Job directories**: TRENTo keeps its centrality tables in `./trento_data` and freestream-milne
   reads `./freestream_input` (without it, it silently takes built-in defaults); both are now linked
   by `jetscape.workdir` (`WORKDIR_LINKS`) and X-SCAPE's `examples/run_in_workdir.sh`.
@@ -146,7 +190,7 @@ The same jobs and seeds as the 3D column above:
 * `<Hydro><MUSIC><string_source_gpu>` (1: the 3dMCGlauber strings' source on the GPU); drivers
   `--string-gpu` (`run_prod.py`, `run_prod_jet.py`, `run_prod_jet_single.py`, `run_prod_oo_isr.py`).
 * `<Preequilibrium><FreestreamMilne>`: `<dim_phip>` (0: the input file's 500), `<ntau>`, `<gpu>`
-  (1: streaming + stress tensor on the GPU, 2+1D; Metal tested, CUDA written and untested).
+  (1: streaming + stress tensor on the GPU, 2+1D; Metal and CUDA tested).
 * `run_prod_jet_single.py --fs-gpu --fs-dim-phip N --fs-ntau N`; the job `.json` records
   `free_streaming_backend`, `_directions`, `_time_steps`, `_s_total`, `_history_bad`.
 * `config/AuAu_SIMS_2d_AA22.xml`: the 2D chain with this hard part, on the SIMS grid (+-15 fm,
