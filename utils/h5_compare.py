@@ -22,8 +22,8 @@ for a file attribute, ``shower@units`` for one of an object).  ``--ignore`` take
 patterns on these names (``*`` also matches ``/``) and can be given several times.
 
 ``--ignore-stamps`` skips what differs between any two runs of the same job: the wall times
-(``*wall_s*``), the UUIDs (``file_uuid``, ``source_uuid``, ...), ``prod_host`` and the
-``created`` / ``updated`` dates.  Two runs that agree with it produced the same physics.
+(``*wall_s*``, ``free_streaming_s_total``), the UUIDs (``file_uuid``, ``source_uuid``, ...),
+``prod_host`` and the ``created`` / ``updated`` dates.  Two runs that agree with it produced the same physics.
 
 With ``--rtol`` / ``--atol`` a float dataset whose values all agree within
 ``|a - b| <= atol + rtol * |b|`` (NaN equal to NaN) is reported as "within tolerance" and does
@@ -55,7 +55,8 @@ except ImportError:  # pragma: no cover
     pass
 
 #: --ignore-stamps: what differs between any two runs of the same job
-STAMPS = ("*wall_s*", "*@*uuid*", "*@prod_host", "*@created", "*@updated")
+STAMPS = ("*wall_s*", "*@free_streaming_s_total", "*@*uuid*", "*@prod_host", "*@created",
+          "*@updated")
 SUFFIXES = (".h5", ".hdf5")
 NUMERIC = "fiubc"
 
