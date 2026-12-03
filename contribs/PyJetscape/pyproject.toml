@@ -32,7 +32,7 @@ dependencies = [
 # PyFNOHydro only; torch is imported lazily, everything else works without it
 fno = ["torch>=2.0"]
 # bulk_root_writer.py / fast_root_bulk.py (read ROOT bulk files without ROOT)
-root = ["uproot>=5"]
+root = ["uproot>=5.7"]
 # the analysis environment: the list of utils/analysis_env/requirements.txt, which the
 # production image installs too (tests/test_install_paths.py keeps the two the same)
 analysis = [
@@ -40,7 +40,7 @@ analysis = [
     "h5py>=3.8",
     "hdf5plugin",
     "pyyaml>=6.0",
-    "uproot>=5",
+    "uproot>=5.7",
     "awkward>=2",
     "scipy>=1.10",
     "matplotlib>=3.7",

@@ -165,7 +165,7 @@ echo "==> Installing pip-only packages"
 #   pyvista (+ vtk), imageio, imageio-ffmpeg: contribs/Visualization
 "${ENV_PY}" -m pip install \
     "neuraloperator>=2.0" \
-    "uproot>=5" \
+    "uproot>=5.7" \
     "awkward>=2" particle hist mplhep \
     "pyvista>=0.43" \
     "imageio>=2.9" \

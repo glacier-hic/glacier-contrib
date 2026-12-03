@@ -13,7 +13,7 @@ hdf5plugin            # Blosc filter of the default compression; without it the 
 pyyaml>=6.0           # the production's grid YAMLs
 
 # --- ROOT export and ROOT files without ROOT (run_h5toROOT.py, root_export/) --------------
-uproot>=5
+uproot>=5.7    # counted branches read as records (jets["bgx"])
 awkward>=2
 
 # --- analysis/ scripts and notebooks ------------------------------------------------------

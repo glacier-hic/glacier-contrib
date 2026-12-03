@@ -27,7 +27,7 @@ dependencies:
   - hdf5plugin
   - pyyaml>=6.0
   # ROOT files without ROOT, the ROOT export
-  - uproot>=5
+  - uproot>=5.7
   - awkward>=2
   # analysis/ scripts and notebooks
   - scipy>=1.10

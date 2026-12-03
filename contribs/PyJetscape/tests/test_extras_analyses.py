@@ -157,7 +157,8 @@ def _map(src, out, *args):
 
 def test_jets_map_full_event_and_b_take_the_extras(prods, tmp_path):
     pytest.importorskip("fastjet")
-    uproot = pytest.importorskip("uproot")
+    # uproot >= 5.7 reads the counted branches (jets_bgx_pt, ...) as records: jets["bgx"]
+    uproot = pytest.importorskip("uproot", minversion="5.7")
     ak = pytest.importorskip("awkward")
     runs = {"on": (prods["x"], ()), "off": (prods["x"], ("--no-extras",)),
             "no": (prods["n"], ())}

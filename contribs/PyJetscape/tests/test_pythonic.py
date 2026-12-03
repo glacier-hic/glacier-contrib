@@ -479,7 +479,8 @@ def test_the_strings_and_isr_of_an_initial_state():
 
 def test_the_oo_isr_driver_reads_the_strings_from_memory_as_from_the_file(tmp_path, monkeypatch):
     """run_prod_oo_isr.strings_record: string_array() and 3dMCGlauber's strings file
-    (the fallback) give the same energy and pz; no strings, no record."""
+    (the fallback) give the same energy and pz; the local-energy proxies strings_eloc_* come
+    from memory only (consistent windows); no strings in memory: the proxies are 0."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "example" / "prod_OO_isr"))
     prod = pytest.importorskip("run_prod_oo_isr")
     ncol = len(core.QCD_STRING_COLUMNS)
@@ -504,8 +505,14 @@ def test_the_oo_isr_driver_reads_the_strings_from_memory_as_from_the_file(tmp_pa
         fh.write("# b = 1 fm Npart = 2\n# " + "  ".join(header) + "\n")
         np.savetxt(fh, rows, fmt="%.15e")
     from_memory, from_file = prod.strings_record(Strings()), prod.strings_record()
-    assert set(from_memory) == {"strings_E_total", "strings_pz_net"}
-    for k in from_memory:
+    eloc = {f"strings_eloc_{k}" for k in prod.ELOC_WINDOWS}
+    assert set(from_file) == {"strings_E_total", "strings_pz_net"}
+    assert set(from_memory) == set(from_file) | eloc          # the proxies need the array
+    for k in from_file:
         assert from_memory[k] == pytest.approx(from_file[k], rel=1e-12)
+    e = {k[len("strings_eloc_"):]: from_memory[k] for k in eloc}
+    assert all(v >= 0 for v in e.values()) and e["mid10"] >= e["mid05"] > 0
+    assert e["mbd"] == pytest.approx(e["mbd_neg"] + e["mbd_pos"])
+    assert e["mid10"] <= from_memory["strings_E_total"]
     assert prod.strings_record(object()) == from_file          # a build without the getter
-    assert prod.strings_record(core.InitialState()) == {}      # no strings in memory
+    assert prod.strings_record(core.InitialState()) == {k: 0.0 for k in eloc}   # no strings
