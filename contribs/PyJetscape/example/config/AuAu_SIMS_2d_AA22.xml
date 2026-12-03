@@ -1,0 +1,311 @@
+<?xml version="1.0"?>
+<jetscape>
+
+  <!--
+  config/AuAu_SIMS_2d_AA22.xml: JETSCAPE's original soft chain for central Au+Au at 200 GeV (TRENTo,
+  free streaming and 2+1D, boost-invariant MUSIC) with the SIMS tune of arXiv:2011.01430 (the Grad
+  MAP parameters of X-SCAPE's config/jetscape_user_sims.xml: TRENTo p 0.063, k 1.05, w 1.12 fm, d 1.4 fm,
+  free streaming to 1.46 fm/c, eta/s and zeta/s parametrizations 3, T_sw 136 MeV), centrality 0-10 % by
+  TRENTo's own table, and the hard part of config/AuAu_JS_tune_AA22_3d.xml unchanged: JETSCAPE's Type 3
+  MATTER + LBT settings (arXiv:2204.01163), PythiaGun, Colorless hadronization.  Not AA22's RHIC medium,
+  which was hand-tuned and run with VISHNU (2204.01163 Sec. II A); its LHC medium (Duke MAP) is the
+  Pb+Pb analogue.  Model results with it are not vetted.
+
+  Run it with prod_AuAu_0_10_jet/run_prod_jet_single.py as config/AuAu_JS_tune_AA22_3d.xml (same windows,
+  reuse and hadronization), user-xml ../config/AuAu_SIMS_2d_AA22.xml; fs-gpu puts free streaming's
+  streaming and stress tensor on the GPU (Metal or CUDA builds), fs-dim-phip / fs-ntau change its
+  directions and steps.  The driver records free_streaming_* in the job .json.
+
+  Free streaming and the energy loss: the free-streaming evolution is kept in memory (evolutionInMemory 1)
+  and joined to MUSIC's frames, 0.1 fm/c apart: (taus - tauj) / ntau = (1.46 - 0.06) / 14, and MUSIC steps
+  0.1 / output_evolution_every_N_timesteps = 0.02 fm/c (late_delta_tau 0.05 divides the 0.1 fm/c).
+  Matter and LBT start at <Eloss><tStart> 0.6 fm/c (AA22's, as the 3D XML), i.e. in the free-
+  streaming medium (its T from free streaming's conformal EoS, (e/a)^1/4 with a = 13.9; MUSIC's
+  lattice EoS gives a higher T at the same e, so T jumps at 1.46 fm/c, most in the dilute edges).
+  Up to js-contrib v1.6 X-SCAPE started them at MUSIC's tau0, 1.46 fm/c (<Eloss><tStartFromHydro> 1
+  restores that).  dim_phip 100: the
+  angular integral with 100 directions (the input file's 500 gave the same hadrons within errors and
+  costs 5x on the CPU; on the GPU either is cheap).  Grid +-15 fm, 0.2 fm, as the SIMS runs.
+-->
+  <!-- General settings -->
+  <nEvents> 10 </nEvents>
+  <setReuseHydro> false </setReuseHydro>
+  <nReuseHydro> 1 </nReuseHydro>
+
+  <!-- Technical settings -->
+  <debug> off </debug>
+  <remark> off </remark>
+  <vlevel> 0 </vlevel>
+  <nEvents_printout> 10 </nEvents_printout>
+  <enableAutomaticTaskListDetermination> true </enableAutomaticTaskListDetermination>
+
+  <!--  JetScape Writer Settings -->
+  <outputFilename>prod_AuAu_0_10_jet</outputFilename>
+  <JetScapeWriterAscii> off </JetScapeWriterAscii>
+  <JetScapeWriterAsciiGZ> off </JetScapeWriterAsciiGZ>
+  <JetScapeWriterHepMC> off </JetScapeWriterHepMC>
+  <JetScapeWriterRootHepMC> off </JetScapeWriterRootHepMC>
+  <JetScapeWriterFinalStatePartonsAscii> off </JetScapeWriterFinalStatePartonsAscii>
+  <JetScapeWriterFinalStateHadronsAscii> off </JetScapeWriterFinalStateHadronsAscii>
+  <JetScapeWriterQnVectorAscii>off</JetScapeWriterQnVectorAscii>
+  <!-- Printing the centrality to the event header is only possible for the Trento initial condition -->
+  <write_centrality> 0 </write_centrality>
+  <write_pthat> 0 </write_pthat>
+  <Writer>
+    <!-- Comma separated list of statuses to skip: e.g. "2, 3, 4" -->
+    <!-- -9999 corresponds to skipping no status code. It needs to have some entry to be avoid a segfault w/ empty values in tinyxml -->
+    <FinalStateHadrons>
+       <statusToSkip>-9999</statusToSkip>
+       <headerVersion>2</headerVersion>
+    </FinalStateHadrons>
+    <FinalStatePartons>
+       <statusToSkip>-9999</statusToSkip>
+       <headerVersion>2</headerVersion>
+    </FinalStatePartons>
+    <!--JetScapeWriterFinalStateHadronsAscii/JetScapeWriterFinalStatePartonsAscii output in binary mode, only ascii or only binary switch (not both possible at the same time)-->
+    <JetscapeWriterFinalStateBinaryOutput> 0 </JetscapeWriterFinalStateBinaryOutput>
+  </Writer>
+
+  <!--  Random Settings. For now, just a global  seed. -->
+  <!--  Note: It's each modules responsibility to adopt it -->
+  <!--  Note: Most if not all modules should understand 0 to mean a random value -->
+  <!--  Note: Both 0 and non-zero values require careful treatment in case of multi-threading -->
+  <!--  An example implementation is in JetEnergyLossManager.cc -->
+  <Random>
+    <seed>1</seed>
+  </Random>
+
+  <!-- Inital State Module  -->
+  <IS>
+    <Trento>
+      <PhysicsInputs projectile='Au' target='Au' sqrts='200' cross-section='4.2' normalization='5.73'>
+      </PhysicsInputs>
+      <CutInputs centrality-low='0' centrality-high='10'>
+      </CutInputs>
+      <TransInputs reduced-thickness='0.063' fluctuation="1.05" nucleon-width="1.12" nucleon-min-dist="1.4">
+      </TransInputs>
+      <LongiInputs mean-coeff="1.0" std-coeff="3.0" skew-coeff="0.0" skew-type="1" jacobian="0.8">
+      </LongiInputs>
+    </Trento>
+
+    <!-- 2+1D: grid_max_z 0 -->
+    <grid_max_x>15</grid_max_x>
+    <grid_max_y>15</grid_max_y>
+    <grid_max_z>0</grid_max_z>
+    <grid_step_x>0.2</grid_step_x>
+    <grid_step_y>0.2</grid_step_y>
+    <grid_step_z>0.2</grid_step_z>
+  </IS>
+
+  <!-- Hard process.  PythiaGun uses the hard-scattering vertex sampled from 3dMCGlauber's
+       binary collisions (x, y; z = t = 0).  PGun would zero it (PGun.cc:117-120), so every
+       shower would start at the origin. -->
+  <Hard>
+    <PythiaGun>
+      <name>PythiaGun</name>
+      <FSR_on>0</FSR_on>
+      <pTHatMin>50</pTHatMin>
+      <pTHatMax>70</pTHatMax>
+      <eCM>200</eCM>
+      <softMomentumCutoff>2.0</softMomentumCutoff>
+      <LinesToRead>
+        HardQCD:all = on
+        PartonLevel:ISR = on
+        PartonLevel:MPI = on
+      </LinesToRead>
+      <!-- The event's other hard scatterings (run_prod_jet.py's extra-hard option switches them
+           on; js-contrib docs/Plans/PLAN_multi_hard.md, decision D2'): pTHatMin is this
+           system's threshold (at 200 GeV ~0.13 per 0-10 % event above 10 GeV). -->
+      <extraHard>
+        <on>0</on>
+        <pTHatMin>10</pTHatMin>
+      </extraHard>
+    </PythiaGun>
+  </Hard>
+
+  <!--Preequilibrium Dynamics Module -->
+  <Preequilibrium>
+    <!-- free streaming from tau0 to taus (the SIMS tune's 1.46 fm/c), its evolution from tauj on kept in
+         memory for the energy loss, in ntau steps of (taus - tauj) / ntau = 0.1 fm/c -->
+    <tau0>0.0</tau0>
+    <tauj>0.06</tauj>
+    <taus>1.46</taus>
+    <evolutionInMemory>1</evolutionInMemory>
+    <FreestreamMilne>
+      <name>FreestreamMilne</name>
+      <!-- the build's freestream_input (linked into each job's working directory) -->
+      <freestream_input_file>freestream_input</freestream_input_file>
+      <ntau>14</ntau>
+      <dim_phip>100</dim_phip>
+      <!-- 1 (or run_prod_jet_single.py's fs-gpu): streaming + stress tensor on the GPU -->
+      <gpu>0</gpu>
+    </FreestreamMilne>
+  </Preequilibrium>
+
+  <!-- Hydro Module 1: the background leg -->
+  <!-- In the user XML file the Hydro section should be placed before Eloss -->
+  <Hydro>
+
+    <AddLiquefier> false </AddLiquefier>
+    <CartesianHydro> false </CartesianHydro>
+
+    <!-- MUSIC  -->
+    <MUSIC>
+      <name>MUSIC_1</name>
+      <MUSIC_input_file>music_input</MUSIC_input_file>
+      <!--EOS used for the hydro evolution: 91 hotQCD EOS (SMASH list), 9 hotQCD EOS (UrQMD list), 20 NEOS-4D-->
+      <!--91, the EOS of the tunes (hotQCD + the SMASH hadron list); iSS decays that list itself
+          (hadronize.xml decay_smash_list 1, iSS smash_ready).  9 (UrQMD list) for reruns of
+          older campaigns: run_prod_jet.py with eos 9-->
+      <EOS>91</EOS>
+      <!--InitialProfile = 42 for Trento + Pre-equilibrium or IPGlasma, 13 for the 3D Glauber initial condition-->
+      <InitialProfile>42</InitialProfile>
+      <!--beastMode = 0: double precision, constant time step-->
+      <!--beastMode = 1: float precision, constant time step-->
+      <!--beastMode = 2: float precision, increased time step after 4 fm/ (can be used for soft sector only runs, otherwise the change in stepsize will lead to errors)-->
+      <beastMode>1</beastMode>
+      <!--A larger time step from late_tau_switch on (D1, docs/Plans/Final_Optims.md): 0.02 -> 0.05
+          fm/c from 3 fm/c, with the freeze-out checks and the stored frames kept at 0.1 fm/c. About
+          half the MUSIC steps; the fields change at the level of the time discretization.
+          0: a constant step.-->
+      <late_delta_tau>0.05</late_delta_tau>
+      <late_tau_switch>3.0</late_tau_switch>
+      <!--starting time of the hydrodynamic evolution after the pre-equilibrium phase-->
+      <Initial_time_tau_0>1.46</Initial_time_tau_0>
+
+      <!--evolution output/storage parameters-->
+      <output_evolution_to_file>0</output_evolution_to_file>
+      <output_evolution_to_memory>1</output_evolution_to_memory>
+      <!--With the free-streaming evolution in memory MUSIC steps with its frame spacing / this-->
+      <!--5 x Delta_Tau (0.02, music_input) = 0.1 fm/c between stored frames = the FNO4d dtau-->
+      <output_evolution_every_N_timesteps>5</output_evolution_every_N_timesteps>
+      <!-- MUSIC's momentum anisotropy / eccentricity .dat files (four serial passes over
+           every cell per run); nothing reads them in production. -->
+      <output_momentum_anisotropy_vs_etas>0</output_momentum_anisotropy_vs_etas>
+      <surface_in_memory>1</surface_in_memory>
+      <!--0: MUSIC_1 fills the framework medium for Matter/LBT; MUSIC_2 is switched to 1 in Python-->
+      <dump_hydro_only>0</dump_hydro_only>
+      <!--do not export a freeze-out surface to the framework-->
+      <skip_surface>1</skip_surface>
+      <!--0: MUSIC builds no freeze-out surface and stops on max e < e_fo instead (same
+          stop step, bit-identical evolution; ~6 s less per MUSIC run). In this first block
+          it applies to BOTH legs; the same tag in MUSIC_2's own block overrides it for the
+          jet leg (e.g. 1 there to particlize the jet leg). run_prod_jet.py -surface sets
+          both from the command line.-->
+      <freeze_out_surface>0</freeze_out_surface>
+
+      <!--shear viscosity settings-->
+      <shear_viscosity_eta_over_s>0.096</shear_viscosity_eta_over_s>
+      <T_dependent_Shear_to_S_ratio>3</T_dependent_Shear_to_S_ratio>
+      <!-- Parameters for parametrization 3, the names for these parameters are different compared to JETSCAPE-->
+      <shear_viscosity_3_T_kink_in_GeV>0.223</shear_viscosity_3_T_kink_in_GeV>
+      <shear_viscosity_3_at_kink>0.096</shear_viscosity_3_at_kink>
+      <shear_viscosity_3_low_T_slope_in_GeV>-0.776</shear_viscosity_3_low_T_slope_in_GeV>
+      <shear_viscosity_3_high_T_slope_in_GeV>0.37</shear_viscosity_3_high_T_slope_in_GeV>
+      <!--mu_B dependent shear viscosity settings-->
+      <muB_dependent_Shear_to_S_ratio>0</muB_dependent_Shear_to_S_ratio>
+      <!--bulk viscosity settings-->
+      <temperature_dependent_bulk_viscosity>3</temperature_dependent_bulk_viscosity>
+      <!-- Parameters for parametrization 3, the names for these parameters are different compared to JETSCAPE-->
+      <bulk_viscosity_3_max>0.133</bulk_viscosity_3_max>
+      <bulk_viscosity_3_T_peak_in_GeV>0.12</bulk_viscosity_3_T_peak_in_GeV>
+      <bulk_viscosity_3_width_in_GeV>0.072</bulk_viscosity_3_width_in_GeV>
+      <bulk_viscosity_3_lambda_asymm>-0.122</bulk_viscosity_3_lambda_asymm>
+      <!--higher order transport coefficients-->
+      <Include_second_order_terms>1</Include_second_order_terms>
+      <!--Conserved charge settings-->
+      <Include_Rhob>0</Include_Rhob>
+      <Include_QS>0</Include_QS>
+      <!--freeze-out parameters-->
+      <!--0: freeze out at freezeout_temperature; eps_switch is then ignored-->
+      <use_eps_for_freeze_out>0</use_eps_for_freeze_out>
+      <freezeout_temperature>0.136</freezeout_temperature>
+      <eps_switch>0.12</eps_switch>
+      <Do_FreezeOut_lowtemp>1</Do_FreezeOut_lowtemp>
+      <average_surface_over_this_many_time_steps>5</average_surface_over_this_many_time_steps>
+      <!--perform CooperFrye Freezout in MUSIC, not needed when iSS module is used-->
+      <Perform_CooperFrye_Freezeout>0</Perform_CooperFrye_Freezeout>
+    </MUSIC>
+
+  </Hydro>
+
+  <!-- The liquefier: turns the energy the jet loses into droplets for MUSIC_2. -->
+  <Liquefier>
+    <threshold_energy_switch> 1 </threshold_energy_switch>
+    <e_threshold> 2.0 </e_threshold>
+    <!-- X-SCAPE with the kernel normalization (LiquefierBase::normalize_active_droplets)
+         deposits each droplet exactly on MUSIC's grid by default; the pair file records it
+         (liquefier_normalize_on_hydro_grid).  To reproduce older runs add
+         <normalize_on_hydro_grid> 0 </normalize_on_hydro_grid> here, but only with such an
+         X-SCAPE: an older one stops on the unknown tag (no default in its main XML). -->
+    <CausalLiquefier>
+      <name>CausalLiquefier</name>
+      <dtau> 0.02 </dtau>
+      <dx> 0.3 </dx>
+      <dy> 0.3 </dy>
+      <deta> 0.2 </deta>
+      <tau_delay> 1.0 </tau_delay>
+      <time_relax> 0.1 </time_relax>
+      <d_diff> 0.08 </d_diff>
+      <width_delta> 0.1 </width_delta>
+    </CausalLiquefier>
+  </Liquefier>
+
+  <!-- Energy loss on MUSIC_1's medium.  Matter before Lbt (Matter sets the virtuality Lbt
+       takes over at Q0); <mutex>ON</mutex> arbitrates the handover.  recoil_on = 1 gives the
+       negative (hole) partons the liquefier also turns into droplets. -->
+  <Eloss>
+    <!-- <nThreads> -1 </nThreads>: the showers of an event in parallel (OpenMP), as many
+         threads as OMP_NUM_THREADS; X-SCAPE's main XML documents it.  Default 0 (serial).
+         Changes the events (own random streams per shower): one setting per campaign,
+         best set per job with the eloss-threads option of run_prod_*.py, which records it. -->
+    <deltaT> 0.1 </deltaT>
+    <maxT> 20 </maxT>
+    <!-- The start of the medium interaction (Matter, LBT), proper time, fm/c.  It decides
+         also with a hydro: up to js-contrib v1.6 X-SCAPE replaced it by MUSIC's tau0
+         (<tStartFromHydro> 1 restores that).  MUSIC prints the start per event; its stored
+         medium is vacuum before its first frame.  0.6 fm/c: AA22's (the hard tune's) value. -->
+    <tStart> 0.6 </tStart>
+    <mutex> ON </mutex>
+    <AddLiquefier> true </AddLiquefier>
+
+    <Matter>
+      <name> Matter </name>
+      <matter_on> 1 </matter_on>
+      <Q0> 2.0 </Q0>
+      <in_vac> 0 </in_vac>
+      <!-- the start time (MUSIC's tau0) at each point's own proper time, i.e. the events
+           of tStart 0 with MUSIC's lookup deciding (X-SCAPE 2026-10-28; default 0) -->
+      <tStart_at_point> 1 </tStart_at_point>
+      <recoil_on> 1 </recoil_on>
+      <broadening_on> 0 </broadening_on>
+      <brick_med> 0 </brick_med>
+      <hydro_Tc> 0.16 </hydro_Tc>
+      <qhat0> -2.0 </qhat0>
+      <alphas>0.3</alphas>
+      <QhatParametrizationType>5</QhatParametrizationType>
+    <vir_factor>0.25</vir_factor><qhatA>10</qhatA><qhatB>100</qhatB></Matter>
+
+    <Lbt>
+      <name> Lbt </name>
+      <Q0> 2.0 </Q0>
+      <in_vac> 0 </in_vac>
+      <only_leading> 0 </only_leading>
+      <hydro_Tc> 0.16 </hydro_Tc>
+      <alphas>0.3</alphas>
+      <run_alphas> 1 </run_alphas>
+    </Lbt>
+  </Eloss>
+
+  <!-- Hydro Module 2: the jet leg.  Same strings as MUSIC_1 plus the droplets.  Its MUSIC
+       settings come from the first <Hydro><MUSIC> block; only the name and a
+       <freeze_out_surface> override are read here. -->
+  <Hydro>
+    <AddLiquefier> true </AddLiquefier>
+    <MUSIC>
+      <name>MUSIC_2</name>
+    </MUSIC>
+  </Hydro>
+
+
+</jetscape>

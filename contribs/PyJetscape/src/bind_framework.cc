@@ -39,6 +39,9 @@
 #include "MusicWrapper.h"
 #include "PreequilibriumDynamics.h"
 #include "TrentoInitial.h"
+#ifdef PYJS_FREESTREAM
+#include "FreestreamMilneWrapper.h"
+#endif
 #include "tinyxml2.h"
 
 namespace py = pybind11;
@@ -263,6 +266,10 @@ static py::object as_bound_module(std::shared_ptr<JetScapeTask> task) {
     return py::cast(music);
   if (auto fd = std::dynamic_pointer_cast<FluidDynamics>(task))
     return py::cast(fd);
+#ifdef PYJS_FREESTREAM
+  if (auto fs = std::dynamic_pointer_cast<FreestreamMilneWrapper>(task))
+    return py::cast(fs);
+#endif
   if (auto preeq = std::dynamic_pointer_cast<PreequilibriumDynamics>(task))
     return py::cast(preeq);
   if (auto trento = std::dynamic_pointer_cast<TrentoInitial>(task))

@@ -48,9 +48,14 @@ __all__ = ["JobDir", "WORKDIR_LINKS", "XMLProblem", "xml_problems", "resolve_par
 #: 3dMCGlauber / trento code, and Matter, whose read_tables() hard-codes
 #: "LBT-tables/{ratedata-HQ,distB.dat,distF.dat}" (LBT itself honours LBT_TABLES_PATH).
 #: Without LBT-tables, Matter's heavy-quark recoil sampling (collHQ22) runs on all-zero
-#: tables.  X-SCAPE's examples/run_in_workdir.sh links the same set minus LBT-tables.
+#: tables.  X-SCAPE's examples/run_in_workdir.sh links the same set.
+#: For the TRENTo + free-streaming chain (2+1D): freestream-milne reads its input file
+#: freestream_input from the working directory (without it, it silently takes built-in
+#: defaults), and TRENTo keeps its centrality tables in ./trento_data (a missing table is
+#: made again, ~10 s for 10,000 events): linked, the build's tables are shared, and a table
+#: a job makes is kept there for the next ones.
 WORKDIR_LINKS = ("tables", "eps09", "LHAPDF_Lib", "nucleusConfigs", "data_table",
-                 "LBT-tables")
+                 "LBT-tables", "trento_data", "freestream_input")
 
 
 # ---------------------------------------------------------------------------------- seeds

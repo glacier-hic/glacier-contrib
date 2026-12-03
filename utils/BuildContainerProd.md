@@ -147,6 +147,7 @@ Sources at **pinned commits** (build arguments, recorded in the image, see
 | MUSIC4GPU (`XSCAPE`) | `external_packages/get_music4gpu.sh` (also downloads the hotQCD EoS) | `46dad43` (PR #22: the solver stall break, the late time step, Cornelius without per-element allocations), the head of `XSCAPE` and what `build_gpu` is built from; pinned since X-SCAPE `8986ae26` |
 | iSS (`iSS_optim`, fork) | `get_iSS.sh` (+ HRG and δf tables) | `98deaff`: Part C speed-ups, the inverse-CDF sum in a register, decay channels and hadron vectors freed (`docs/Plans/PLAN_iSS_optim.md`) |
 | 3dMCGlauber (`cap_hard_quark_draws`, fork) | `get_3dglauber.sh` (+ LHAPDF data) | `b99d680`: upstream `JETSCAPE` `71116fe` plus a cap on the hard-quark position draws (no endless loop with ISR; upstream PR chunshen1987/3dMCGlauber#7), since X-SCAPE `21a06787` |
+| freestream-milne (`music_2d_gpu`, fork) | `get_freestream-milne.sh` | `2e56ac0`: per-thread GSL accelerators, the runtime print switch, the GPU hook for MUSIC4GPU's FreeStreamGPU; built with `-DUSE_FREESTREAM=ON`, for the 2+1D chain (X-SCAPE PR #200) |
 | LBT tables | `get_lbtTab.sh` | (1.2 GB) |
 | js-contrib (`main`) | shallow fetch of `$JS_CONTRIB_REF` | `e8997c7` (#60) |
 
@@ -157,7 +158,7 @@ Configure and build, into a tree called `build_gpu` so the production scripts' d
 export CUDAHOSTCXX=/usr/bin/g++      # nvcc's host compiler: the system GCC, not conda's
 cmake -S /opt/X-SCAPE -B /opt/X-SCAPE/build_gpu \
   -DCMAKE_BUILD_TYPE=Release \
-  -DUSE_CUDA=ON -DUSE_MUSIC=ON -DUSE_ISS=ON -DUSE_3DGlauber=ON \
+  -DUSE_CUDA=ON -DUSE_MUSIC=ON -DUSE_ISS=ON -DUSE_3DGlauber=ON -DUSE_FREESTREAM=ON \
   -DUSE_JS_CONTRIB=ON -DUSE_JS_PYJETSCAPE=ON -DUSE_JS_FNO_HYDRO=OFF \
   -DCMAKE_CUDA_ARCHITECTURES="70-real;75-real;80-real;86-real;89-real;90"   # cu130: "90-real;100-real;120-real;121"
 cmake --build /opt/X-SCAPE/build_gpu -j"$(nproc)"

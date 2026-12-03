@@ -11,6 +11,16 @@
     and its container image and Mac wheel do not have the one-stage driver options, the configuration file or the
     validation folder.
 
+!!! warning "Energy-loss start time: `<Eloss><tStart>` decides after v1.6"
+    From the release after v1.6 on, the `<Eloss><tStart>` of the user XML is the start of the
+    medium interaction of MATTER, LBT and AdS/CFT, also with a hydro (as in JETSCAPE). Up to v1.6
+    X-SCAPE replaced it by MUSIC's τ<sub>0</sub>, 0.40 fm/c in this chain (the strings are
+    deposited at 0.424 fm/c), so the results on this page started the energy loss there. The A+A
+    XMLs now set AA22's (the hard tune's) 0.6 fm/c; the paper finds R<sub>AA</sub> insensitive to
+    the start between 0.3 and 0.9 fm/c (its Fig. 9). `<Eloss><tStartFromHydro> 1` restores the old
+    rule. MUSIC prints the start per event (`Energy loss start time = ... fm/c`), MATTER and LBT once
+    at the start of the run, and the production files record it (`eloss_tstart`).
+
 **Model results, not vetted.** Does X-SCAPE's jet chain, with JETSCAPE's published energy-loss
 settings and nothing tuned, give the measured R<sub>AA</sub> in central Au+Au collisions at 200 GeV on
 our 3D medium? This page shows the chain, how to run it, and its comparison with STAR, PHENIX and
@@ -22,7 +32,7 @@ JETSCAPE's published calculation. Everything is in js-contrib's
 
 | | Au+Au (0–10 %) | p+p reference |
 |---|---|---|
-| medium | 3dMCGlauber with the RHIC bulk tune + 3D MUSIC (GPU), b < 4.7 fm; one MUSIC event reused for 20 jets | none |
+| medium | 3dMCGlauber + 3D MUSIC (GPU), b < 4.7 fm; one MUSIC event reused for 20 jets. Bulk: the **RHIC best fit** (MAP) of JETSCAPE's 3D Bayesian calibration of 3D Glauber + MUSIC + iSS + UrQMD ([arXiv:2601.17234](https://arxiv.org/abs/2601.17234), Table IV: η/s(T), ζ/s(T) and the hydro settings), with this project's string parameters, the **RHIC bulk tune** (`BG` 5.0, `shadowing_factor` 0.45, rapidity-loss nodes 1.6 / 2.15 / 2.15 / 2.15, variance 0.45); T<sub>fo</sub> 150 MeV, no afterburner. Initial state: Shen and Schenke's 3D Monte Carlo Glauber with string deceleration ([arXiv:2203.04685](https://arxiv.org/abs/2203.04685)); [details](../about/physics.md) | none |
 | hard process | PythiaGun, 200 GeV, Pythia's ISR and MPI on, FSR off, p̂<sub>T</sub> windows from 5 GeV, a hard parton at \|y\| < 1 | the same |
 | energy loss | JETSCAPE's **AA22** setting ([arXiv:2204.01163](https://arxiv.org/abs/2204.01163), Table II, Type 3): MATTER above Q<sub>sw</sub> = 2 GeV with q̂ = q̂<sub>HTL</sub><sup>run</sup> f(Q²) (`QhatParametrizationType` 5, `qhatA` 10, `qhatB` 100), α<sub>s</sub><sup>fix</sup> 0.3, `vir_factor` 0.25, recoils; LBT below, α<sub>s</sub> 0.3; T<sub>c</sub> 160 MeV | MATTER in vacuum to Q<sub>0</sub> = 1 GeV: JETSCAPE's **PP19** ([arXiv:1910.05481](https://arxiv.org/abs/1910.05481)) |
 | hadronization | Colorless as released (close-pair shift on), π⁰, η and resonances decayed, weakly decaying strange hadrons not; the medium's holes hadronized in a negative pass and subtracted at hadron level (2204.01163 eq. 28) | the same |
@@ -107,20 +117,30 @@ The tracked results: run 1 (made 26–27 November 2026) and PP19 (26–27 Novemb
 hadronized ten times each with the released Colorless (27 November 2026), and the Pythia 8 references (160k
 events per tune). Errors are statistical, with the events that share a MUSIC event as one group.
 
+**The 2+1D medium** (green circles in Figures 1 and 2): the same three parts, seeds, events, p̂<sub>T</sub>
+windows and reuse on TRENTo with JETSCAPE's SIMS tune + free streaming + 2+1D MUSIC
+(`config/AuAu_SIMS_2d_AA22.xml`, TRENTo's own 0–10 %), the same energy loss, hadronization and p+p reference:
+78,042 events made on 3 December 2026 on an M3 Max in 57 minutes (`run_validation.sh --medium 2d --n-frag 10
+-j 10 a b c`, js-contrib after v1.6; `results/auau_raa_run1_2d.json`). Not a like-for-like comparison of the
+two media: its energy loss starts at `<Eloss><tStart>` = 0.6 fm/c, inside free streaming, run 1's at MUSIC's
+τ<sub>0</sub> = 0.40 fm/c; and its tune is provisional (multiplicity at \|η\| < 1 0.95 × PHOBOS, the 3D medium
+1.03).
+
 ![Hadron R_AA](../assets/img/auau_rhic_hadrons.png)
 
 *Figure 1. Hadron R<sub>AA</sub>, Au+Au 200 GeV 0–10 %. Left: pions; PHENIX π⁰ (bars statistical, grey band
 type-B systematic), STAR π<sup>±</sup> 0–12 % (bars statistical, band systematic), JETSCAPE's published Type 3 curve
 (purple). Right: (h⁺+h⁻)/2 against STAR 0–5 % and 10–20 % (bars statistical and systematic combined).
-Normalisation uncertainties are not drawn. Model: holes subtracted; open marker: few contributing events.*
+Normalisation uncertainties are not drawn. Model: holes subtracted; open marker: few contributing events; red
+and orange the 3D medium (run 1), green the 2+1D medium.*
 
 ![Charged-jet R_AA](../assets/img/auau_rhic_chjets.png)
 
 *Figure 2. Charged-jet R<sub>AA</sub>, anti-k<sub>T</sub> R = 0.2, 0.3, 0.4, \|η<sub>jet</sub>\| < 1 − R, STAR's 5 GeV
 leading-track requirement on the Au+Au jets. STAR (2006.00582): stars, open in the "biased" region; inner band
 the shape, outer band shape and correlated systematic uncertainties; statistical errors below the marker size.
-The model result has the holes subtracted (red); the dotted line is the model before the hole subtraction,
-for comparison only.*
+The model results have the holes subtracted: the 3D medium red (the dotted line: before the hole subtraction,
+for comparison only), the 2+1D medium green.*
 
 ![The p+p reference](../assets/img/auau_rhic_pp.png)
 
@@ -138,6 +158,11 @@ data's uncertainty), and PP19's charged jets over Pythia 8's.*
   0–5 % points.
 - **The p+p reference**: PP19 over the measured p+p spectra rises with p<sub>T</sub>, for pions from 0.8–0.95 at
   6 GeV to 1.15–1.6 above 9 GeV; Pythia 8 scatters by similar amounts with larger errors.
+- **The 2+1D medium**: less suppression than the 3D one in almost every bin, R<sub>AA</sub> typically 1.2–1.4
+  times run 1's. Charged jets 0.20 → 0.34 (R = 0.2) and 0.12 → 0.33 (R = 0.4) from 8 to 30 GeV, close to STAR's
+  points and JETSCAPE's published curve (itself on a 2+1D medium), mostly within STAR's systematic band (above
+  it for R = 0.2 at 16–20 GeV); pions 0.21–0.36 and charged hadrons 0.27–0.33, at or above STAR's points and
+  about 0.1 above PHENIX's π⁰.
 
 ## Why the two-stage XMLs now use AA22
 

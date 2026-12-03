@@ -82,13 +82,22 @@ try:
     )
 
     HAS_CORE = True
+    # True when X-SCAPE was built with free streaming (USE_FREESTREAM); older cores lack it
+    from . import pyjetscape_core as _core
+    HAS_FREESTREAM = bool(getattr(_core, "HAS_FREESTREAM", False))
+    del _core
 except ImportError:  # pragma: no cover - reader-only / training-side install
     HAS_CORE = False
     HAS_ROOT = False
+    HAS_FREESTREAM = False
 
 # C++ ROOT writers — only compiled into X-SCAPE with USE_ROOT
 if HAS_CORE and HAS_ROOT:
     from .pyjetscape_core import FastRootBulkWriter  # noqa: F401
+
+# free streaming (TRENTo + free streaming + 2+1D MUSIC) — only with USE_FREESTREAM
+if HAS_CORE and HAS_FREESTREAM:
+    from .pyjetscape_core import FreestreamMilneWrapper  # noqa: F401
 
 # ── The Pythonic layer (docs/Plans/PLAN_pyjetscape_pythonic.md) ─────────────
 # Additive: new methods and properties on the bound classes, never a replaced name.
@@ -138,7 +147,7 @@ _CORE_NAMES = frozenset({
     "JetScapeTask", "JetScapeModuleBase", "JetScape", "JetScapePerEvent", "create_module",
     "JetScapeSignalManager", "FluidCellInfo", "SurfaceCellInfo", "EvolutionHistory",
     "InitialState", "PreequilibriumDynamics", "FluidDynamics", "MpiMusic", "TrentoInitial",
-    "HydroStatus", "Parameter", "FastRootBulkWriter", "fno_config_from_xml",
+    "HydroStatus", "Parameter", "FastRootBulkWriter", "FreestreamMilneWrapper", "fno_config_from_xml",
     "shower_to_networkx", "make_parton", "make_hadron", "make_photon", "module",
     "per_event", "ShowerNode",
 })

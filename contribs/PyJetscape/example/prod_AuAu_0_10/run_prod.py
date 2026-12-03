@@ -107,6 +107,7 @@ def parse_args() -> argparse.Namespace:
     add_workdir_args(p)
     add_h5_args(p)
     add_active_region_arg(p)
+    add_string_gpu_arg(p)
     add_hydro_fixes_arg(p)
     return p.parse_args()
 
@@ -169,6 +170,56 @@ def apply_active_region(a, music, main_xml: str) -> list:
     if node is None:
         node = ET.SubElement(music, "active_region_eps")
     node.text = f" {a.active_region:g} "
+    return []
+
+
+def add_string_gpu_arg(p: argparse.ArgumentParser) -> None:
+    """--string-gpu for the drivers (MUSIC4GPU <Hydro><MUSIC><string_source_gpu>)."""
+    p.add_argument("--string-gpu", action="store_true", dest="string_gpu",
+                   help="MUSIC <string_source_gpu> 1: the 3dMCGlauber strings' "
+                        "energy-momentum source filled on the GPU (Metal or CUDA) instead "
+                        "of the CPU's loop over all cells, the main CPU cost of a 3D medium. "
+                        "Float, not bit-identical with the CPU fill (1e-6 of the source): use "
+                        "one setting for all jobs of a campaign. Only without baryon source "
+                        "(Include_Rhob 0) and pre-flow; otherwise MUSIC keeps the CPU fill "
+                        "and says why. Needs X-SCAPE with <string_source_gpu> in its main "
+                        "XML (X-SCAPE PR #200)")
+
+
+def eloss_start_rule(user_xml, main_xml: str = MAIN_XML) -> tuple:
+    """A job's energy-loss start rule, (<Eloss><tStart>, <Eloss><tStartFromHydro> on), each from
+    the user XML (a path or an ElementTree root), else from the main XML, the order X-SCAPE reads
+    them in.  tStartFromHydro 0 (the default after js-contrib v1.6): Matter, LBT and
+    AdSCFT start at tStart; 1: at the hydro's start time (MUSIC's tau0), X-SCAPE's only rule up to
+    v1.6."""
+    roots = [user_xml if not isinstance(user_xml, str) else ET.parse(user_xml).getroot()]
+    try:
+        roots.append(ET.parse(main_xml).getroot())
+    except (OSError, ET.ParseError):
+        pass
+
+    def val(path, default):
+        for r in roots:
+            n = r.find(path) if r is not None else None
+            if n is not None and n.text and n.text.strip():
+                return n.text.strip()
+        return default
+    return float(val("Eloss/tStart", 0.0)), int(float(val("Eloss/tStartFromHydro", 0))) != 0
+
+
+def apply_string_gpu(a, music, main_xml: str) -> list:
+    """Put --string-gpu into the job XML's first <Hydro><MUSIC> block (every MUSIC
+    instance reads it there); returns problems."""
+    if not getattr(a, "string_gpu", False):
+        return []
+    if ET.parse(main_xml).getroot().find("Hydro/MUSIC/string_source_gpu") is None:
+        return [f"--string-gpu is set, but {main_xml} has no <Hydro><MUSIC>"
+                "<string_source_gpu> (X-SCAPE without the GPU string source, before "
+                "PR #200): drop it, or update X-SCAPE"]
+    node = music.find("string_source_gpu")
+    if node is None:
+        node = ET.SubElement(music, "string_source_gpu")
+    node.text = " 1 "
     return []
 
 
@@ -412,6 +463,7 @@ def job_xml(a, out_h5: str):
         if node is None or node.text.strip() != want:
             sys.exit(f"run_prod.py: {a.user_xml}: <Hydro><MUSIC><{tag}> must be {want}")
     problems = apply_active_region(a, music, a.main_xml)
+    problems += apply_string_gpu(a, music, a.main_xml)
     problems += apply_hydro_fixes(a, music, a.main_xml)
     if problems:
         sys.exit(f"run_prod.py: {a.user_xml}: " + "; ".join(problems))
