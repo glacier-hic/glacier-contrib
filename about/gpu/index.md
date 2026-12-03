@@ -11,7 +11,7 @@ MUSIC4GPU is a **direct port of MUSIC 3.1**: the same equations and the same num
 | **CUDA**  | NVIDIA GPUs, discrete (V100 … H100, RTX) and Grace-Blackwell (GB10) | the [production container](https://jhputschke.github.io/js-contrib/install/container/index.md), source builds on Linux |
 | **Metal** | Apple Silicon (M1 or later)                                         | the [Mac wheel](https://jhputschke.github.io/js-contrib/install/mac/index.md), source builds on macOS                  |
 
-When a configuration is supported, the **whole per-cell hydro time step runs on the GPU**: ideal evolution and reconstruction, shear stress and bulk pressure, velocity gradients, temperature-dependent η/s and ζ/s, the regulator, and the integration of the hydro source terms. The X-SCAPE productions (zero net baryon density, 3+1D grid) fall entirely inside it. Configurations outside it fall back to the CPU path, correct but slower: baryon diffusion, vorticity terms, a finite-μB EOS or μB-dependent shear.
+When a configuration is supported, the **whole per-cell hydro time step runs on the GPU**: ideal evolution and reconstruction, shear stress and bulk pressure, velocity gradients, temperature-dependent η/s and ζ/s, the regulator, and the integration of the hydro source terms. The X-SCAPE productions (zero net baryon density, 3+1D grid) fall entirely inside it. Configurations outside it fall back to the CPU path, correct but slower: baryon diffusion, vorticity terms, a finite-μB EOS or μB-dependent shear. Two more parts can run on the GPU when asked: the strings' source of the 3D chain and free streaming in the 2+1D chain ([opt-in kernels](#two-more-opt-in-kernels-the-strings-source-and-free-streaming)).
 
 Everything else in the event runs on the CPU:
 
@@ -98,6 +98,36 @@ Much of MUSIC's grid is vacuum: in 0–10 % Au+Au only about a third of the cell
 | MUSIC_2 restart                                    | unchanged: a checkpoint rebuilds the region, so the jet leg evolves the same blocks as its background |
 
 With the conservation fixes the per-event wake scatter is about that of the late time step (~0.8 %) and of the fixes themselves; with the old rules it was larger, from the dilute outer shell. The hot part of the wake agrees. **Hadron-level checks are still to be done**, so the active region is not used in the production presets. If you use it, keep **one setting per campaign**: the job XML records it. Every MUSIC run logs the share of active blocks ([Checking a run](https://jhputschke.github.io/js-contrib/run/clusters/#checking-a-run)). Details: [`docs/README_2stage.md`](https://github.com/jhputschke/js-contrib/blob/main/docs/README_2stage.md#the-gpu-active-region-opt-in-off-by-default).
+
+### Two more opt-in kernels: the strings' source and free streaming
+
+Since the release after v1.6, MUSIC4GPU has two more kernels, each off by default and switched on per job. Both leave the physics as it is (the CPU code computes the same quantities in double precision).
+
+**The strings' source on the GPU** (3D chain: 3dMCGlauber strings). Before every step MUSIC fills the energy and momentum source of the strings on the CPU, a sum over every string segment and remnant for every cell; with the strings flattened into arrays, one GPU thread per cell does it instead.
+
+| setting                              | where                                                                            | what                                                                                         |
+| ------------------------------------ | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `<Hydro><MUSIC><string_source_gpu>1` | XML                                                                              | the fill on the GPU; 0 (default) the CPU fill                                                |
+| `--string-gpu`                       | `run_prod.py`, `run_prod_jet.py`, `run_prod_jet_single.py`, `run_prod_oo_isr.py` | the same for a job (refused when the main XML has no `<string_source_gpu>`)                  |
+| `MUSIC_STRING_GPU_CHECK=1`           | environment                                                                      | every fill also on the CPU, the largest difference printed at the end (for validation; slow) |
+
+- **Only without net baryon density and pre-flow** (`Include_Rhob` 0, `stringPreEqFlowFactor` 0, the productions' settings); otherwise MUSIC keeps the CPU fill and says why. Jet sources are added on top as before.
+- **Accuracy:** the GPU source differs from the CPU's by 1.7 × 10⁻⁶ of its maximum (Metal and CUDA, single against double precision); hadrons, freeze-out surface and dN/dη the same within errors (GB10: 1,181,243 against 1,181,227 surface cells, dN/dη 708.2 against 708.0).
+- **Speed:** the fill takes 3.3 s → 0.04 s per 3D medium (M3 Max); 353 ms → 4 ms per call (GB10). Au+Au events per hour **+41 / +33 / +17 %** at 1 / 3 / 6 jobs on an M3 Max, +27 / +10 / +4 % on the GB10 (CUDA MPS), where the CPU fill was already fast and the jobs are GPU-bound.
+
+**Free streaming on the GPU** (2+1D chain: TRENTo + free streaming + 2+1D MUSIC, X-SCAPE built with `USE_FREESTREAM`). freestream-milne streams the initial energy density along `dim_phip` directions and builds the stress tensor at every time step; that part runs on the GPU, the Landau matching (an eigenvalue problem per cell) on the CPU.
+
+| setting                                      | where                    | what                                                                                                                                                                    |
+| -------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<Preequilibrium><FreestreamMilne><gpu>1`    | XML                      | streaming and stress tensor on the GPU (Metal or CUDA); 0 (default) everything on the CPU                                                                               |
+| `<dim_phip>N`                                | XML                      | directions of the angular integral; 0 (default): the input file's 500. `config/AuAu_SIMS_2d_AA22.xml` uses 100 (the same hadrons within errors, 5 × cheaper on the CPU) |
+| `<ntau>N`                                    | XML                      | time steps of free streaming; its frames are also the spacing of the stored pre-equilibrium history                                                                     |
+| `<verbose>1`                                 | XML                      | freestream-milne's own terminal output (parameters, energies, timings); 0 (default) quiet                                                                               |
+| `--fs-gpu`, `--fs-dim-phip N`, `--fs-ntau N` | `run_prod_jet_single.py` | the same for a job                                                                                                                                                      |
+| `FS_BACKEND_CHECK=1`                         | environment              | the GPU result compared with the CPU's at every step (for validation)                                                                                                   |
+
+- **Accuracy:** 4 × 10⁻⁷ of the maximum Tττ against the CPU (Metal and CUDA); charged dN/dη the same within +0.03 ± 0.03 %.
+- **Speed:** 0.19 → 0.06 s per medium on an M3 Max (3 threads), 0.36 → 0.16 s on the GB10. With 20 jets per medium it adds 3–5 % to a 2D job's rate with idle cores and 17 % at 10 jobs at once, where the CPU version slows down.
 
 ## How close is the GPU to CPU MUSIC?
 
@@ -233,7 +263,7 @@ A pair event once took ~184 s on the GB10. Much of the way to today's rates came
 - **MUSIC's host work:** the string source fill skips empty steps and bins strings by transverse reach (15.3 → 5.9 s per event); the jet source is prepared once per step and the liquefier evaluates only droplets that can deposit (pair event 184 → 60 s).
 - **Parallel freeze-out surface:** the surface search runs η-slices in parallel with OpenMP, deterministic across thread counts (9.6 → 1.2 s per event).
 - **MUSIC_2 restarts from MUSIC_1's state** at the step before the first droplet, instead of re-running the early evolution (two-stage job −19 % wall time, on by default).
-- **iSS:** the per-surface fixed cost fell from ~16.5 s to ~4 s, and the sampling loop was repacked; `hadronize.py` on both legs at 500 oversamples now takes ~10.6 s on one core (8.8 s with `--correlated`), against ~58 s before.
+- **iSS:** the per-surface fixed cost fell from ~16.5 s to ~4 s, and the sampling loop was repacked; `hadronize.py` on both legs at 500 oversamples now takes ~10.6 s on one core (8.8 s with `--correlated`), against ~58 s before. Since the release after v1.6 the δf coefficient table is parsed once per process instead of once per sampled surface (50–65 ms each time; no setting, bit-identical): a 2+1D jet event with `--bulk-oversample 5` 1.47 → 1.08 s (M3 Max), 1.43 → 1.16–1.22 s (GB10); 3D about 1 %.
 - **HDF5 writers and memory:** Blosc-zstd compression and a background stored once for all its jet events take the pair file from 400 to 170 MB per event (15 jets per background); reading the legs one frame at a time and a slim copy of the hydro history for the jets took a job's memory from ~20 GB to ~6–7 GB.
 - **Shared LBT tables** (`LBT_TABLE_CACHE`): one read-only copy of LBT's 0.66 GB of tables for all jobs on a machine.
 

@@ -1178,6 +1178,8 @@
       
         
       
+        
+      
     
     
     
@@ -1275,6 +1277,34 @@
     
   
     Au+Au jets (one stage)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../run/rapid-2d/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rapid: 2+1D hydro
   
 
     
@@ -3466,9 +3496,10 @@ f(Q^2) = \frac{1 + 10\ln^2 Q_{\rm sw}^2 + 100\ln^4 Q_{\rm sw}^2}{1 + 10\ln^2 Q^2
   a 2+1D medium without a liquefier; the two-stage chain is not validated with it.</p>
 <ul>
 <li><strong>Where the medium acts.</strong> Both modules interact only where <span class="arithmatex">\(T \ge\)</span> 160 MeV (<code>hydro_Tc</code>),
-  and only from the hydro start time on: MUSIC's <span class="arithmatex">\(\tau_0\)</span> = 0.424 fm/c, which replaces
-  <code>&lt;Eloss&gt;&lt;tStart&gt;</code> (MATTER at each point's own proper time, <code>tStart_at_point</code> 1). AA22's own
-  start is <span class="arithmatex">\(\tau_0\)</span> = 0.6 fm/c; the paper finds the <span class="arithmatex">\(R_{AA}\)</span> insensitive to it between 0.3
+  and only from <code>&lt;Eloss&gt;&lt;tStart&gt;</code> on (MATTER at each point's own proper time,
+  <code>tStart_at_point</code> 1): AA22's <span class="arithmatex">\(\tau_0\)</span> = 0.6 fm/c in the A+A XMLs. Up to v1.6 X-SCAPE replaced
+  it by the hydro's start, MUSIC's <span class="arithmatex">\(\tau_0\)</span> = 0.40 fm/c (<code>&lt;Eloss&gt;&lt;tStartFromHydro&gt;</code> 1 restores
+  that); the paper finds the <span class="arithmatex">\(R_{AA}\)</span> insensitive to it between 0.3
   and 0.9 fm/c (its Fig. 9). The time step is 0.1 fm/c, up to 20 fm/c (Au+Au,
   Pb+Pb) or 50 fm/c (O+O).</li>
 <li><strong>Recoils and holes.</strong> MATTER runs with <code>recoil_on</code> 1 and LBT always produces them: a

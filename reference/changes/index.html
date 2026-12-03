@@ -928,6 +928,8 @@
       
         
       
+        
+      
     
     
     
@@ -1025,6 +1027,34 @@
     
   
     Au+Au jets (one stage)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../run/rapid-2d/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rapid: 2+1D hydro
   
 
     
@@ -3053,7 +3083,7 @@
 
 <h1 id="x-scape-changes-since-21">X-SCAPE changes since 2.1<a class="headerlink" href="#x-scape-changes-since-21" title="Permanent link">¶</a></h1>
 <p>The same table is in the X-SCAPE repository as <a href="https://github.com/JETSCAPE/X-SCAPE/blob/contrib/RELEASE_NOTES.md"><code>RELEASE_NOTES.md</code></a>.</p>
-<p>Changes on the <code>contrib</code> branch (<a href="https://github.com/JETSCAPE/X-SCAPE/commit/00e6cd71"><code>00e6cd71</code></a>, 2026-12-02), relative to the X-SCAPE 2.1 release (tag <a href="https://github.com/JETSCAPE/X-SCAPE/tree/v2.1"><code>v2.1</code></a>, 2026-03-05). The third-party packages X-SCAPE fetches (iSS, 3dMCGlauber, MUSIC, trento, the LBT tables) are included. MUSIC4GPU's own changes are not listed here, except for physics bug fixes that X-SCAPE switches; see <a href="https://github.com/jhputschke/MUSIC4GPU">jhputschke/MUSIC4GPU</a>. Since 2026-12-02 <code>contrib</code> includes the HybridHadronization and iColored fixes, LBT's colour tags off by default and the AA22 settings of the two-stage example (merged from <code>hadronization_fixes</code>; the same code is the branch <code>XSCAPE-3.1-RC-draft</code>). They are not part of <code>XSCAPE-3.0-RC</code>.</p>
+<p>Changes on the <code>contrib</code> branch (<a href="https://github.com/JETSCAPE/X-SCAPE/commit/c7cac737"><code>c7cac737</code></a>, 2026-12-03, with the 2+1D chain and the energy-loss start time of <a href="https://github.com/JETSCAPE/X-SCAPE/pull/200">#200</a>), relative to the X-SCAPE 2.1 release (tag <a href="https://github.com/JETSCAPE/X-SCAPE/tree/v2.1"><code>v2.1</code></a>, 2026-03-05). The third-party packages X-SCAPE fetches (iSS, 3dMCGlauber, MUSIC, trento, the LBT tables) are included. MUSIC4GPU's own changes are not listed here, except for physics bug fixes that X-SCAPE switches; see <a href="https://github.com/jhputschke/MUSIC4GPU">jhputschke/MUSIC4GPU</a>. Since 2026-12-02 <code>contrib</code> includes the HybridHadronization and iColored fixes, LBT's colour tags off by default and the AA22 settings of the two-stage example (merged from <code>hadronization_fixes</code>; the same code is the branch <code>XSCAPE-3.1-RC-draft</code>). They are not part of <code>XSCAPE-3.0-RC</code>.</p>
 <p>All changes of X-SCAPE 2.1.1 are included. Fixes to code that was added after 2.1 are folded into the feature that added it.</p>
 <ul>
 <li><a href="#physics-bug-fixes">Physics bug fixes</a>: change the physics output of existing setups.</li>
@@ -3097,9 +3127,15 @@
 </tr>
 <tr>
 <td>Energy loss / MUSIC wrapper</td>
-<td><code>FluidDynamics::hydro_tau_0</code> and <code>hydro_tau_max</code> are initialized. MUSIC sets the energy-loss start time to its tau0, also when pre-equilibrium is kept in memory.</td>
-<td>Matter, LBT and AdS/CFT read the start time as 0 in practice, so <code>&lt;tStart&gt;</code> had no effect. <strong>Behaviour change:</strong> medium-modified energy loss now starts at the hydro tau0.</td>
-<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/174">#174</a></td>
+<td><code>FluidDynamics::hydro_tau_0</code> and <code>hydro_tau_max</code> are initialized, and the energy loss starts at <code>&lt;Eloss&gt;&lt;tStart&gt;</code>, also with a hydro, as in JETSCAPE (<code>&lt;Eloss&gt;&lt;tStartFromHydro&gt;1</code>: at the hydro's start time, MUSIC's tau0, the rule of #174). Matter, LBT and AdS/CFT print their start rule once, MUSIC the start per event.</td>
+<td>Matter, LBT and AdS/CFT replaced <code>&lt;tStart&gt;</code> by the hydro's start time, which they read as 0 in practice, so <code>&lt;tStart&gt;</code> had no effect; with free streaming kept in memory MUSIC's tau0 skipped the whole pre-equilibrium medium. <strong>Behaviour change:</strong> medium-modified energy loss now starts at <code>&lt;Eloss&gt;&lt;tStart&gt;</code> (main XML 0.6 fm/c, AA22's).</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/174">#174</a>, <a href="https://github.com/JETSCAPE/X-SCAPE/commit/3d9e26fe"><code>3d9e26fe</code></a></td>
+</tr>
+<tr>
+<td>MUSIC wrapper</td>
+<td>With the pre-equilibrium evolution kept in memory (free streaming), MUSIC steps with the frame spacing / <code>output_evolution_every_N_timesteps</code> and <code>late_delta_tau</code> is a divisor of the spacing; the frame at the hydro's start is stored once. The wrapper logs the history's range and warns when its last frame is not MUSIC's.</td>
+<td>MUSIC stepped with the spacing itself, so with N &gt; 1 its frames sat at 1/N of their times (the energy loss saw the medium end N times too early), and the doubled first frame put every hydro frame one spacing late, also with N = 1.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/835cae68"><code>835cae68</code></a></td>
 </tr>
 <tr>
 <td>Matter</td>
@@ -3222,6 +3258,12 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>FluidDynamics</td>
+<td>A hydro whose id contains <code>MUSIC</code> (<code>MUSIC_1</code>, <code>MUSIC_2</code> of the two-stage chain) is recognized as MUSIC when it checks for a pre-equilibrium module.</td>
+<td>A warning that no pre-equilibrium module was found for <code>MUSIC_1</code>.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/519e1a84"><code>519e1a84</code></a></td>
+</tr>
 <tr>
 <td>3dMCGlauber</td>
 <td>The draws for the target's hard-quark position are capped. Pinned from the <a href="https://github.com/jhputschke/3dMCGlauber">jhputschke/3dMCGlauber</a> fork; upstream PR <a href="https://github.com/chunshen1987/3dMCGlauber/pull/7">chunshen1987/3dMCGlauber#7</a> was merged on 2026-11-04.</td>
@@ -3524,6 +3566,16 @@
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/138">#138</a></td>
 </tr>
 <tr>
+<td>Free streaming</td>
+<td><code>&lt;Preequilibrium&gt;&lt;FreestreamMilne&gt;</code>: <code>&lt;dim_phip&gt;</code> (directions of the angular integral; 0: the input file's 500), <code>&lt;gpu&gt;1</code> (streaming and stress tensor on the GPU through MUSIC4GPU's FreeStreamGPU, Metal and CUDA: 0.19 to 0.06 s per medium on an M3 Max, 4e-7 of T^tautau against the CPU), <code>&lt;verbose&gt;</code> (freestream-milne's terminal output, default 0: quiet). freestream-milne from the fork <a href="https://github.com/jhputschke/freestream-milne">jhputschke/freestream-milne</a> (<code>music_2d_gpu</code> <code>2e56ac0</code>): per-thread GSL accelerators (the shared ones raced and blocked the thread scaling), the spline built once per event, the GPU hook. MUSIC4GPU PR #28.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/bb20b3e1"><code>bb20b3e1</code></a>, <a href="https://github.com/JETSCAPE/X-SCAPE/commit/519e1a84"><code>519e1a84</code></a></td>
+</tr>
+<tr>
+<td>MUSIC wrapper</td>
+<td><code>&lt;string_source_gpu&gt;1</code>: the 3dMCGlauber strings' source filled on the GPU (MUSIC4GPU's StringSourceGPU, Metal and CUDA; without net baryon density and pre-flow): 3.3 to 0.04 s per medium, Au+Au events/h +41 % (one job, M3 Max), 1.7e-6 of the source against the CPU, not bit-identical. Opt-in, default 0. MUSIC4GPU PR #28.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/12c34488"><code>12c34488</code></a></td>
+</tr>
+<tr>
 <td>MUSIC4GPU</td>
 <td>Optional GPU hydro build (<code>get_music4gpu.sh</code>, <code>USE_CUDA</code> / <code>USE_METAL</code>). MUSIC4GPU's own changes are not listed here.</td>
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/51e58ce7"><code>51e58ce7</code></a></td>
@@ -3531,7 +3583,7 @@
 </tbody>
 </table>
 <h3 id="particlization-iss">Particlization (iSS)<a class="headerlink" href="#particlization-iss" title="Permanent link">¶</a></h3>
-<p>iSS is now pinned from the fork <a href="https://github.com/jhputschke/iSS">jhputschke/iSS</a> (<code>sampling_omp</code> <a href="https://github.com/jhputschke/iSS/commit/0be6daf"><code>0be6daf</code></a>, was chunshen1987/iSS <code>XSCAPE</code> <code>d242555</code>). The yield speed-up and the correlated sampling were merged upstream on 2026-11-04 (<a href="https://github.com/chunshen1987/iSS/pull/4">chunshen1987/iSS#4</a>); the SMASH-ready hadrons and the threaded sampling are only in the fork.</p>
+<p>iSS is now pinned from the fork <a href="https://github.com/jhputschke/iSS">jhputschke/iSS</a> (<code>deltaf_table_cache</code> <a href="https://github.com/jhputschke/iSS/commit/839f33e"><code>839f33e</code></a>, on top of <code>sampling_omp</code> <code>0be6daf</code>; was chunshen1987/iSS <code>XSCAPE</code> <code>d242555</code>). The yield speed-up and the correlated sampling were merged upstream on 2026-11-04 (<a href="https://github.com/chunshen1987/iSS/pull/4">chunshen1987/iSS#4</a>); the SMASH-ready hadrons and the threaded sampling are only in the fork.</p>
 <table>
 <thead>
 <tr>
@@ -3565,6 +3617,16 @@
 <td>iSS</td>
 <td>SMASH-ready hadrons: <code>&lt;decay_smash_list&gt;</code>, <code>&lt;keep_primaries&gt;</code>; <code>SampleCells</code> for hadrons-only jobs.</td>
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/172">#172</a></td>
+</tr>
+<tr>
+<td>iSS</td>
+<td>The NEoS-BQS delta f table is parsed once per process instead of for every sampled surface (~65 ms each time), hadrons bit-identical: a 2+1D jet event with five bulk samples 1.47 to 1.08 s (M3 Max); 3D about 1 %.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/1d0d18f8"><code>1d0d18f8</code></a>, <a href="https://github.com/jhputschke/iSS/commit/839f33e">iSS <code>839f33e</code></a></td>
+</tr>
+<tr>
+<td>SoftParticlization</td>
+<td><code>&lt;iSS&gt;&lt;y_LB&gt;</code>, <code>&lt;y_RB&gt;</code>: the rapidity window of a boost-invariant (2+1D) surface with <code>hydro_mode</code> 1, taken from the XML (default +-5, iSS's own); <code>hydro_mode</code> 2 does not use them (3D bit-identical).</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/d38324a4"><code>d38324a4</code></a></td>
 </tr>
 </tbody>
 </table>
