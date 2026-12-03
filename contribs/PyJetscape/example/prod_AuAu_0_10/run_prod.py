@@ -183,7 +183,7 @@ def add_string_gpu_arg(p: argparse.ArgumentParser) -> None:
                         "one setting for all jobs of a campaign. Only without baryon source "
                         "(Include_Rhob 0) and pre-flow; otherwise MUSIC keeps the CPU fill "
                         "and says why. Needs X-SCAPE with <string_source_gpu> in its main "
-                        "XML (branch music_2d_gpu)")
+                        "XML (X-SCAPE PR #200)")
 
 
 def eloss_start_rule(user_xml, main_xml: str = MAIN_XML) -> tuple:
@@ -214,8 +214,8 @@ def apply_string_gpu(a, music, main_xml: str) -> list:
         return []
     if ET.parse(main_xml).getroot().find("Hydro/MUSIC/string_source_gpu") is None:
         return [f"--string-gpu is set, but {main_xml} has no <Hydro><MUSIC>"
-                "<string_source_gpu> (X-SCAPE without the GPU string source, branch "
-                "music_2d_gpu): drop it, or update X-SCAPE"]
+                "<string_source_gpu> (X-SCAPE without the GPU string source, before "
+                "PR #200): drop it, or update X-SCAPE"]
     node = music.find("string_source_gpu")
     if node is None:
         node = ET.SubElement(music, "string_source_gpu")

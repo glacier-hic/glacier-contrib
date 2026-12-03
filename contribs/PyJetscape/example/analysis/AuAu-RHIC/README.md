@@ -44,7 +44,7 @@ python pp_ref_check.py -j 6                                # -> results/pp_ref_c
 jupyter nbconvert --to notebook --execute auau_validation.ipynb --output-dir results --output auau_validation_executed.ipynb
 ```
 
-**The same run on the 2+1D medium** (branch `music_2d_gpu`: X-SCAPE built with `USE_FREESTREAM`, free
+**The same run on the 2+1D medium** (X-SCAPE PR #200 built with `USE_FREESTREAM`, free
 streaming on the GPU). `--medium 2d` runs parts a, b and c with run 1's seeds, jobs, events, p̂<sub>T</sub>
 windows and reuse on TRENTo with JETSCAPE's SIMS tune + free streaming + 2+1D MUSIC
 (`auau_run1_args_2d.txt`: `config/AuAu_SIMS_2d_AA22.xml`, TRENTo's own 0–10 %, the same `<Eloss>` block and
@@ -305,7 +305,7 @@ between macOS and Linux.
 |---|---|
 | `run_validation.sh` | the launcher: run 1 (a, b, c), PP19 (pp19, pp19ext), Pythia 8, quick test; `--bulk` for the bulk hadrons; `--medium 2d` for run 1's parts on the 2+1D medium |
 | `run_bulk.sh` | bulk samples of run 1's medium and nothing more (`run_prod_jet_single.py --bulk-only`), quick test and size |
-| `bulk_2d_vs_3d/` | central dN_ch/dη of the 2+1D medium (TRENTo SIMS + free streaming, branch `music_2d_gpu`) against this 3D chain and PHOBOS: samples, analysis, notebook (its own README) |
+| `bulk_2d_vs_3d/` | central dN_ch/dη of the 2+1D medium (TRENTo SIMS + free streaming, X-SCAPE PR #200) against this 3D chain and PHOBOS: samples, analysis, notebook (its own README) |
 | `../../config/AuAu_JS_tune_AA22_3d.xml` | run 1's user XML (moved to `config/` so that it can be used directly): `config/AuAu_MCGlauber_MUSIC_0_10_jet.xml` with run 1's settings in place (the RHIC bulk tune's 3dMCGlauber parameters, b < 4.7 fm, the MUSIC grid, JETSCAPE's Type 3 MATTER + LBT, Pythia's ISR and MPI lines explicit) |
 | `auau_run1_args_2d.txt` | the same for the 2+1D medium (`config/AuAu_SIMS_2d_AA22.xml`, free streaming on the GPU) |
 | `auau_run1_args.txt` | run 1's driver options for `run_prod_jet_single.py` (the user XML above, the parton rapidity cut, the hadronization XML, the acceptance); the physics settings are all in the XML |

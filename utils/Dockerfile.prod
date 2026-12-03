@@ -134,7 +134,8 @@ RUN eval "$ACT" \
   && if [ -n "$MUSIC4GPU_REF" ]; then \
        git -C music4gpu fetch -q origin "$MUSIC4GPU_REF" && git -C music4gpu checkout -q FETCH_HEAD ; fi \
   && bash get_iSS.sh \
-  && bash get_3dglauber.sh
+  && bash get_3dglauber.sh \
+  && bash get_freestream-milne.sh
 
 # LBT tables (1.2 GB unpacked); the split archives and the extraction dir are dropped.
 RUN bash get_lbtTab.sh \
@@ -156,7 +157,7 @@ RUN cd /opt/X-SCAPE \
 RUN eval "$ACT" \
   && cmake -S /opt/X-SCAPE -B /opt/X-SCAPE/build_gpu \
        -DCMAKE_BUILD_TYPE=Release \
-       -DUSE_CUDA=ON -DUSE_MUSIC=ON -DUSE_ISS=ON -DUSE_3DGlauber=ON \
+       -DUSE_CUDA=ON -DUSE_MUSIC=ON -DUSE_ISS=ON -DUSE_3DGlauber=ON -DUSE_FREESTREAM=ON \
        -DUSE_JS_CONTRIB=ON -DUSE_JS_PYJETSCAPE=ON -DUSE_JS_FNO_HYDRO=OFF \
        -DCMAKE_CUDA_ARCHITECTURES="$CUDA_ARCHITECTURES" \
        -DPYTHON_EXECUTABLE="$CONDA_PREFIX/bin/python" \
