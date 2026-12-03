@@ -1,0 +1,25 @@
+diff --git a/src/mcmc.py b/src/mcmc.py
+index a7d4c35..f4460cf 100644
+--- a/src/mcmc.py
++++ b/src/mcmc.py
+@@ -16,7 +16,10 @@ import dill
+ 
+ from . import workdir, parse_model_parameter_file
+ import scipy.optimize as spo
+-import pocomc
++try:
++    import pocomc       # needs torch; only Chain.run_pocoMC uses it
++except ImportError:     # emcee and PTLMC work without it
++    pocomc = None
+ from scipy.stats import uniform
+ 
+ 
+@@ -780,6 +783,8 @@ class Chain:
+         When experiencing issues with the fork() function, set the environment variable ``export RDMAV_FORK_SAFE=1``.
+         For more information on customizing the prior, see the PocoMC documentation.
+         """
++        if pocomc is None:
++            raise ImportError("run_pocoMC needs pocomc (and torch): pip install pocomc==1.2.6")
+         logging.info('Generate the prior class for pocoMC ...')
+         if prior is None:
+             logging.info('Using uniform prior for all parameters ...')

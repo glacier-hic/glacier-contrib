@@ -25,24 +25,70 @@ Three stages, and each can run in its own environment:
 pip install numpy pyyaml scipy
 ```
 
-GPBayesTools-HIC is not a pip package. Clone it, and import it from the clone (`sys.path`):
+### GPBayesTools-HIC
+
+GPBayesTools-HIC is not a pip package. Clone it, and put the clone on the Python path:
 
 ```bash
-git clone https://github.com/Hendrik1704/GPBayesTools-HIC.git
-pip install "surmise==0.4.0" "pocomc==1.2.6" "emcee>=3.1.4" "dill>=0.3.8" \
-            "scikit-learn>=1.4.0" "scipy>=1.10.1" "numpy>=1.26.0" "multiprocess>=0.70.16"
+export GPBT=$HOME/Jetscape/GPBayesTools-HIC                # anywhere; the commands below use $GPBT
+git clone https://github.com/Hendrik1704/GPBayesTools-HIC.git "$GPBT"
+git -C "$GPBT" checkout dc26ec0                            # optional: the version checked here (13 July 2026)
+
+pip install "surmise==0.4.0" "emcee>=3.1.4" "dill>=0.3.8" "scikit-learn>=1.4.0" \
+            "scipy>=1.10.1" "numpy>=1.26.0" "multiprocess>=0.70.16" pyyaml
+pip install "pocomc==1.2.6"                                # pulls in torch, see below
+```
+
+In every shell that runs the analysis, from this folder (`analysis/bayes`):
+
+```bash
+export GPBT=$HOME/Jetscape/GPBayesTools-HIC
+export PYTHONPATH="$GPBT:$PWD${PYTHONPATH:+:$PYTHONPATH}"   # GPBayesTools-HIC's src package and pyjs_bayes
+export WORKDIR=$PWD/DESIGN                                 # GPBayesTools-HIC makes $WORKDIR/cache at import
 ```
 
 ```python
-import sys; sys.path.insert(0, "/path/to/GPBayesTools-HIC")
 from src.emulator_BAND import EmulatorBAND    # surmise, scikit-learn
-from src.mcmc import Chain                    # emcee, pocomc, dill, scipy
+from src.mcmc import Chain                    # emcee, dill, scipy; pocomc (see below)
+from pyjs_bayes import use_full_covariance
 ```
 
-- **What needs which package:**
-  - `src/mcmc.py` imports `pocomc` at the top, so it is needed even if you only run emcee.
-  - `EmulatorBAND` (PCGP, PCSK) needs `surmise` and `scikit-learn`.
-  - The plain scikit-learn emulator (`src/emulator.py`) needs only `scikit-learn`.
+- **Notes on the path:**
+  - GPBayesTools-HIC's package is called `src`. Another `src` package earlier on the path would shadow
+    it, so keep `$GPBT` first.
+  - Without `WORKDIR`, the `cache/` folder lands in the current directory.
+
+### Why torch is installed, and how to leave it out
+
+`torch` comes from `pocomc`. pocoMC preconditions its sampler with normalizing flows built on PyTorch:
+it requires `torch >= 1.12` and `zuko`, a flow library that also needs torch. Nothing else here needs
+torch.
+
+GPBayesTools-HIC's `src/mcmc.py` imports `pocomc` at the top. So as cloned, `from src.mcmc import Chain`
+fails without pocomc, and therefore without torch, even if you only use emcee or PTLMC.
+
+- **With torch:**
+  - pocoMC is the sampler GPBayesTools-HIC recommends, and it gives the Bayes evidence directly. You
+    want that for comparing discrete model choices, such as the 2+1D against the 3D medium.
+  - A CPU-only torch is enough.
+  - If the environment already has a torch (for example for the FNO hydro), pip keeps it, since any
+    torch ≥ 1.12 satisfies pocomc. Check with `pip show torch` before and after.
+- **Without torch:** skip `pip install pocomc` and apply `gpbt_no_torch.patch` (in this folder) to the
+  clone:
+
+  ```bash
+  git -C "$GPBT" apply "$PWD/gpbt_no_torch.patch"     # made against dc26ec0
+  ```
+
+  The patch makes `import pocomc` optional. Chain, emcee (`Chain.run_mcmc`) and surmise's PTLMC
+  (`Chain.run_MCMC_PTLMC`) then work, and `Chain.run_pocoMC` stops with a clear message.
+  `git -C "$GPBT" checkout src/mcmc.py` undoes it.
+
+### What needs which package
+
+- `EmulatorBAND` (PCGP, PCSK) needs `surmise` and `scikit-learn`.
+- The plain scikit-learn emulator (`src/emulator.py`) needs only `scikit-learn`.
+- `Chain` needs `emcee`, `dill` and `scipy`, plus `pocomc` (and so `torch`) unless patched as above.
 - **Optional:**
   - `hetgpy==1.0.4`, only for `src/emulator_hetGPy.py`.
   - R with the `MaxPro` package, only for GPBayesTools-HIC's own `src/design.py`. `pyjs_bayes.py design`
@@ -50,7 +96,8 @@ from src.mcmc import Chain                    # emcee, pocomc, dill, scipy
 - **Checked with:** Python 3.13, numpy 2.1.3, scipy 1.14.1, PyYAML 6.0.3, surmise 0.4.0, pocomc 1.2.6,
   emcee 3.1.6, dill 0.4.1, scikit-learn 1.9.1, multiprocess 0.70.19, and GPBayesTools-HIC at
   `dc26ec0` (13 July 2026). That covers the end-to-end test: collect → EmulatorBAND (PCSK) → Chain with
-  the full covariance → emcee.
+  the full covariance → emcee. The same test passed in a fresh venv without torch or pocomc, with the
+  patch applied and the paths set exactly as above.
 - **One environment for everything:** install the packages above into the X-SCAPE / PyJetscape
   environment. They have no conflicts with it that we know of, but this has not been tested.
 
@@ -115,7 +162,7 @@ python pyjs_bayes.py xml     spec_hard_2d.yaml --points batch2.tsv --set b2 --ou
   - `training_index.json` maps the pickle keys to point names.
   - `obs_index.json` labels every element of the observable vector.
 
-Then in GPBayesTools-HIC:
+Then in GPBayesTools-HIC, with the paths of [Install](#install) set:
 
 ```python
 from src.emulator_BAND import EmulatorBAND
@@ -128,7 +175,8 @@ emu.trainEmulatorAutoMask()                           # one emulator per group, 
 chain = Chain(expdata_path="DESIGN/expdata.pkl", model_parafile="DESIGN/parameters.txt")
 chain.loadEmulator(["emu_hadrons.dill", "emu_jets.dill"])   # in the spec's group order
 use_full_covariance(chain, "DESIGN")                  # Chain's own reader is diagonal only
-chain.run_pocoMC()                                    # or emcee / PTLMC
+chain.run_pocoMC()                                    # needs torch; without: chain.run_mcmc() (emcee)
+                                                      # or chain.run_MCMC_PTLMC()
 ```
 
 ## Before a campaign
