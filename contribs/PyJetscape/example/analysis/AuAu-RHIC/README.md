@@ -299,6 +299,96 @@ it, and a Mac medium cannot be matched to a Linux one by its seed. The likely ca
 3dMCGlauber draws its random numbers through the C++ standard library's distributions, which differ
 between macOS and Linux.
 
+## Planning a production: events per p̂<sub>T</sub> window
+
+`pthat_pilot.py` and `pthat_alloc.py` work out, from a finished sample (the pilot, e.g. run 1), how many
+events each p̂<sub>T</sub> window of a new production needs, for example a calibration with many design
+points. The goal: the model's R<sub>AA</sub> error stays below a fraction κ of the data's error in every bin
+compared with data, at the lowest cost. Model results, not vetted.
+
+```bash
+export AUAU_RUN1=... PP19_ROOT=...            # as for auau_raa.py (or --auau-glob / --pp-glob, --medium 2d)
+python pthat_pilot.py -j 24                   # once, ~2 min: per-event rows -> data/pthat_pilot_run1.npz
+python pthat_alloc.py --smooth                # seconds: kappa 0.4, every observable with data
+python pthat_alloc.py --smooth --kappa 0.5 --skip pion --json data/alloc.json
+python pthat_alloc.py --smooth --pt-min pion=10       # targets of an observable only from 10 GeV up
+```
+
+**What it computes.** For windows k (cross section σ<sub>k</sub>, N<sub>k</sub> events) and bin b,
+Y<sub>b</sub> = Σ<sub>k</sub> σ<sub>k</sub> m<sub>kb</sub> and Var(Y<sub>b</sub>) = f<sub>b</sub>
+Σ<sub>k</sub> σ<sub>k</sub>² v<sub>kb</sub> / N<sub>k</sub>. Here m<sub>kb</sub> and v<sub>kb</sub> are the
+per-event mean and variance of the bin entry in window k (holes subtracted, fragmentations averaged; the
+rows `auau_raa.py` sums), and f<sub>b</sub> is the inflation from hydro reuse. The relative variance of
+R<sub>AA</sub> is the Au+Au part plus the p+p part, and both fall as 1/N<sub>k</sub>.
+
+The targets are σ<sub>model</sub> ≤ κ σ<sub>data</sub> in every bin with data:
+- PHENIX π⁰ (`pion`), STAR π<sup>±</sup> (`pion_star`), STAR h<sup>±</sup> (`had_star`) and STAR's charged
+  jets (`chjet_R*_star`).
+- σ<sub>data</sub> is stat ⊕ point-to-point syst; global normalisations are left out.
+
+It prints:
+- per window: σ<sub>k</sub>, the step to the next window, and N<sub>k</sub>.
+- per bin:
+  - where the variance comes from: the Au+Au and p+p shares, n<sub>eff</sub>, and the window that carries
+    most of it;
+  - the lowest window's share of the yield.
+- three allocations:
+  - the pilot's own;
+  - Neyman at the pilot's cost: N<sub>k</sub> ∝ σ<sub>k</sub> √(Σ<sub>b</sub> v<sub>kb</sub> /
+    (Y<sub>b</sub>² T<sub>b</sub>));
+  - the cheapest Au+Au and p+p counts that meet every target: a small convex program, solved with scipy.
+
+**`--smooth`** (use it). A low window's contribution to a high bin rests on a few events. In run 1, 0–4
+events of the 5–7 GeV window carry the Au+Au pions at 6.5–10 GeV, and one of them is 31 % of the 8.5–9 bin.
+So the pilot's variance for those bins is noise, and a bin without such an event shows none at all. With
+`--smooth`, each window's pT shape and the size of one entry come from p+p, which has hundreds of entries
+per bin, scaled by the bin's R<sub>AA</sub>. This assumes the suppression does not depend on the window.
+
+**Run 1 (3D, Type 3) as the pilot** (4 December 2026, `--smooth`, p+p cost 0.05 × Au+Au):
+
+| Au+Au events needed per design point | κ = 0.4 | κ = 0.5 |
+|---|---|---|
+| all targets, with PHENIX's 0.5 GeV π⁰ bins | 1.13 M | 725k |
+| STAR π<sup>±</sup>, h<sup>±</sup> and jets (`--skip pion`) | 141k | 91k |
+| STAR charged jets only (`--skip pion,pion_star,had_star`) | 36k | – |
+| PHENIX π⁰ from 8 GeV and the jets (`--skip pion_star,had_star --pt-min pion=8`) | 1.13 M | 725k |
+| PHENIX π⁰ from 10 GeV and the jets (`--skip pion_star,had_star --pt-min pion=10`) | 225k | – |
+
+How the `--skip pion` result at κ = 0.4 compares with run 1, per window:
+
+| window [GeV] | Au+Au, run 1 | Au+Au, target | p+p, PP19 | p+p, target |
+|---|---|---|---|---|
+| 5–7 | 10,000 | 63,400 | 80,000 | 195,000 |
+| 7–9 | 16,000 | 29,900 | 80,000 | 84,000 |
+| 9–11 | 8,000 | 17,200 | 16,000 | 44,600 |
+| 11–14 | 8,000 | 15,000 | 16,000 | 36,100 |
+| 14–18 | 8,000 | 9,400 | 16,000 | 21,300 |
+| 18–23 | 8,000 | 4,100 | 16,000 | 8,800 |
+| 23–30 | 8,000 | 1,300 | 16,000 | 2,600 |
+| 30–40 | 8,000 | 400 | 16,000 | 500 |
+| 40–55 | 2,000 | 400 | 16,000 | 400 |
+| 55–80 | 2,000 | 400 | 16,000 | 400 |
+
+- **PHENIX's π⁰ drives the cost.** Its 0.5 GeV bins (about 13 % errors at 7–10 GeV) need 5–10 times more
+  events than all the other targets. In a likelihood, use wider bins there, or the points above 10 GeV.
+- **The jets are over-served.** Run 1 reaches σ<sub>model</sub> ≤ 0.32 σ<sub>data</sub> in every jet bin.
+- **The hadrons need the low windows.** Run 1's own counts are too high above 18 GeV and too low at 5–11 GeV.
+  Redistributing the same 78k events (Neyman) lowers the worst bin from 2.1 to 1.4 times its target.
+- **p+p** needs about 1.4 × PP19, mostly at 5–7 GeV. It is shared by all design points, so make it larger.
+- **Window edges:**
+  - σ drops by 2.6–8.5 between neighbouring windows below 40 GeV.
+  - The windows above 40 GeV give ≤ 8 % of the 25–30 GeV jet bin and 2–3 % of the top pion bins. 55–80
+    contributes nothing: drop it, or merge 40–80 into one window.
+  - The 5–7 window gives 30–40 % of the 5–6 GeV hadrons. How much would come from below 5 GeV cannot be
+    seen in a pilot that starts there: check it with a small p+p sample with a 3–5 GeV window.
+- **Limits:**
+  - One pilot is one design point, and the variances depend on the quenching. Allocate with pilots at the
+    strongest and the weakest coupling, and take the larger N<sub>k</sub>.
+  - The cost per event is taken as the same in every window (`--cost` for others).
+  - The drivers use window i mod K for event i, so unequal counts per window need parts with nested window
+    lists (as run 1's a, b, c). A window repeated within one `--pthat-bins` list is not supported:
+    `auau_raa.collect` would count its cross section once.
+
 ## Files
 
 | file | |
@@ -312,6 +402,7 @@ between macOS and Linux.
 | `auau_raa.py`, `pp_ref_check.py` | the Au+Au R<sub>AA</sub> and the p+p comparison → `results/` |
 | `auau_validation.ipynb` | the notebook, tracked with its outputs (the figures of the stored samples); further executed copies go to `results/` (git-ignored) |
 | `results/` | the results the notebook draws, tracked: `auau_raa_run1.json`, `pp_ref_check.json` (the stored samples), `auau_raa_run1_2d.json` (the 2+1D run); executed notebook copies there are git-ignored |
+| `pthat_pilot.py`, `pthat_alloc.py` | events per p̂<sub>T</sub> window for a new production, from a pilot sample: the per-event rows (→ `data/`, git-ignored), then the allocation against the data's errors (section above) |
 | `check_stored.py` | a remade job against the stored one: dataset groups and the replay |
 | `fetch_data.py` | HEPData tables of the p+p spectra → `data/` (git-ignored) |
 | `_auau_paths.py` | this folder and `../OO-RHIC` on `sys.path`: the jet, stitching and histogram code of `oo_analysis_rhic.py`, `oo_bias.py` and `hstat.py` is reused |
