@@ -259,6 +259,16 @@ def parse_args() -> argparse.Namespace:
                         "Default: the XML's. Needs an X-SCAPE with the option (fluid: with "
                         "<fluid_e_min> in its main XML). Recorded as the pair file's "
                         "liquefier_frame")
+    p.add_argument("--xml-set", action="append", default=[], dest="xml_set", metavar="PATH=VALUE",
+                   help="set an element of the user XML, path below <jetscape> (e.g. "
+                        "Liquefier/CausalLiquefier/tau_delay=0.5, Eloss/tStartFromHydro=1); "
+                        "repeatable. Missing elements are created. A tag that occurs more than "
+                        "once on the path needs its index: the two hydro legs are Hydro[1] "
+                        "(MUSIC_1, the background; also the default for MUSIC_2) and Hydro[2] "
+                        "(MUSIC_2, the jet leg). Elements the driver sets itself (nEvents, the "
+                        "seed, <Hard>, <AddLiquefier>, the options' tags) are refused: use the "
+                        "option. Applied before the driver's settings; the job XML and the "
+                        "files' prod_xml_set record them")
     p.add_argument("--bulk-info", choices=("slim", "full"), default="slim", dest="bulk_info",
                    help="the background's framework copy, which Matter, LBT and the liquefier "
                         "read: 'slim' (default) keeps e, s, T, vx, vy, vz per cell, ~7 GiB "
@@ -341,6 +351,70 @@ def _set(parent, tag, value):
         n = ET.SubElement(parent, tag)
     n.text = f" {value} "
     return n
+
+
+def _xml_path(root, path, create):
+    """The element at PATH below root ('A/B[2]/C'): a tag without an index must be unique among
+    its siblings; create: make missing plain steps.  -> (element, None) or (None, problem)."""
+    node = root
+    for step in path.strip().strip("/").split("/"):
+        tag, idx = step, None
+        if step.endswith("]") and "[" in step:
+            tag, idx = step[:-1].split("[", 1)
+            if not idx.isdigit() or int(idx) < 1:
+                return None, f"{path}: bad index in {step!r}"
+            idx = int(idx)
+        kids = node.findall(tag)
+        if idx is not None:
+            if idx > len(kids):
+                return None, f"{path}: <{tag}> occurs {len(kids)} time(s), no [{idx}]"
+            node = kids[idx - 1]
+        elif len(kids) > 1:
+            return None, (f"{path}: <{tag}> occurs {len(kids)} times there; give its index "
+                          f"({tag}[1] ... {tag}[{len(kids)}])")
+        elif kids:
+            node = kids[0]
+        elif create:
+            node = ET.SubElement(node, tag)
+        else:
+            return None, f"{path}: no such element"
+    return node, None
+
+
+def apply_xml_set(root, settings):
+    """--xml-set PATH=VALUE on the user XML (before the driver's own settings) -> (problems,
+    the settings applied, for check_xml_set)."""
+    problems, applied = [], []
+    for s in settings:
+        if "=" not in s:
+            problems.append(f"--xml-set {s!r}: need PATH=VALUE")
+            continue
+        path, value = (x.strip() for x in s.split("=", 1))
+        node, why = _xml_path(root, path, create=True)
+        if why:
+            problems.append(f"--xml-set {why}")
+        elif len(node):
+            problems.append(f"--xml-set {path}: <{node.tag}> has child elements, not a value")
+        else:
+            node.text = f" {value} "
+            applied.append(s)
+    return problems, applied
+
+
+def check_xml_set(root, settings):
+    """After the driver's settings: every --xml-set value is still in the job XML (the driver
+    sets some elements itself: those are refused) -> problems."""
+    problems = []
+    for s in settings:
+        if "=" not in s:
+            continue
+        path, value = (x.strip() for x in s.split("=", 1))
+        node, _ = _xml_path(root, path, create=False)
+        got = None if node is None or node.text is None else node.text.strip()
+        if got != value:
+            problems.append(f"--xml-set {path}={value}: the driver sets this element itself "
+                            f"(job XML: {got!r}); use its command-line option instead")
+    return problems
 
 
 def _set_text(parent, tag, value):
@@ -663,6 +737,8 @@ def job_xml(a, out_h5: str):
     problems = []
     a.trigger_kind, a.min_partons = "none", None     # PythiaGun's <trigger>, <minPartons>
 
+    xml_set_problems, xml_set_applied = apply_xml_set(root, a.xml_set)
+    problems += xml_set_problems
     _set(root, "nEvents", a.events)
     root.find("Random/seed").text = str(a.seed)
     _set(root, "setReuseHydro", "true" if a.reuse > 1 else "false")
@@ -760,6 +836,7 @@ def job_xml(a, out_h5: str):
     if a.validate_inline and not problems:
         add_inline_hadronization(root, a.hadronize_xml)
     problems += rp.apply_eloss_threads(a, root, a.main_xml)
+    problems += check_xml_set(root, xml_set_applied)
     if problems:
         sys.exit(f"run_prod_jet.py: {a.user_xml}:\n  " + "\n  ".join(problems))
 
@@ -1542,6 +1619,7 @@ def main() -> int:
         "prod_platform": platform.platform(),
         "prod_build": a.build,
         "prod_user_xml": open(xml).read(),
+        "prod_xml_set": json.dumps(a.xml_set),
         "prod_grid_yaml": grid_text,
         "prod_hard": hard_desc,
         "prod_reuse": a.reuse,
@@ -1737,6 +1815,7 @@ def main() -> int:
                "seed_source": a.seed_source, "campaign": a.campaign, "index": a.index,
                "grid": a.grid, "hard": hard_desc,
                "reuse": a.reuse, "deposition": not a.no_deposit, "surface": a.surface,
+               "xml_set": a.xml_set,
                "bulk_info": a.bulk_info, "hydro": getattr(a, "hydro", None),
                "events_requested": a.events, "events_written": n,
                "events_tau0_after_tau_min": late,
