@@ -27,6 +27,8 @@ width-weighted average of the 0–3, 3–6 and 6–10 % bins: dN_ch/dη(|η| < 1
 |---|---|
 | `run_samples.sh --out DIR` | the two samples (2D in `DIR/b2d/`, 3D in `DIR/b3d/bulk/`), each job in its own working directory; `--n2d`, `--n3d`, `--jobs2d`, `--cpu-fs`, `--build` |
 | `dndeta.py --data DIR` | the analysis → `results/bulk_2d_vs_3d.json` |
+| `dndeta.py --add-2d KEY DIR` | one more 2D sample (`DIR/b2d/` or `DIR`) added as KEY to that JSON, the rest kept (here `2d_v2`, `2d_v1_gb10`) |
+| `trento_kd_check.py --trento BIN` | TRENTo alone (the build's standalone `trento`, 200 000 events per setting): k and d_min of v1 and v2 over the true 0–10 %, and the scatter of X-SCAPE's 0–10 % cut → `trento_kd_check` in the JSON |
 | `bulk_2d_vs_3d.ipynb` | the figure and the numbers from the JSON (it runs `dndeta.py` only when the JSON is missing and `BULK_2D3D_DATA` is set); tracked with its outputs |
 | `results/` | `bulk_2d_vs_3d.json`, `bulk_2d_vs_3d.png` |
 
@@ -53,7 +55,7 @@ The first version of this comparison (2 December 2026) used iSS's other mode (`h
 of η_s. Its dN/dη(0) = Σ p_T/m_T / 1 = 560.2 ± 2.3 agrees with this sample's 559.0 ± 2.2, but it was compared
 with PHOBOS's |η| < 1 average, 3 % too low for a boost-invariant source (0.92 instead of 0.95 × PHOBOS).
 
-## Results
+## Results (v1)
 
 Measured on an M3 Max (`run_samples.sh` defaults; 2D: 10 jobs of 100 events, free streaming on the
 GPU, 3 December 2026, 233 s; 3D: 30 jobs of 10 events, 2 December 2026). Charged hadrons, statistical
@@ -86,3 +88,40 @@ ratios; right: |η| < 1.6 enlarged, where they are visible. PHOBOS: the 90 % C.L
   (it changes spectra more than the charged multiplicity); TRENTo's 0–10 % comes from its own
   entropy table, not from a PHOBOS-like multiplicity selection. Either can move the 2D number by a
   few per cent, as can the provisional 2D tune (above); the deficit is a model result, not vetted.
+
+## TRENTo's k and d_min: `AuAu_SIMS_2d_AA22_v2.xml`
+
+arXiv:2011.01430 quotes σ_k = 1.05 (the standard deviation of the nucleon fluctuations) and d_min³ = 2.97 fm³.
+TRENTo takes k = 1/σ_k² and d_min. v1 (and `config/jetscape_user_sims.xml`) enter 1.05 and 1.4 directly
+(σ_k ≈ 0.98, d_min³ = 2.74 fm³); `config/AuAu_SIMS_2d_AA22_v2.xml` takes k = 0.907029 and d_min = 1.437426 fm,
+everything else as v1.
+
+On a GB10 (CUDA, 3 December 2026), v1 and v2 with 1000 events each, 10 jobs × 100, seeds 960001–960010
+(164 s per setting), then `dndeta.py --add-2d 2d_v2 DIR_v2 --add-2d 2d_v1_gb10 DIR_v1` and
+`trento_kd_check.py --trento build_gpu/external_packages/trento/src/trento --xscape-cut v1=697.908 v2=712.388`
+(the cuts from the jobs' logs, identical in every job of a setting):
+
+| | events | dN_ch/dη, \|η\| < 1 | / PHOBOS |
+|---|---|---|---|
+| 2D v1, M3 Max (above) | 1000 | 577.9 ± 2.3 | 0.949 |
+| 2D v1, GB10 | 1000 | 570.2 ± 2.4 | 0.936 |
+| 2D v2, GB10 | 1000 | 576.9 ± 2.3 | 0.947 |
+| v1, GB10, the table's selection bias removed | | 573.5 – 574.6 | 0.942 – 0.944 |
+| v2, GB10, the table's selection bias removed | | 574.5 – 575.1 | 0.943 – 0.944 |
+
+(Bias removed assuming dN/dη ∝ (dE/dη)^a, a = 0.75 – 1.)
+
+* **k and d_min hardly move the multiplicity.** Over the true 0–10 % (TRENTo alone, 200 000 events per setting)
+  v2's initial dE/dη is 0.5 % lower, 0.9945 ± 0.0022 (⟨N_part⟩ 335.7 against 336.9): about −3 in dN_ch/dη,
+  below the statistical error of 1000 hydro events.
+* **The hydro samples show v2 − v1 = +6.8 ± 3.3 (+1.2 %)**, from the centrality cut. X-SCAPE's 0–10 % cut comes
+  from a table of 10 000 TRENTo events (`TrentoInitial.cc`), whose cut scatters by about 1.1 %. On the GB10,
+  v1's table cut fell 1.6 % low (10.4 % of the events selected, ⟨dE/dη⟩ × 0.992), v2's 0.9 % high (9.8 %, × 1.004).
+  With that removed both give about 574, 0.94 × PHOBOS. The two samples are uncorrelated (r ≈ 0): other k and
+  d_min give other TRENTo events from the same seeds.
+* **The M3 Max sample has the same cut noise**: v1 there is 7.8 ± 3.3 above v1 on the GB10. Its table comes from
+  other random numbers (libc++'s distributions), and its cut was not recorded. The 2D numbers therefore carry a
+  centrality systematic of about ±0.8 % (±5 in dN_ch/dη); a larger table in `TrentoInitial` (10 000 events are
+  hard-wired) would remove it.
+* v2 is the correct reading of the paper's parameters; at 0–10 % it changes dN_ch/dη by less than the errors,
+  so the comparison with PHOBOS stands (2D about 5 % below, inside the 90 % C.L. band). Model results, not vetted.
