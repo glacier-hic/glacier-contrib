@@ -180,6 +180,72 @@ several jobs at once its GPU is the limit, so the string fill matters less there
 gain is within the batches' noise. (These are two-leg jet events with the liquefier, slower than
 the single-leg events of the Mac tables above.)
 
+## CUDA: 2D jet events per hour on 2 x RTX 3090
+
+Measured 2026-12-03 on the Threadripper 3960X (24 cores / 48 threads, 125 GB) with 2 x RTX 3090
+(24 GB, driver 550, CUDA 12.4), natively (conda env, no container), X-SCAPE `contrib` c7cac737
+(#200 merged), MUSIC4GPU a4fd188, freestream-milne 2e56ac0, iSS 839f33e, js-contrib 4b7ae4c,
+build `USE_CUDA`, `USE_FREESTREAM`, `USE_ROOT`.
+
+**Method.** The campaign setting of the 2+1D page: `run_prod_jet_single.py --user-xml
+../config/AuAu_SIMS_2d_AA22.xml --fs-gpu --reuse 20` with the ten pTHat windows,
+`--parton-ymax 1 --parton-y-mode any --no-bulk-hadrons`, 200 events per job (10 media x 20 jets),
+the driver included (Colorless and the HDF5 files), so the hard part is AA22's, not the Type 3
+settings of the Mac table. J jobs started at once with different seeds, alternately on GPU 0 and 1
+(`CUDA_VISIBLE_DEVICES`), `OMP_NUM_THREADS=3`, `OMP_WAIT_POLICY=passive`; events/h = J x 200 / wall
+time of the slowest job (process wall, startup included). Two grids: the XML's (+-15 fm, 0.2 fm,
+151 x 151) and the 3D chain's transverse grid (`--xml-set IS/grid_max_x=13`, `grid_max_y=13`,
+`grid_step_x=0.3`, `grid_step_y=0.3`: 87 x 87, as the Mac table). All jobs finished, free
+streaming on CUDA in every job, `free_streaming_history_bad` 0 everywhere.
+
+**Startup: share TRENTo's table and LBT's tables.** One job alone (151 x 151):
+
+| | job wall | events/h | peak memory |
+|---|---|---|---|
+| as built (no `BUILD/trento_data`, no `LBT_TABLE_CACHE`) | 104.8 s | 6,870 | 1.73 GB |
+| + `mkdir BUILD/trento_data` | 79.2 s | 9,090 | 1.73 GB |
+| + `LBT_TABLE_CACHE` | 63.7 s | 11,310 | 1.11 GB |
+
+* `jetscape.workdir` links `trento_data` into a job's directory only if the build tree has one. A
+  fresh build has none, so every job made TRENTo's centrality table again (~25 s) in its own
+  directory and threw it away. With an (empty) `BUILD/trento_data` the first job writes the table
+  there and all later jobs read it.
+* `LBT_TABLE_CACHE=<file>` (above, `prod_AuAu_0_10_jet/README.md`): ~15 s and 0.6 GB per job less.
+  The rows below use both.
+
+**Jet events per hour** (3 threads per job, no MPS unless noted):
+
+| jobs at once (per GPU) | 151 x 151 | 87 x 87 | job wall, 87 x 87 | CPU busy | GPU busy (each) |
+|---|---|---|---|---|---|
+| 1 (GPU 0 only) | 11,310 | 11,170 | 64.5 s | 2 % | ~1 % |
+| 2 (1) | 22,330 | 22,490 | 64.0 s | 4 % | ~1 % |
+| 4 (2) | 44,460 | 45,510 | 63.3 s | 9 % | 1-6 % |
+| 8 (4) | 85,700 | 87,190 | 66.1 s | 17 % | 4-5 % |
+| 16 (8) | 160,380 | 165,720 | 69.5 s | 33 % | 8-19 % |
+| 24 (12) | 219,850 | 237,240 | 72.8 s | 49 % | 15-21 % |
+| 32 (16) | 257,230 | 270,550 | 85.2 s | 65 % | 13-21 % |
+| 40 (20) | 286,190 | 296,890 | 97.0 s | 82 % | 14-20 % |
+| 48 (24) | 283,090 | 307,720 | 112.3 s | 95 % | 23-25 % |
+| 48 (24), `--mps` (one daemon per GPU) | 298,030 | **321,130** | 107.6 s | 97 % | 15-26 % |
+| 56 (28) | 297,100 | | | 97 % | ~30 % |
+
+(CPU and GPU busy from `vmstat` / `nvidia-smi` every 2 s; the CPU column is the 87 x 87 run's.)
+
+* **The CPU is the limit, not the GPUs.** A 2D job keeps about one core busy (the showers, LBT,
+  Colorless); free streaming and MUSIC are a few % of a GPU. Throughput grows linearly to 16 jobs and
+  flattens once the 48 hardware threads are full (40-48 jobs; SMT adds ~10 %). The second GPU is
+  not needed for 2D: it only halves the GPU's share of each job's time.
+* **Threads per job do not matter** at 48 jobs (151 x 151: 1 / 2 / 3 threads 283,280 / 283,440 /
+  283,090), as expected with the CPU full. **MPS** adds 5 % at 48 jobs on both grids.
+* **The grid hardly matters:** the same rate up to 16 jobs, +4-9 % for 87 x 87 at 24-48 jobs.
+  Free streaming per medium 0.14 s (87 x 87) and 0.31 s (151 x 151) for one job, ~0.5-1 s at
+  48 jobs (Landau matching on busy CPUs).
+* **Memory:** 0.64 GB per job (87 x 87), 1.14 GB (151 x 151), with the LBT cache; 48 jobs fit
+  easily in 125 GB.
+* **Against the M3 Max:** one job here takes 64 s for 200 events where the Mac needs 41 s
+  (runJetscape without the driver, Type 3 settings; the Mac's cores are faster). The machine filled
+  with jobs gives **~308,000 events/h (321,000 with MPS)**, about twice the Mac's 157,860 at 10 jobs.
+
 ## Fixes found on the way (branch `music_2d_gpu`)
 
 * **The free-streaming + MUSIC history (X-SCAPE `MusicWrapper.cc`).** With the free-streaming
