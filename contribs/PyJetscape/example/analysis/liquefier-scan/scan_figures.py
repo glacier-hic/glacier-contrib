@@ -522,8 +522,8 @@ def fig3d_rapidity(S, plt, outdir, rng, y="y1p5"):
 
 
 def dphi_coarse(v, edges):
-    """Merge pairs of the stored dphi bins (24 of pi/12 from -pi/2) into 12 of pi/6, shifted by one
-    fine bin (dphi is periodic) so that a bin is centred on 0 and one on pi: -> (v (.., 12) as
+    """Merge pairs of the stored dphi bins (48 of pi/24 from -pi/2) into 24 of pi/12, shifted by one
+    fine bin (dphi is periodic) so that a bin is centred on 0 and one on pi: -> (v (.., n // 2) as
     sums, centres, widths)."""
     n = v.shape[-1]
     if n % 2:
@@ -538,7 +538,7 @@ def dphi_coarse(v, edges):
 def fig4_dphi(S, plt, outdir, rng):
     sets = S.settings()
     ed = S.d["dphi_edges"]
-    wdphi, c, w = dphi_coarse(S.d["w_dphi"][:, 0], ed)          # 12 bins of pi/6, one at 0
+    wdphi, c, w = dphi_coarse(S.d["w_dphi"][:, 0], ed)          # 24 bins of pi/12, one at 0
     wdphi_pt, _, _ = dphi_coarse(S.d["w_dphi_pt"][:, 0], ed)
     pte = S.d["ptw_edges"]
     npt = len(pte) - 1
@@ -577,7 +577,7 @@ def fig4_dphi(S, plt, outdir, rng):
     axes[1, 0].set_ylabel("setting − baseline (paired)")
     axes[0, npt].legend(fontsize=7)
     _suptitle(fig, "Fig. 4  Charged wake hadrons at |η − y| < 1 against Δφ, and against Δη (last "
-                 "column), y = 0, all partons (320 events per setting; Δφ bins of π/6, one centred on the parton; "
+                 "column), y = 0, all partons (320 events per setting; Δφ bins of π/12, one centred on the parton; "
                  "errors: bootstrap over jobs)",
                  x=0.01, ha="left")
     fig.savefig(os.path.join(outdir, "fig4_dphi.png"))
@@ -815,7 +815,7 @@ def fig4_deta(S, plt, outdir, rng):
     axes[0, 0].set_ylabel("wake dN_ch/dΔη, per event")
     axes[1, 0].set_ylabel("setting / baseline (paired)")
     _suptitle(fig, "Fig. 4e  Charged wake hadrons (jet − bg, sampled, after decays) against Δη = η − "
-              "y_gun, all p_T and Δφ, all partons; bins of 0.5, one centred on the parton; errors: "
+              "y_gun, all p_T and Δφ, all partons; bins of 0.25, one centred on the parton; errors: "
               "bootstrap over jobs; ratio where the baseline > 5 % of its peak and the ratio's error < 0.25",
               x=0.01, ha="left")
     fig.savefig(os.path.join(outdir, "fig4e_deta.png"))

@@ -173,8 +173,9 @@ mass-ordered):
 - **The noise of the first run is gone.** With a background per job and a random φ per event the
   background's shared sampling noise no longer lands at the same Δφ: bootstrapping jobs and events give
   the same errors (ratio 1.06; first run 3), the away side of the wake is smooth (±0.04 per π/6 bin at
-  0–0.5 GeV against ±0.16), and the Δη profile at y = 0 is symmetric (2.10 and 2.13 charged hadrons on
-  the two sides). Same events, hydro runs and disk as the first run.
+  0–0.5 GeV against ±0.16), so the figures now use bins half as wide as the first run's (Δφ π/12, Δη
+  0.25), and the Δη profile at y = 0 is symmetric (2.66 and 2.56 charged hadrons in 0.125 < |Δη| < 1.125
+  on the two sides). Same events, hydro runs and disk as the first run.
 - **The conclusions of the first run hold:** e_threshold is the knob that matters (±1 GeV moves −27 /
   +13 % of the fluid's gain and −32 / +15 % of the wake's hadrons, +23 / −12 % of the fragments in R < 0.4;
   fragments + wake agree between thresholds only at R ≈ 1); of the deposition-only settings τ_delay 0.5
@@ -202,7 +203,7 @@ mass-ordered):
   e_threshold 3.0, again larger out of plane than in plane (fluid +20 ± 5 against +6 ± 6 %, near side +23 ±
   6 against +8 ± 6 %; first run +27 ± 7 against +6 ± 3 % with 4 backgrounds): about 2σ, a hint.
 - **The wake's direction in η** at y = 1.5: its momentum rapidity ends 0.10 below the gun's and its
-  hadrons' η centroid 0.05 ± 0.03 below (2.13 against 1.84 hadrons on the two sides of the parton): the
+  hadrons' η centroid 0.04 ± 0.03 below (2.60 against 2.32 hadrons on the two sides of the parton): the
   wake leans toward mid-rapidity in every frame.
 - The droplets made before the energy loss starts (below) are 7.5 % of the baseline's droplet energy here.
 

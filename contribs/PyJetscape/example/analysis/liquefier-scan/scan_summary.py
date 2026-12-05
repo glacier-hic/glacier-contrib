@@ -79,9 +79,9 @@ for p in (LFT, ANA) + ((PYJ,) if os.path.isdir(os.path.join(PYJ, "jetscape")) el
 PROF_TAUS = (2.0, 4.0, 8.0)
 ETA_WIDE = 2.5            # |eta_s - y_gun| window of the wake's E, Pz and energy centroid
 MAP_TAUS = (2.0, 4.0, 8.0)
-DPHI_EDGES = np.linspace(-np.pi / 2, 3 * np.pi / 2, 25)
+DPHI_EDGES = np.linspace(-np.pi / 2, 3 * np.pi / 2, 49)   # pi/24; figures merge pairs, one at 0
 PTW_EDGES = np.array([0.0, 0.5, 1.0, 2.0, 4.0, 20.0])
-ETA_EDGES = np.arange(-5.25, 5.26, 0.5)          # a bin centred on the parton (eta - y_gun = 0)
+ETA_EDGES = np.arange(-5.125, 5.13, 0.25)        # a bin centred on the parton (eta - y_gun = 0)
 PT_EDGES = np.array([0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0])
 PTF_EDGES = np.array([0.0, 1.0, 2.0, 4.0, 6.0, 10.0, 15.0, 20.0, 30.0, 45.0])
 SPECIES = (("pi", 211), ("K", 321), ("p", 2212))
