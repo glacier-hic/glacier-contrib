@@ -5,7 +5,7 @@
 #
 #   ./run_scan.sh list [SETTING...]          # the jobs (nothing runs)
 #   ./run_scan.sh xml                        # the variant user XMLs -> $OUT/xml
-#   ./run_scan.sh pilot                      # baseline, one background, y = 0: prod + hadronize
+#   ./run_scan.sh pilot                      # baseline, y = 0, 4 jobs: prod + hadronize
 #   ./run_scan.sh prod [SETTING...]          # the production (default: every setting), GPUs
 #   ./run_scan.sh hadronize [SETTING...]     # the hadron files of finished jobs, CPU
 #   ./run_scan.sh all [SETTING...]           # prod, then hadronize
@@ -21,22 +21,26 @@
 #   e_threshold_1p0  <Liquefier><e_threshold> 1.0                                                y0
 #   e_threshold_3p0  <Liquefier><e_threshold> 3.0                                                y0
 #
-# A job: one background (seed), one parton species, one direction, one rapidity; the partons
-# pT in PTS (default 20,40 GeV), PER events per pT (default 10), so 20 events, one background
-# reused for all of them.  Per setting and y group: NBG backgrounds (seeds SEED0, SEED0+1, ...;
-# the same for every setting, species and direction) x 2 species (u quark 2, gluon 21) x 2
-# directions (phi = 0 and pi/2 in the lab; in-plane / out-of-plane is decided afterwards
-# against each background's participant plane).  The PGun uses grid point i mod K and the
+# A job: one background (seed), one parton species, one rapidity; the partons' pT in PTS
+# (default 20,40 GeV), PER events per pT (default 10), so 20 events, one background reused for
+# all of them.  PHI=random (default): every event's phi is random (PGun <phi>random</phi>, from
+# the seed and the event number, so event i of a job has the same phi in every setting), and
+# every job has its own background: per setting and y group 2 species (u quark 2, gluon 21) x
+# NJOB seeds (quarks SEED0 .. SEED0+NJOB-1, gluons the next NJOB), the same in every setting.
+# PHI=fixed: the first scan's layout, NBG backgrounds (SEED0, SEED0+1, ...) shared by 2 species x
+# 2 directions (phi = 0 and pi/2 in the lab).  In-plane / out-of-plane is decided afterwards
+# against each background's participant plane.  The PGun uses grid point i mod K and the
 # showers' random numbers follow the events in order, so a job has one rapidity: every setting
 # then has the baseline's events one to one (settings acting after the energy loss: the same
 # showers and droplets; e_threshold: the same events and backgrounds).
 #
-# Output: $OUT/<setting>/<y>/<q|g>_phi<0|90>/gun_seed<seed>.{h5,json,xml,_particlize.h5,
+# Output: $OUT/<setting>/<y>/<q|g>/gun_seed<seed>.* (PHI=fixed: <q|g>_phi<0|90>/), {h5,json,xml,_particlize.h5,
 # _hadrons_*.h5}, logs next to them (<stem>.log, <stem>_hadronize.log).  A job whose .json and
 # particlize file exist is skipped, so the same command resumes; hadronize.py --skip-complete
 # likewise.
 #
-# Environment (defaults): OUT (/data/liquefier_scan), SEED0 (81001), NBG (4), PTS (20,40), PER
+# Environment (defaults): OUT (/data/liquefier_scan), PHI (random), NJOB (8), SEED0 (81001), NBG (4,
+# PHI=fixed), PTS (20,40), PER
 # (10), JPG jobs per GPU (8), NGPU (2), OMP (3), STAGGER seconds between starts on a GPU (10),
 # HJOBS hadronization jobs at once (12), HOMP their threads (2), OVERSAMPLE (100), NFRAG (20),
 # SHARED_SEEDS (1: the hadronization seeds shared by all settings, hadronize.py --seed-uuid),
@@ -58,6 +62,9 @@ MAKE_XML=$EX/analysis/zjet/wake_scan/make_xml.py
 OUT=${OUT:-/data/liquefier_scan}
 SEED0=${SEED0:-81001}
 NBG=${NBG:-4}
+PHI=${PHI:-random}
+NJOB=${NJOB:-8}
+case $PHI in random|fixed) ;; *) echo "PHI must be random or fixed, not $PHI" >&2; exit 2 ;; esac
 PTS=${PTS:-20,40}
 PER=${PER:-10}
 JPG=${JPG:-8}
@@ -113,13 +120,24 @@ make_xmls() {
   done
 }
 
-# one line per job: "DIR SEED SETTING YGROUP PID PHI" (NBG_ONLY / YGROUP_ONLY narrow it)
+# one line per job: "DIR SEED SETTING YGROUP PID PHI" (NBG_ONLY / YGROUP_ONLY narrow it; with
+# PHI=random NBG_ONLY is the number of seeds per species)
 jobs_of() {
-  local s ys y sp d b nbg=${NBG_ONLY:-$NBG}
+  local s ys y sp d b i nbg=${NBG_ONLY:-$NBG} nj=${NBG_ONLY:-$NJOB}
   for s in "$@"; do
     read -r _ _ ys <<< "$(setting "$s")"
     for y in ${ys//,/ }; do
       [ -n "${YGROUP_ONLY:-}" ] && [ "$y" != "$YGROUP_ONLY" ] && continue
+      if [ "$PHI" = random ]; then
+        i=0
+        for sp in $SPECIES; do
+          for b in $(seq 0 $((nj - 1))); do
+            echo "$OUT/$s/$y/${sp%%:*} $((SEED0 + i * NJOB + b)) $s $y ${sp##*:} random"
+          done
+          i=$((i + 1))
+        done
+        continue
+      fi
       for sp in $SPECIES; do
         for d in $DIRS; do
           for b in $(seq 0 $((nbg - 1))); do
@@ -201,7 +219,7 @@ hadronize() {
     done_job "$dir" "$seed" || continue
     su=()
     # SHARED_SEEDS=1: the sampling and fragmentation seeds from a UUID fixed by (y group, species,
-    # direction, seed), the same for every setting, instead of each job's random file UUID: the
+    # direction (PHI=fixed), seed), the same for every setting, instead of each job's random file UUID: the
     # settings then draw the same random numbers (and, with --correlated, the same hadrons where
     # their surfaces agree), so a setting minus the baseline keeps only what the setting changed
     [ "$SHARED_SEEDS" = 1 ] && su=(--seed-uuid "$(seed_uuid "$y/$(basename "$dir")/$seed")")
@@ -220,9 +238,9 @@ check() {
   jobs_of "$@" | while read -r dir seed s _; do
     done_job "$dir" "$seed" || continue
     local set frame; read -r set frame _ <<< "$(setting "$s")"
-    python - "$dir/gun_seed$seed.xml" "$dir/gun_seed$seed.json" "$EXPECT_TSTART" "$EXPECT_GRID" "$frame" "$set" <<'PY' || true
+    python - "$dir/gun_seed$seed.xml" "$dir/gun_seed$seed.json" "$EXPECT_TSTART" "$EXPECT_GRID" "$frame" "$set" "$PHI" <<'PY' || true
 import json, sys, xml.etree.ElementTree as ET
-xml, js, tstart, grid, frame, setting = sys.argv[1:]
+xml, js, tstart, grid, frame, setting, phi = sys.argv[1:]
 r = ET.parse(xml).getroot()
 def val(path):
     e = r.find(path)
@@ -241,6 +259,8 @@ if val("Liquefier/CausalLiquefier/frame") != frame:
 if setting != "-":
     path, v = setting.split("=")
     want(path, v)
+if phi == "random" and (val("Hard/PGun/phi") or "").lower() != "random":
+    bad.append(f"Hard/PGun/phi = {val('Hard/PGun/phi')}, not random")
 edge = json.load(open(js)).get("events_hit_edge", {})
 if any(edge.values()):
     bad.append(f"events_hit_edge {edge}")
@@ -255,7 +275,9 @@ sets=("$@"); [ ${#sets[@]} -gt 0 ] || read -r -a sets <<< "$ALL_SETTINGS"
 case $cmd in
   list) jobs_of "${sets[@]}" | while read -r l; do echo "$l $(done_job ${l%% *} $(echo "$l" | cut -d' ' -f2) && echo done || echo todo)"; done ;;
   xml) make_xmls ;;
-  pilot) make_xmls; NBG_ONLY=1 YGROUP_ONLY=y0 prod baseline; NBG_ONLY=1 YGROUP_ONLY=y0 hadronize baseline ;;
+  pilot) # baseline, y = 0: PHI=random 2 species x 2 seeds, PHI=fixed one background (2 x 2 directions)
+    np_=1; [ "$PHI" = random ] && np_=2
+    make_xmls; NBG_ONLY=$np_ YGROUP_ONLY=y0 prod baseline; NBG_ONLY=$np_ YGROUP_ONLY=y0 hadronize baseline ;;
   prod) make_xmls; prod "${sets[@]}" ;;
   hadronize) hadronize "${sets[@]}" ;;
   all) make_xmls; prod "${sets[@]}"; hadronize "${sets[@]}" ;;
