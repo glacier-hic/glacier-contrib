@@ -131,9 +131,17 @@ observables (yields, dphi correlations) are good to 5-10 %; the hadron wake is 1
 narrow in Delta y (the 3D wake's longitudinal flow broadens its emission), which a hadron-level
 smearing in y with sigma ~ 0.3 should fix; jets more than ~2 units apart need eta-bin legs.
 
-Next: the hadron-level width correction (calibrate here, test on held-out cases), a
-tau-dependent sigma_r, the p^eta(eta_d) term of M1, viscous terms in the solver, eta-bin legs,
-then validation steps 4-5 (PythiaGun, the dijet observable).
+**Why Delta y is narrower** (`diag_width.py`, 40 GeV gluons): the fluid's eta_s width matches
+3D; the hadron width is lost at freeze-out. The 3D wake flows longitudinally (y_L ~ kappa
+(eta_s - eta_c), kappa 0.42 at 4 fm/c, 0.14 at 8) and tilts the freeze-out surface in eta_s;
+both broaden the emission, more for low m_T (extra variance ~1/m_T: 0.13, 0.06, 0.024 in the pT
+bins 0.5-1, 1-2, 2-4 GeV, alike in every case). Removing them from the 3D surfaces closes the gap
+above 2 GeV and about half of it below.
+
+**Decision (2026-12-05):** the method is used with these known deficits: eta-integrated
+observables (yields, dphi correlations) at 5-10 %, Delta eta distributions with the width
+caveat, jets more than ~2 units apart out of scope. A width correction (rapidity smearing with
+sigma_c^2 ~ 0.10 GeV / m_T) and the other improvements are optional. Next: validation steps 4-5.
 
 ## Known limitations
 
