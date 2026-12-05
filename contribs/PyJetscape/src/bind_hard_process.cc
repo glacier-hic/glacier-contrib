@@ -14,8 +14,14 @@
  *   PYTHIA_ISR_GUN_HAS_PTHAT_BINS  True if X-SCAPE's PythiaIsrGun (the ISR hard
  *                             process) has <pTHatBins>; pythia_gun_bins then takes it too
  *   PGUN_HAS_POINTS           True if X-SCAPE's PGun has <rapidity>, <phi> and <points>
+ *   PGUN_HAS_RANDOM_PHI       True if it also has <phi>random</phi> (a phi per event)
  *                             (several (pT, y) points, event i using point i mod K)
  *   pgun_points(task)         PGun's points, the current event's point, phi, parID
+ *                             (also for PGunDiJet: its trigger's (pT, y) points)
+ *   PGUN_HAS_DIJET            True if X-SCAPE has PGunDiJet (two objects back to back:
+ *                             a dijet, or a photon / Z and its recoil parton)
+ *   pgun_dijet(task)          PGunDiJet's settings, points (pT1, y1, pT2, dy), and the
+ *                             current event's trigger, recoil and (Z) muons
  *   PYTHIA_GUN_HAS_PTHAT_BINS True if X-SCAPE's PythiaGun has <pTHatBins>. An older
  *                             PythiaGun ignores the element and runs pTHatMin-pTHatMax
  *                             only, so a driver that writes it must check this.
@@ -54,6 +60,9 @@
 #include "JetScapeParticles.h"
 #include "JetScapeTask.h"
 #include "PGun.h"
+#if __has_include("PGunDiJet.h")
+#include "PGunDiJet.h"
+#endif
 #include "PythiaGun.h"
 #include "PythiaIsrGun.h"
 
@@ -90,14 +99,84 @@ void bind_hard_process(py::module_ &m) {
         d["active"] = gun->GetActivePoint();
         d["points"] = pts;
         d["phi"] = gun->GetPhi();
+#ifdef PGUN_HAS_RANDOM_PHI
+        d["random_phi"] = gun->IsRandomPhi();
+        d["phi_event"] = gun->GetEventPhi();
+#else
+        d["random_phi"] = false;
+        d["phi_event"] = gun->GetPhi();
+#endif
         d["parID"] = gun->GetParID();
         return d;
       },
       py::arg("task"),
       "PGun's (pT, rapidity) points (<points>, else the one of <pT>/<rapidity>), the "
-      "current event's point (i mod K), phi and parID.");
+      "current event's point (i mod K), phi (the fixed <phi>), random_phi and phi_event "
+      "(the current event's phi), and parID.");
+#ifdef PGUN_HAS_RANDOM_PHI
+  m.attr("PGUN_HAS_RANDOM_PHI") = true;
+#else
+  m.attr("PGUN_HAS_RANDOM_PHI") = false;
+#endif
 #else
   m.attr("PGUN_HAS_POINTS") = false;
+  m.attr("PGUN_HAS_RANDOM_PHI") = false;
+#endif
+#ifdef PGUN_HAS_DIJET
+  m.attr("PGUN_HAS_DIJET") = true;
+  m.def(
+      "pgun_dijet",
+      [](std::shared_ptr<JetScapeTask> task) {
+        auto gun = std::dynamic_pointer_cast<PGunDiJet>(task);
+        if (!gun)
+          throw std::invalid_argument("pgun_dijet: not a PGunDiJet: " +
+                                      (task ? task->GetId() : std::string("None")));
+        auto obj = [](const PGunDiJet::Object &o) {
+          py::dict d;
+          d["id"] = o.id;
+          d["pt"] = o.pt;
+          d["y"] = o.y;
+          d["phi"] = o.phi;
+          return d;
+        };
+        py::list pts;
+        for (int k = 0; k < gun->GetNPoints(); ++k)
+          pts.append(py::make_tuple(gun->GetPointPt(k), gun->GetPointRapidity(k),
+                                    gun->GetPointRecoilPt(k), gun->GetPointDy(k)));
+        const auto &lep = gun->GetEventLeptons();
+        py::array_t<double> leptons({py::ssize_t(lep.size()), py::ssize_t(5)});
+        auto L = leptons.mutable_unchecked<2>();
+        for (size_t i = 0; i < lep.size(); ++i)
+          for (int j = 0; j < 5; ++j)
+            L(i, j) = lep[i][j];
+        py::dict d;
+        d["trigger_id"] = gun->GetTriggerId();
+        d["recoil_id"] = gun->GetRecoilIdSetting();
+        d["recoil_auto"] = gun->GetRecoilIdSetting() == 0;
+        d["boson"] = gun->IsBosonTrigger();
+        d["fire"] = gun->GetFireName();
+        d["recoil_xj"] = gun->GetRecoilXJ() > 0 ? py::cast(gun->GetRecoilXJ()) : py::none();
+        d["n_points"] = gun->GetNPoints();
+        d["points"] = pts;
+        d["active"] = gun->GetActivePoint();
+        d["phi"] = gun->GetPhi();
+        d["random_phi"] = gun->IsRandomPhi();
+        d["trigger"] = obj(gun->GetEventTrigger());
+        d["recoil"] = obj(gun->GetEventRecoil());
+        d["leptons"] = leptons;
+        return d;
+      },
+      py::arg("task"),
+      "PGunDiJet's settings and the current event: trigger_id (1..5, -1..-5, 21, 22 "
+      "photon, 23 Z), recoil_id (0 = auto: q -> qbar, g -> g), recoil_auto, boson, fire "
+      "('both', 'first', 'second'), recoil_xj (None unless <recoil><xJ>), the points "
+      "(pT1, y1, pT2, dy) with n_points and the current event's point active, phi / "
+      "random_phi as PGun; the current event's trigger and recoil {id, pt, y, phi} (the "
+      "recoil at phi + pi, y1 + dy; with <fire> first or second only one of them is in "
+      "the event) and, for a Z trigger, its muons (2, 5): pid, px, py, pz, E (mu- first; "
+      "(0, 5) otherwise), the layout of pythia_gun_trigger's leptons.");
+#else
+  m.attr("PGUN_HAS_DIJET") = false;
 #endif
 #ifdef PYTHIAGUN_HAS_PTHAT_BINS
   m.attr("PYTHIA_GUN_HAS_PTHAT_BINS") = true;
