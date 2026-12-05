@@ -290,6 +290,26 @@ mass-ordered):
   η-separated dijet observable (a dip at the subleading jet's Δη growing with the gap), but in CMS's p<sub>T</sub>
   bins only −0.04 ± 0.02 per dijet at 1–2 GeV (−0.28 ± 0.06 at 0.5–1 GeV, gap 1.5–2): this wake is soft. A
   toy (RHIC, 20–40 GeV partons, wakes assumed to add); the LHC case needs PGunDiJet on an LHC background.
+  - **The toy as a closure test of the CMS method** (notebook section 3b; the input depletion is known, the
+    wakes are assumed to add). The method does what it is built for: the subleading jet's depletion comes out
+    as a dip at Δη ≈ −gap, the leading jet's own wake and fragments cancel exactly (they do not depend on the
+    gap), and the bump at Δη ≈ 0 is an artefact of the small-gap reference R<sub>sym</sub>, which holds the
+    subleading jet's depletion under the leading peak (the paper's reading of HYBRID's enhancement).
+  - **It recovers only part of the wake.** extracted = (T<sub>asym</sub> − S<sub>asym</sub>) − (T<sub>sym</sub>
+    − S<sub>sym</sub>), with T the subleading jet's depletion in the window −2.4 < Δη < −0.6 and S in the
+    sideband 1.5 < Δη < 2.5 (× the window's width); ideal would be T<sub>asym</sub>. (1) R<sub>sym</sub> is not
+    wake-free: its depletion at Δη ≈ 0 is broad (±1.5 below 1 GeV) and reaches into the window, so subtracting
+    it removes −0.17 (0–0.5 GeV) / −0.13 (0.5–1 GeV) per dijet of signal, the same for every gap. (2) Below
+    0.5 GeV it also reaches the sideband (−0.12), lowering R<sub>sym</sub>'s background and partly compensating.
+    Recovered: 65 ± 10 % and 69 ± 12 % at 0.5–1 GeV (gaps 1–1.5, 1.5–2); 80–90 % ± 35 % at 0–0.5 GeV (the two
+    terms cancel by luck); ≈ 85 % ± 40 % at 1–2 GeV (noise). The window itself holds 56–84 % of the
+    subleading jet's whole near-side depletion below 1 GeV. The wider (softer) the wake, the larger the bias.
+  - **What it means:** comparing models with the data through the same procedure (as CMS does with HYBRID and
+    CoLBT) carries the bias in both; an absolute diffusion-wake strength from the data needs a model-dependent
+    correction, which the pp subtraction does not supply (pp has no wake). Not tested here: that two wakes in
+    one fluid add (PGunDiJet `<fire>first|second`), that one shifted map describes both jets (jet 2's wake from
+    y = 1.5 doubles the dip), and real-data effects (selection and quenching biases per gap class, p<sub>T</sub>
+    imbalance, flow correlations).
 
 ## Results of the first run (4 December 2026; φ = 0, π/2, 4 backgrounds)
 
