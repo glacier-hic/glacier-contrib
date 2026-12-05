@@ -333,7 +333,7 @@ def test_smooth_phi_integrates_to_smooth_cf():
     cells[:, 13] = 0.136
     phis = np.linspace(0, 2 * np.pi, 181)[:-1]
     s = sp.spectra_phi(cells, 0.3, phis, backend="numpy")
-    sp.scf.Y_HALF, sp.scf.NY = 1e-6, 1
+    sp.scf.Y_HALF, sp.scf.NY, sp.scf.PT_GRID = 1e-6, 1, sp.PT_GRID
     ref = sp.scf.spectra(cells, 0.3, backend="numpy")
     assert np.allclose(s.sum(-1) * (2 * np.pi / 180), ref, rtol=1e-10)
 

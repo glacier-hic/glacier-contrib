@@ -51,36 +51,51 @@ Compared (`compare.py`):
 
 ## The runs
 
-| case | gun | note |
-|---|---|---|
-| `gluon_y0` | gluon, pT 60 GeV, y 0 | the basic case: M1 ~ 0 |
-| `gluon_y1p5` | gluon, 60 GeV, y 1.5 | forward: M1 and the shift of the wake |
-| `quark_y0` | u quark, 60 GeV, y 0 | quark against gluon |
-| `dijet_dy1p25` | gluon pair, 100 GeV, y 0 and -1.25 (PGunDiJet) | two wakes, the CMS-like separation |
-| `dijet_dy2p5` | gluon pair, 100 GeV, y 1.25 and -1.25 | wakes far apart in eta: the Gram-Charlier limit |
+RHIC: 0-10 % Au+Au 200 GeV (`config/AuAu_SIMS_2d_AA22_v2.xml`), partons at the wake scan's
+energies (20, 40 GeV) and a 60 GeV stress case.
 
-Common: 0-10 % Au+Au 200 GeV (`config/AuAu_SIMS_2d_AA22_v2.xml`), phi random per event, one
-background per event, `--m2 both` (both routes on the same events), `--correlated --oversample
-OVERSAMPLE`, 3D grid |eta_s| < 5 in cells of 0.2 (the 2D XML's transverse grid, +-15 fm in 0.2),
-the liquefier's settings of the XML (Bjorken frame, tau_delay 1 fm/c).
+| case | gun | events | what it tests |
+|---|---|---|---|
+| `gluon20_y0`, `gluon40_y0` | gluon 20 / 40 GeV, y 0 | 20 each | the basic case; the non-linearity grows with the deposit |
+| `quark20_y0`, `quark40_y0` | u quark 20 / 40 GeV, y 0 | 10 each | quark against gluon |
+| `gluon40_y1p5` | gluon 40 GeV, y 1.5 | 10 | M1 != 0, the wake's forward shift |
+| `dijet40_dy1p25` | gluon pair 40 GeV, y 0 and -1.25 (PGunDiJet) | 10 | two overlapping wakes |
+| `dijet40_dy2p5` | gluon pair 40 GeV, y 1.25 and -1.25 | 10 | wakes far apart: the limit of one Gram-Charlier basis |
+| `dijet40_dy2p5_m3` | the same with `--moments 3` (D+, D- legs) | 10 | does M3 help |
+| `gluon60_y0` | gluon 60 GeV, y 0 | 10 | stress test of linearity |
+
+Common: phi random per event, one background per event, `--m2 both` (both routes on the same
+events), surfaces, droplets and fields at tau = 2, 3, 4, 6, 8 fm/c, `--correlated --oversample
+20` (the sampled cross-check), hadrons kept at |eta| < 3; 3D grid |eta_s| < 5 in cells of 0.2
+(the 2D XML's transverse grid, +-15 fm in 0.2); the liquefier's settings of the XML (Bjorken
+frame, tau_delay 1 fm/c).  The 3D reference is boost-invariant by construction, so these runs
+test the projection and the rebuild, not the finite rapidity plateau of a real RHIC medium
+(which matters at y = 1.5).
 
 ```bash
 conda activate js_fno
 export JETSCAPE_BUILD=<X-SCAPE wake_in_2d build> XSCAPE=<its source tree>
-CASES=gluon_y0 NEV=2 OVERSAMPLE=10 OUT=/tmp/l2d ./make_data.sh      # pilot (~6 min)
-OUT=/data/liquefier_in_2d NEV=20 ./make_data.sh                      # every case
-STAGE=figs OUT=/data/liquefier_in_2d ./make_data.sh                  # only the figures
+CASES=gluon20_y0 NEV=2 OVERSAMPLE=5 OUT=/tmp/l2d ./make_data.sh     # pilot (~3 min)
+OUT=/data/liquefier_in_2d ./make_data.sh                            # every case (~1.5 h)
+STAGE=figs OUT=/data/liquefier_in_2d ./make_data.sh                 # only the figures
 ```
 
 Per case `$OUT/<case>/`: the 2D job's hadron files (`*_hadrons_<tag>.h5`), `*_surfaces.h5`
-(surfaces, droplets, fields at tau = 2, 3, 4, 6, 8), `*_ref3d.h5` and
-`*_ref3d_hadrons_{bulk_jet,bulk_bg}.h5`, `*_smooth2d.npz`; the figures and `summary.json` in
-`$OUT/figs/`.
+(surfaces, droplets, fields), `*_ref3d.h5` and `*_ref3d_hadrons_{bulk_jet,bulk_bg}.h5`,
+`*_smooth2d.npz`, the logs; the figures and `summary.json` in `$OUT/figs/`.
 
-Cost (GB10, CUDA): the 2D job ~5 s per event (background, five 2D legs, iSS on six surfaces,
-Colorless); the 3D replay ~2 min per event (two 3+1D MUSIC runs on 150 x 150 x 50 cells from
-tau0, the moments, iSS and the phi-resolved smooth Cooper-Frye of two 3D surfaces); the 2D fold
-~20 s per event.
+Cost (GB10, CUDA; measured): the 2D job ~5 s per event with the fields and both routes; the 3D
+replay 40 s per event alone, **33 s per event with 4 replays at once** (`JOBS3D`, default 4; ~15
+GB each): two 3+1D MUSIC runs of 150 x 150 x 50 cells from tau0 (15 s), reading the stored
+evolution (5 s), the moments on the GPU (1 s), the phi-resolved smooth Cooper-Frye of two 3D
+surfaces (17 s; float32 terms with float64 chunk sums, 2e-6 of the wake), iSS with 20 samples
+(2 s); the 2D fold ~10 s per event.  Every case: ~1.5 h.
+
+For comparison, production (not these scripts; 40 GeV gluon, 10 events per job, one background
+per 5 events, 1 iSS sample): the 3D two-stage chain (3dMCGlauber + 3+1D MUSIC, jet leg restarted
+from the background's checkpoint) 5.9 s per event alone, 3.5 s per event with 4 jobs (~1000
+events/h, 5.9 GB per job); the 2D moment legs 1.9 s and 0.9 s (~4100 events/h, 1.5 GB per job):
+a factor 3-4 at RHIC.
 
 ## Figures (`compare.py`, per case)
 

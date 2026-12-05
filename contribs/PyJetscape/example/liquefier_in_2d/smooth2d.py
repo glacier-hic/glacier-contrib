@@ -26,7 +26,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "..", "python"))
 
-from smooth_phi import PT_GRID, SPECIES, spectra_phi  # noqa: E402
+from smooth_phi import PT_GRID, SPECIES, GPUSurface, scf, spectra_phi  # noqa: E402
+
+
+def _gpu():
+    return scf._cuda()
 
 #: dphi to the parton: 24 bins of pi/12, one centred on the parton (as the liquefier scan)
 DPHI = np.arange(-11, 13) * np.pi / 12
@@ -41,8 +45,10 @@ def main(argv=None):
     p.add_argument("stem")
     p.add_argument("--sigma-r", type=float, default=wake2d.SIGMA_R_DEFAULT, dest="sigma_r")
     p.add_argument("--y-range", default="-3,5", dest="y_range")
-    p.add_argument("--dy", type=float, default=0.2)
+    p.add_argument("--dy", type=float, default=0.25)
     p.add_argument("--delta-max", type=float, default=4.0, dest="delta_max")
+    p.add_argument("--y-half", type=float, default=3.2, dest="y_half",
+                   help="only |y - y_gun| <= this (default 3.2, as ref3d.py); 0 outside")
     p.add_argument("--n-delta", type=int, default=81, dest="n_delta")
     p.add_argument("--events", type=int, default=None)
     p.add_argument("--backend", default="auto", choices=("auto", "torch", "numpy"))
@@ -84,14 +90,21 @@ def main(argv=None):
                     em[tag] = bg_cache[key]
                     continue
                 c = cells(tag, unit)
-                em[tag] = np.array([spectra_phi(c, float(d), phi0 + DPHI, backend=a.backend)
-                                    for d in delta])
+                if a.backend != "numpy" and _gpu():
+                    g = GPUSurface(c, phi0 + DPHI)
+                    em[tag] = np.array([g.spectra(float(d)) for d in delta])
+                    del g
+                else:
+                    em[tag] = np.array([spectra_phi(c, float(d), phi0 + DPHI, backend=a.backend)
+                                        for d in delta])
                 if tag == "bulk_bg":
                     bg_cache = {key: em[tag]}
+            y_gun = float(ev["gun_y"][i]) if "gun_y" in ev else 0.0
+            inside = np.abs(y - y_gun) <= a.y_half + 1e-9
             for r, legs in routes.items():
                 for tag in ["bulk_bg"] + legs:
-                    res[r][i] += wake2d.fold_2d(em[tag], delta, tag, y, eta_c, eta_var,
-                                                a.sigma_r, n_max, m2=r)
+                    res[r][i, inside] += wake2d.fold_2d(em[tag], delta, tag, y[inside], eta_c,
+                                                        eta_var, a.sigma_r, n_max, m2=r)
             print(f"smooth2d: event {i + 1}/{n_ev}, eta_c {eta_c:+.3f}, eta_var {eta_var:.3f}",
                   flush=True)
     np.savez_compressed(out, **{f"wake_{r}": v for r, v in res.items()}, y=y, pt=PT_GRID,

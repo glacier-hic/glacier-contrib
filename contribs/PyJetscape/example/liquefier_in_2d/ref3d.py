@@ -48,7 +48,7 @@ scf = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(scf)
 sys.path.insert(0, HERE)
 from smooth2d import DPHI  # noqa: E402
-from smooth_phi import spectra_phi  # noqa: E402
+from smooth_phi import PT_GRID, GPUSurface, spectra_phi  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location(
     "_replay", os.path.join(EXAMPLE, "liquefier_frame_test", "liquefier_replay.py"))
@@ -110,6 +110,61 @@ def ttt(frame, etas, pressure):
     return (e + p) * utau2 - p
 
 
+def moments(arr_j, arr_b, etas, taus, eta_c, taus_keep, pressure, src, backend="auto"):
+    """The eta_s moments about eta_c of the jet leg minus the background in tau T^{tau tau}
+    (ideal part): summed over the plane per frame (3, ntau) [GeV], and per cell at the frames
+    nearest taus_keep (len(taus_keep), 3, nx, ny) [GeV/fm^2].  On the GPU (torch) when there."""
+    n = len(taus)
+    keep = {int(np.argmin(np.abs(taus - t))): j for j, t in enumerate(taus_keep)}
+    maps = np.zeros((len(taus_keep), 3, arr_b.shape[1], arr_b.shape[2]), np.float32)
+    cur = np.zeros((3, n))
+    use_torch = backend in ("auto", "torch") and scf._cuda()
+    if use_torch:
+        import torch
+        dev = torch.device("cuda")
+        eos = np.load(lr.EOS_NPZ)
+        le = torch.as_tensor(np.log(eos["e"]), dtype=torch.float64, device=dev)
+        P = torch.as_tensor(eos["P"], dtype=torch.float64, device=dev)
+        e0, p0 = float(eos["e"][0]), float(eos["P"][0])
+
+        def pres(e):
+            e = torch.clamp(e, min=1e-12)
+            x = torch.log(e)
+            idx = torch.clamp(torch.searchsorted(le, x) - 1, 0, len(le) - 2)
+            f = (x - le[idx]) / (le[idx + 1] - le[idx])
+            hi = P[idx] + f * (P[idx + 1] - P[idx])
+            return torch.where(e < e0, e * p0 / e0, hi)
+
+        eta = torch.as_tensor(etas, dtype=torch.float64, device=dev)
+        ch, sh = torch.cosh(eta), torch.sinh(eta)
+        uw = [(eta - eta_c) ** m for m in range(3)]
+
+        def T(fr):
+            fr = torch.as_tensor(fr, device=dev).to(torch.float64)
+            e, vx, vy, vz = fr[..., 0], fr[..., 1], fr[..., 2], fr[..., 3]
+            g2 = 1.0 / (1.0 - torch.clamp(vx * vx + vy * vy + vz * vz, 0, 1 - 1e-12))
+            p = pres(e)
+            return (e + p) * g2 * (ch - vz * sh) ** 2 - p
+
+        for k in range(n):
+            dT = (T(arr_j[k]) - T(arr_b[k])) * float(taus[k])
+            for m in range(3):
+                mm = (dT * uw[m]).sum(dim=2) * src.deta
+                cur[m, k] = float(mm.sum()) * src.dx * src.dy
+                if k in keep:
+                    maps[keep[k], m] = mm.cpu().numpy()
+        return cur, maps
+    u = etas - eta_c
+    for k in range(n):
+        dT = (ttt(arr_j[k], etas, pressure) - ttt(arr_b[k], etas, pressure)) * taus[k]
+        for m in range(3):
+            mm = (dT * u ** m).sum(axis=2) * src.deta
+            cur[m, k] = mm.sum() * src.dx * src.dy
+            if k in keep:
+                maps[keep[k], m] = mm
+    return cur, maps
+
+
 def main(argv=None):
     import h5py
 
@@ -125,8 +180,13 @@ def main(argv=None):
                    dest="hadronize_xml")
     p.add_argument("--no-hadrons", action="store_true", dest="no_hadrons")
     p.add_argument("--y-range", default="-3,5", dest="y_range")
-    p.add_argument("--dy", type=float, default=0.2)
+    p.add_argument("--dy", type=float, default=0.25)
+    p.add_argument("--y-half", type=float, default=3.2, dest="y_half",
+                   help="the smooth spectra only at |y - y_gun| <= this (default 3.2); 0 outside")
     p.add_argument("--events", type=int, default=None)
+    p.add_argument("--out-stem", default=None, dest="out_stem",
+                   help="output stem (default: the input stem): <out>_ref3d.h5, "
+                        "<out>_ref3d_hadrons_*.h5")
     p.add_argument("--backend", default="auto", choices=("auto", "torch", "numpy"))
     a = p.parse_args(argv)
     taus_keep = [float(v) for v in a.taus.split(",")]
@@ -159,7 +219,8 @@ def main(argv=None):
     pressure = lr.pressure_of()
     y = np.arange(*(float(v) for v in a.y_range.split(",")), a.dy)
     y = np.append(y, y[-1] + a.dy)
-    out = a.stem + "_ref3d.h5"
+    ostem = a.out_stem or a.stem
+    out = ostem + "_ref3d.h5"
     res = {"M0": [], "M1": [], "M2": [], "maps": [], "smooth": [], "tau": None}
     t_job = time.time()
     with js.JobDir(work, xml_path) as job:
@@ -189,37 +250,37 @@ def main(argv=None):
             h = hz.Hadronizer(core, iss=iss, base_seed=a.hadronize_seed,
                               prod=hz.uuid_key(uuid), common_seeds=True)
             for tag in ("bulk_jet", "bulk_bg"):
-                h.open(tag, f"{a.stem}_ref3d_hadrons_{tag}.h5", n_samples=a.oversample,
+                h.open(tag, f"{ostem}_ref3d_hadrons_{tag}.h5", n_samples=a.oversample,
                        attrs={"ref3d": True, "source": os.path.basename(a.stem),
                               "extrude_eta": n_eta, "extrude_deta": a.deta,
                               "generator": "iSS (3D reference)",
                               "decay_vertex_at_production": True},
                        eta_max=None, positions=True, initiators=False)
         jet_scape.ExecInit()
+        clock = {}
+
+        def tick(name, t):
+            clock[name] = clock.get(name, 0.0) + time.time() - t
+            return time.time()
+
         for i in range(n_ev):
-            t0 = time.time()
+            t0 = t = time.time()
             liq.ClearTask()
             d = drops_all[off[i]:off[i + 1]]
             liq.add_droplets_numpy(np.ascontiguousarray(d[:, :8]))
             jet_scape.ExecPerEvent()
+            t = tick("hydro", t)
             eta_c = float(ev["eta_c"][i])
             arr_b, src, _ = event_array(bg, "native")
             arr_j, srcj, _ = event_array(jet, "native")
+            t = tick("read", t)
             n = min(arr_b.shape[0], arr_j.shape[0])
             etas = src.eta_min + src.deta * np.arange(arr_b.shape[3])
             taus = src.tau_min + src.dtau * np.arange(n)
-            u = etas - eta_c
-            cur = np.zeros((3, n))
-            maps = np.zeros((len(taus_keep), 3, arr_b.shape[1], arr_b.shape[2]), np.float32)
-            keep = {int(np.argmin(np.abs(taus - t))): j for j, t in enumerate(taus_keep)}
-            for k in range(n):
-                dT = (ttt(arr_j[k], etas, pressure) - ttt(arr_b[k], etas, pressure)) * taus[k]
-                for m in range(3):
-                    mm = (dT * u ** m).sum(axis=2) * src.deta          # per cell [GeV/fm^2]
-                    cur[m, k] = mm.sum() * src.dx * src.dy
-                    if k in keep:
-                        maps[keep[k], m] = mm
+            cur, maps = moments(arr_j[:n], arr_b[:n], etas, taus, eta_c, taus_keep, pressure,
+                                src, a.backend)
             del arr_b, arr_j
+            t = tick("moments", t)
             res["tau"] = taus if res["tau"] is None or len(taus) < len(res["tau"]) else res["tau"]
             for m in range(3):
                 res[f"M{m}"].append(cur[m])
@@ -227,24 +288,41 @@ def main(argv=None):
             cj = np.asarray(jet.surface_to_numpy(), np.float32)
             cb = np.asarray(bg.surface_to_numpy(), np.float32)
             phi0 = float(ev["gun_phi"][i]) if "gun_phi" in ev else 0.0
-            sm = np.array([spectra_phi(cj, float(yc), phi0 + DPHI, eta_cut=3.0, backend=a.backend)
-                           - spectra_phi(cb, float(yc), phi0 + DPHI, eta_cut=3.0,
-                                         backend=a.backend) for yc in y])
+            y_gun = float(ev["gun_y"][i]) if "gun_y" in ev else 0.0
+            # only within the window the comparison uses (|y - y_gun| <= y_half); 0 outside
+            sm = np.zeros((len(y), len(scf.SPECIES), len(PT_GRID), len(DPHI)))
+            gpu = a.backend != "numpy" and scf._cuda()
+            if gpu:
+                gj, gb = GPUSurface(cj, phi0 + DPHI), GPUSurface(cb, phi0 + DPHI)
+            for iy, yc in enumerate(y):
+                if abs(yc - y_gun) <= a.y_half + 1e-9:
+                    if gpu:
+                        sm[iy] = gj.spectra(float(yc), 3.0) - gb.spectra(float(yc), 3.0)
+                    else:
+                        sm[iy] = (spectra_phi(cj, float(yc), phi0 + DPHI, eta_cut=3.0,
+                                              backend=a.backend)
+                                  - spectra_phi(cb, float(yc), phi0 + DPHI, eta_cut=3.0,
+                                                backend=a.backend))
+            if gpu:
+                del gj, gb
             res["smooth"].append(sm)                   # (y, species, pT, dphi)
+            t = tick("smooth", t)
             if h is not None:
                 seed = h.seed("bulk_bg", i)
                 h.bulk("bulk_jet", i, cj, seed, a.oversample, event=i,
                        eta_c=eta_c, **{k: float(ev[k][i]) for k in ("gun_y", "gun_phi", "gun_pt")
                                        if k in ev})
                 h.bulk("bulk_bg", i, cb, seed, a.oversample, event=i)
+            t = tick("iss", t)
             jet_scape.ClearPerEvent()
-            dpt = scf.PT_GRID[1] - scf.PT_GRID[0]
-            dndy = (sm[:, 0].sum(-1) * (DPHI[1] - DPHI[0]) * scf.PT_GRID).sum(-1) * dpt
+            dpt = PT_GRID[1] - PT_GRID[0]
+            dndy = (sm[:, 0].sum(-1) * (DPHI[1] - DPHI[0]) * PT_GRID).sum(-1) * dpt
+            k4 = min(n - 1, int(round((4 - taus[0]) / src.dtau)))
             print(f"ref3d: event {i + 1}/{n_ev} in {time.time() - t0:.0f} s: {len(d)} droplets, "
-                  f"M0(tau={taus[min(n - 1, int(round((4 - taus[0]) / src.dtau)))]:.1f}) "
-                  f"{cur[0, min(n - 1, int(round((4 - taus[0]) / src.dtau)))]:.2f} GeV, "
-                  f"pi+ wake mean y {np.sum(y * dndy) / np.sum(dndy):+.3f}, "
-                  f"int dy {np.sum(dndy) * a.dy:+.3f}", flush=True)
+                  f"M0(tau={taus[k4]:.1f}) {cur[0, k4]:.2f} GeV, pi+ wake mean y "
+                  f"{np.sum(y * dndy) / np.sum(dndy):+.3f}, int dy {np.sum(dndy) * a.dy:+.3f}; "
+                  "time so far: " + ", ".join(f"{k} {v:.0f} s" for k, v in clock.items()),
+                  flush=True)
         if h is not None:
             h.close(complete=True)
     nt = min(len(c) for c in res["M0"])
@@ -261,10 +339,12 @@ def main(argv=None):
         for m in range(3):
             f[f"maps/M{m}"] = mp[:, :, m]
         f["smooth/y"] = y
-        f["smooth/pt"] = scf.PT_GRID
+        f["smooth/pt"] = PT_GRID
         f["smooth/wake"] = np.array(res["smooth"])     # (events, y, species, pT, dphi)
         f["smooth/dphi"] = DPHI
         f["smooth/species"] = np.array([s[0] for s in scf.SPECIES], dtype="S")
+    import shutil
+    shutil.rmtree(work, ignore_errors=True)              # the job XML and the JobDir's rest
     print(f"ref3d: -> {out} ({time.time() - t_job:.0f} s)")
     return 0
 
