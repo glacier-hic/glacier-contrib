@@ -150,6 +150,59 @@ background's hadron samples and are not independent).
 
 ## Results (second run, 5 December 2026: random φ, 16 backgrounds)
 
+### Quick summary
+
+**Model results, not vetted.** Paired change of each setting to the baseline, in %, y = 0 unless marked (y = 1.5: against the
+baseline at y = 1.5); in parentheses: below 3σ (errors in the full table below). Wake = jet leg −
+background; its hadrons charged, sampled, at |η − y| < 1. The fragments are identical to the baseline
+(0) in every setting but e_threshold. The direct hadrons come from the smooth Cooper–Frye integral,
+which has no sampling noise.
+
+**Size of the wake** (yield), largest first:
+
+| setting | fluid ΔE (τ = 8) | wake N<sub>ch</sub> | wake Σp<sub>T</sub> near side | fragments p<sub>T</sub> in R < 0.4 |
+|---|---|---|---|---|
+| e_threshold 1.0 | −27 | −34 | −32 | +23 |
+| e_threshold 3.0 | +13 | +13 | +15 | −12 |
+| τ_delay 0.5 | −1.3 | −8.1 | −9.0 | 0 |
+| frame lab, y = 1.5 | +1.7 | −5.4 | −8.2 | 0 |
+| d_diff 0.04 | −1.2 | −4.1 | −4.1 | 0 |
+| τ_delay 2.0 | −4.4 | +4.9 | (+1.9) | 0 |
+| frame fluid | (−0.1) | −1.8 | −1.4 | 0 |
+| frame fluid, y = 1.5 | (0.0) | −2.2 | −1.9 | 0 |
+| frame lab | −0.4 | (+0.1) | (+0.3) | 0 |
+
+**Hardness of the wake's spectrum** (⟨p<sub>T</sub>⟩; + harder, − softer), largest first:
+
+| setting | direct π⁺ (smooth CF) | direct K⁺ | direct p | charged, sampled |
+|---|---|---|---|---|
+| τ_delay 2.0 | −4.8 | −5.5 | −5.9 | −3.0 |
+| e_threshold 1.0 | +3.1 | +4.8 | +6.2 | (+1.3) |
+| frame lab, y = 1.5 | −2.2 | −3.1 | −3.9 | (+0.1) |
+| τ_delay 0.5 | +1.7 | +1.9 | +1.9 | (+0.5) |
+| frame fluid, y = 1.5 | +1.4 | +1.5 | +1.5 | (+0.5) |
+| frame fluid | +1.3 | +1.4 | +1.4 | (+0.8) |
+| e_threshold 3.0 | +1.0 | (+1.0) | (+0.7) | (+1.8) |
+| d_diff 0.04 | +0.6 | +0.8 | +0.8 | (+0.6) |
+| frame lab | +0.1 | (+0.1) | (+0.1) | (+0.3) |
+
+- **The size of the wake is set by e_threshold** (±1 GeV: −30 / +15 %). It is the only knob that
+  moves energy between the jet and the medium; the fragments move the other way (+23 / −12 %). The
+  others reshape the same droplets: τ_delay 0.5 −9 % (about half of it is energy MUSIC drops), the lab
+  frame at y = 1.5 −8 %, d_diff 0.04 −4 %, the fluid frame −2 %.
+- **The hardness of the wake is set by τ_delay:** a late deposit (2.0 fm/c) gives −5 to −6 %, more
+  but softer hadrons; an early one (0.5) +2 %. Plausibly the later deposit enters cooler fluid with less
+  time to be pushed by the flow (not tested separately).
+- **The fluid frame hardens the wake by 1.3–1.5 %,** mass-ordered: the droplets start out moving
+  with the fluid (a flow blue shift). It is resolved only without sampling noise. At y = 0 the lab
+  frame changes nothing; at y = 1.5 it gives 5–8 % fewer wake hadrons (partly energy MUSIC drops) and a softer wake
+  (−2 to −4 %).
+- **e_threshold 1.0 makes a smaller but harder wake** (+3 to +6 %); why is not isolated here.
+- The ⟨p<sub>T</sub>⟩ shifts are mass-ordered (|p| ≥ |K| ≥ |π|) except for e_threshold 3.0. Of
+  them, the sampled hadrons resolve only τ_delay 2.0's at 3σ.
+
+### All results
+
 **Model results, not vetted.** 3,520 events, 80 per point (setting, y, species, p<sub>T</sub>), 16 jobs per
 setting and y, each with its own background; `liquefier_scan.ipynb` shows every figure with its reading
 (saved outputs: this run; `figs_rphi/liquefier_scan.html` when made locally, and
@@ -166,9 +219,9 @@ mass-ordered):
 | frame fluid, y = 1.5 | −0.0 ± 0.2 | −1.9 ± 0.4 | −1.1 ± 0.9 | +0.5 ± 0.3 | **+1.36 ± 0.10** | 0 |
 | τ_delay 0.5 | −1.3 ± 0.3 | **−9.0 ± 0.7** | **−12.8 ± 1.4** | +0.5 ± 0.4 | **+1.68 ± 0.19** | 0 |
 | τ_delay 2.0 | **−4.4 ± 0.7** | +1.9 ± 0.6 | +1.3 ± 1.1 | −3.0 ± 0.9 | **−4.76 ± 0.09** | 0 |
-| d_diff 0.04 | −1.2 ± 0.3 | **−4.1 ± 0.4** | **−4.1 ± 0.8** | +0.6 ± 0.4 | **+0.64 ± 0.10** | 0 |
+| d_diff 0.04 | −1.2 ± 0.3 | **−4.1 ± 0.4** | −4.1 ± 0.8 | +0.6 ± 0.4 | **+0.64 ± 0.10** | 0 |
 | e_threshold 1.0 | **−27 ± 3** | **−32 ± 2** | **−39 ± 3** | +1.3 ± 1.4 | **+3.1 ± 0.4** | **+23 ± 4** |
-| e_threshold 3.0 | **+13 ± 3** | **+15 ± 3** | **+24 ± 4** | +1.8 ± 0.7 | +1.0 ± 0.3 | **−12 ± 2** |
+| e_threshold 3.0 | +13 ± 3 | +15 ± 3 | **+24 ± 4** | +1.8 ± 0.7 | +1.0 ± 0.3 | **−12 ± 2** |
 
 - **The noise of the first run is gone.** With a background per job and a random φ per event the
   background's shared sampling noise no longer lands at the same Δφ: bootstrapping jobs and events give
