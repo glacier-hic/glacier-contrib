@@ -289,6 +289,77 @@ void bind_liquefier(py::module_ &m) {
            "it never reached a hydro step).  With normalization on, the hydro receives "
            "exactly the droplet (flux > 0, or flux 0: deposited into one cell).")
       .def("normalization_summary", &LiquefierBase::normalization_summary)
+      .def("prepare_active_droplets", &LiquefierBase::prepare_active_droplets,
+           py::arg("tau_lo"), py::arg("tau_hi"))
+      .def("normalize_active_droplets", &LiquefierBase::normalize_active_droplets,
+           "Normalize the droplets that deposit within reach of the hydro step at tau "
+           "(query times tau, tau + dtau) on the grid of set_hydro_grid().",
+           py::arg("tau"), py::arg("dtau"))
+      .def("sampled_flux",
+           [](const LiquefierBase &liq, const Droplet &d, double tau, double dtau) {
+             return liq.sampled_flux(d, tau, dtau);
+           },
+           "What the hydro grid receives from this droplet as a fraction of its energy.",
+           py::arg("droplet"), py::arg("tau"), py::arg("dtau"))
+#endif
+#ifdef XSCAPE_LIQUEFIER_DROPLET_WEIGHT
+      // ── 2+1D: the boost-invariant grid and the moment legs' droplet weights ──
+      .def("set_hydro_grid",
+           [](LiquefierBase &liq, int nx, int ny, double x_min, double y_min, double dx,
+              double dy, int neta, double eta_min, double deta, bool boost_invariant) {
+             HydroGrid g;
+             g.nx = nx; g.ny = ny; g.neta = neta;
+             g.x_min = x_min; g.y_min = y_min; g.eta_min = eta_min;
+             g.dx = dx; g.dy = dy; g.deta = deta;
+             g.boost_invariant = boost_invariant;
+             liq.set_hydro_grid(g);
+           },
+           "The hydro grid the droplets are normalized on (cell centres x_min + i dx ...). "
+           "boost_invariant=True: a 2+1D hydro, neta 1, deta 1, eta_min 0 (the liquefier's "
+           "2D mode: the source per unit eta_s).",
+           py::arg("nx"), py::arg("ny"), py::arg("x_min"), py::arg("y_min"), py::arg("dx"),
+           py::arg("dy"), py::arg("neta") = 1, py::arg("eta_min") = 0.0,
+           py::arg("deta") = 1.0, py::arg("boost_invariant") = true)
+      .def("boost_invariant", &LiquefierBase::boost_invariant,
+           "Whether the hydro grid is 2+1D (the 2D mode).")
+      .def("droplet_eta_stats",
+           [](const LiquefierBase &liq) {
+             const auto st = liq.droplet_eta_stats();
+             py::dict d;
+             d["n"] = st.n;
+             d["sum_e"] = st.sum_e;
+             d["eta_mean"] = st.eta_mean;
+             d["eta_var"] = st.eta_var;
+             return d;
+           },
+           "Energy-weighted rapidity statistics of the droplets with E > 0: n, sum_e, "
+           "eta_mean (the moment legs' eta_c), eta_var.")
+      .def("get_source_weighted",
+           [](const LiquefierBase &liq, Jetscape::real tau, Jetscape::real x,
+              Jetscape::real y, Jetscape::real eta, const std::string &weight,
+              double eta_c) {
+             DropletWeight w;
+             if (!DropletWeight::parse(weight, w))
+               throw py::value_error("droplet weight '" + weight + "' not understood");
+             w.eta_c = eta_c;
+             std::array<Jetscape::real, 4> jmu = {0.0, 0.0, 0.0, 0.0};
+             liq.get_source(tau, x, y, eta, jmu, &w);
+             return jmu;
+           },
+           "get_source() with each droplet times its weight in u = eta_d - eta_c: '1', "
+           "'eta', 'eta+', 'eta-', 'etaN', 'etaN+', 'etaN-' (the moment legs).",
+           py::arg("tau"), py::arg("x"), py::arg("y"), py::arg("eta"),
+           py::arg("weight"), py::arg("eta_c") = 0.0)
+      .def_static("droplet_weight",
+           [](const std::string &weight, double eta_d, double eta_c) {
+             DropletWeight w;
+             if (!DropletWeight::parse(weight, w))
+               throw py::value_error("droplet weight '" + weight + "' not understood");
+             w.eta_c = eta_c;
+             return w(eta_d);
+           },
+           "The weight of a droplet at eta_d (as the moment legs apply it).",
+           py::arg("weight"), py::arg("eta_d"), py::arg("eta_c") = 0.0)
 #endif
       ;
 
@@ -346,6 +417,30 @@ void bind_liquefier(py::module_ &m) {
            py::arg("droplet"),
            "The kernel frame's velocity relative to the Bjorken flow at the droplet (0 for "
            "lab and bjorken).")
+#endif
+#ifdef XSCAPE_CAUSAL_LIQUEFIER_2D
+      .def("kernel_2d",
+           [](const CausalLiquefier &l, double tau, double tau_d, double rho) {
+             double a, c;
+             l.kernel_2d(tau, tau_d, rho, a, c);
+             return py::make_tuple(a, c);
+           },
+           "The kernel integrated over eta_s at transverse distance rho, for a droplet made "
+           "at tau_d and a query at tau (2D mode): (A, C), A = int deta' n.j, C = int deta' "
+           "n.j cosh(eta'), per unit time (divided by dtau, as smearing_kernel()).",
+           py::arg("tau"), py::arg("tau_d"), py::arg("rho"))
+      .def("kernel_2d_lookup",
+           [](const CausalLiquefier &l, double tau, double tau_d, double rho) {
+             double a, c;
+             CausalLiquefier::lookup_2d(*l.kernel_2d_table(tau, tau_d), rho, a, c);
+             return py::make_tuple(a, c);
+           },
+           "kernel_2d() as the 2D mode uses it: interpolated from its radial table.",
+           py::arg("tau"), py::arg("tau_d"), py::arg("rho"))
+      .def_property("n_rho_2d", &CausalLiquefier::get_n_rho_2d,
+                    &CausalLiquefier::set_n_rho_2d,
+                    "Radial nodes of the 2D mode's table per (tau, tau_d).")
+      .def("get_n_tables_2d", &CausalLiquefier::get_n_tables_2d)
 #endif
       .def("params",
            [](const CausalLiquefier &l) {

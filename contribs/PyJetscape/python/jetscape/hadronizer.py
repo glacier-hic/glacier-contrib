@@ -49,7 +49,10 @@ __all__ = ["TAGS", "TAG_INDEX", "EXTRA_HADRONIZE", "SEED_SCHEMES", "PER_UNIT_OVE
            "collision_ecm", "set_hadronization_ecm", "Hadronizer"]
 
 TAGS = ("bulk_jet", "bulk_bg", "jet_frag", "extra_frag")
-TAG_INDEX = {t: k for k, t in enumerate(TAGS)}      # the seeds' key: append new tags only
+#: the 2+1D wake's weighted jet legs (run_prod_wake_2d.py): seeds of their own after TAGS
+WAKE2D_TAGS = ("bulk_jet_m1p", "bulk_jet_m1m", "bulk_jet_m2", "bulk_jet_m3p", "bulk_jet_m3m")
+# the seeds' key: append new tags only
+TAG_INDEX = {t: k for k, t in enumerate(TAGS + WAKE2D_TAGS)}
 #: how the extras' showers are hadronized (run_prod_jet.py / hadronize.py --extra-hadronize)
 EXTRA_HADRONIZE = ("groups", "per_scattering")
 

@@ -153,6 +153,22 @@ void bind_music(py::module_ &m) {
            py::arg("other"))
       .def("get_restart_status", &MpiMusic::get_restart_status,
            "What the last evolution did with set_restart_from ('' if not set).")
+#ifdef XSCAPE_LIQUEFIER_DROPLET_WEIGHT
+      .def("set_droplet_weight", &MpiMusic::set_droplet_weight,
+           "A 2+1D moment leg: this instance's jet source weights each droplet by a power "
+           "of u = eta_d - eta_c: '1' (none), 'eta', 'eta+' (u > 0 only), 'eta-' (|u| where "
+           "u < 0), 'etaN', 'etaN+', 'etaN-'; eta_c 'event' (the energy-weighted mean "
+           "rapidity of the event's droplets) or a number as text.  False: not understood, "
+           "nothing changed.  XML: <droplet_weight>, <droplet_weight_eta_c> in the "
+           "instance's own block.",
+           py::arg("name"), py::arg("eta_c") = "event")
+      .def("get_droplet_weight", &MpiMusic::get_droplet_weight)
+      .def("get_droplet_weight_eta_c", &MpiMusic::get_droplet_weight_eta_c,
+           "The eta_c of the last step.")
+      .def("get_droplet_eta_stats", &MpiMusic::get_droplet_eta_stats,
+           "The event's droplets at this instance's last step: (n, sum E [GeV], mean "
+           "eta_d, var eta_d), energy weighted, E > 0 only.")
+#endif
       .def("get_history_info", &MpiMusic::get_history_info,
            R"pbdoc(
              The combined (pre-equilibrium + hydro) history of the last run, when the
