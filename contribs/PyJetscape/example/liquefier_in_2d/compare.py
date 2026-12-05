@@ -15,6 +15,7 @@ fig1_moments   the eta_s moments of the wake's energy (tau T^{tau tau}, ideal pa
                below the sigma_r^2 the 3D M2 asks for, (M2_3D - (C - bg)) / M0, in the excess and
                the depletion
 fig2_maps      the moments per transverse cell at tau = 4 fm/c, rotated to the parton along +x
+               (the axis: the gun's direction; PythiaGun: the leading jet, results.event_axes)
                and averaged: 3D, 2D, 2D - 3D
 fig3_dphi      the wake's direct charged hadrons (2 x (pi+ + K+ + p), smooth Cooper-Frye of jet
                minus background: no sampling noise) against dphi to the parton at |y - y_gun| < 1,
@@ -371,6 +372,10 @@ def main(argv=None):
         k3 = int(np.argmin(np.abs(mt - 4.0)))
         k2 = int(np.argmin(np.abs(taus2 - 4.0)))
         good = np.array([np.isfinite(x["gun_phi"]) for x in info])    # events with an axis
+        n_h = int(good.sum())               # the events in the axis-dependent figures
+        jet_axis = "leading" in str(axes["kind"])
+        ax_name, y_name = ("the leading jet", "y_jet") if jet_axis else ("the parton", "y_gun")
+        skipped = f", {n_ev - n_h} without a jet left out" if n_h < n_ev else ""
         phis_g = np.asarray(phis)[good]
         r3 = rotate(MP3[good][:, k3], phis_g).mean(0)                     # (3, nx, ny)
         twod = {"M0": M02[:, k2], "M1": np.concatenate([x["M1"] for x in mp2])[:, k2],
@@ -392,8 +397,8 @@ def main(argv=None):
                                      vmax=lim, extent=(-6, 6, -6, 6))
                 ax[r, c].set_title(f"{lab}: {t}", fontsize=8)
                 plt.colorbar(im, ax=ax[r, c], fraction=0.046)
-        fig.suptitle(f"{case}: moments per cell at tau = {mt[k3]:g} fm/c [GeV/fm^2], parton along "
-                     f"+x, mean of {n_ev} events (ext +-{ext:g} fm grid, +-6 fm shown)", fontsize=9)
+        fig.suptitle(f"{case}: moments per cell at tau = {mt[k3]:g} fm/c [GeV/fm^2], {ax_name[4:]} along "
+                     f"+x, mean of {n_h} events{skipped} (ext +-{ext:g} fm grid, +-6 fm shown)", fontsize=9)
         fig.tight_layout()
         fig.savefig(os.path.join(out, f"{case}_fig2_maps.png"), dpi=120)
         plt.close(fig)
@@ -466,10 +471,10 @@ def main(argv=None):
                    else f"pT > {PT_BINS[j]:g} GeV: dN/ddphi")
                   for j in range(len(PT_BINS))] + ["all pT: dSum pT/ddphi [GeV]"]
         for fig_name, ks, ts, x, xl, note in (
-                ("fig3_dphi", keys, titles, dphi_grid, "dphi to the parton", "|y - y_gun| < 1"),
+                ("fig3_dphi", keys, titles, dphi_grid, f"dphi to {ax_name}", f"|y - {y_name}| < 1"),
                 ("fig4_deta", ["deta", "deta_near", "deta_away"],
                  ["pT > 0.5 GeV, all dphi", "near side |dphi| < pi/2", "away side |dphi| > pi/2"],
-                 dyg, "Delta y = y - y_gun", "pT > 0.5 GeV")):
+                 dyg, f"Delta y = y - {y_name}", "pT > 0.5 GeV")):
             fig, ax = plt.subplots(2, len(ks), figsize=(3.2 * len(ks), 5.6), sharex="col",
                                    gridspec_kw=dict(height_ratios=(2, 1.2)))
             for j, k in enumerate(ks):
@@ -491,7 +496,7 @@ def main(argv=None):
             ax[0, 0].legend(fontsize=7)
             fig.suptitle(f"{case}: the wake's direct hadrons without sampling noise (smooth Cooper-Frye, "
                          f"jet - background), {note}: 3D reference against the 2D rebuild "
-                         f"({n_ev} events, errors over events)", fontsize=9)
+                         f"({n_h} events{skipped}, errors over events)", fontsize=9)
             fig.tight_layout()
             fig.savefig(os.path.join(out, f"{case}_{fig_name}.png"), dpi=130)
             plt.close(fig)
@@ -505,7 +510,7 @@ def main(argv=None):
                 ax[0, k].plot(pts, m_, color=colr[lab], label=lab)
                 if lab != "3D":
                     ax[1, k].plot(pts, np.where(np.abs(m3d) > 0, m_ / m3d, np.nan), color=colr[lab])
-            ax[0, k].set_title(f"{sp} (+ antiparticle), near side, |y - y_gun| < 1", fontsize=8)
+            ax[0, k].set_title(f"{sp} (+ antiparticle), near side, |y - {y_name}| < 1", fontsize=8)
             ax[0, k].set_yscale("symlog", linthresh=1e-4)
             ax[1, k].set_ylim(0, 2)
             ax[1, k].axhline(1, color="#999", lw=0.7)
@@ -513,7 +518,7 @@ def main(argv=None):
             ax[1, k].set_ylabel("2D / 3D", fontsize=8)
         ax[0, 0].set_ylabel("dN/(pT dpT) [GeV^-2]", fontsize=8)
         ax[0, 0].legend(fontsize=7)
-        fig.suptitle(f"{case}: identified direct wake hadrons, smooth Cooper-Frye ({n_ev} events)",
+        fig.suptitle(f"{case}: identified direct wake hadrons, smooth Cooper-Frye ({n_h} events)",
                      fontsize=9)
         fig.tight_layout()
         fig.savefig(os.path.join(out, f"{case}_fig5_spectra.png"), dpi=130)
@@ -534,7 +539,7 @@ def main(argv=None):
                 ax[j].axhline(0, color="#999", lw=0.7)
         ax[0].legend(fontsize=7)
         fig.suptitle(f"{case}: sampled charged hadrons (iSS with decays, jet - background, "
-                     f"{n_ev} events): the cross-check, noisy at these statistics", fontsize=9)
+                     f"{n_h} events): the cross-check, noisy at these statistics", fontsize=9)
         fig.tight_layout()
         fig.savefig(os.path.join(out, f"{case}_fig6_sampled.png"), dpi=120)
         plt.close(fig)
@@ -546,7 +551,7 @@ def main(argv=None):
             return float(np.sqrt(np.sum(m_[s_] * dyg[s_] ** 2) / tot)) if tot != 0 else None
 
         summary[case] = {
-            "events": n_ev, "moments_2d_over_3d": cs, "sigma_r2_from_3d": sig,
+            "events": n_ev, "events_with_axis": n_h, "moments_2d_over_3d": cs, "sigma_r2_from_3d": sig,
             "near_yield": {lab: float(np.nansum(me(res[lab]["deta_near"])[0]) * dy) for lab in res},
             "away_yield": {lab: float(np.nansum(me(res[lab]["deta_away"])[0]) * dy) for lab in res},
             "near_dy_rms": {lab: rms(lab, "deta_near") for lab in res},

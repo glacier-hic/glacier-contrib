@@ -63,8 +63,17 @@ energies (20, 40 GeV) and a 60 GeV stress case.
 | `dijet40_dy2p5` | gluon pair 40 GeV, y 1.25 and -1.25 | 10 | wakes far apart: the limit of one Gram-Charlier basis |
 | `dijet40_dy2p5_m3` | the same with `--moments 3` (D+, D- legs) | 10 | does M3 help |
 | `gluon60_y0` | gluon 60 GeV, y 0 | 10 | stress test of linearity |
+| `pythia20_30`, `pythia30_40` | PythiaGun, pTHat 20-30 / 30-40 GeV, hardest parton at \|y\| < 1 | 30 / 20 | step 4: real events, the leading-jet axis |
+| `gluon40_y0_c20_30` | gluon 40 GeV, y 0, **20-30 %** | 10 | sigma_r in another centrality |
 
-Common: phi random per event, one background per event, `--m2 both` (both routes on the same
+PythiaGun runs with Pythia's own ISR and MPI, no extra hard scatterings. Its wake is measured
+against the **leading jet** (`results.event_axes`): anti-kT R = 0.4 of the event's fragments
+(all hadrons but neutrinos, pT > 0.2 GeV) at |eta| < 1 with pT > 10 GeV, cached in
+`<stem>_axes.npz`; events without one are left out (7 of 30, 2 of 20). The hardest shower
+initiator is kept as the cross-check axis. The 20-30 % case changes the XML's TRENTo
+centrality cut (`CENT` in `make_data.sh`).
+
+Common: phi random per event (guns), one background per event, `--m2 both` (both routes on the same
 events), surfaces, droplets and fields at tau = 2, 3, 4, 6, 8 fm/c, `--correlated --oversample
 20` (the sampled cross-check), hadrons kept at |eta| < 3; 3D grid |eta_s| < 5 in cells of 0.2
 (the 2D XML's transverse grid, +-15 fm in 0.2); the liquefier's settings of the XML (Bjorken
@@ -76,7 +85,7 @@ test the projection and the rebuild, not the finite rapidity plateau of a real R
 conda activate js_fno
 export JETSCAPE_BUILD=<X-SCAPE wake_in_2d build> XSCAPE=<its source tree>
 CASES=gluon20_y0 NEV=2 OVERSAMPLE=5 OUT=/tmp/l2d ./make_data.sh     # pilot (~3 min)
-OUT=/data/liquefier_in_2d ./make_data.sh                            # every case (~1.5 h)
+OUT=/data/liquefier_in_2d ./make_data.sh                            # every case (~2.3 h)
 STAGE=figs OUT=/data/liquefier_in_2d ./make_data.sh                 # only the figures
 ```
 
@@ -89,7 +98,7 @@ replay 40 s per event alone, **33 s per event with 4 replays at once** (`JOBS3D`
 GB each): two 3+1D MUSIC runs of 150 x 150 x 50 cells from tau0 (15 s), reading the stored
 evolution (5 s), the moments on the GPU (1 s), the phi-resolved smooth Cooper-Frye of two 3D
 surfaces (17 s; float32 terms with float64 chunk sums, 2e-6 of the wake), iSS with 20 samples
-(2 s); the 2D fold ~10 s per event.  Every case: ~1.5 h.
+(2 s); the 2D fold ~10 s per event.  The nine gun cases: ~1.5 h; step 4 and the 20-30 % case (70 events): ~45 min.
 
 For comparison, production (not these scripts; 40 GeV gluon, 10 events per job, one background
 per 5 events, 1 iSS sample): the 3D two-stage chain (3dMCGlauber + 3+1D MUSIC, jet leg restarted
@@ -97,7 +106,7 @@ from the background's checkpoint) 5.9 s per event alone, 3.5 s per event with 4 
 events/h, 5.9 GB per job); the 2D moment legs 1.9 s and 0.9 s (~4100 events/h, 1.5 GB per job):
 a factor 3-4 at RHIC.
 
-## Figures (`compare.py`, per case)
+## Figures (`compare.py`, per case; the axis is the gun's direction, for PythiaGun the leading jet)
 
 | file | content |
 |---|---|
@@ -109,7 +118,7 @@ a factor 3-4 at RHIC.
 | `<case>_fig6_sampled.png` | sampled charged hadrons (iSS, decays): the cross-check |
 | `summary.json` | 2D / 3D moment ratios, sigma_r^2 from 3D, near / away yields and Delta y widths |
 
-## Results (RHIC, 110 events in 9 cases, 2026-12-05)
+## Results (RHIC, 2026-12-05): steps 1-3 (110 gun events, 9 cases)
 
 The notebook `liquefier_in_2d_results.ipynb` has the tables and figures (data:
 `~/JetScape/X-SCAPE-wake2d/runs_liquefier_in_2d` on the GB10; `L2D_OUT` names another copy).
@@ -138,10 +147,42 @@ both broaden the emission, more for low m_T (extra variance ~1/m_T: 0.13, 0.06, 
 bins 0.5-1, 1-2, 2-4 GeV, alike in every case). Removing them from the 3D surfaces closes the gap
 above 2 GeV and about half of it below.
 
+## Results: step 4 (PythiaGun) and sigma_r at 20-30 % (2026-12-05)
+
+| case | events used | M0 | M1 | M2 cal. / solver | near / away yield | dphi peak | Delta y rms near / away |
+|---|---|---|---|---|---|---|---|
+| `pythia20_30` | 23 | 1.02 | 0.99 | 1.02 / 1.00 | 1.08 / 1.04 | 0.97 | 1.34 / 0.97 |
+| `pythia30_40` | 18 | 1.00 | 0.96 | 1.01 / 0.97 | 1.01 / 1.06 | 1.05 | 0.96 / 0.97 |
+| `gluon40_y0` (0-10 %) | 20 | 1.00 | - | 1.07 / 0.80 | 1.05 / 1.04 | 1.07 | 0.82 / 0.87 |
+| `gluon40_y0_c20_30` | 10 | 1.01 | - | 1.13 / 0.80 | 1.09 / 1.08 | 1.10 | 0.92 / 0.91 |
+
+2D / 3D, calibrated route, moments averaged over tau = 4-8 fm/c; M1 summed with the sign of each
+event's eta_c (`results.moment_ratios`).
+
+- **PythiaGun: the method holds.** The fluid moments agree within 1-4 % on both routes (the
+  droplets are spread over both partons and ISR, eta_var ~ 1-2.5, so the rebuild's width is set
+  by the droplets, as for the gun pairs); hadron yields 1-8 % high, the dphi peak within 5 %. The
+  Delta y widths: away side 0.97 of 3D in both samples, near side 0.96 at 30-40 GeV, but 1.34 at
+  20-30 GeV, where the 2D near-side wake is *broader* than 3D's (lower peak, wider tails). When
+  the two partons' wakes sit far apart in y, the one Gram-Charlier basis about eta_c smears the
+  near-side wake toward the other one: the dijet-at-Delta-y-2.5 limit, now in real events. The
+  single parton's narrowness is diluted by the same mixing. Most of
+  the wake sits on the away side of the leading jet (3D away yield 3.6 against 1.4-2.0 near).
+- **The leading parton is no useful axis at these energies.** The two hard partons are nearly
+  balanced (ISR), quenching decides which one leads: at 30-40 GeV the leading jet is on the
+  hardest parton's away side in 10 of 18 events (median |dphi| 2.85), at 20-30 GeV in 6 of 23.
+- **sigma_r does not depend on the centrality.** At 20-30 % 3D asks for sigma_r^2 = 0.003 /
+  0.022 / 0.036 (excess) and 0.019 / 0.020 / 0.053 (depletion) at tau = 2 / 4 / 8 fm/c, against
+  -0.009 / 0.023 / 0.045 and 0.022 / 0.017 / 0.034 at 0-10 %: the same within the scatter. The
+  smaller medium freezes out earlier, where sigma_r^2 is still ~0.02, so the constant 0.20
+  overshoots M2 a little more (1.06-1.17 at tau = 4-8 fm/c). A sigma_r(tau), the same at both
+  centralities, would serve; the constant one is good to 10-15 % in M2.
+
 **Decision (2026-12-05):** the method is used with these known deficits: eta-integrated
 observables (yields, dphi correlations) at 5-10 %, Delta eta distributions with the width
 caveat, jets more than ~2 units apart out of scope. A width correction (rapidity smearing with
-sigma_c^2 ~ 0.10 GeV / m_T) and the other improvements are optional. Next: validation steps 4-5.
+sigma_c^2 ~ 0.10 GeV / m_T) and the other improvements are optional. Step 4 and the centrality
+check (above) support it. Next: validation step 5 (the dijet observable at RHIC acceptance).
 
 ## Known limitations
 

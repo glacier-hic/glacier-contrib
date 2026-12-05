@@ -263,15 +263,21 @@ def load_all(cases, sigma_r=None):
 
 
 def moment_ratios(d):
-    """2D / 3D of the moments summed over the plane, at the 2D fields' taus: {name: array}."""
+    """2D / 3D of the moments summed over the plane, at the 2D fields' taus: {name: array}.
+    M1 is taken with the sign of each event's eta_c, so that events at forward and backward
+    rapidity (PythiaGun) add up instead of cancelling; for the gun cases at fixed y (eta_c of
+    one sign) the ratio is unchanged."""
     k3 = [int(np.argmin(np.abs(d["tau3"] - t))) for t in d["taus2"]]
+    sgn = np.sign([x.get("eta_c", 1.0) for x in d["info"]])[:, None]
+    sgn[sgn == 0] = 1.0
     out = {}
     for name, key, m in (("M0", "M0", 0), ("M1", "M1", 1), ("M2 calibrated", "M2c", 2),
                          ("M2 solver", "M2s", 2)):
         if key not in d["S2"]:
             continue
-        num = d["S2"][key].mean(0)
-        den = d["M3"][m].mean(0)[k3]
+        f = sgn if m == 1 else 1.0
+        num = (f * d["S2"][key]).mean(0)
+        den = (f * d["M3"][m]).mean(0)[k3]
         out[name] = num / np.where(den != 0, den, np.nan)
     return out
 
@@ -325,6 +331,7 @@ def criteria(all_data):
         hn = hadron_numbers(d)
         late = d["taus2"] >= 3.9
         y_nonzero = abs(np.mean([x["gun_y"] for x in d["info"]])) > 0.1 or "dijet" in case
+        y_nonzero = y_nonzero or "pythia" in case       # |y| < 1 per event
         vals = {"M0 (tau >= 4)": np.nanmean(mr["M0"][late]),
                 "M1 (y != 0 cases)": np.nanmean(mr["M1"][late]) if y_nonzero else np.nan,
                 "M2 calibrated": np.nanmean(mr["M2 calibrated"][late])}
