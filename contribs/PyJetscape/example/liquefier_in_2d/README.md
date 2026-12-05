@@ -109,20 +109,31 @@ a factor 3-4 at RHIC.
 | `<case>_fig6_sampled.png` | sampled charged hadrons (iSS, decays): the cross-check |
 | `summary.json` | 2D / 3D moment ratios, sigma_r^2 from 3D, near / away yields and Delta y widths |
 
-## Results so far (pilot: `gluon_y0`, 2 events, 2026-12-05)
+## Results (RHIC, 110 events in 9 cases, 2026-12-05)
 
-Too few events for numbers with errors; what the pilot already shows:
+The notebook `liquefier_in_2d_results.ipynb` has the tables and figures (data:
+`~/JetScape/X-SCAPE-wake2d/runs_liquefier_in_2d` on the GB10; `L2D_OUT` names another copy).
 
-- **M0**: 2D / 3D = 0.97 at tau = 4 fm/c, 1.01 at 8 fm/c.
-- **M2**: the calibrated route with sigma_r = 0.20 gives 1.14 and 1.02 of 3D; the ideal solver
-  0.72 and 0.79 (it lacks the viscous parts of T^{eta eta} and T^{i eta}). 3D asks for
-  sigma_r^2 = 0.02-0.045 (sigma_r 0.15-0.21), similar in the excess and the depletion.
-- **Hadrons, dphi**: the 2D rebuild follows 3D in every pT bin (within ~8 % at the peak).
-- **Hadrons, Delta y**: near- and away-side yields agree within 3 % and 6 %, but the 2D wake
-  is narrower (near-side rms 0.44 / 0.42 against 0.51) and peaks higher, although its fluid M2
-  matches: the 3D wake's longitudinal flow spreads the hadrons' y beyond the 2D legs'
-  boost-invariant emission, and three moments miss the 3D tails. To be quantified with the
-  full runs.
+| criterion | result |
+|---|---|
+| M0 within 5 % (tau >= 4) | **pass** in every case: 1.00 +- 0.02 (worst 1.06) |
+| M1 within 10 % (y != 0) | pass for the dijet at Delta y 1.25 (1.00-1.04); gluon at y 1.5: 0.77-0.91 of 3D's small backward shift (M1 / M0 ~ -0.05), ~1 sigma at 10 events |
+| M2 calibrated within 10 % | pass for gluons 20 / 40 GeV, y 1.5, dijets at tau 6-8; overshoots early (sigma_r^2 grows from ~0 at 2 fm/c to 0.035-0.07 at 8 fm/c); 60 GeV and quarks 1.1-1.4 |
+| M2 solver (information) | 0.75-0.80 for single gluons (quarks 0.6-0.85), ~1.0 for dijets: the ideal solver misses ~1/4 of the spreading |
+| yields within 5 % | near +5-9 %, away +4-16 %: mostly just outside |
+| dphi peak within 5 % | shapes follow 3D in every pT bin; peak +6-12 % |
+| near-side Delta y rms within 10 % | **fail** in every single-parton case and both routes: 0.80-0.86 of 3D (0.42-0.45 against 0.49-0.53), not energy dependent |
+| dijets | Delta y 1.25: moments pass, yields within 2-6 %; Delta y 2.5: one Gram-Charlier basis cannot separate the two wakes, `--moments 3` does not help |
+
+In short: the projection to 2+1D is right at the fluid level (M0 exact, M1 close); the
+calibrated second moment works where the wake freezes out (sigma_r ~ 0.2); eta-integrated hadron
+observables (yields, dphi correlations) are good to 5-10 %; the hadron wake is 15-20 % too
+narrow in Delta y (the 3D wake's longitudinal flow broadens its emission), which a hadron-level
+smearing in y with sigma ~ 0.3 should fix; jets more than ~2 units apart need eta-bin legs.
+
+Next: the hadron-level width correction (calibrate here, test on held-out cases), a
+tau-dependent sigma_r, the p^eta(eta_d) term of M1, viscous terms in the solver, eta-bin legs,
+then validation steps 4-5 (PythiaGun, the dijet observable).
 
 ## Known limitations
 
