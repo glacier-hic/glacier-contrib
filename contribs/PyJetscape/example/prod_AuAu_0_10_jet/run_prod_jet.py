@@ -125,8 +125,9 @@ def parse_args() -> argparse.Namespace:
                    help="PGun parton pT [GeV] (default 60)")
     p.add_argument("--pgun-y", type=float, default=None, dest="pgun_y",
                    help="PGun parton rapidity (default: the XML's, 0)")
-    p.add_argument("--pgun-phi", type=float, default=None, dest="pgun_phi",
-                   help="PGun parton phi (default: the XML's, 0)")
+    p.add_argument("--pgun-phi", type=_phi_arg, default=None, dest="pgun_phi",
+                   help="PGun parton phi (default: the XML's, 0), or 'random': uniform per event, "
+                        "the same for event i in every job with the same --seed (diag/gun_phi)")
     p.add_argument("--pgun-id", type=int, default=None, dest="pgun_id",
                    help="PGun parton PDG id (default: the XML's <parID>; 21 in the main XML)")
     p.add_argument("--pgun-grid", default=None, dest="pgun_grid", metavar="PTS:YS",
@@ -529,6 +530,13 @@ def check_pthat_bins(a) -> None:
                          "--jets-per-bin): the last background would miss windows")
 
 
+def _phi_arg(v):
+    """--pgun-phi: a number, or 'random'."""
+    if str(v).strip().lower() == "random":
+        return "random"
+    return float(v)
+
+
 def check_pgun(a) -> None:
     """--pgun-*: parse --pgun-grid, check against the other options, set --reuse."""
     a.pgun_points = None
@@ -851,7 +859,7 @@ PARTICLIZE_DIAG = ("n_droplets", "E_droplets", "E_droplets_late", "E_droplets_ea
                    "tau0_music", "eloss_tstart", "ntau_jet", "ntau_jet_music", "ntau_bg", "frames_identical",
                    "jet_hit_boundary", "bg_hit_boundary", "jet_hit_edge", "bg_hit_edge",
                    "jet_edge_e_max", "bg_edge_e_max", "jet_edge_e_max_eta",
-                   "bg_edge_e_max_eta", "pthat_bin", "pthat", "gun_point", "gun_pt", "gun_y",
+                   "bg_edge_e_max_eta", "pthat_bin", "pthat", "gun_point", "gun_pt", "gun_y", "gun_phi",
                    "event_weight", "parton_y_lead", "parton_pt_lead", "parton_y_sub",
                    "parton_pt_sub", "n_coll", "n_extra", "extra_mu", "extra_E", "extra_pt")
 
@@ -983,6 +991,9 @@ def open_pgun(a, jetscape):
             sys.exit("run_prod_jet.py: --pgun-grid / --pgun-y / --pgun-phi need X-SCAPE's PGun "
                      "with <points> (branch liquefier-rest-frame) and PyJetscape built against it")
         return None
+    if a.pgun_phi == "random" and not getattr(core, "PGUN_HAS_RANDOM_PHI", False):
+        sys.exit("run_prod_jet.py: --pgun-phi random needs X-SCAPE's PGun with <phi>random</phi> "
+                 "(branch pgun_random_phi) and PyJetscape built against it")
     tasks = [t for t in jetscape.GetTaskList() if t.GetId() == "PGun"]
     if len(tasks) != 1:
         sys.exit(f"run_prod_jet.py: --hard pgun, but {len(tasks)} PGun task(s)")
@@ -991,7 +1002,10 @@ def open_pgun(a, jetscape):
         sys.exit(f"run_prod_jet.py: PGun runs the points {info['points']}, not {asked}")
     if a.pgun_id is not None and int(info["parID"]) != a.pgun_id:
         sys.exit(f"run_prod_jet.py: PGun runs parID {info['parID']}, not {a.pgun_id}")
-    print(f"  gun      PGun parID {int(info['parID'])}, phi {info['phi']:g}, "
+    if a.pgun_phi == "random" and not info.get("random_phi"):
+        sys.exit("run_prod_jet.py: --pgun-phi random, but PGun runs a fixed phi")
+    phi_desc = "random per event" if info.get("random_phi") else f"{info['phi']:g}"
+    print(f"  gun      PGun parID {int(info['parID'])}, phi {phi_desc}, "
           f"{info['n_points']} (pT, y) point(s): {info['points']}")
     return tasks[0]
 
@@ -1006,6 +1020,7 @@ def pgun_diag(gun) -> dict:
     k = int(info["active"])
     pt, y = info["points"][k]
     return {"gun_point": k, "gun_pt": float(pt), "gun_y": float(y),
+            "gun_phi": float(info.get("phi_event", info["phi"])),
             "parton_y_lead": float(y), "parton_pt_lead": float(pt)}
 
 
@@ -1552,7 +1567,8 @@ def main() -> int:
     else:
         hard_desc = f"PGun pT {a.pgun_pt:g} GeV" + (f" y {a.pgun_y:g}" if a.pgun_y else "")
     if a.hard == "pgun":
-        hard_desc += (f", phi {a.pgun_phi:g}" if a.pgun_phi else "") \
+        hard_desc += (", phi random per event" if a.pgun_phi == "random"
+                      else f", phi {a.pgun_phi:g}" if a.pgun_phi else "") \
             + (f", parID {a.pgun_id}" if a.pgun_id is not None else "")
     if a.parton_ymax is not None:
         hard_desc += f", partons |y| < {a.parton_ymax:g} ({a.parton_y_mode})"

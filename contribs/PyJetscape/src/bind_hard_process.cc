@@ -14,6 +14,7 @@
  *   PYTHIA_ISR_GUN_HAS_PTHAT_BINS  True if X-SCAPE's PythiaIsrGun (the ISR hard
  *                             process) has <pTHatBins>; pythia_gun_bins then takes it too
  *   PGUN_HAS_POINTS           True if X-SCAPE's PGun has <rapidity>, <phi> and <points>
+ *   PGUN_HAS_RANDOM_PHI       True if it also has <phi>random</phi> (a phi per event)
  *                             (several (pT, y) points, event i using point i mod K)
  *   pgun_points(task)         PGun's points, the current event's point, phi, parID
  *   PYTHIA_GUN_HAS_PTHAT_BINS True if X-SCAPE's PythiaGun has <pTHatBins>. An older
@@ -90,14 +91,28 @@ void bind_hard_process(py::module_ &m) {
         d["active"] = gun->GetActivePoint();
         d["points"] = pts;
         d["phi"] = gun->GetPhi();
+#ifdef PGUN_HAS_RANDOM_PHI
+        d["random_phi"] = gun->IsRandomPhi();
+        d["phi_event"] = gun->GetEventPhi();
+#else
+        d["random_phi"] = false;
+        d["phi_event"] = gun->GetPhi();
+#endif
         d["parID"] = gun->GetParID();
         return d;
       },
       py::arg("task"),
       "PGun's (pT, rapidity) points (<points>, else the one of <pT>/<rapidity>), the "
-      "current event's point (i mod K), phi and parID.");
+      "current event's point (i mod K), phi (the fixed <phi>), random_phi and phi_event "
+      "(the current event's phi), and parID.");
+#ifdef PGUN_HAS_RANDOM_PHI
+  m.attr("PGUN_HAS_RANDOM_PHI") = true;
+#else
+  m.attr("PGUN_HAS_RANDOM_PHI") = false;
+#endif
 #else
   m.attr("PGUN_HAS_POINTS") = false;
+  m.attr("PGUN_HAS_RANDOM_PHI") = false;
 #endif
 #ifdef PYTHIAGUN_HAS_PTHAT_BINS
   m.attr("PYTHIA_GUN_HAS_PTHAT_BINS") = true;
