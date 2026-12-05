@@ -97,8 +97,15 @@ DROP = ("JetHadronization", "SoftParticlization", "Afterburner")
 
 
 def legs_of(a):
-    """[(MUSIC id, droplet weight, tag)] of this job's jet legs."""
-    return [(f"MUSIC_{k + 2}", w, tag) for k, (w, tag) in enumerate(LEGS[a.moments])]
+    """[(MUSIC id, droplet weight, tag)] of this job's jet legs (--m2 both: leg C twice, the
+    second with the solver, bulk_jet_m2s)."""
+    legs = list(LEGS[a.moments]) + ([("eta2", "bulk_jet_m2s")] if a.m2 == "both" else [])
+    return [(f"MUSIC_{k + 2}", w, tag) for k, (w, tag) in enumerate(legs)]
+
+
+def solver_tag(a):
+    """The tag of the leg that runs the second-moment solver (None: none)."""
+    return {"solver": "bulk_jet_m2", "both": "bulk_jet_m2s"}.get(a.m2)
 
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -123,12 +130,13 @@ def parse_args(argv=None) -> argparse.Namespace:
     m = p.add_argument_group("moment legs")
     m.add_argument("--moments", type=int, choices=(2, 3), default=2,
                    help="highest eta moment: 2 = legs A, B+, B-, C (default); 3 adds D+ and D-")
-    m.add_argument("--m2", choices=("calibrated", "solver"), default="calibrated",
+    m.add_argument("--m2", choices=("calibrated", "solver", "both"), default="calibrated",
                    help="the second moment: 'calibrated' (default) M2 = (C - bg) + sigma_r^2 M0, "
                         "sigma_r the hydro's longitudinal spreading, calibrated on 3D; 'solver' "
                         "leg C carries X-SCAPE's second-moment solver (linearized eta-momentum "
                         "transport on the 2D background), M2 = C - bg; leg A then stores its "
-                        "evolution")
+                        "evolution; 'both': leg C twice, calibrated (bulk_jet_m2) and with the "
+                        "solver (bulk_jet_m2s), for paired comparisons")
     m.add_argument("--kernel-moments", action=argparse.BooleanOptionalAction, default=True,
                    dest="kernel_moments",
                    help="(default: on) legs C, D+/-: the exact eta-moments of each droplet's "
@@ -187,8 +195,12 @@ def parse_args(argv=None) -> argparse.Namespace:
     rv.add_file_uuid_arg(h)
     h.add_argument("--write-surfaces", action="store_true", dest="write_surfaces",
                    help="also <stem>_surfaces.h5: every leg's and background's freeze-out "
-                        "surface with the event's eta_c and eta_var, for the noise-free fold "
-                        "(wake_2d_smooth.py; validation)")
+                        "surface and the event's droplets, eta_c and eta_var, for the noise-free "
+                        "fold (wake_2d_smooth.py) and the 3D replay (liquefier_in_2d/ref3d.py)")
+    h.add_argument("--write-fields", default=None, dest="write_fields", metavar="TAU,TAU,...",
+                   help="with --write-surfaces: also the background's and every leg's e, vx, vy "
+                        "at these tau [fm/c] (the nearest stored frames; the legs store their "
+                        "evolution), for the fluid-level comparison with 3D")
     p.add_argument("--dry-run", action="store_true", dest="dry_run")
     rp.add_seed_args(p, "Pythia, the initial state, MUSIC, Matter, LBT")
     rp.add_workdir_args(p)
@@ -217,6 +229,13 @@ def check_args(a) -> None:
     for s in a.xml_set:
         if "=" not in s:
             problems.append(f"--xml-set {s!r}: need PATH=VALUE")
+    if a.write_fields:
+        try:
+            a.field_taus = [float(v) for v in a.write_fields.split(",") if v.strip()]
+        except ValueError:
+            problems.append(f"--write-fields takes TAU,TAU,..., got {a.write_fields!r}")
+        if not a.write_surfaces:
+            problems.append("--write-fields goes with --write-surfaces")
     try:
         if a.hard == "pythia":
             if a.pthat_bins is not None:
@@ -342,7 +361,7 @@ def job_xml(a, stem: str):
     # the hydro blocks: the background before <Eloss>, the jet legs after it
     pos = list(root).index(eloss)
     root.insert(pos, bg)
-    for k, (mid, weight, _tag) in enumerate(legs_of(a)):
+    for k, (mid, weight, tag) in enumerate(legs_of(a)):
         hy = ET.Element("Hydro")
         rj._set(hy, "AddLiquefier", "true")
         mu = ET.SubElement(hy, "MUSIC")
@@ -354,9 +373,9 @@ def job_xml(a, stem: str):
         rj._set_text(mu, "droplet_weight", weight)
         rj._set_text(mu, "droplet_weight_eta_c", a.eta_c)
         rj._set(mu, "droplet_weight_kernel_moments", int(a.kernel_moments))
-        if a.m2 == "solver" and weight == "1":
+        if (a.m2 != "calibrated" and weight == "1") or a.write_fields:
             rj._set(mu, "store_evolution", 1)       # the solver reads leg A's frames
-        if a.m2 == "solver" and weight == "eta2":
+        if tag == solver_tag(a):
             rj._set_text(mu, "eta_moment_leg", "MUSIC_2")
             rj._set_text(mu, "eta_moment_background", BG_ID)
         root.insert(pos + 2 + k, hy)
@@ -433,6 +452,39 @@ class SurfaceFile:
         off = g["offsets"]
         off.resize((len(off) + 1,))
         off[-1] = n0 + len(c)
+
+    def ragged(self, group, rows, width):
+        """Append one unit of (N, width) rows to group/{data, offsets}."""
+        import numpy as np
+
+        if group not in self.f:
+            g = self.f.create_group(group)
+            g.create_dataset("data", shape=(0, width), maxshape=(None, width), dtype="f8",
+                             chunks=(4096, width))
+            g.create_dataset("offsets", data=[0], maxshape=(None,), dtype="i8")
+        g = self.f[group]
+        r = np.asarray(rows, dtype=np.float64).reshape(-1, width)
+        n0 = g["data"].shape[0]
+        g["data"].resize((n0 + len(r), width))
+        g["data"][n0:] = r
+        g["offsets"].resize((len(g["offsets"]) + 1,))
+        g["offsets"][-1] = n0 + len(r)
+
+    def fields(self, tag, frames, taus):
+        """One event's (n_tau, nx, ny, 3) e, vx, vy of tag at taus."""
+        import numpy as np
+
+        name = f"fields/{tag}"
+        a = np.asarray(frames, dtype=np.float32)[None]
+        if name not in self.f:
+            self.f.create_dataset(name, data=a, maxshape=(None,) + a.shape[1:],
+                                  chunks=(1,) + a.shape[1:], compression="gzip",
+                                  compression_opts=1)
+            self.f["fields"].attrs["tau"] = np.asarray(taus, dtype=np.float64)
+        else:
+            d = self.f[name]
+            d.resize((d.shape[0] + 1,) + d.shape[1:])
+            d[-1] = a[0]
 
     def event(self, row):
         for k, v in row.items():
@@ -516,7 +568,7 @@ def main(argv=None) -> int:
     for cap in ("SOFT_HAS_SAMPLE_CELLS", "HAS_NEXT_TASK_NUMBER"):
         if not getattr(core, cap, False):
             sys.exit(f"run_prod_wake_2d.py: this PyJetscape lacks {cap}")
-    if a.m2 == "solver" and not hasattr(core.MpiMusic, "set_eta_moment_solver"):
+    if a.m2 != "calibrated" and not hasattr(core.MpiMusic, "set_eta_moment_solver"):
         sys.exit("run_prod_wake_2d.py: --m2 solver needs X-SCAPE's second-moment solver "
                  "(MpiMusic.set_eta_moment_solver)")
     if not hasattr(core.MpiMusic, "set_droplet_weight"):
@@ -615,8 +667,9 @@ def main(argv=None) -> int:
             eta_c = float(tasks[legs[1][0]].get_droplet_weight_eta_c())
             d.update(bg_unit=bg_unit, n_droplets=int(st[0]), e_droplets=float(st[1]),
                      eta_c=eta_c, eta_mean=float(st[2]), eta_var=float(st[3]))
-            if a.m2 == "solver":
-                ms = tasks[legs[3][0]].get_eta_moment_status()
+            if solver_tag(a):
+                ms = tasks[next(m for m, _, t in legs if t == solver_tag(a))
+                           ].get_eta_moment_status()
                 d.update(m2_solver_steps=int(ms[0]), m2_solver_q_max=float(ms[1]),
                          m2_solver_q_total=float(ms[2]))
             th = time.time()
@@ -642,6 +695,19 @@ def main(argv=None) -> int:
                                 initiators=ini, **{k: v for k, v in d.items()
                                                    if k not in ("unit", "event")})
             if sfile is not None:
+                liq = tasks[legs[0][0]].get_liquefier()
+                sfile.ragged("droplets", np.asarray(liq.droplets_numpy()) if liq is not None
+                             else np.zeros((0, 8)), 8)
+                if a.write_fields:
+                    from jetscape.bulk_sources import event_array
+
+                    for mid, t in [(BG_ID, "bulk_bg")] + [(m, t) for m, _, t in legs]:
+                        arr, src, _ = event_array(tasks[mid],
+                                                  "framework" if mid == BG_ID else "native")
+                        taus = src.tau_min + src.dtau * np.arange(arr.shape[0])
+                        ks = [int(np.argmin(np.abs(taus - x))) for x in a.field_taus]
+                        sfile.fields(t, arr[ks, :, :, 0, :3], [taus[k] for k in ks])
+                        del arr
                 sfile.event({"event": i, **{k: v for k, v in d.items()
                                              if isinstance(v, (int, float, np.integer,
                                                                np.floating))}})

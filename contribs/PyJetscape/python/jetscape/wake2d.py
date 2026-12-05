@@ -66,6 +66,7 @@ LEG_MOMENTS = {
     "bulk_jet_m2": (2, +1),
     "bulk_jet_m3p": (3, +1),
     "bulk_jet_m3m": (3, -1),
+    "bulk_jet_m2s": (2, +1),     # leg C with X-SCAPE's second-moment solver (--m2 both)
 }
 LEG_TAGS = tuple(LEG_MOMENTS)
 
@@ -203,7 +204,7 @@ class Wake2D:
     ``stem``: the job's output stem (``<stem>_hadrons_<tag>.h5``).  ``sigma_r``: the
     longitudinal response width (default :data:`SIGMA_R_DEFAULT`)."""
 
-    def __init__(self, stem, sigma_r=SIGMA_R_DEFAULT):
+    def __init__(self, stem, sigma_r=SIGMA_R_DEFAULT, m2=None):
         from .hadrons_h5 import HadronFile
 
         self.stem, self.sigma_r = stem, float(sigma_r)
@@ -215,7 +216,6 @@ class Wake2D:
         for need in ("bulk_bg", "bulk_jet", "bulk_jet_m1p", "bulk_jet_m1m", "bulk_jet_m2"):
             if need not in self.files:
                 raise FileNotFoundError(f"Wake2D: {stem}_hadrons_{need}.h5 is missing")
-        self.legs = [t for t in LEG_TAGS if t in self.files]
         self.n_max = 3 if "bulk_jet_m3p" in self.files else 2
         self.units = self.files["bulk_jet"].units
         attrs = self.files["bulk_jet"].attrs
@@ -224,8 +224,19 @@ class Wake2D:
             warnings.warn("Wake2D: the files were not made with decay_vertex_at_production: "
                           "the decay products' eta_s is their decay vertex's", RuntimeWarning)
         self.legs_attr = json.loads(attrs["wake_2d_legs"]) if "wake_2d_legs" in attrs else None
-        m2 = attrs.get("wake_2d_m2", "calibrated")
-        self.m2 = m2.decode() if isinstance(m2, bytes) else str(m2)
+        made = attrs.get("wake_2d_m2", "calibrated")
+        made = made.decode() if isinstance(made, bytes) else str(made)
+        # the route: the files' own, or (made with --m2 both) the one asked for
+        if m2 is None:
+            m2 = "calibrated" if made == "both" else made
+        if made != "both" and m2 != made:
+            raise ValueError(f"Wake2D: {stem} was made with --m2 {made}, not {m2}")
+        self.m2 = m2
+        # leg C: bulk_jet_m2 (calibrated, or the solver with --m2 solver), bulk_jet_m2s
+        # (the solver with --m2 both)
+        drop = ("bulk_jet_m2" if m2 == "solver" and "bulk_jet_m2s" in self.files
+                else "bulk_jet_m2s")
+        self.legs = [t for t in LEG_TAGS if t in self.files and t != drop]
 
     def close(self):
         for f in self.files.values():

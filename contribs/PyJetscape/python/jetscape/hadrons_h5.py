@@ -154,7 +154,8 @@ scatterings only).  ``HadronFileReader`` reads these four."""
 FRAG_TAGS = ("jet_frag", "extra_frag")
 #: the 2+1D wake's weighted jet legs (run_prod_wake_2d.py, jetscape.wake2d): iSS, one unit
 #: per event as bulk_jet (which is leg A); not read by HadronFileReader
-WAKE2D_TAGS = ("bulk_jet_m1p", "bulk_jet_m1m", "bulk_jet_m2", "bulk_jet_m3p", "bulk_jet_m3m")
+WAKE2D_TAGS = ("bulk_jet_m1p", "bulk_jet_m1m", "bulk_jet_m2", "bulk_jet_m3p", "bulk_jet_m3m",
+               "bulk_jet_m2s")
 
 #: iSS's undecayed hadrons (hadronize.py --keep-primaries), one file per bulk tag
 PRIMARY_TAGS = ("bulk_jet_primary", "bulk_bg_primary")

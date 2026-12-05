@@ -55,6 +55,8 @@ def main(argv=None):
     p.add_argument("--n-delta", type=int, default=201, dest="n_delta")
     p.add_argument("--events", type=int, default=None)
     p.add_argument("--backend", default="auto", choices=("auto", "torch", "numpy"))
+    p.add_argument("--m2", choices=("calibrated", "solver"), default=None,
+                   help="the route for a file made with --m2 both (default calibrated)")
     a = p.parse_args(argv)
     y0, y1 = (float(v) for v in a.y_range.split(","))
     y = np.arange(y0, y1 + 0.5 * a.dy, a.dy)
@@ -62,10 +64,12 @@ def main(argv=None):
     out = a.out or os.path.splitext(a.surfaces)[0] + "_smooth.npz"
     with h5py.File(a.surfaces, "r") as f:
         tags = list(f["surface"].keys())
-        legs = [t for t in wake2d.LEG_TAGS if t in tags]
-        n_max = 3 if "bulk_jet_m3p" in legs else 2
-        m2 = f.attrs.get("wake_2d_m2", "calibrated")
-        m2 = m2.decode() if isinstance(m2, bytes) else str(m2)
+        n_max = 3 if "bulk_jet_m3p" in tags else 2
+        made = f.attrs.get("wake_2d_m2", "calibrated")
+        made = made.decode() if isinstance(made, bytes) else str(made)
+        m2 = a.m2 or ("calibrated" if made == "both" else made)
+        drop = "bulk_jet_m2" if (m2 == "solver" and "bulk_jet_m2s" in tags) else "bulk_jet_m2s"
+        legs = [t for t in wake2d.LEG_TAGS if t in tags and t != drop]
         ev = {k: f["events"][k][:] for k in f["events"]}
         n_ev = len(ev["event"]) if a.events is None else min(a.events, len(ev["event"]))
 
