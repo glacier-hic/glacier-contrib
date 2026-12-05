@@ -29,7 +29,7 @@ from jetscape.pythonic import per_event
 import numpy
 import numpy.typing
 import typing
-__all__: list[str] = ['Afterburner', 'CausalLiquefier', 'Droplet', 'ERROR', 'EVOLVING', 'EvolutionHistory', 'FINAL_PARTON_COLUMNS', 'FINISHED', 'FastRootBulkWriter', 'FluidCellInfo', 'FluidDynamics', 'FourVector', 'HAS_GZIP_READER', 'HAS_NEXT_TASK_NUMBER', 'HAS_ROOT', 'Hadron', 'HadronArray', 'Hadronization', 'HadronizationManager', 'HardProcess', 'HydroStatus', 'ICOLORED_HAS_COLOUR_AUDIT', 'ICOLORED_HAS_COLOUR_CLOSURE', 'ICOLORED_HAS_INPUT_RECORD', 'INITIALIZED', 'ISS_DECAYS_SMASH_LIST', 'InitialState', 'IsrJet', 'IsrManager', 'IsrShowerPSG', 'JetEnergyLoss', 'JetEnergyLossManager', 'JetScape', 'JetScapeEventHeader', 'JetScapeModuleBase', 'JetScapeParticleBase', 'JetScapePerEvent', 'JetScapeReaderAscii', 'JetScapeReaderAsciiGZ', 'JetScapeSignalManager', 'JetScapeTask', 'JetScapeWriter', 'LiquefierBase', 'MUSIC_BACKEND', 'MpiMusic', 'Mt19937', 'NOT_START', 'PGUN_HAS_POINTS', 'PYTHIA_GUN_HAS_EXTRA_HARD', 'PYTHIA_GUN_HAS_PARTON_Y_CUT', 'PYTHIA_GUN_HAS_PTHAT_BINS', 'PYTHIA_GUN_HAS_Z_TRIGGER', 'PYTHIA_ISR_GUN_HAS_PARTON_Y_CUT', 'PYTHIA_ISR_GUN_HAS_PTHAT_BINS', 'PYTHIA_VERSION', 'Parameter', 'Parton', 'PartonShower', 'PartonShowerGenerator', 'PartonShowerGeneratorDefault', 'Photon', 'PreequilibriumDynamics', 'QCD_STRING_COLUMNS', 'SCATTER_COLUMNS', 'SOFT_HAS_PRIMARIES', 'SOFT_HAS_SAMPLE_CELLS', 'SURFACE_CELL_COLUMNS', 'ShowerNode', 'SoftParticlization', 'SurfaceCellInfo', 'TrentoInitial', 'Vertex', 'create_module', 'extra_hard_info', 'hadronization_hadrons_numpy', 'hadronization_input_numpy', 'hadronize_input', 'hadronize_partons', 'hard_partons_numpy', 'hard_process_info', 'iMATTER', 'initial_state_info', 'isr_hard_momentum', 'jet_hadronization_colour_audit', 'jet_hadronization_colour_totals', 'jet_hadronization_last_random_seed', 'jet_hadronization_set_colour_closure', 'load_xml', 'make_hadron', 'make_parton', 'make_photon', 'module', 'next_task_number', 'per_event', 'pgun_points', 'pythia_gun_bins', 'pythia_gun_trigger', 'random_seed', 'register_module', 'registered_modules', 'select', 'set_next_task_number', 'set_writer_output_file', 'soft_hadrons_numpy', 'soft_last_random_seed', 'soft_primaries_numpy', 'soft_sample_cells', 'soft_set_compact_output', 'soft_set_next_random_seed', 'soft_set_number_of_samples', 'to_awkward', 'unregister_module', 'xml_add_user_blocks']
+__all__: list[str] = ['Afterburner', 'CausalLiquefier', 'Droplet', 'ERROR', 'EVOLVING', 'EvolutionHistory', 'FINAL_PARTON_COLUMNS', 'FINISHED', 'FastRootBulkWriter', 'FluidCellInfo', 'FluidDynamics', 'FourVector', 'FreestreamMilneWrapper', 'HADRONIZATION_HAS_SAMPLES', 'HAS_FREESTREAM', 'HAS_GZIP_READER', 'HAS_NEXT_TASK_NUMBER', 'HAS_ROOT', 'Hadron', 'HadronArray', 'Hadronization', 'HadronizationManager', 'HardProcess', 'HydroStatus', 'ICOLORED_HAS_COLOUR_AUDIT', 'ICOLORED_HAS_COLOUR_CLOSURE', 'ICOLORED_HAS_INPUT_RECORD', 'INITIALIZED', 'ISS_DECAYS_SMASH_LIST', 'InitialState', 'IsrJet', 'IsrManager', 'IsrShowerPSG', 'JetEnergyLoss', 'JetEnergyLossManager', 'JetScape', 'JetScapeEventHeader', 'JetScapeModuleBase', 'JetScapeParticleBase', 'JetScapePerEvent', 'JetScapeReaderAscii', 'JetScapeReaderAsciiGZ', 'JetScapeSignalManager', 'JetScapeTask', 'JetScapeWriter', 'LiquefierBase', 'MUSIC_BACKEND', 'MpiMusic', 'Mt19937', 'NOT_START', 'PGUN_HAS_DIJET', 'PGUN_HAS_POINTS', 'PGUN_HAS_RANDOM_PHI', 'PYTHIA_GUN_HAS_EXTRA_HARD', 'PYTHIA_GUN_HAS_PARTON_Y_CUT', 'PYTHIA_GUN_HAS_PTHAT_BINS', 'PYTHIA_GUN_HAS_Z_TRIGGER', 'PYTHIA_ISR_GUN_HAS_PARTON_Y_CUT', 'PYTHIA_ISR_GUN_HAS_PTHAT_BINS', 'PYTHIA_VERSION', 'Parameter', 'Parton', 'PartonShower', 'PartonShowerGenerator', 'PartonShowerGeneratorDefault', 'Photon', 'PreequilibriumDynamics', 'QCD_STRING_COLUMNS', 'SCATTER_COLUMNS', 'SOFT_HAS_PRIMARIES', 'SOFT_HAS_SAMPLE_CELLS', 'SURFACE_CELL_COLUMNS', 'ShowerNode', 'SoftParticlization', 'SurfaceCellInfo', 'TrentoInitial', 'Vertex', 'create_module', 'extra_hard_info', 'hadronization_hadrons_numpy', 'hadronization_input_numpy', 'hadronization_samples_numpy', 'hadronize_input', 'hadronize_partons', 'hard_partons_numpy', 'hard_process_info', 'iMATTER', 'initial_state_info', 'isr_hard_momentum', 'jet_hadronization_colour_audit', 'jet_hadronization_colour_totals', 'jet_hadronization_last_random_seed', 'jet_hadronization_set_colour_closure', 'load_xml', 'make_hadron', 'make_parton', 'make_photon', 'module', 'next_task_number', 'per_event', 'pgun_dijet', 'pgun_points', 'pythia_gun_bins', 'pythia_gun_trigger', 'random_seed', 'register_module', 'registered_modules', 'select', 'set_next_task_number', 'set_writer_output_file', 'soft_hadrons_numpy', 'soft_last_random_seed', 'soft_primaries_numpy', 'soft_sample_cells', 'soft_set_compact_output', 'soft_set_next_random_seed', 'soft_set_number_of_samples', 'to_awkward', 'unregister_module', 'xml_add_user_blocks']
 class Mt19937:
     """
     A task's std::mt19937 engine (JetScapeModuleBase.GetMt19937Generator()).
@@ -2215,6 +2215,17 @@ class MpiMusic(FluidDynamics):
         """
         Whether MUSIC builds the freeze-out surface for this instance.
         """
+    def get_history_info(self) -> dict[str, float]:
+        """
+                     The combined (pre-equilibrium + hydro) history of the last run, when the
+                     pre-equilibrium evolution is kept in memory (free streaming with
+                     ``<evolutionInMemory>1``), as a dict: ``tau_min``, ``dtau``, ``ntau``,
+                     ``tau_last`` (its last frame), ``pre_eq_frames``, ``music_tau0``,
+                     ``music_dtau``, ``music_last`` (MUSIC's last stored frame) and
+                     ``consistent`` (1.0: the history ends at MUSIC's last frame, i.e. the
+                     energy loss reads the medium at the right times).  Empty for a
+                     hydro-only history.
+        """
     def get_hit_grid_boundary(self) -> bool:
         """
         True if the last evolution stopped because the freeze-out surface reached the transverse grid boundary (MUSIC's reRunHydro): the stored evolution is truncated.  Reset at the start of every evolution.
@@ -2373,6 +2384,49 @@ class TrentoInitial(InitialState):
     def get_total_entropy(self) -> float:
         """
         Return the total entropy of the event.
+        """
+class FreestreamMilneWrapper(PreequilibriumDynamics):
+    """
+            Free streaming (freestream-milne) from the initial state to the hydro's start.
+    
+            Registered module name: ``"FreestreamMilne"``.  Its settings are XML elements of
+            ``<Preequilibrium><FreestreamMilne>``: ``<ntau>`` (time steps; with
+            ``<evolutionInMemory>1`` the history's frame spacing, MUSIC then steps with
+            spacing / ``output_evolution_every_N_timesteps``), ``<dim_phip>`` (directions of
+            the angular integral; 0: the input file's 500) and ``<gpu>`` (1: the streaming
+            and the stress tensor on the GPU, 2+1D, Metal or CUDA builds).  The getters
+            report what a run used.
+          
+    """
+    @staticmethod
+    def gpu_available() -> bool:
+        """
+        This build has GPU free streaming (Metal or CUDA) and a device for it.
+        """
+    @staticmethod
+    def gpu_backend() -> str:
+        """
+        The GPU back-end's name, or '' without one.
+        """
+    def get_directions(self) -> int:
+        """
+        Directions phi_p of the angular integral (after the code's arc-length minimum, once it ran); 0 before Init.
+        """
+    def get_gpu_requested(self) -> bool:
+        """
+        <gpu> was 1.
+        """
+    def get_streaming_backend(self) -> str:
+        """
+        What did the streaming and the stress tensor in the last run: 'CPU', the GPU back-end (e.g. 'Metal (Apple M3 Max)'), or '' before a run.
+        """
+    def get_streaming_seconds(self) -> float:
+        """
+        Wall time of the last run's free streaming [s].
+        """
+    def get_time_steps(self) -> int:
+        """
+        Free-streaming time steps (<ntau>); the history has one frame more.
         """
 class FastRootBulkWriter(JetScapeModuleBase):
     """
@@ -3471,6 +3525,10 @@ def hadronization_input_numpy(module: JetScapeTask) -> dict:
     """
     iColoredHadronization with <store_input> 1: the parton list the last event handed to Pythia (final partons, beam remnants, the colour-balancing parton), as a dict of pid, col, acol (int32), p (N, 4) float64 [E, px, py, pz] and mass float64. Empty without <store_input>. Accepts the module, its parent or the HadronizationManager.
     """
+def hadronization_samples_numpy(task: JetScapeTask) -> list:
+    """
+    The event's hadron samples of a HadronizationManager (or one Hadronization task) as a list of dicts of arrays: [0] is hadronization_hadrons_numpy's, [1 ...] the extra samples of <JetHadronization><n_frag> (a list of one without). Call between ExecPerEvent() and ClearPerEvent().
+    """
 def hadronize_input(module: JetScapeTask, pid: typing.Annotated[numpy.typing.ArrayLike, numpy.int32], col: typing.Annotated[numpy.typing.ArrayLike, numpy.int32], acol: typing.Annotated[numpy.typing.ArrayLike, numpy.int32], p: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], mass: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], seed: typing.Any = None) -> dict:
     """
     Hadronize a parton list stored with hadronization_input_numpy again with iColoredHadronization (create_module('iColoredHadronization') after a JetScape Init() that loaded the job's XML, then module.Init()). With the stored `seed` and the same Pythia version and <JetHadronization> settings the hadrons are those of the job. Returns the hadron dict plus the seed used.
@@ -3548,9 +3606,13 @@ def next_task_number() -> int:
     """
     The task ID the next task made will get (JetScapeTaskSupport).
     """
+def pgun_dijet(task: JetScapeTask) -> dict:
+    """
+    PGunDiJet's settings and the current event: trigger_id (1..5, -1..-5, 21, 22 photon, 23 Z), recoil_id (0 = auto: q -> qbar, g -> g), recoil_auto, boson, fire ('both', 'first', 'second'), recoil_xj (None unless <recoil><xJ>), the points (pT1, y1, pT2, dy) with n_points and the current event's point active, phi / random_phi as PGun; the current event's trigger and recoil {id, pt, y, phi} (the recoil at phi + pi, y1 + dy; with <fire> first or second only one of them is in the event) and, for a Z trigger, its muons (2, 5): pid, px, py, pz, E (mu- first; (0, 5) otherwise), the layout of pythia_gun_trigger's leptons.
+    """
 def pgun_points(task: JetScapeTask) -> dict:
     """
-    PGun's (pT, rapidity) points (<points>, else the one of <pT>/<rapidity>), the current event's point (i mod K), phi and parID.
+    PGun's (pT, rapidity) points (<points>, else the one of <pT>/<rapidity>), the current event's point (i mod K), phi (the fixed <phi>), random_phi and phi_event (the current event's phi), and parID.
     """
 def pythia_gun_bins(task: JetScapeTask) -> dict:
     """
@@ -3661,6 +3723,8 @@ ERROR: HydroStatus
 EVOLVING: HydroStatus
 FINAL_PARTON_COLUMNS: tuple = ('shower', 'pid', 'pstat', 'E', 'px', 'py', 'pz', 't', 'x', 'y', 'z', 'mass', 'col', 'acol')
 FINISHED: HydroStatus
+HADRONIZATION_HAS_SAMPLES: bool = True
+HAS_FREESTREAM: bool = True
 HAS_GZIP_READER: bool = True
 HAS_NEXT_TASK_NUMBER: bool = True
 HAS_ROOT: bool = True
@@ -3671,7 +3735,9 @@ INITIALIZED: HydroStatus
 ISS_DECAYS_SMASH_LIST: bool = True
 MUSIC_BACKEND: str = 'music4gpu-cuda'
 NOT_START: HydroStatus
+PGUN_HAS_DIJET: bool = True
 PGUN_HAS_POINTS: bool = True
+PGUN_HAS_RANDOM_PHI: bool = True
 PYTHIA_GUN_HAS_EXTRA_HARD: bool = True
 PYTHIA_GUN_HAS_PARTON_Y_CUT: bool = True
 PYTHIA_GUN_HAS_PTHAT_BINS: bool = True

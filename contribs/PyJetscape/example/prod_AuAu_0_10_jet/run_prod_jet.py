@@ -15,6 +15,10 @@ grid YAMLs, grid checks and environment checks this reuses.
     python run_prod_jet.py --events 10 --seed 1                  # PythiaGun, deposition on
     python run_prod_jet.py --events 1 --seed 1 --no-deposit      # null test: arr == arr_bg
     python run_prod_jet.py --events 10 --seed 1 --hard pgun --pgun-pt 60
+    python run_prod_jet.py --events 10 --seed 1 --hard pgun-dijet --pgun-pt 100 --pgun-id 21 \
+        --pgun2-dy -1.25 --pgun-phi random      # a gluon pair back to back in phi, y 0 and -1.25
+    python run_prod_jet.py --events 10 --seed 1 --hard pgun-dijet --pgun-pt 60 --pgun-id 23 \
+        --pgun2-id 21 --pgun2-dy 0.5            # a Z (-> mu+ mu-) and its recoil gluon
     python run_prod_jet.py --events 30 --seed 1 --reuse 3        # one background per 3 jets
     python run_prod_jet.py --events 30 --seed 1 --pthat-bins 20-40,50-70,70-90
                                      # one background per 3 jets, one in each pTHat window
@@ -80,6 +84,7 @@ BG_ID, JET_ID = "MUSIC_1", "MUSIC_2"
 HARD_VERTEX = {
     "pythia": "3dMCGlauber binary-collision points (PythiaGun uses x, y; z = t = 0)",
     "pgun": "origin: PGun samples a vertex and zeroes it (PGun.cc:117-120)",
+    "pgun-dijet": "origin, both objects (PGunDiJet, as PGun)",
     "none": "no triggering scattering; the extras at 3dMCGlauber binary-collision points",
 }
 
@@ -112,9 +117,13 @@ def parse_args() -> argparse.Namespace:
                         "freeze-out energy density from the job XML (eps_switch, or "
                         "e(freezeout_temperature) from the build's EOS 9/91 table); 0: no "
                         "flag. diag/{bg,jet}_edge_e_max are recorded either way")
-    p.add_argument("--hard", choices=("pythia", "pgun", "none"), default="pythia",
+    p.add_argument("--hard", choices=("pythia", "pgun", "pgun-dijet", "none"), default="pythia",
                    help="hard process: PythiaGun (default; vertex from the Glauber "
-                        "collisions), PGun (fixed pT, vertex at the origin), or none: no "
+                        "collisions), PGun (fixed pT, vertex at the origin), pgun-dijet "
+                        "(PGunDiJet: two objects back to back in phi from the origin, a "
+                        "dijet, or with --pgun-id 22 / 23 a photon / Z and its recoil parton; "
+                        "--pgun-* give the first object, the trigger, --pgun2-* the recoil), "
+                        "or none: no "
                         "triggering scattering, with --extra-hard the minimum-bias event "
                         "(the bulk and its Poisson extras, weight 1)")
     p.add_argument("--pthat-min", type=float, default=None, dest="pthat_min",
@@ -137,6 +146,24 @@ def parse_args() -> argparse.Namespace:
                         "--pgun-per-point events of each point (sets --reuse)")
     p.add_argument("--pgun-per-point", type=int, default=1, dest="pgun_per_point",
                    help="with --pgun-grid: events per point per background (default 1)")
+    p.add_argument("--pgun2-id", default=None, dest="pgun2_id",
+                   help="pgun-dijet: the recoil's PDG id, 1..5, -1..-5 or 21, or 'auto' "
+                        "(default): the trigger's antiquark for a quark, a gluon for a gluon "
+                        "(a colour singlet); a photon or Z trigger (--pgun-id 22 / 23) needs it")
+    p.add_argument("--pgun2-pt", type=float, default=None, dest="pgun2_pt",
+                   help="pgun-dijet: the recoil's pT [GeV] (default: the trigger's)")
+    p.add_argument("--pgun2-xj", type=float, default=None, dest="pgun2_xj",
+                   help="pgun-dijet: the recoil's pT as a fraction of the trigger's (x_J; not "
+                        "with --pgun2-pt); nothing balances the event's pT then")
+    p.add_argument("--pgun2-dy", type=float, default=None, dest="pgun2_dy",
+                   help="pgun-dijet: the recoil's rapidity minus the trigger's (default 0; "
+                        "with --pgun-grid PTS:YS:DYS the grid's dy list instead)")
+    p.add_argument("--pgun-fire", choices=("both", "first", "second"), default=None,
+                   dest="pgun_fire",
+                   help="pgun-dijet: hand over both objects (default) or only the trigger "
+                        "(first) or the recoil (second), with the kinematics of 'both' (the "
+                        "same --seed gives the same events): the single wakes against the "
+                        "pair's, a linearity test")
     p.add_argument("--reuse", type=int, default=1,
                    help="jet events per background (setReuseHydro); 1 = a new background "
                         "every event (default)")
@@ -530,6 +557,16 @@ def check_pthat_bins(a) -> None:
                          "--jets-per-bin): the last background would miss windows")
 
 
+DIJET_ONLY = (("--pgun2-id", "pgun2_id"), ("--pgun2-pt", "pgun2_pt"), ("--pgun2-xj", "pgun2_xj"),
+              ("--pgun2-dy", "pgun2_dy"), ("--pgun-fire", "pgun_fire"))
+#: PGunDiJet's per-event record in diag/ (and the particlize file's events/, the hadron
+#: files' units/): the trigger is gun_pt, gun_y, gun_phi (+ gun_id), the recoil gun2_*;
+#: gun_fire 0 both, 1 first (the trigger only), 2 second (the recoil only).  A Z trigger
+#: adds hadrons_h5.Z_COLUMNS (its muons, as PythiaGun's trigger Z).
+PGUN_DIJET_DIAG = ("gun_id", "gun2_id", "gun2_pt", "gun2_y", "gun2_phi", "gun_fire")
+FIRE_CODE = {"both": 0, "first": 1, "second": 2}
+
+
 def _phi_arg(v):
     """--pgun-phi: a number, or 'random'."""
     if str(v).strip().lower() == "random":
@@ -537,28 +574,65 @@ def _phi_arg(v):
     return float(v)
 
 
+def _recoil_id(v):
+    """--pgun2-id: 'auto' (None) or a PDG id."""
+    if v is None or str(v).strip().lower() == "auto":
+        return None
+    try:
+        return int(v)
+    except ValueError:
+        raise ValueError(f"--pgun2-id takes 'auto' or a PDG id, got {v!r}")
+
+
 def check_pgun(a) -> None:
-    """--pgun-*: parse --pgun-grid, check against the other options, set --reuse."""
+    """--pgun-*: parse --pgun-grid, check against the other options, set --reuse.  For
+    pgun-dijet a.pgun_points holds (pT1, y1, pT2, dy)."""
     a.pgun_points = None
+    dijet = a.hard == "pgun-dijet"
     given = [o for o, v in (("--pgun-y", a.pgun_y), ("--pgun-phi", a.pgun_phi),
                             ("--pgun-id", a.pgun_id), ("--pgun-grid", a.pgun_grid))
              if v is not None]
-    if a.hard != "pgun":
-        if given or a.pgun_per_point != 1:
-            raise ValueError(", ".join(given or ["--pgun-per-point"]) + " need(s) --hard pgun")
+    given2 = [o for o, k in DIJET_ONLY if getattr(a, k) is not None]
+    if a.hard not in ("pgun", "pgun-dijet"):
+        if given or given2 or a.pgun_per_point != 1:
+            raise ValueError(", ".join(given + given2 or ["--pgun-per-point"])
+                             + " need(s) --hard pgun or pgun-dijet")
         return
+    if given2 and not dijet:
+        raise ValueError(", ".join(given2) + " need(s) --hard pgun-dijet")
+    if dijet:
+        a.pgun2_id = _recoil_id(a.pgun2_id)
+        trig = 21 if a.pgun_id is None else a.pgun_id
+        if trig not in (*range(1, 6), *range(-5, 0), 21, 22, 23):
+            raise ValueError(f"--pgun-id for pgun-dijet is 1..5, -1..-5, 21, 22 (photon) or "
+                             f"23 (Z), got {trig}")
+        if a.pgun2_id is None and trig in (22, 23):
+            raise ValueError("a photon or Z trigger needs --pgun2-id (1..5, -1..-5 or 21)")
+        if a.pgun2_id is not None and a.pgun2_id not in (*range(1, 6), *range(-5, 0), 21):
+            raise ValueError(f"--pgun2-id is auto, 1..5, -1..-5 or 21, got {a.pgun2_id}")
+        if a.pgun2_pt is not None and a.pgun2_xj is not None:
+            raise ValueError("give --pgun2-pt or --pgun2-xj, not both")
+        for o, k in (("--pgun2-pt", "pgun2_pt"), ("--pgun2-xj", "pgun2_xj")):
+            if getattr(a, k) is not None and not getattr(a, k) > 0:
+                raise ValueError(f"{o} must be > 0")
+        a.pgun_id = trig
     if a.pgun_grid is None:
         if a.pgun_per_point != 1:
             raise ValueError("--pgun-per-point needs --pgun-grid")
         return
     if a.pgun_y is not None:
         raise ValueError("--pgun-grid gives the rapidities: drop --pgun-y")
+    parts = a.pgun_grid.split(":")
     try:
-        pts, ys = a.pgun_grid.split(":")
-        pts = [float(v) for v in pts.split(",") if v.strip()]
-        ys = [float(v) for v in ys.split(",") if v.strip()]
+        if len(parts) not in ((2, 3) if dijet else (2,)):
+            raise ValueError
+        pts = [float(v) for v in parts[0].split(",") if v.strip()]
+        ys = [float(v) for v in parts[1].split(",") if v.strip()]
+        dys = [float(v) for v in parts[2].split(",") if v.strip()] if len(parts) == 3 else None
     except ValueError:
-        raise ValueError(f"--pgun-grid takes 'pT,pT,...:y,y,...', got {a.pgun_grid!r}")
+        raise ValueError("--pgun-grid takes 'pT,pT,...:y,y,...'"
+                         + (" (pgun-dijet: + ':dy,dy,...')" if dijet else "")
+                         + f", got {a.pgun_grid!r}")
     if not pts or not ys or min(pts) <= 0:
         raise ValueError("--pgun-grid needs at least one pT > 0 and one rapidity")
     if a.reuse != 1:
@@ -566,7 +640,17 @@ def check_pgun(a) -> None:
                          "give --pgun-per-point instead")
     if a.pgun_per_point < 1:
         raise ValueError("--pgun-per-point must be >= 1")
-    a.pgun_points = [(pt, y) for y in ys for pt in pts]
+    if dijet:
+        if dys is not None and a.pgun2_dy is not None:
+            raise ValueError("--pgun-grid PTS:YS:DYS gives the dy values: drop --pgun2-dy")
+        dys = dys or [0.0 if a.pgun2_dy is None else a.pgun2_dy]
+
+        def pt2(pt):
+            return a.pgun2_pt if a.pgun2_pt is not None else (
+                a.pgun2_xj * pt if a.pgun2_xj is not None else pt)
+        a.pgun_points = [(pt, y, pt2(pt), dy) for y in ys for dy in dys for pt in pts]
+    else:
+        a.pgun_points = [(pt, y) for y in ys for pt in pts]
     a.reuse = len(a.pgun_points) * a.pgun_per_point
     if a.events % a.reuse:
         raise ValueError(f"--events {a.events} is not a multiple of {a.reuse} (points x "
@@ -614,7 +698,7 @@ def check_extra_hard(a) -> None:
                                                  or ["extra-hadronize"])
                              + " need(s) --extra-hard")
         return
-    if a.hard == "pgun":
+    if a.hard in ("pgun", "pgun-dijet"):
         raise ValueError("--extra-hard is PythiaGun's (--hard pythia or none)")
     if a.extra_pthat_min is not None and not a.extra_pthat_min > 0:
         raise ValueError("--extra-pthat-min must be > 0")
@@ -768,14 +852,23 @@ def job_xml(a, out_h5: str):
         problems += configure_pythia_gun(a, pg)
         problems += configure_extra_hard(a, pg)
     else:
-        pgun = ET.SubElement(hard, "PGun")
-        _set(pgun, "name", "PGun")
+        block = "PGunDiJet" if a.hard == "pgun-dijet" else "PGun"
+        pgun = ET.SubElement(hard, block)
+        _set(pgun, "name", block)
         _set(pgun, "pT", a.pgun_pt)
         for tag, v in (("rapidity", a.pgun_y), ("phi", a.pgun_phi), ("parID", a.pgun_id)):
             if v is not None:
                 _set(pgun, tag, v)
         if a.pgun_points:
-            _set(pgun, "points", " ".join(f"{pt:g} {y:g}" for pt, y in a.pgun_points))
+            _set(pgun, "points", " ".join(" ".join(f"{v:g}" for v in p) for p in a.pgun_points))
+        if a.hard == "pgun-dijet":
+            rec = ET.SubElement(pgun, "recoil")
+            _set(rec, "parID", "auto" if a.pgun2_id is None else a.pgun2_id)
+            if not a.pgun_points:
+                for tag, v in (("pT", a.pgun2_pt), ("xJ", a.pgun2_xj), ("dy", a.pgun2_dy)):
+                    if v is not None:
+                        _set(rec, tag, v)
+            _set(pgun, "fire", a.pgun_fire or "both")
 
     hydros = root.findall("Hydro")
     names = [_text(h, "MUSIC/name") for h in hydros]
@@ -979,12 +1072,14 @@ def pthat_diag(gun, trigger="none") -> dict:
 
 
 def open_pgun(a, jetscape):
-    """--hard pgun: the PGun task, after checking that it runs the asked points (a PGun
-    without <points>/<rapidity> would ignore them) -> the task, or None without --hard pgun."""
-    if a.hard != "pgun":
+    """--hard pgun / pgun-dijet: the gun's task, after checking that it runs the asked
+    points (a PGun without <points>/<rapidity> would ignore them) -> the task, or None."""
+    if a.hard not in ("pgun", "pgun-dijet"):
         return None
     from jetscape import pyjetscape_core as core
 
+    if a.hard == "pgun-dijet":
+        return open_pgun_dijet(a, jetscape, core)
     asked = a.pgun_points or ([(a.pgun_pt, a.pgun_y)] if a.pgun_y is not None else None)
     if not getattr(core, "PGUN_HAS_POINTS", False):
         if asked or a.pgun_phi is not None:
@@ -1010,12 +1105,62 @@ def open_pgun(a, jetscape):
     return tasks[0]
 
 
+def open_pgun_dijet(a, jetscape, core):
+    """--hard pgun-dijet: the PGunDiJet task, after checking that it runs what was asked."""
+    import numpy as np
+    if not getattr(core, "PGUN_HAS_DIJET", False):
+        sys.exit("run_prod_jet.py: --hard pgun-dijet needs X-SCAPE's PGunDiJet (branch "
+                 "pgun_random_phi) and PyJetscape built against it")
+    tasks = [t for t in jetscape.GetTaskList() if t.GetId() == "PGunDiJet"]
+    if len(tasks) != 1:
+        sys.exit(f"run_prod_jet.py: --hard pgun-dijet, but {len(tasks)} PGunDiJet task(s)")
+    info = core.pgun_dijet(tasks[0])
+    if a.pgun_points:
+        asked = [tuple(float(v) for v in p) for p in a.pgun_points]
+    else:
+        pt2 = a.pgun2_pt if a.pgun2_pt is not None else (
+            a.pgun2_xj * a.pgun_pt if a.pgun2_xj is not None else a.pgun_pt)
+        asked = [(float(a.pgun_pt), float(a.pgun_y or 0.0), float(pt2), float(a.pgun2_dy or 0.0))]
+    got = [tuple(p) for p in info["points"]]
+    if not np.allclose(np.asarray(got), np.asarray(asked), rtol=0, atol=1e-9):
+        sys.exit(f"run_prod_jet.py: PGunDiJet runs the points {got}, not {asked}")
+    want = {"trigger_id": a.pgun_id, "recoil_id": a.pgun2_id or 0, "fire": a.pgun_fire or "both",
+            "random_phi": a.pgun_phi == "random"}
+    have = {k: info[k] for k in want}
+    if have != want:
+        sys.exit(f"run_prod_jet.py: PGunDiJet runs {have}, not {want}")
+    phi_desc = "random per event" if info["random_phi"] else f"{info['phi']:g}"
+    rec = ("auto" if info["recoil_auto"] else str(info["recoil_id"]))
+    print(f"  gun      PGunDiJet trigger parID {info['trigger_id']}"
+          + (" (Z -> mu+ mu-)" if info["trigger_id"] == 23 else
+             " (photon)" if info["trigger_id"] == 22 else "")
+          + f", recoil parID {rec} at phi + pi, fire {info['fire']}, phi {phi_desc}, "
+          f"{info['n_points']} (pT1, y1, pT2, dy) point(s): {got}")
+    return tasks[0]
+
+
 def pgun_diag(gun) -> dict:
-    """The current event's PGun point and parton, for diag/ (and events/)."""
+    """The current event's PGun point and parton (PGunDiJet: trigger and recoil; a Z's
+    muons), for diag/ (and events/)."""
     if gun is None:
         return {}
     from jetscape import pyjetscape_core as core
 
+    if gun.GetId() == "PGunDiJet":
+        info = core.pgun_dijet(gun)
+        tr, rc = info["trigger"], info["recoil"]
+        fire = FIRE_CODE[info["fire"]]
+        d = {"gun_point": int(info["active"]), "gun_pt": tr["pt"], "gun_y": tr["y"],
+             "gun_phi": tr["phi"], "gun_id": tr["id"], "gun2_id": rc["id"],
+             "gun2_pt": rc["pt"], "gun2_y": rc["y"], "gun2_phi": rc["phi"], "gun_fire": fire}
+        partons = ([tr] if fire != 2 and not info["boson"] else []) + ([rc] if fire != 1 else [])
+        partons.sort(key=lambda o: -o["pt"])
+        for tag, o in zip(("lead", "sub"), partons):
+            d[f"parton_y_{tag}"], d[f"parton_pt_{tag}"] = o["y"], o["pt"]
+        if info["trigger_id"] == 23:
+            from jetscape.hadrons_h5 import z_record
+            d.update(z_record(info["leptons"]))
+        return d
     info = core.pgun_points(gun)
     k = int(info["active"])
     pt, y = info["points"][k]
@@ -1559,6 +1704,15 @@ def main() -> int:
                      f"{_text(root, 'Hard/PythiaGun/pTHatMax')} GeV")
     elif a.hard == "none":
         hard_desc = "no trigger (minimum bias)"
+    elif a.hard == "pgun-dijet":
+        pts = a.pgun_points or [(a.pgun_pt, a.pgun_y or 0.0,
+                                 a.pgun2_pt or (a.pgun2_xj or 1.0) * a.pgun_pt, a.pgun2_dy or 0.0)]
+        hard_desc = (f"PGunDiJet parID {a.pgun_id} + recoil "
+                     f"{'auto' if a.pgun2_id is None else a.pgun2_id} at phi + pi, fire "
+                     f"{a.pgun_fire or 'both'}, (pT1, y1, pT2, dy) "
+                     + ", ".join("(" + ", ".join(f"{v:g}" for v in p) + ")" for p in pts)
+                     + (f" ({a.pgun_per_point} event(s) per point per background)"
+                        if a.pgun_points else ""))
     elif a.pgun_points:
         hard_desc = (f"PGun pT {','.join(f'{v:g}' for v in dict.fromkeys(p for p, _ in a.pgun_points))}"
                      f" GeV x y {','.join(f'{v:g}' for v in dict.fromkeys(y for _, y in a.pgun_points))}"
@@ -1566,10 +1720,10 @@ def main() -> int:
                      "background)")
     else:
         hard_desc = f"PGun pT {a.pgun_pt:g} GeV" + (f" y {a.pgun_y:g}" if a.pgun_y else "")
-    if a.hard == "pgun":
+    if a.hard in ("pgun", "pgun-dijet"):
         hard_desc += (", phi random per event" if a.pgun_phi == "random"
                       else f", phi {a.pgun_phi:g}" if a.pgun_phi else "") \
-            + (f", parID {a.pgun_id}" if a.pgun_id is not None else "")
+            + (f", parID {a.pgun_id}" if a.pgun_id is not None and a.hard == "pgun" else "")
     if a.parton_ymax is not None:
         hard_desc += f", partons |y| < {a.parton_ymax:g} ({a.parton_y_mode})"
     if a.trigger_kind != "none":
@@ -1626,6 +1780,8 @@ def main() -> int:
     from jetscape.pair_h5 import PairH5Writer
     # diag/ values the particlize file's events/ (and the hadron files' units/) get
     particlize_diag = PARTICLIZE_DIAG + (Z_COLUMNS if a.trigger_kind == "Z" else ())
+    if a.hard == "pgun-dijet":
+        particlize_diag += PGUN_DIJET_DIAG + (Z_COLUMNS if a.pgun_id == 23 else ())
     a.restart_on, a.restart_why = restart_plan(a)
 
     provenance = {
@@ -1781,6 +1937,11 @@ def main() -> int:
             if "gun_point" in d:
                 msg += (f", gun point {d['gun_point']}: pT {d['gun_pt']:g} GeV, "
                         f"y {d['gun_y']:+g}")
+                if "gun2_pt" in d:
+                    msg += (f", recoil {d['gun2_id']} pT {d['gun2_pt']:g} GeV y "
+                            f"{d['gun2_y']:+g} (fire {d['gun_fire']})")
+                if "z_pt" in d and gun is None:
+                    msg += f", Z pT {d['z_pt']:.1f} GeV y {d['z_y']:+.2f} m {d['z_m']:.1f}"
             if gun is not None:
                 msg += f", pTHat {d['pthat']:.1f} GeV (window {d['pthat_bin']})"
                 if "parton_y_lead" in d:
