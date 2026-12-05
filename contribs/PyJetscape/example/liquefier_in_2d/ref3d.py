@@ -201,6 +201,8 @@ def main(argv=None):
         uuid = f.attrs.get("source_uuid", "00000000-0000-0000-0000-000000000000")
         uuid = uuid.decode() if isinstance(uuid, bytes) else str(uuid)
     n_ev = len(ev["event"]) if a.events is None else min(a.events, len(ev["event"]))
+    import results
+    axes = results.event_axes(a.stem)                  # gun direction or leading jet
     print(f"ref3d: {a.stem}: {n_ev} event(s), 3D grid |eta_s| < {a.eta_max:g} in {n_eta} cells "
           f"of {a.deta:g}")
 
@@ -287,8 +289,9 @@ def main(argv=None):
             res["maps"].append(maps)
             cj = np.asarray(jet.surface_to_numpy(), np.float32)
             cb = np.asarray(bg.surface_to_numpy(), np.float32)
-            phi0 = float(ev["gun_phi"][i]) if "gun_phi" in ev else 0.0
-            y_gun = float(ev["gun_y"][i]) if "gun_y" in ev else 0.0
+            phi0, y_gun = float(axes["phi"][i]), float(axes["y"][i])
+            if not (np.isfinite(phi0) and np.isfinite(y_gun)):
+                phi0, y_gun = 0.0, 0.0                 # no axis: skipped by the analysis
             # only within the window the comparison uses (|y - y_gun| <= y_half); 0 outside
             sm = np.zeros((len(y), len(scf.SPECIES), len(PT_GRID), len(DPHI)))
             gpu = a.backend != "numpy" and scf._cuda()
@@ -310,8 +313,7 @@ def main(argv=None):
             if h is not None:
                 seed = h.seed("bulk_bg", i)
                 h.bulk("bulk_jet", i, cj, seed, a.oversample, event=i,
-                       eta_c=eta_c, **{k: float(ev[k][i]) for k in ("gun_y", "gun_phi", "gun_pt")
-                                       if k in ev})
+                       eta_c=eta_c, axis_phi=float(axes["phi"][i]), axis_y=float(axes["y"][i]))
                 h.bulk("bulk_bg", i, cb, seed, a.oversample, event=i)
             t = tick("iss", t)
             jet_scape.ClearPerEvent()

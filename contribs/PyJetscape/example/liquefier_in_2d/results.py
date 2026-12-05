@@ -54,6 +54,66 @@ def me(a, axis=0):
     return m, s / np.sqrt(np.maximum(n - 1, 1))
 
 
+#: the event axis of PythiaGun events: the leading anti-kT jet of the event's fragments
+JET_R, JET_ETA_MAX, JET_PT_MIN = 0.4, 1.0, 10.0
+
+
+def event_axes(stem, refresh=False):
+    """Per event of a job: the axis the wake is measured against -> dict of arrays phi, y
+    (NaN: no axis, the event is skipped), kind, and the cross-check axis phi_parton,
+    y_parton.  A gun job: the gun's direction (gun_phi, gun_y).  A PythiaGun job: the leading
+    anti-kT (R = 0.4) jet of the event's fragments (<stem>_hadrons_jet_frag.h5, sample 0, all
+    hadrons but neutrinos with pT > 0.2 GeV) at |eta| < 1 with pT > 10 GeV, its rapidity as y;
+    the leading parton is the hardest shower initiator.  Cached in <stem>_axes.npz."""
+    import h5py
+    cache = stem + "_axes.npz"
+    with h5py.File(stem + "_surfaces.h5", "r") as f:
+        ev = {k: f["events"][k][:] for k in f["events"]}
+    n = len(ev["event"])
+    if "gun_phi" in ev and "gun_y" in ev:
+        return {"phi": ev["gun_phi"][:n], "y": ev["gun_y"][:n], "kind": "gun",
+                "phi_parton": ev["gun_phi"][:n], "y_parton": ev["gun_y"][:n],
+                "pt": ev.get("gun_pt", np.full(n, np.nan))[:n]}
+    if os.path.exists(cache) and not refresh:
+        z = np.load(cache)
+        if len(z["phi"]) == n:
+            return {k: (z[k] if k != "kind" else str(z[k])) for k in z.files}
+    import fastjet
+    from jetscape.hadrons_h5 import HadronFile
+    out = {k: np.full(n, np.nan) for k in ("phi", "y", "pt", "phi_parton", "y_parton",
+                                            "pt_parton")}
+    jd = fastjet.JetDefinition(fastjet.antikt_algorithm, JET_R)
+    with HadronFile(stem + "_hadrons_jet_frag.h5") as hf:
+        for e in range(n):
+            h = hf.sample_event(e, 0)
+            p = np.asarray(h["p"], np.float64).reshape(-1, 4)
+            pid = np.abs(np.asarray(h["pid"]))
+            keep = ~np.isin(pid, (12, 14, 16)) & (np.hypot(p[:, 1], p[:, 2]) > 0.2)
+            parts = [fastjet.PseudoJet(float(q[1]), float(q[2]), float(q[3]), float(q[0]))
+                     for q in p[keep]]
+            if parts:
+                cs = fastjet.ClusterSequence(parts, jd)
+                jets = [j for j in fastjet.sorted_by_pt(cs.inclusive_jets(JET_PT_MIN))
+                        if abs(j.eta()) < JET_ETA_MAX]
+                if jets:
+                    j = jets[0]
+                    out["phi"][e] = j.phi_std()
+                    out["y"][e] = j.rap()
+                    out["pt"][e] = j.pt()
+            ini = hf.initiators(e) if hf.has_initiators else None
+            if ini is not None and len(ini):
+                ini = np.asarray(ini)
+                pt = np.hypot(ini[:, 3], ini[:, 4])
+                k = int(np.argmax(np.where(ini[:, 2] >= 0, pt, -1)))
+                E, pz = ini[k, 6], ini[k, 5]
+                out["phi_parton"][e] = np.arctan2(ini[k, 4], ini[k, 3])
+                out["y_parton"][e] = 0.5 * np.log((E + pz) / (E - pz)) if E > abs(pz) else np.nan
+                out["pt_parton"][e] = pt[k]
+    np.savez(cache, kind="leading jet (anti-kT R 0.4, |eta| < 1, pT > 10 GeV)", **out)
+    out["kind"] = "leading jet"
+    return out
+
+
 def find_cases(out):
     """{case: [stems]} of a make_data.sh output directory (cases with every stage done)."""
     cases = {}
@@ -149,9 +209,16 @@ def load_case(stems, sigma_r=None):
         with h5py.File(stem + "_surfaces.h5", "r") as f:
             ev = {k: f["events"][k][:] for k in f["events"]}
             d["moments_legs"] = int(f.attrs.get("wake_2d_moments", 2))
-        d["info"] += [{k: float(ev[k][j]) for k in ("gun_phi", "gun_y", "gun_pt", "eta_c",
-                                                    "eta_var", "n_droplets", "e_droplets")
-                       if k in ev} for j in range(len(ev["event"]))]
+        ax = event_axes(stem)
+        d["axis_kind"] = ax["kind"]
+        inf = [{k: float(ev[k][j]) for k in ("gun_pt", "eta_c", "eta_var", "n_droplets",
+                                              "e_droplets", "pthat") if k in ev}
+               for j in range(len(ev["event"]))]
+        for j, x in enumerate(inf):
+            x.update(gun_phi=float(ax["phi"][j]), gun_y=float(ax["y"][j]),
+                     axis_pt=float(ax["pt"][j]), phi_parton=float(ax["phi_parton"][j]),
+                     y_parton=float(ax["y_parton"][j]))
+        d["info"] += inf
         with h5py.File(stem + "_ref3d.h5", "r") as f:
             d["tau3"] = f["curves/tau"][:]
             for m in range(3):
@@ -169,15 +236,23 @@ def load_case(stems, sigma_r=None):
         for r in ("calibrated", "solver"):
             if f"wake_{r}" in z:
                 d["W"][f"2D {r}"].append(z[f"wake_{r}"])
+    good = np.array([np.isfinite(x["gun_phi"]) and np.isfinite(x["gun_y"]) for x in d["info"]])
+    d["n_skipped"] = int((~good).sum())
     nt = min(x.shape[1] for x in d["M3"][0])
     d["tau3"] = d["tau3"][:nt]
     d["M3"] = {m: np.concatenate([x[:, :nt] for x in v]) for m, v in d["M3"].items()}
     d["maps3"] = np.concatenate(d["maps3"])
     d["S2"] = {k: np.concatenate([s[k] for s in d["S2"]]) for k in d["S2"][0]}
     d["maps2"] = {k: np.concatenate([m[k] for m in d["maps2"]]) for k in d["maps2"][0]}
+    # events without an axis (PythiaGun: no leading jet in the acceptance) are left out
+    d["M3"] = {m: v[good] for m, v in d["M3"].items()}
+    d["maps3"] = d["maps3"][good]
+    d["S2"] = {k: v[good] for k, v in d["S2"].items()}
+    d["maps2"] = {k: v[good] for k, v in d["maps2"].items()}
+    d["info"] = [x for x, g in zip(d["info"], good) if g]
     y0 = np.array([x["gun_y"] for x in d["info"]])
     d["phis"] = np.array([x["gun_phi"] for x in d["info"]])
-    d["W"] = {r: np.concatenate(v) for r, v in d["W"].items() if v}
+    d["W"] = {r: np.concatenate(v)[good] for r, v in d["W"].items() if v}
     d["H"] = {r: aggregate(W, d["ys"], d["pts"], d["dphi"], y0) for r, W in d["W"].items()}
     d["n_ev"] = len(d["info"])
     return d

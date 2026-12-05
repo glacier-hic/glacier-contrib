@@ -120,17 +120,20 @@ def hadrons_3d(stem, info, H):
             pid += [j["pid"], b["pid"]]
             p += [j["p"], b["p"]]
             w += [np.ones(len(j["pid"])), -np.ones(len(b["pid"]))]
+        if not np.isfinite(info[e]["gun_phi"]):
+            continue                                    # no event axis
         H.add(np.concatenate(pid), np.concatenate(p), np.concatenate(w),
               info[e]["gun_phi"], info[e]["gun_y"], ns)
     fj.close()
     fb.close()
 
 
-def hadrons_2d(stem, m2, sigma_r, H):
+def hadrons_2d(stem, m2, sigma_r, H, axes):
     from jetscape.wake2d import Wake2D
     with Wake2D(stem, sigma_r=sigma_r, m2=m2) as w:
         for e in w.events():
-            info = w.info(e)
+            if not np.isfinite(axes["phi"][e]):
+                continue                                # no event axis
             ns = w.n_samples(e)
             pid, p, wt = [], [], []
             for k in range(ns):
@@ -139,7 +142,7 @@ def hadrons_2d(stem, m2, sigma_r, H):
                 p.append(ev["p"])
                 wt.append(ev["weight"])
             H.add(np.concatenate(pid), np.concatenate(p), np.concatenate(wt),
-                  float(info["gun_phi"]), float(info["gun_y"]), ns)
+                  float(axes["phi"][e]), float(axes["y"][e]), ns)
 
 
 def fluid_2d(stem, sigma_r):
@@ -271,8 +274,11 @@ def main(argv=None):
         for stem in stems:
             with h5py.File(stem + "_surfaces.h5", "r") as f:
                 ev = {k: f["events"][k][:] for k in f["events"]}
-            inf = [{k: float(ev[k][j]) for k in ("gun_phi", "gun_y", "eta_c", "eta_var")
-                    if k in ev} for j in range(len(ev["event"]))]
+            import results
+            axes = results.event_axes(stem)          # gun direction or leading jet
+            inf = [{"gun_phi": float(axes["phi"][j]), "gun_y": float(axes["y"][j]),
+                    **{k: float(ev[k][j]) for k in ("eta_c", "eta_var") if k in ev}}
+                   for j in range(len(ev["event"]))]
             with h5py.File(stem + "_ref3d.h5", "r") as f:
                 tau3 = f["curves/tau"][:]
                 for m in range(3):
@@ -288,9 +294,9 @@ def main(argv=None):
             phis += [x["gun_phi"] for x in inf]
             info += inf
             hadrons_3d(stem, {j: x for j, x in enumerate(inf)}, H["3D"])
-            hadrons_2d(stem, "calibrated", sigma_r, H["2D calibrated"])
+            hadrons_2d(stem, "calibrated", sigma_r, H["2D calibrated"], axes)
             try:
-                hadrons_2d(stem, "solver", sigma_r, H["2D solver"])
+                hadrons_2d(stem, "solver", sigma_r, H["2D solver"], axes)
             except (FileNotFoundError, ValueError):
                 H.pop("2D solver", None)
             # the noise-free 2D fold, both routes (smooth2d.py), on the 3D output's grids
@@ -364,7 +370,9 @@ def main(argv=None):
         # ── fig2: maps at tau = 4 ───────────────────────────────────────────────
         k3 = int(np.argmin(np.abs(mt - 4.0)))
         k2 = int(np.argmin(np.abs(taus2 - 4.0)))
-        r3 = rotate(MP3[:, k3], phis).mean(0)                              # (3, nx, ny)
+        good = np.array([np.isfinite(x["gun_phi"]) for x in info])    # events with an axis
+        phis_g = np.asarray(phis)[good]
+        r3 = rotate(MP3[good][:, k3], phis_g).mean(0)                     # (3, nx, ny)
         twod = {"M0": M02[:, k2], "M1": np.concatenate([x["M1"] for x in mp2])[:, k2],
                 "M2 solver": (np.concatenate([x["M2s"] for x in mp2])[:, k2]
                               if "M2s" in mp2[0] else None),
@@ -376,7 +384,7 @@ def main(argv=None):
         fig, ax = plt.subplots(len(rows), 3, figsize=(11, 3.2 * len(rows)))
         win = slice(int(nx / 2 - 6 / dx), int(nx / 2 + 6 / dx))
         for r, (lab, m, key) in enumerate(rows):
-            r2 = rotate(twod[key], phis).mean(0)
+            r2 = rotate(twod[key][good], phis_g).mean(0)
             v3 = r3[m]
             lim = np.abs(v3[win, win]).max() or 1.0
             for c, (img, t) in enumerate(((v3, "3D"), (r2, "2D " + key), (r2 - v3, "2D - 3D"))):
@@ -392,10 +400,10 @@ def main(argv=None):
 
         # ── fig3-5: hadrons without sampling noise (smooth Cooper-Frye) ──────────
         # "charged" = 2 (pi+ + K+ + p): the direct hadrons and their antiparticles
-        W = {"3D": np.concatenate(sm3)}
+        W = {"3D": np.concatenate(sm3)[good]}
         for r, v in sm2.items():
-            W[f"2D {r}"] = np.concatenate(v)
-        y0 = np.array([x["gun_y"] for x in info])
+            W[f"2D {r}"] = np.concatenate(v)[good]
+        y0 = np.array([x["gun_y"] for x in info])[good]
         dy = ys[1] - ys[0]
         dpt = pts[1] - pts[0]
         dph = dphi_grid[1] - dphi_grid[0]

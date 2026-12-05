@@ -78,8 +78,10 @@ def main(argv=None):
 
         res = {r: np.zeros((n_ev, len(y), len(SPECIES), len(PT_GRID), len(DPHI))) for r in routes}
         bg_cache = {}
+        import results
+        axes = results.event_axes(a.stem)              # gun direction or leading jet
         for i in range(n_ev):
-            phi0 = float(ev["gun_phi"][i]) if "gun_phi" in ev else 0.0
+            phi0 = float(axes["phi"][i]) if np.isfinite(axes["phi"][i]) else 0.0
             eta_c, eta_var = float(ev["eta_c"][i]), float(ev["eta_var"][i])
             needed = sorted({t for v in routes.values() for t in v} | {"bulk_bg"})
             em = {}
@@ -99,7 +101,7 @@ def main(argv=None):
                                         for d in delta])
                 if tag == "bulk_bg":
                     bg_cache = {key: em[tag]}
-            y_gun = float(ev["gun_y"][i]) if "gun_y" in ev else 0.0
+            y_gun = float(axes["y"][i]) if np.isfinite(axes["y"][i]) else 0.0
             inside = np.abs(y - y_gun) <= a.y_half + 1e-9
             for r, legs in routes.items():
                 for tag in ["bulk_bg"] + legs:
@@ -110,8 +112,8 @@ def main(argv=None):
     np.savez_compressed(out, **{f"wake_{r}": v for r, v in res.items()}, y=y, pt=PT_GRID,
                         dphi=DPHI, species=np.array([s[0] for s in SPECIES]),
                         eta_c=ev["eta_c"][:n_ev], eta_var=ev["eta_var"][:n_ev],
-                        gun_y=ev.get("gun_y", np.zeros(n_ev))[:n_ev],
-                        gun_phi=ev.get("gun_phi", np.zeros(n_ev))[:n_ev], sigma_r=a.sigma_r)
+                        gun_y=axes["y"][:n_ev], gun_phi=axes["phi"][:n_ev],
+                        sigma_r=a.sigma_r)
     print(f"smooth2d: -> {out}")
     return 0
 
