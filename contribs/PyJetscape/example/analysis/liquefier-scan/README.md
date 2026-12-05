@@ -284,6 +284,12 @@ mass-ordered):
   hadrons' η centroid 0.04 ± 0.03 below (2.60 against 2.32 hadrons on the two sides of the parton): the
   wake leans toward mid-rapidity in every frame.
 - The droplets made before the energy loss starts (below) are 7.5 % of the baseline's droplet energy here.
+- **The wake in (Δη, Δφ)** (`liquefier_wake_maps.ipynb`, baseline only): opposite to the parton the fluid loses
+  hadrons (the diffusion wake), −1.1 charged per event at y = 0 (−1.5 at y = 1.5), almost all below 1 GeV,
+  about −0.2 times the near-side excess. Two such wakes added back to back give the structure of the CMS
+  η-separated dijet observable (a dip at the subleading jet's Δη growing with the gap), but in CMS's p<sub>T</sub>
+  bins only −0.04 ± 0.02 per dijet at 1–2 GeV (−0.28 ± 0.06 at 0.5–1 GeV, gap 1.5–2): this wake is soft. A
+  toy (RHIC, 20–40 GeV partons, wakes assumed to add); the LHC case needs PGunDiJet on an LHC background.
 
 ## Results of the first run (4 December 2026; φ = 0, π/2, 4 backgrounds)
 
@@ -386,6 +392,8 @@ liquefier should wait for tStart (or τ₀) is a physics decision; this scan has
 | `scan_figures.py` | the figures (fig1–fig10; fig10: the wake against the angle to Ψ<sub>2</sub>; fig4b/c: identified wake spectra with the bulk's shape, fig4d: p/π and K/π of wake and bulk, fig3d: the wake's energy centroid and momentum rapidity against τ, fig4e: dN/dΔη at y = 0 and 1.5, fig8b: smooth CF at y = 1.5, fig9/9b: quark against gluon, bjorken and fluid frame) and `summary.json` from the summary |
 | `scan_hists.py` | the figures' data as `hist` histograms: `liquefier_scan_hists.pkl` and `liquefier_scan_hists.root` |
 | `plot_scan_hists.C` | ROOT macro: the figures from `liquefier_scan_hists.root`, as canvases (`liquefier_scan_canvases.root`) and images |
+| `wake_maps.py` | the baseline's (or `--setting`'s) wake and fragments per event in (Δη, Δφ) and p<sub>T</sub> bins, from the hadron files (~15 s, `-j 16`) -> `$OUT/summary/wake_maps_<setting>.npz` |
+| `liquefier_wake_maps.ipynb` | the baseline's 2D wake (the diffusion wake at Δφ ≈ π, below 1 GeV) and a toy of the CMS η-separated dijet observable (arXiv:2602.19431) built by adding two single-parton wakes back to back; figures into `figs_rphi/wake_maps/` |
 | `liquefier_scan.ipynb` | the figures with their readings, executed on the second run of 4–5 December 2026 (its outputs are the record); rerun, it calls `scan_figures.py` into `figs_rphi/` (git-ignored; `OUT`, `SUMMARY`, `FIGS` to point it elsewhere) |
 
 Related: `../../liquefier_frame_test/` (the three frames on tutorial 06's Au+Au event, LHC Z+jet,
