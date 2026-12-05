@@ -509,8 +509,10 @@ def fig3d_rapidity(S, plt, outdir, rng, y="y1p5"):
         for r in (0, 1):
             axes[r, j].axhline(0, color="#9c9c9c", lw=0.8)
             axes[r, j].axvline(tau_h - 0.6, color="#9c9c9c", lw=0.8, ls=":")
-    axes[0, 0].set_ylabel("wake (jet − bg), |η_s − y_gun| < 2.5")
+    axes[0, 0].set_ylabel("⟨η_s⟩_E − y_gun  (wake, |η_s − y_gun| < 2.5)")
+    axes[0, 1].set_ylabel("atanh(ΣP_z / ΣE) − y_gun")
     axes[1, 0].set_ylabel("frame − bjorken (paired)")
+    axes[1, 1].set_ylabel("frame − bjorken (paired)")
     axes[0, 0].legend(fontsize=8)
     _suptitle(fig, f"Fig. 3d  The wake in η_s and in rapidity against τ, y_gun = {yg:g}, all partons: "
               "its energy centroid and its momentum rapidity in the hydro (jet leg − background, "
@@ -550,15 +552,18 @@ def fig4_dphi(S, plt, outdir, rng):
         x = c
         if j < npt:
             v = wdphi[:, j] / w
+            ylab, ylab_d = "(1/N_ev) dN_ch/dΔφ [rad⁻¹]", "setting − baseline [rad⁻¹]"
             title = (f"{pte[j]:g} < p_T < {pte[j + 1]:g} GeV: dN/dΔφ" if pte[j + 1] < 19
                      else f"p_T > {pte[j]:g} GeV: dN/dΔφ")
         elif j == npt:
             v = wdphi_pt / w
-            title = "all p_T: dΣp_T/dΔφ [GeV]"
+            ylab, ylab_d = "(1/N_ev) dΣp_T/dΔφ [GeV rad⁻¹]", "setting − baseline [GeV rad⁻¹]"
+            title = "all p_T: dΣp_T/dΔφ"
         else:
             v = S.d["w_deta"][:, 0] / np.diff(ee)
             x = ce
-            title = "all p_T, all Δφ: dN/dΔη"
+            ylab, ylab_d = "(1/N_ev) dN_ch/dΔη", "setting − baseline"
+            title = "all p_T, all Δφ, all η: dN/dΔη"
         for s in sets:
             idx = S.sel(s)
             m, e = mean_err(S, v, idx, rng)
@@ -569,12 +574,12 @@ def fig4_dphi(S, plt, outdir, rng):
             dm, de = paired_band(S, v, idx, rng)
             _band(axes[1, j], x, dm, de, COLORS[s], step=True)
         axes[0, j].set_title(title, fontsize=8.5)
+        axes[0, j].set_ylabel(ylab, fontsize=8)
+        axes[1, j].set_ylabel(ylab_d, fontsize=8)
         axes[0, j].axhline(0, color="#9c9c9c", lw=0.8)
         axes[1, j].axhline(0, color="#9c9c9c", lw=0.8)
         axes[1, j].set_xlabel("Δη = η − y_gun" if j == npt + 1 else "Δφ to the parton")
     axes[0, -1].set_xlim(-4, 4)
-    axes[0, 0].set_ylabel("wake (jet − bg), per event")
-    axes[1, 0].set_ylabel("setting − baseline (paired)")
     axes[0, npt].legend(fontsize=7)
     _suptitle(fig, "Fig. 4  Charged wake hadrons at |η − y| < 1 against Δφ, and against Δη (last "
                  "column), y = 0, all partons (320 events per setting; Δφ bins of π/12, one centred on the parton; "
@@ -628,7 +633,8 @@ def fig4_spectra(S, plt, outdir, rng):
                 _band(axes[1, k], c, r, re, COLORS[s], marker="o", ms=3, lw=1.1)
             axes[0, k].set_yscale("log")
             axes[0, k].set_ylim(floor, 3 * base.max())
-            axes[0, k].set_title(f"{SPEC_TITLES.get(n, n)}: wake dN/(dy dp_T) [GeV⁻¹]")
+            axes[0, k].set_title(f"{SPEC_TITLES.get(n, n)}: wake")
+            axes[0, k].set_ylabel("(1/N_ev) dN/(dy dp_T) [GeV⁻¹]")
             axes[1, k].axhline(1, color="#9c9c9c", lw=0.8)
             axes[1, k].set_ylim(0.5, 1.5)
             axes[1, k].set_xlabel("p_T [GeV]")
@@ -693,7 +699,8 @@ def fig4_ratios(S, plt, outdir, rng):
             if lim:
                 ax.set_ylim(0, 1.25 * max(lim))
             ax.set_xlabel("p_T [GeV]")
-        axes[r, 0].set_ylabel("ratio")
+        axes[r, 0].set_ylabel("p/π")
+        axes[r, 1].set_ylabel("K/π")
     axes[0, 1].legend(fontsize=7, ncol=2)
     if len(ys) > 1:
         axes[1, 1].legend(fontsize=7)
@@ -812,7 +819,7 @@ def fig4_deta(S, plt, outdir, rng):
         axes[1, j].set_xlabel("Δη = η − y_gun")
         axes[0, j].set_xlim(-3, 3)
         axes[0, j].legend(fontsize=7, loc="upper left")
-    axes[0, 0].set_ylabel("wake dN_ch/dΔη, per event")
+    axes[0, 0].set_ylabel("(1/N_ev) dN_ch/dΔη  (wake)")
     axes[1, 0].set_ylabel("setting / baseline (paired)")
     _suptitle(fig, "Fig. 4e  Charged wake hadrons (jet − bg, sampled, after decays) against Δη = η − "
               "y_gun, all p_T and Δφ, all partons; bins of 0.25, one centred on the parton; errors: "
@@ -926,8 +933,10 @@ def fig7_eth_jet(S, plt, outdir, rng):
             axes[1 + k].set_xlabel("R")
     axes[0].set_yscale("log")
     axes[0].set_xlabel("p_T [GeV]")
-    axes[0].set_title("charged fragments in R < 0.4: dN/dp_T", fontsize=8.5)
-    axes[1].set_ylabel("[GeV]")
+    axes[0].set_title("charged fragments in R < 0.4", fontsize=8.5)
+    axes[0].set_ylabel("(1/N_ev) dN_ch/dp_T [GeV⁻¹]")
+    for ax in axes[1:]:
+        ax.set_ylabel("(1/N_ev) Σp_T^ch (< R) [GeV]")
     axes[0].legend(fontsize=8)
     _suptitle(fig, "Fig. 7  e_threshold: the jet (40 GeV partons, y = 0, quarks and gluons; the wake: "
                  "jet − bg, sampled; errors: bootstrap over jobs)", x=0.01, ha="left")
@@ -943,6 +952,9 @@ def _ratio_of_sums(S, num, den, idx, rng):
 
 
 QG = {"q": ("quark", "#257de0"), "g": ("gluon", "#f47230")}
+# fig9's y labels: per event and per GeV deposited, for dSum pT/dphi, dN/deta, the pion spectrum
+YL9 = (("dΣp_T/dΔφ [GeV rad⁻¹]", "dΣp_T/dΔφ [rad⁻¹]"), ("dN_ch/dΔη", "dN_ch/dΔη [GeV⁻¹]"),
+       ("dN_π±/(dy dp_T) [GeV⁻¹]", "dN_π±/(dy dp_T) [GeV⁻²]"))
 
 
 def fig9_qg(S, plt, outdir, rng, setting="baseline", tag=""):
@@ -981,8 +993,10 @@ def fig9_qg(S, plt, outdir, rng, setting="baseline", tag=""):
                     if logy:
                         ax.set_yscale("log")
                     ax.set_xlabel(xl)
-                axes[0, j].set_title(title + ", per event", fontsize=8.5)
+                axes[0, j].set_title(title.split(" [")[0] + ", per event", fontsize=8.5)
                 axes[1, j].set_title(title.split(" [")[0] + ", per GeV deposited", fontsize=8.5)
+                axes[0, j].set_ylabel("(1/N_ev) " + YL9[j][0], fontsize=8)
+                axes[1, j].set_ylabel("(1/E_drop) " + YL9[j][1], fontsize=8)
             vals = []
             for k, (bn, v) in enumerate(bars):
                 m, e = mean_err(S, v, idx, rng)
@@ -1002,8 +1016,10 @@ def fig9_qg(S, plt, outdir, rng, setting="baseline", tag=""):
                                 fontsize=7.5)
         for j in range(3):
             axes[row, j].axhline(0, color="#9c9c9c", lw=0.8)
-    axes[0, 3].set_title("per event [GeV]", fontsize=8.5)
+    axes[0, 3].set_title("per event", fontsize=8.5)
     axes[1, 3].set_title("per GeV deposited (droplets ≡ 1)", fontsize=8.5)
+    axes[0, 3].set_ylabel("(1/N_ev) E or Σp_T [GeV]", fontsize=8)
+    axes[1, 3].set_ylabel("per GeV of droplet energy", fontsize=8)
     for row in (0, 1):
         axes[row, 1].set_xlim(-4, 4)
     axes[0, 0].legend(fontsize=7)
@@ -1061,8 +1077,8 @@ def fig8_cf(S, plt, outdir, rng):
                 _band(axes[1, k], pt, r, re, COLORS[s])
             axes[0, k].set_yscale("log")
             axes[0, k].set_ylim(3e-4 * base.max(), 3 * base.max())
-            axes[0, k].set_title(f"direct {SPEC_TITLES.get(name, name).split(' ')[0]}: wake "
-                                 f"dN/(dy dp_T) [GeV⁻¹]")
+            axes[0, k].set_title(f"direct {SPEC_TITLES.get(name, name).split(' ')[0]}: wake")
+            axes[0, k].set_ylabel("(1/N_ev) dN/(dy dp_T) [GeV⁻¹]")
             axes[1, k].axhline(1, color="#9c9c9c", lw=0.8)
             axes[1, k].set_ylim(0.5, 1.5)
             axes[1, k].set_xlabel("p_T [GeV]")
@@ -1138,6 +1154,7 @@ def fig10_angle(S, plt, outdir, rng):
         out[f"{s}|sumpt_near_ratio"] = dict(ratio=[float(q) for q in r], err=[float(q) for q in er])
     axes[1].axhline(1, color="#9c9c9c", lw=0.8)
     axes[1].set_title("wake Σp_T near side: setting / baseline (paired)", fontsize=9)
+    axes[1].set_ylabel("setting / baseline")
     for ax in axes:
         ax.set_xlabel("angle of the parton to Ψ₂ [rad]  (0: in plane, π/2: out of plane)")
         ax.set_xticks(ANGLE_EDGES, ["0", "π/8", "π/4", "3π/8", "π/2"])

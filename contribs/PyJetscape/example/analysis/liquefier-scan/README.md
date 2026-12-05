@@ -132,8 +132,33 @@ python scan_summary.py $OUT -j 16                         # per job: hydro + had
 python scan_summary.py $OUT -j 8 --parts hydro,hadrons,cf   # + smooth Cooper-Frye on the GPU (~25 min)
 python scan_summary.py $OUT -j 16 --parts dep             # + the deposit MUSIC cannot take (~1 min)
 python scan_figures.py $OUT/summary/scan_summary.npz -o figs_rphi
-jupyter lab liquefier_scan.ipynb        # runs scan_figures.py into figs_rphi/ (git-ignored; OUT, SUMMARY, FIGS)
+python scan_hists.py $OUT/summary/scan_summary.npz -o figs_rphi/root        # hist pickle + ROOT file (~20 s)
+root -l -b -q 'plot_scan_hists.C("figs_rphi/root/liquefier_scan_hists.root")' # the figures in ROOT (~5 s)
+jupyter lab liquefier_scan.ipynb        # runs all of the above into figs_rphi/ (git-ignored; OUT, SUMMARY, FIGS)
 ```
+
+**The figures as histograms.** `scan_hists.py` writes the data of every figure as
+[`hist`](https://hist.readthedocs.io) histograms with Weight storage: value = the per-event mean,
+variance = the bootstrap error² (over whole jobs, as in the figures; not Poisson). The values are the
+figures', computed with `scan_figures.py`'s own functions; the errors agree with theirs within the
+bootstrap's own noise (400 resamples each).
+
+- `liquefier_scan_hists.pkl`: `{name: hist.Hist}` with category axes and the full arrays, e.g.
+
+  ```python
+  import pickle
+  H = pickle.load(open("figs_rphi/root/liquefier_scan_hists.pkl", "rb"))
+  h = H["wake_dphi"][{"setting": "frame_fluid", "pt": 1}]   # dN/dΔφ, 0.5 < p_T < 1 GeV
+  h.values(), h.variances() ** 0.5, h.axes[0].edges, h.label  # y label: h.label (TLatex: h.metadata)
+  ```
+- `liquefier_scan_hists.root` (uproot, no ROOT needed to write it): `figN/<panel>/top/<series>` (TH1D,
+  TH2D for the maps) and `figN/<panel>/bottom/<series>` (setting / or − baseline, paired), with TLatex
+  axis titles; per panel a TObjString `opts` (drawing options), per figure `title` and `opts`. ROOT has
+  no category axes, so the series names carry them (`baseline`, `frame_fluid`, `quark_40GeV`, …).
+  The figures' masks apply: a bin where a ratio is not resolved is left empty (content and error 0).
+- `plot_scan_hists.C` draws every figure from that file (no physics in it: it draws what the file
+  lays out) and saves `liquefier_scan_canvases.root` (one TCanvas per figure) and `<fig>.png`;
+  arguments `(input, outdir, "fig4,fig4e", "png,pdf")`.
 
 `scan_summary.py` reduces each job in its own process to `$OUT/summary/jobs/<job>.npz` (a rerun
 redoes only missing jobs or parts) and merges them into `$OUT/summary/scan_summary.npz` (145 MB, one
@@ -359,6 +384,8 @@ liquefier should wait for tStart (or τ₀) is a physics decision; this scan has
 | `run_scan.sh` | the variant XMLs, the production (GPUs, MPS) and the hadronization; `list`, `pilot`, `prod`, `hadronize`, `check`, `all` |
 | `scan_summary.py` | every job reduced in parallel processes, merged into `$OUT/summary/scan_summary.npz` |
 | `scan_figures.py` | the figures (fig1–fig10; fig10: the wake against the angle to Ψ<sub>2</sub>; fig4b/c: identified wake spectra with the bulk's shape, fig4d: p/π and K/π of wake and bulk, fig3d: the wake's energy centroid and momentum rapidity against τ, fig4e: dN/dΔη at y = 0 and 1.5, fig8b: smooth CF at y = 1.5, fig9/9b: quark against gluon, bjorken and fluid frame) and `summary.json` from the summary |
+| `scan_hists.py` | the figures' data as `hist` histograms: `liquefier_scan_hists.pkl` and `liquefier_scan_hists.root` |
+| `plot_scan_hists.C` | ROOT macro: the figures from `liquefier_scan_hists.root`, as canvases (`liquefier_scan_canvases.root`) and images |
 | `liquefier_scan.ipynb` | the figures with their readings, executed on the second run of 4–5 December 2026 (its outputs are the record); rerun, it calls `scan_figures.py` into `figs_rphi/` (git-ignored; `OUT`, `SUMMARY`, `FIGS` to point it elsewhere) |
 
 Related: `../../liquefier_frame_test/` (the three frames on tutorial 06's Au+Au event, LHC Z+jet,
