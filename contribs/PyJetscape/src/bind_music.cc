@@ -161,10 +161,18 @@ void bind_music(py::module_ &m) {
            "rapidity of the event's droplets) or a number as text.  False: not understood, "
            "nothing changed.  XML: <droplet_weight>, <droplet_weight_eta_c> in the "
            "instance's own block.",
-           py::arg("name"), py::arg("eta_c") = "event")
+           py::arg("name"), py::arg("eta_c") = "event", py::arg("kernel_moments") = true)
       .def("get_droplet_weight", &MpiMusic::get_droplet_weight)
       .def("get_droplet_weight_eta_c", &MpiMusic::get_droplet_weight_eta_c,
            "The eta_c of the last step.")
+#ifdef XSCAPE_ETA_MOMENT_SOLVER
+      .def("set_eta_moment_solver", &MpiMusic::set_eta_moment_solver,
+           "Opt-in second-moment solver for a moment leg C: leg A's and the background's "
+           "ids ('' / 'none': off).  XML: <eta_moment_leg>, <eta_moment_background>.",
+           py::arg("leg_a"), py::arg("background"))
+      .def("get_eta_moment_status", &MpiMusic::get_eta_moment_status,
+           "After a run with the solver: (steps, max |Q|, sum Q dx dy); zeros without.")
+#endif
       .def("get_droplet_eta_stats", &MpiMusic::get_droplet_eta_stats,
            "The event's droplets at this instance's last step: (n, sum E [GeV], mean "
            "eta_d, var eta_d), energy weighted, E > 0 only.")

@@ -64,6 +64,8 @@ def main(argv=None):
         tags = list(f["surface"].keys())
         legs = [t for t in wake2d.LEG_TAGS if t in tags]
         n_max = 3 if "bulk_jet_m3p" in legs else 2
+        m2 = f.attrs.get("wake_2d_m2", "calibrated")
+        m2 = m2.decode() if isinstance(m2, bytes) else str(m2)
         ev = {k: f["events"][k][:] for k in f["events"]}
         n_ev = len(ev["event"]) if a.events is None else min(a.events, len(ev["event"]))
 
@@ -89,7 +91,7 @@ def main(argv=None):
                     bg_cache = {unit: em[tag]}
             for il, tag in enumerate(order):
                 parts[i, il] = wake2d.fold_2d(em[tag], delta, tag, y, eta_c, eta_var,
-                                              a.sigma_r, n_max)
+                                              a.sigma_r, n_max, m2=m2)
             bi[i] = np.trapezoid(em["bulk_jet"] - em["bulk_bg"], delta, axis=0)
             wake = parts[i].sum(axis=0)
             dpt = scf.PT_GRID[1] - scf.PT_GRID[0]

@@ -123,6 +123,16 @@ def parse_args(argv=None) -> argparse.Namespace:
     m = p.add_argument_group("moment legs")
     m.add_argument("--moments", type=int, choices=(2, 3), default=2,
                    help="highest eta moment: 2 = legs A, B+, B-, C (default); 3 adds D+ and D-")
+    m.add_argument("--m2", choices=("calibrated", "solver"), default="calibrated",
+                   help="the second moment: 'calibrated' (default) M2 = (C - bg) + sigma_r^2 M0, "
+                        "sigma_r the hydro's longitudinal spreading, calibrated on 3D; 'solver' "
+                        "leg C carries X-SCAPE's second-moment solver (linearized eta-momentum "
+                        "transport on the 2D background), M2 = C - bg; leg A then stores its "
+                        "evolution")
+    m.add_argument("--kernel-moments", action=argparse.BooleanOptionalAction, default=True,
+                   dest="kernel_moments",
+                   help="(default: on) legs C, D+/-: the exact eta-moments of each droplet's "
+                        "source, its kernel's own eta width included")
     m.add_argument("--eta-c", default="event", dest="eta_c", metavar="event|ETA",
                    help="the centre of the weights: 'event' (the energy-weighted mean rapidity "
                         "of the event's droplets, default) or a number")
@@ -343,6 +353,12 @@ def job_xml(a, stem: str):
         rj._set(mu, "skip_surface", 0)
         rj._set_text(mu, "droplet_weight", weight)
         rj._set_text(mu, "droplet_weight_eta_c", a.eta_c)
+        rj._set(mu, "droplet_weight_kernel_moments", int(a.kernel_moments))
+        if a.m2 == "solver" and weight == "1":
+            rj._set(mu, "store_evolution", 1)       # the solver reads leg A's frames
+        if a.m2 == "solver" and weight == "eta2":
+            rj._set_text(mu, "eta_moment_leg", "MUSIC_2")
+            rj._set_text(mu, "eta_moment_background", BG_ID)
         root.insert(pos + 2 + k, hy)
     rj._set(root, "nEvents", a.events)
     rj._set(root, "setReuseHydro", "true" if a.reuse > 1 else "false")
@@ -476,7 +492,8 @@ def main(argv=None) -> int:
     print(f"  build    {a.build}")
     print(f"  job XML  {xml}")
     print("  legs     " + ", ".join(f"{mid} weight {w} -> {t}" for mid, w, t in legs)
-          + f"; eta_c {a.eta_c}")
+          + f"; eta_c {a.eta_c}; M2 {a.m2}"
+          + (", kernel moments exact" if a.kernel_moments else ""))
     print(f"  hadrons  iSS {a.oversample} sample(s) per leg"
           + (", correlated with the background" if a.correlated else "")
           + f", |y| < {a.y_sampled:g} sampled, |eta| < {a.y_window:g} kept, decay products at "
@@ -499,6 +516,9 @@ def main(argv=None) -> int:
     for cap in ("SOFT_HAS_SAMPLE_CELLS", "HAS_NEXT_TASK_NUMBER"):
         if not getattr(core, cap, False):
             sys.exit(f"run_prod_wake_2d.py: this PyJetscape lacks {cap}")
+    if a.m2 == "solver" and not hasattr(core.MpiMusic, "set_eta_moment_solver"):
+        sys.exit("run_prod_wake_2d.py: --m2 solver needs X-SCAPE's second-moment solver "
+                 "(MpiMusic.set_eta_moment_solver)")
     if not hasattr(core.MpiMusic, "set_droplet_weight"):
         sys.exit("run_prod_wake_2d.py: this X-SCAPE has no per-leg droplet weights "
                  "(MpiMusic.set_droplet_weight, branch wake_in_2d)")
@@ -512,7 +532,9 @@ def main(argv=None) -> int:
         "prod_hard": hard_desc, "system": system, "reuse": a.reuse,
         "wake_2d": True, "wake_2d_moments": a.moments,
         "wake_2d_legs": json.dumps([[mid, w, t] for mid, w, t in legs]),
-        "wake_2d_eta_c": a.eta_c, "bulk_y_window": a.y_window, "bulk_y_sampled": a.y_sampled,
+        "wake_2d_eta_c": a.eta_c, "wake_2d_m2": a.m2,
+        "wake_2d_kernel_moments": bool(a.kernel_moments),
+        "bulk_y_window": a.y_window, "bulk_y_sampled": a.y_sampled,
         "decay_vertex_at_production": True,
         "jet": "Matter + LBT, CausalLiquefier 2D mode (eta_s-integrated kernel) into the "
                "weighted 2+1D jet legs",
@@ -593,6 +615,10 @@ def main(argv=None) -> int:
             eta_c = float(tasks[legs[1][0]].get_droplet_weight_eta_c())
             d.update(bg_unit=bg_unit, n_droplets=int(st[0]), e_droplets=float(st[1]),
                      eta_c=eta_c, eta_mean=float(st[2]), eta_var=float(st[3]))
+            if a.m2 == "solver":
+                ms = tasks[legs[3][0]].get_eta_moment_status()
+                d.update(m2_solver_steps=int(ms[0]), m2_solver_q_max=float(ms[1]),
+                         m2_solver_q_total=float(ms[2]))
             th = time.time()
             if i % a.reuse == 0:
                 cells = tasks[BG_ID].surface_to_numpy()
@@ -649,6 +675,7 @@ def main(argv=None) -> int:
     summary = {"out": outs, "seed": a.seed, "seed_source": a.seed_source, "campaign": a.campaign,
                "index": a.index, "system": system, "hard": hard_desc, "reuse": a.reuse,
                "moments": a.moments, "legs": [[mid, w, t] for mid, w, t in legs],
+               "m2": a.m2, "kernel_moments": a.kernel_moments,
                "eta_c": a.eta_c, "y_window": a.y_window, "oversample": a.oversample,
                "correlated": a.correlated, "n_frag": a.n_frag, "xml_set": a.xml_set,
                "events_requested": a.events, "events_written": n,

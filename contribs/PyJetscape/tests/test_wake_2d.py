@@ -66,12 +66,26 @@ def test_identical_legs_give_no_wake(n_max):
 
 def test_leg_coefficients():
     r2 = 0.4 ** 2
-    assert wake2d.leg_coefficients("bulk_jet") == {0: 1.0, 2: pytest.approx(r2)}
-    assert wake2d.leg_coefficients("bulk_jet_m1m") == {1: -1.0}
-    assert wake2d.leg_coefficients("bulk_jet_m1p", n_max=3) == {1: 1.0, 3: pytest.approx(3 * r2)}
-    assert wake2d.leg_coefficients("bulk_bg") == {0: -1.0, 2: pytest.approx(-(1 + r2))}
+    assert wake2d.leg_coefficients("bulk_jet", 0.4) == {0: 1.0, 2: pytest.approx(r2)}
+    assert wake2d.leg_coefficients("bulk_jet_m1m", 0.4) == {1: -1.0}
+    assert wake2d.leg_coefficients("bulk_jet_m1p", 0.4, n_max=3) == {1: 1.0,
+                                                                     3: pytest.approx(3 * r2)}
+    assert wake2d.leg_coefficients("bulk_bg", 0.4) == {0: -1.0, 2: pytest.approx(-(1 + r2))}
     with pytest.raises(ValueError):
         wake2d.leg_coefficients("bulk_jet_m3p", n_max=2)
+    # the solver route: M2 = C - bg, no sigma_r in it
+    assert wake2d.leg_coefficients("bulk_jet", 0.4, m2="solver") == {0: 1.0, 2: 0.0}
+    assert wake2d.leg_coefficients("bulk_bg", 0.4, m2="solver") == {0: -1.0, 2: -1.0}
+    with pytest.raises(ValueError):
+        wake2d.leg_coefficients("bulk_jet", m2="fitted")
+
+
+@pytest.mark.parametrize("m2", ["calibrated", "solver"])
+def test_identical_legs_give_no_wake_either_route(m2):
+    eta = np.linspace(-3, 3, 101)
+    tags = ["bulk_bg", "bulk_jet", "bulk_jet_m1p", "bulk_jet_m1m", "bulk_jet_m2"]
+    total = sum(wake2d.leg_weight(t, eta, 0.2, 0.05, 0.3, 2, m2) for t in tags)
+    assert np.max(np.abs(total)) < 1e-12
 
 
 def test_eta_s_of():
@@ -147,6 +161,26 @@ def test_kernel_2d_is_normalized_and_the_eta_integral():
                                                            rel=1e-4)
 
 
+def test_kernel_moments_and_eta_current():
+    core = _core()
+    if not hasattr(core.CausalLiquefier, "kernel_2d_moments"):
+        pytest.skip("X-SCAPE without the kernel moments")
+    lq = core.CausalLiquefier(0.02, 0.2, 0.2, 0.1)
+    lq.set_t_delay(1.0)
+    tau_d, tau, rho = 0.8, 1.8, 0.3
+    k = lq.kernel_2d_moments(tau, tau_d, rho)
+    e = np.linspace(-2, 2, 40001)
+    dt, z = tau * np.cosh(e) - tau_d, tau * np.sinh(e)
+    rr = np.hypot(rho, z)
+    rh = np.array([lq.kernel_rho(t, x) for t, x in zip(dt, rr)])
+    jr = np.array([lq.kernel_j(t, x) for t, x in zip(dt, rr)])
+    jt = (rh * np.cosh(e) - z / rr * jr * np.sinh(e)) / lq.dtau
+    de = e[1] - e[0]
+    assert k["b"] == pytest.approx(np.sum(jt * e ** 2) * de, rel=1e-4)
+    assert k["bc"] == pytest.approx(np.sum(jt * e ** 2 * np.cosh(e)) * de, rel=1e-4)
+    assert k["s1"] == pytest.approx(np.sum(jt * e * np.sinh(e)) * de, rel=1e-4)
+
+
 def test_2d_deposit_of_weighted_droplets():
     core = _core()
     if not hasattr(core.LiquefierBase, "get_source_weighted"):
@@ -178,6 +212,40 @@ def test_2d_deposit_of_weighted_droplets():
     assert tot[3] == 0.0
 
 
+def test_2d_kernel_moments_add_the_kernel_width():
+    core = _core()
+    if not hasattr(core.CausalLiquefier, "kernel_2d_moments"):
+        pytest.skip("X-SCAPE without the kernel moments")
+    dtau, dx, nx = 0.02, 0.2, 41
+    lq = core.CausalLiquefier(dtau, dx, dx, 0.1)
+    lq.set_t_delay(0.5)
+    lq.set_hydro_step(dtau)
+    td, eta, E, px = 0.6, 0.7, 4.0, 1.0
+    mT = np.sqrt(E ** 2 - px ** 2) / np.cosh(eta)
+    lq.add_a_droplet(core.Droplet([td, 0.0, 0.0, eta], [E, px, 0.0, mT * np.sinh(eta)]))
+    x0 = -0.5 * nx * dx
+    lq.set_hydro_grid(nx, nx, x0, x0, dx, dx)
+    xs = x0 + dx * np.arange(nx)
+    eta_c = 0.2
+    tot = {k: np.zeros(4) for k in ("plain", "exact", "cur")}
+    for n in range(int(round((1.3 - 0.9) / dtau)) + 1):
+        tau = 0.9 + n * dtau
+        lq.prepare_active_droplets(tau - dtau, tau + 2 * dtau)
+        lq.normalize_active_droplets(tau, dtau)
+        for ix in range(nx):
+            for iy in range(nx):
+                f = tau * dtau * dx * dx
+                args = (tau, xs[ix], xs[iy], 0.0)
+                tot["plain"] += np.array(lq.get_source_weighted(*args, "eta2", eta_c, False)) * f
+                tot["exact"] += np.array(lq.get_source_weighted(*args, "eta2", eta_c, True)) * f
+                tot["cur"] += np.array(lq.get_source_weighted(*args, "eta_current", eta_c)) * f
+    u2 = (eta - eta_c) ** 2
+    assert tot["plain"][1] == pytest.approx(u2 * px, rel=1e-4)
+    extra = tot["exact"][1] / px - u2               # the kernel's <eta'^2> (normalized)
+    assert 0.02 < extra < 0.12                       # rms ~0.2 at tau_d = 0.6
+    assert tot["cur"][3] < 0 and tot["cur"][:3].tolist() == [0.0, 0.0, 0.0]
+
+
 # ── the driver (--dry-run: no build needed) ───────────────────────────────────────────
 def _dry(tmp_path, *extra, user_xml=XML_2D):
     cmd = [sys.executable, str(DRIVER), "--events", "4", "--seed", "3", "--reuse", "2",
@@ -203,6 +271,21 @@ def test_driver_job_xml(tmp_path):
     assert root.findtext("Hydro/AddLiquefier").strip() == "false"
     assert root.find("Hard/PythiaGun/extraHard") is None
     assert "bulk_jet_m3m" in r.stdout
+
+
+def test_driver_solver_route(tmp_path):
+    r = _dry(tmp_path, "--m2", "solver")
+    assert r.returncode == 0, r.stderr + r.stdout
+    root = ET.parse(next(tmp_path.glob("wake_2d*.xml"))).getroot()
+    legs = {h.findtext("MUSIC/name").strip(): h.find("MUSIC") for h in root.findall("Hydro")}
+    assert legs["MUSIC_2"].findtext("store_evolution").strip() == "1"
+    assert legs["MUSIC_5"].findtext("eta_moment_leg") == "MUSIC_2"
+    assert legs["MUSIC_5"].findtext("eta_moment_background") == "MUSIC_1"
+    assert legs["MUSIC_3"].find("eta_moment_leg") is None
+    # the calibrated route (default) has no solver
+    r = _dry(tmp_path / "cal")
+    root = ET.parse(next((tmp_path / "cal").glob("wake_2d*.xml"))).getroot()
+    assert all(h.find("MUSIC/eta_moment_leg") is None for h in root.findall("Hydro"))
 
 
 def test_driver_refuses_a_3d_medium(tmp_path):

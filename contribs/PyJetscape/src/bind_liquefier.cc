@@ -337,19 +337,25 @@ void bind_liquefier(py::module_ &m) {
       .def("get_source_weighted",
            [](const LiquefierBase &liq, Jetscape::real tau, Jetscape::real x,
               Jetscape::real y, Jetscape::real eta, const std::string &weight,
-              double eta_c) {
+              double eta_c, bool kernel_moments) {
              DropletWeight w;
-             if (!DropletWeight::parse(weight, w))
+             if (weight == "eta_current") {
+               w.eta_current = true;
+             } else if (!DropletWeight::parse(weight, w)) {
                throw py::value_error("droplet weight '" + weight + "' not understood");
+             }
              w.eta_c = eta_c;
+             w.kernel_moments = kernel_moments;
              std::array<Jetscape::real, 4> jmu = {0.0, 0.0, 0.0, 0.0};
              liq.get_source(tau, x, y, eta, jmu, &w);
              return jmu;
            },
            "get_source() with each droplet times its weight in u = eta_d - eta_c: '1', "
-           "'eta', 'eta+', 'eta-', 'etaN', 'etaN+', 'etaN-' (the moment legs).",
+           "'eta', 'eta+', 'eta-', 'etaN', 'etaN+', 'etaN-' (the moment legs), or 'eta_current' (the "
+           "first moment of tau J^eta, in component 3); kernel_moments: the exact source moments "
+           "(2D mode).",
            py::arg("tau"), py::arg("x"), py::arg("y"), py::arg("eta"),
-           py::arg("weight"), py::arg("eta_c") = 0.0)
+           py::arg("weight"), py::arg("eta_c") = 0.0, py::arg("kernel_moments") = false)
       .def_static("droplet_weight",
            [](const std::string &weight, double eta_d, double eta_c) {
              DropletWeight w;
@@ -428,6 +434,16 @@ void bind_liquefier(py::module_ &m) {
            "The kernel integrated over eta_s at transverse distance rho, for a droplet made "
            "at tau_d and a query at tau (2D mode): (A, C), A = int deta' n.j, C = int deta' "
            "n.j cosh(eta'), per unit time (divided by dtau, as smearing_kernel()).",
+           py::arg("tau"), py::arg("tau_d"), py::arg("rho"))
+      .def("kernel_2d_moments",
+           [](const CausalLiquefier &l, double tau, double tau_d, double rho) {
+             const auto k = l.kernel_2d_moments(tau, tau_d, rho);
+             py::dict d;
+             d["a"] = k.a; d["c"] = k.c; d["b"] = k.b; d["bc"] = k.bc; d["s1"] = k.s1;
+             return d;
+           },
+           "The kernel's eta'-moments at rho: a, c (cosh), b (eta'^2), bc (eta'^2 cosh), s1 "
+           "(eta' sinh), per unit time.",
            py::arg("tau"), py::arg("tau_d"), py::arg("rho"))
       .def("kernel_2d_lookup",
            [](const CausalLiquefier &l, double tau, double tau_d, double rho) {

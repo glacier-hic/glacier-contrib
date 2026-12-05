@@ -9,7 +9,9 @@ in k):
 
     M0 = A - bg                                  (exact)
     M1 = B+ - B-                                 (exact)
-    M2 = (C - bg) + sigma_r^2 M0                 (sigma_r: the longitudinal response width)
+    M2 = (C - bg) + sigma_r^2 M0                 (calibrated: sigma_r the hydro's spreading)
+    M2 = C - bg                                  (solver: leg C ran X-SCAPE's linearized
+                                                  eta-momentum solver)
     M3 = (D+ - D-) + 3 sigma_r^2 M1              (--moments 3)
 
 and the eta_s distribution is rebuilt with one Gram-Charlier basis per event around eta_c, a
@@ -48,10 +50,13 @@ import os
 
 import numpy as np
 
-#: the fluid rms of the wake's energy in eta_s in the 3D liquefier scan (0.38 - 0.41 between
-#: tau = 2 and 8 fm/c, 0-10 % Au+Au 200 GeV): the default longitudinal response width until it
-#: is calibrated (plan, validation step 2)
-SIGMA_R_DEFAULT = 0.40
+#: the hydro's longitudinal spreading (the calibrated route; with the exact kernel moments,
+#: run_prod_wake_2d.py's default, the kernel's own width is in leg C already): 0.20, what
+#: X-SCAPE's ideal second-moment solver gives in two 0-10 % Au+Au PGun events (pi+ wake rms
+#: 0.53 / 0.48 against 0.49 / 0.44 without it), until validation step 2 calibrates it.  The
+#: 3D scan's 0.38 - 0.41 is the wake energy's whole rms (droplets' spread and kernel
+#: included), not this.
+SIGMA_R_DEFAULT = 0.20
 
 #: hadron file tag of each leg -> (moment, sign): how the leg enters the moments
 LEG_MOMENTS = {
@@ -97,32 +102,38 @@ def gram_charlier_weights(eta_s, eta_c, sigma2, n_max=2):
     return w[:n_max + 1]
 
 
-def leg_coefficients(tag, sigma_r=SIGMA_R_DEFAULT, n_max=2):
+def leg_coefficients(tag, sigma_r=SIGMA_R_DEFAULT, n_max=2, m2="calibrated"):
     """How the hadrons of ``tag`` enter the rebuild: {n: c} with weight sum_n c w_n.  The
     background's are minus the legs it is subtracted from (A and C; B+ - B- and D+ - D-
-    need none)."""
+    need none).  ``m2`` 'calibrated': M2 = (C - bg) + sigma_r^2 M0; 'solver' (leg C ran
+    X-SCAPE's second-moment solver): M2 = C - bg, sigma_r then only the basis width (and
+    the hydro term of M3)."""
+    if m2 not in ("calibrated", "solver"):
+        raise ValueError(f"leg_coefficients: m2 is 'calibrated' or 'solver', not {m2!r}")
     r2 = sigma_r * sigma_r
+    m2_r2 = 0.0 if m2 == "solver" else r2
     if tag == "bulk_bg":
-        return {0: -1.0, 2: -(1.0 + r2)}
+        return {0: -1.0, 2: -(1.0 + m2_r2)}
     if tag not in LEG_MOMENTS:
         raise ValueError(f"leg_coefficients: unknown tag {tag!r}")
     n, sign = LEG_MOMENTS[tag]
     if n > n_max:
         raise ValueError(f"leg_coefficients: {tag} is moment {n} > n_max {n_max}")
     if n == 0:
-        return {0: 1.0, 2: r2}                      # M0, and M2's sigma_r^2 M0
+        return {0: 1.0, 2: m2_r2}                   # M0, and M2's sigma_r^2 M0
     if n == 1:                                      # M1, and M3's 3 sigma_r^2 M1
         return {1: float(sign), **({3: 3.0 * r2 * sign} if n_max >= 3 else {})}
     return {n: float(sign)}
 
 
-def leg_weight(tag, eta_s, eta_c, eta_var, sigma_r=SIGMA_R_DEFAULT, n_max=2):
+def leg_weight(tag, eta_s, eta_c, eta_var, sigma_r=SIGMA_R_DEFAULT, n_max=2,
+               m2="calibrated"):
     """The weight of hadrons of leg ``tag`` (or 'bulk_bg') made at ``eta_s`` in an event
-    with ``eta_c`` and droplet variance ``eta_var``."""
+    with ``eta_c`` and droplet variance ``eta_var`` (``m2``: see leg_coefficients)."""
     sigma2 = sigma_r * sigma_r + max(float(eta_var), 0.0)
     w = gram_charlier_weights(eta_s, eta_c, sigma2, n_max)
     out = np.zeros_like(np.asarray(eta_s, dtype=np.float64))
-    for n, c in leg_coefficients(tag, sigma_r, n_max).items():
+    for n, c in leg_coefficients(tag, sigma_r, n_max, m2).items():
         out = out + c * w[n]
     return out
 
@@ -141,7 +152,7 @@ _ETA, _DS = 3, slice(4, 8)
 
 
 def replicate_2d_surface(cells, tag, eta_c, eta_var, sigma_r=SIGMA_R_DEFAULT, n_max=2,
-                         n_sigma=8.0, n_eta=161):
+                         n_sigma=8.0, n_eta=161, m2="calibrated"):
     """A boost-invariant leg's surface (N, 32) (particlize_h5.SURFACE_COLUMNS, eta = 0) as an
     eta_s-resolved one: its cells at n_eta values of eta_s in eta_c +- n_sigma sigma, each
     with d sigma_mu times leg_weight(tag, eta_s) d eta_s (the Milne components of u and d
@@ -155,7 +166,7 @@ def replicate_2d_surface(cells, tag, eta_c, eta_var, sigma_r=SIGMA_R_DEFAULT, n_
     sigma = math.sqrt(sigma_r * sigma_r + max(float(eta_var), 0.0))
     eta = np.linspace(eta_c - n_sigma * sigma, eta_c + n_sigma * sigma, int(n_eta))
     deta = eta[1] - eta[0]
-    w = leg_weight(tag, eta, eta_c, eta_var, sigma_r, n_max) * deta
+    w = leg_weight(tag, eta, eta_c, eta_var, sigma_r, n_max, m2) * deta
     out = np.repeat(cells[None, :, :], len(eta), axis=0)
     out[:, :, _ETA] = eta[:, None]
     out[:, :, _DS] *= w[:, None, None]
@@ -163,7 +174,7 @@ def replicate_2d_surface(cells, tag, eta_c, eta_var, sigma_r=SIGMA_R_DEFAULT, n_
 
 
 def fold_2d(spectra, delta, tag, y, eta_c, eta_var, sigma_r=SIGMA_R_DEFAULT, n_max=2,
-            n_sigma=8.0, n_eta=321):
+            n_sigma=8.0, n_eta=321, m2="calibrated"):
     """A boost-invariant leg's part of the rebuilt wake from its emission per unit eta_s:
     ``spectra`` (len(delta), ...) at y - eta_s = ``delta`` (ascending), folded with the leg's
     weights, wake(y) = int d eta_s leg_weight(tag, eta_s) spectra(y - eta_s), on ``y`` ->
@@ -173,7 +184,7 @@ def fold_2d(spectra, delta, tag, y, eta_c, eta_var, sigma_r=SIGMA_R_DEFAULT, n_m
     delta = np.asarray(delta, dtype=np.float64)
     sigma = math.sqrt(sigma_r * sigma_r + max(float(eta_var), 0.0))
     eta = np.linspace(eta_c - n_sigma * sigma, eta_c + n_sigma * sigma, int(n_eta))
-    w = leg_weight(tag, eta, eta_c, eta_var, sigma_r, n_max) * (eta[1] - eta[0])
+    w = leg_weight(tag, eta, eta_c, eta_var, sigma_r, n_max, m2) * (eta[1] - eta[0])
     flat = spectra.reshape(len(delta), -1)
     out = np.zeros((len(y), flat.shape[1]))
     for e_k, w_k in zip(eta, w):
@@ -213,6 +224,8 @@ class Wake2D:
             warnings.warn("Wake2D: the files were not made with decay_vertex_at_production: "
                           "the decay products' eta_s is their decay vertex's", RuntimeWarning)
         self.legs_attr = json.loads(attrs["wake_2d_legs"]) if "wake_2d_legs" in attrs else None
+        m2 = attrs.get("wake_2d_m2", "calibrated")
+        self.m2 = m2.decode() if isinstance(m2, bytes) else str(m2)
 
     def close(self):
         for f in self.files.values():
@@ -255,7 +268,8 @@ class Wake2D:
             parts["p"].append(np.asarray(ev["p"], dtype=np.float64).reshape(-1, 4))
             parts["x"].append(np.asarray(ev["x"], dtype=np.float64).reshape(-1, 4))
             parts["eta_s"].append(es)
-            parts["weight"].append(leg_weight(tag, es, eta_c, eta_var, self.sigma_r, self.n_max))
+            parts["weight"].append(leg_weight(tag, es, eta_c, eta_var, self.sigma_r, self.n_max,
+                                              self.m2))
             parts["tag"].append(np.full(len(es), it, dtype=np.int8))
         wake = {k2: np.concatenate(v) for k2, v in parts.items()}
         out = {"wake": wake, "tags": tags, "info": info}
