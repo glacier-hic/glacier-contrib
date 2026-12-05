@@ -24,6 +24,8 @@ fig4_deta      the same against Delta y = y - y_gun (pT > 0.5 GeV): all dphi, ne
 fig5_spectra   identified direct wake hadrons on the near side against pT, and 2D / 3D
 fig6_sampled   sampled charged hadrons (iSS with decays): the cross-check, as noisy as its
                statistics
+fig7_summary   all cases: the 2D / 3D ratios of the moments, yields and widths, the sigma_r^2 3D asks
+               for
 summary.json   per case: the moments' 2D / 3D ratios at tau = 2, 4, 8, the calibrated sigma_r^2,
                the hadrons' near- and away-side yields and Delta-eta widths
 
@@ -186,6 +188,55 @@ def rotate(maps, phis):
         res = np.array([map_coordinates(m, [sx, sy], order=1, mode="constant") for m in flat])
         out[i] = res.reshape(maps[i].shape)
     return out
+
+
+def fig7_summary(summary, out, plt):
+    """Across the cases: the 2D / 3D ratios of the fluid moments (tau = 4 and 8 fm/c), the
+    near- and away-side hadron yields and Delta y widths, and the sigma_r^2 3D asks for."""
+    cases = [c for c in summary if isinstance(summary[c], dict) and "events" in summary[c]]
+    if not cases:
+        return
+    x = np.arange(len(cases))
+    fig, ax = plt.subplots(1, 3, figsize=(15, 4.6))
+    marks = {"2D calibrated": "o", "2D solver": "s"}
+    for k, (key, lab, it) in enumerate((("M0_2D calibrated", "M0", None),
+                                        ("M2_2D calibrated", "M2 calibrated", None),
+                                        ("M2_2D solver", "M2 solver", None))):
+        for jt, (tau_i, ls) in enumerate(((1, "-"), (2, ":"))):
+            v = [summary[c]["moments_2d_over_3d"].get(key, [np.nan] * 3)[tau_i] for c in cases]
+            ax[0].plot(x + 0.08 * (k - 1), v, marker="os^"[k], ls=ls, lw=0.8,
+                       label=f"{lab}, tau = {(4, 8)[jt]} fm/c")
+    ax[0].axhline(1, color="#999", lw=0.7)
+    ax[0].set_ylabel("2D / 3D")
+    ax[0].set_title("fluid moments (sum over the plane)", fontsize=9)
+    for route, mk in marks.items():
+        for key, lab, ls in (("near_yield", "near yield", "-"), ("away_yield", "away yield", "--"),
+                             ("near_dy_rms", "near Delta y rms", ":"),
+                             ("away_dy_rms", "away Delta y rms", "-.")):
+            v = [(summary[c][key].get(route) or np.nan) / (summary[c][key].get("3D") or np.nan)
+                 for c in cases]
+            ax[1].plot(x, v, marker=mk, ls=ls, lw=0.8, label=f"{lab} ({route})")
+    ax[1].axhline(1, color="#999", lw=0.7)
+    ax[1].set_ylim(0, 2.5)                          # (two separated wakes go far beyond)
+    ax[1].set_ylabel("2D / 3D")
+    ax[1].set_title("hadrons (smooth Cooper-Frye, direct charged, pT > 0.5 GeV)", fontsize=9)
+    for region, mk in (("excess", "o"), ("depletion", "v")):
+        for jt, ls in ((1, "-"), (2, ":")):
+            v = [summary[c]["sigma_r2_from_3d"][region][jt] for c in cases]
+            ax[2].plot(x, v, marker=mk, ls=ls, lw=0.8, label=f"{region}, tau = {(2, 4, 8)[jt]} fm/c")
+    ax[2].axhline(summary["sigma_r"] ** 2, color="#1f77b4", ls="--", lw=0.8,
+                  label=f"used: {summary['sigma_r']:g}^2")
+    ax[2].set_ylabel("sigma_r^2")
+    ax[2].set_title("the hydro's spreading 3D asks for: (M2_3D - (C - bg)) / M0", fontsize=9)
+    for a_ in ax:
+        a_.set_xticks(x)
+        a_.set_xticklabels(cases, rotation=35, ha="right", fontsize=7.5)
+        a_.legend(fontsize=6)
+    fig.suptitle("The 2D moment legs against their 3D reference, all cases (Au+Au 200 GeV 0-10 %)",
+                 fontsize=10)
+    fig.tight_layout()
+    fig.savefig(os.path.join(out, "fig7_summary.png"), dpi=130)
+    plt.close(fig)
 
 
 def main(argv=None):
@@ -495,6 +546,7 @@ def main(argv=None):
         print(json.dumps(summary[case], indent=1))
     with open(os.path.join(out, "summary.json"), "w") as f:
         json.dump(summary, f, indent=1)
+    fig7_summary(summary, out, plt)
     print(f"compare: -> {out}")
     return 0
 
