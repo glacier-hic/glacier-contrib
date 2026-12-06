@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""
+example/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py
+
+HepMC3 files from a production's hadron files, for Rivet (jetscape.hepmc3_out; the layout of
+X-SCAPE's HepMC3 writers, decay-history plan step 4b):
+
+    python hadrons_to_hepmc3.py out/AuAu_0_10_jet_seed0001 --out seed0001.hepmc
+    python hadrons_to_hepmc3.py out/ --out campaign.hepmc               # a whole campaign
+    python hadrons_to_hepmc3.py out/ --out campaign.hepmc --decay-to pi0_stable --events 0:100
+    python hadrons_to_hepmc3.py out/vacuum_jet_seed0003 --out pp.hepmc   # no bulk: jets only
+
+One event per physical event: the jet leg's bulk (sample 0) and the jet hadrons (sample 0),
+decayed to --decay-to (default standard: stable at c*tau > 10 mm) with mother links, as the
+readers decay them.  Statuses: 1 final, 2 decayed, 4 beams, 120 / 121 hole hadrons, 3 hole
+partons.  With several pTHat windows one file per window (<out>_ptbinK.hepmc).  Needs pyhepmc.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "python"))
+
+
+def parse_args(argv=None):
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("source", help="a production stem, a directory or a glob of hadron files")
+    p.add_argument("--out", required=True, help="the HepMC3 file to write (.hepmc)")
+    p.add_argument("--decay-to", default="standard", dest="decay_to",
+                   help="decay level: standard (default), base (as stored), pi0_stable, "
+                        "alice_primary, or a comma-separated list of pids kept stable")
+    p.add_argument("--events", default=None, help="global events a:b (default all)")
+    p.add_argument("--no-bulk", action="store_true", dest="no_bulk",
+                   help="the jet hadrons only (no bulk_jet hadrons)")
+    p.add_argument("--beams", default=None, metavar="PROJ,TARG,SQRTS",
+                   help="e.g. Au,Au,200 (default: from the files' system attribute)")
+    p.add_argument("--one-file", action="store_true", dest="one_file",
+                   help="all pTHat windows in one file (Rivet then sees one cross section)")
+    return p.parse_args(argv)
+
+
+def main(argv=None):
+    a = parse_args(argv)
+    from jetscape.hepmc3_out import convert
+
+    decay_to = a.decay_to
+    if decay_to and "," in decay_to or decay_to.lstrip("-").isdigit():
+        decay_to = [int(q) for q in decay_to.split(",") if q.strip()]
+    events = None
+    if a.events:
+        lo, _, hi = a.events.partition(":")
+        events = slice(int(lo) if lo else None, int(hi) if hi else None)
+    beams = None
+    if a.beams:
+        proj, targ, sqrts = a.beams.split(",")
+        beams = (proj.strip(), targ.strip(), float(sqrts))
+    paths = convert(a.source, a.out, decay_to=decay_to, events=events, bulk=not a.no_bulk,
+                    beams=beams, per_pthat_bin=not a.one_file, progress=100)
+    for p in paths:
+        print(f"hadrons_to_hepmc3.py: -> {p}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

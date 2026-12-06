@@ -1,0 +1,278 @@
+"""
+python/jetscape/hepmc3_out.py
+
+HepMC3 files from the hadron files (decay-history plan, step 4b; branch decay_hist_hepmc3),
+in the layout X-SCAPE's HepMC3 writers use (src/framework/JetScapeHepMCConventions.h), so
+Rivet runs on campaign data:
+
+    from jetscape.hepmc3_out import convert
+    convert("out/AuAu_0_10_jet_seed0001", "AuAu_seed0001.hepmc")      # decay_to="standard"
+
+    python example/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py out/ --out campaign.hepmc
+
+One GenEvent per physical event: the jet leg's bulk (bulk_jet, sample 0) plus the jet
+hadrons (jet_frag and extra_frag, sample 0), read through jetscape.hadrons_h5.JetEvents with
+``decay_to`` (default "standard"), so the decays and their seeds are exactly the readers'.
+
+    beams (status 4, with their nucleus mass)  ->  collision vertex
+        -> one hadronization vertex per source: bulk, jet, extra, holes (an incoming
+           placeholder with status 0, as in X-SCAPE's writers)
+        -> primary hadrons (status 1, or 2 when they decayed)
+    decayed hadron  ->  its decay vertex (x_decay)  ->  its daughters
+
+Hadrons: status 1 final, 2 decayed; hole hadrons (pstat < 0) 120 final, 121 decayed, under
+the holes vertex; hole partons (jet_frag's partons/, pstat -1) status 3 without an end vertex
+when the event has no hole hadrons (their holes were not hadronized: iColored), as JEWEL
+writes the thermal momenta its Rivet projection SubtractedJewelEvent subtracts.  A hadron's
+stored status, when it is neither 0 nor its HepMC3 status, is the attribute "js_status".
+Positions in mm (fm x 1e-12).  Weights: the event's units/event_weight (else 1), and the cross
+section of its pTHat window [pb]; a campaign with several windows gives one file per window
+(Rivet takes one cross section per run).  Beams from the files' ``system`` attribute
+("Au+Au 200 GeV, ...", "p+p 200 GeV ...") or ``beams=("Au", "Au", 200.0)``.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+
+import numpy as np
+
+__all__ = ["convert", "event_to_hepmc", "beam_particles", "NUCLEI", "FM_TO_MM"]
+
+FM_TO_MM = 1e-12
+STATUS_FINAL, STATUS_DECAYED, STATUS_HOLE_PARTON = 1, 2, 3
+STATUS_HOLE, STATUS_HOLE_DECAYED, STATUS_BEAM = 120, 121, 4
+#: (Z, A) of the beams the productions use; p is the proton
+NUCLEI = {"p": (1, 1), "n": (0, 1), "d": (1, 2), "O": (8, 16), "Ne": (10, 20), "Cu": (29, 63),
+          "Zr": (40, 96), "Ru": (44, 96), "Xe": (54, 129), "Au": (79, 197), "Pb": (82, 208),
+          "U": (92, 238)}
+_U = 0.931494     # atomic mass unit [GeV]: the nucleus mass is taken as A u
+_MP = 0.938272    # proton mass [GeV]
+#: source -> origin code of JetEvents.jet_event (hadrons_h5.ORIGIN)
+_SOURCES = (("bulk", 0), ("jet", 1), ("extra", 2))
+
+
+def beam_particles(system=None, beams=None):
+    """The two beams as (pid, (px, py, pz, E)) from ``beams`` = (projectile, target,
+    sqrt(s_NN) GeV) or a ``system`` string ("Au+Au 200 GeV, ...", "p+p 5.02 TeV"); None if
+    neither gives one.  Nucleus pid 100ZZZAAA0, mass A u (the proton's own), energy A
+    sqrt(s_NN) / 2 per beam."""
+    if beams is None and system:
+        m = re.match(r"\s*([A-Za-z]+)\s*\+\s*([A-Za-z]+)\s+([\d.]+)\s*(GeV|TeV)", str(system))
+        if m:
+            scale = 1000.0 if m.group(4) == "TeV" else 1.0
+            beams = (m.group(1), m.group(2), float(m.group(3)) * scale)
+    if beams is None:
+        return None
+    out = []
+    for name, sign in ((beams[0], 1.0), (beams[1], -1.0)):
+        if name not in NUCLEI:
+            raise ValueError(f"unknown beam {name!r} ({', '.join(NUCLEI)}); pass beams=")
+        z, a = NUCLEI[name]
+        pid = 2212 if name == "p" else 2112 if name == "n" else 1000000000 + 10000 * z + 10 * a
+        mass = _MP if name == "p" else _U * a
+        e = a * float(beams[2]) / 2.0
+        pz = sign * np.sqrt(max(e * e - mass * mass, 0.0))
+        out.append((pid, (0.0, 0.0, float(pz), float(e))))
+    return out
+
+
+def _particle(pyhepmc, p, pid, status):
+    e, px, py, pz = (float(v) for v in p)
+    return pyhepmc.GenParticle((px, py, pz, e), int(pid), int(status))
+
+
+def _vertex(pyhepmc, x=None):
+    if x is None:
+        return pyhepmc.GenVertex()
+    t, xx, yy, zz = (float(v) * FM_TO_MM for v in x)
+    return pyhepmc.GenVertex((xx, yy, zz, t))
+
+
+def event_to_hepmc(ev, *, number=0, beams=None, hole_partons=None, weight=1.0,
+                   cross_section=None, heavy_ion=None):
+    """One event (a JetEvents.jet_event dict: pid, pstat, p [E, px, py, pz], origin, and with
+    decays parent, decayed, decayed_origin) as a pyhepmc.GenEvent in the layout of the
+    module docstring.  ``hole_partons``: (n, 4) momenta [E, px, py, pz] written as status 3;
+    ``cross_section``: (value, error) [pb]; ``heavy_ion``: dict of GenHeavyIon fields."""
+    import pyhepmc
+
+    evt = pyhepmc.GenEvent(pyhepmc.Units.GEV, pyhepmc.Units.MM)
+    evt.event_number = int(number)
+    evt.weights = [float(weight)]
+    pid, pstat = np.asarray(ev["pid"]), np.asarray(ev["pstat"])
+    p = np.asarray(ev["p"], dtype=np.float64)
+    origin = np.asarray(ev.get("origin", np.zeros(len(pid), np.int8)))
+    parent = np.asarray(ev.get("parent", np.full(len(pid), -1)))
+    dec = ev.get("decayed") or {"pid": np.zeros(0, int), "pstat": np.zeros(0, int),
+                                "p": np.zeros((0, 4)), "x_decay": np.zeros((0, 4)),
+                                "parent": np.zeros(0, int)}
+    d_origin = np.asarray(ev.get("decayed_origin", np.zeros(len(dec["pid"]), np.int8)))
+
+    vertices, module_status = [], []
+    hadronization = {}               # source name -> its vertex (made when first needed)
+    top = None
+    if beams:
+        top = _vertex(pyhepmc)
+        for bpid, bp in beams:
+            top.add_particle_in(pyhepmc.GenParticle(bp, int(bpid), STATUS_BEAM))
+        vertices.append(top)
+
+    def source_vertex(name):
+        v = hadronization.get(name)
+        if v is None:
+            v = _vertex(pyhepmc, (100.0, 0.0, 0.0, 0.0))     # 100 fm, as X-SCAPE's writers
+            placeholder = pyhepmc.GenParticle((0.0, 0.0, 0.0, 0.0), 0, 0)
+            if top is not None:
+                top.add_particle_out(placeholder)
+            v.add_particle_in(placeholder)
+            vertices.append(v)
+            hadronization[name] = v
+        return v
+
+    names = dict((code, name) for name, code in _SOURCES)
+
+    def attach(gp, hole, org, par, decay_vertices):
+        if par >= 0:
+            decay_vertices[par].add_particle_out(gp)
+        else:
+            source_vertex("holes" if hole else names.get(int(org), "bulk")).add_particle_out(gp)
+
+    # decayed hadrons first: each gets its decay vertex
+    d_pid, d_pstat = np.asarray(dec["pid"]), np.asarray(dec["pstat"])
+    d_p, d_xd = np.asarray(dec["p"], np.float64), np.asarray(dec["x_decay"], np.float64)
+    d_par = np.asarray(dec["parent"])
+    d_parts, d_vertices = [], []
+    for i in range(len(d_pid)):
+        hole = d_pstat[i] < 0
+        gp = _particle(pyhepmc, d_p[i], d_pid[i], STATUS_HOLE_DECAYED if hole else STATUS_DECAYED)
+        xd = d_xd[i] if np.all(np.isfinite(d_xd[i])) else None
+        v = _vertex(pyhepmc, xd)
+        v.add_particle_in(gp)
+        d_parts.append(gp)
+        d_vertices.append(v)
+        if d_pstat[i] not in (0, STATUS_DECAYED):
+            module_status.append((gp, int(d_pstat[i])))
+    for i in range(len(d_pid)):        # mothers before daughters is not needed: attach all
+        attach(d_parts[i], d_pstat[i] < 0, d_origin[i], int(d_par[i]), d_vertices)
+    vertices += d_vertices
+    for j in range(len(pid)):
+        hole = pstat[j] < 0
+        status = STATUS_HOLE if hole else STATUS_FINAL
+        gp = _particle(pyhepmc, p[j], pid[j], status)
+        attach(gp, hole, origin[j], int(parent[j]), d_vertices)
+        if pstat[j] not in (0, status):
+            module_status.append((gp, int(pstat[j])))
+    if hole_partons is not None and len(hole_partons):
+        v = source_vertex("holes")
+        for q in np.asarray(hole_partons, np.float64):
+            v.add_particle_out(_particle(pyhepmc, q[1:5], int(q[0]), STATUS_HOLE_PARTON))
+    for v in vertices:
+        evt.add_vertex(v)
+    for gp, st in module_status:       # attributes need the particle inside the event
+        gp.attributes["js_status"] = st
+    if cross_section is not None:
+        cs = pyhepmc.GenCrossSection()
+        cs.set_cross_section(float(cross_section[0]), float(cross_section[1]), 1, 1)
+        evt.cross_section = cs
+    if heavy_ion:
+        hi = pyhepmc.GenHeavyIon()
+        for k, val in heavy_ion.items():
+            setattr(hi, k, val)
+        evt.heavy_ion = hi
+    return evt
+
+
+def _hole_partons(je, local, ev):
+    """jet_frag's hole partons (pstat -1) of an event without hole hadrons in its jet part:
+    rows (pid, E, px, py, pz); None otherwise."""
+    from .hadrons_h5 import PARTON_COLUMNS
+
+    hf = je.jet_frag
+    if hf is None or not hf.has_partons:
+        return None
+    jet = np.asarray(ev["origin"]) > 0
+    if (np.asarray(ev["pstat"])[jet] < 0).any():
+        return None                     # the holes were hadronized: hole hadrons carry them
+    par = np.asarray(hf.partons(local))
+    if not len(par):
+        return None
+    col = {c: k for k, c in enumerate(PARTON_COLUMNS)}
+    holes = par[par[:, col["pstat"]] == -1]
+    return holes[:, [col["pid"], col["E"], col["px"], col["py"], col["pz"]]]
+
+
+def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=None,
+            per_pthat_bin=True, progress=None):
+    """Write the events of ``source`` (anything HadronFileReader takes: a stem, a directory,
+    a glob or a list) to HepMC3 file(s) ``out`` -> the paths written.  ``decay_to`` as for
+    the readers ("standard" by default; None or "base" writes the stored hadrons);
+    ``events``: global events (None: all); ``bulk``: include the jet leg's bulk hadrons;
+    ``beams``: (projectile, target, sqrt(s_NN) GeV), default from the files' ``system``;
+    ``per_pthat_bin``: with several pTHat windows one file per window (<out>_ptbinK)."""
+    import h5py
+    import pyhepmc
+
+    from .hadrons_h5 import HadronFileReader
+
+    reader = HadronFileReader(source, decay_to=decay_to)
+    try:
+        g = reader.events(events)
+        bins = reader.pthat_bins
+        groups = {None: g}
+        if bins is not None and len(bins) > 1 and per_pthat_bin:
+            groups = {k: np.intersect1d(g, reader.pthat_bin_events(k)) for k in range(len(bins))}
+        sigma = ({k: reader.pthat_bin_sigma(k) for k in range(len(bins))}
+                 if bins is not None else {})
+        first = reader.stems[0]
+        system = None
+        for tag in ("jet_frag", "bulk_jet", "bulk_bg"):
+            path = f"{first}_hadrons_{tag}.h5"
+            if os.path.exists(path):
+                with h5py.File(path, "r") as f:
+                    system = f.attrs.get("system")
+                break
+        beam = beam_particles(system, beams)
+        written = []
+        stem, ext = os.path.splitext(out)
+        for k, evs in groups.items():
+            path = out if k is None else f"{stem}_ptbin{k}{ext or '.hepmc'}"
+            with pyhepmc.open(path, "w") as w:
+                for n, e in enumerate(evs):
+                    e = int(e)
+                    info = reader.event_info(e)
+                    je = reader._jet_events(info.file_index)
+                    has_bulk = bulk and je.bulk_jet is not None
+                    if has_bulk and je.bulk_jet.n_samples(info.local_event):
+                        ev = je.jet_event(info.local_event, 0, frag_sample=0)
+                    else:                       # no bulk (pp reference) or empty surface
+                        parts = [je.jet_frag, je.extra_frag]
+                        evp = [(hf.sample_event(info.local_event, 0), code)
+                               for hf, code in zip(parts, (1, 2))
+                               if hf is not None and hf.n_samples(info.local_event)]
+                        from .hadrons_h5 import _concat
+                        ev = _concat(evp) if evp else {"pid": np.zeros(0, int), "pstat":
+                                                      np.zeros(0, int), "p": np.zeros((0, 4)),
+                                                      "x": np.zeros((0, 4)), "origin":
+                                                      np.zeros(0, np.int8)}
+                    weight = 1.0
+                    hfj = je.jet_frag or je.bulk_jet
+                    if hfj is not None and "event_weight" in hfj.units:
+                        u = hfj.unit_index(info.local_event)
+                        weight = float(hfj.units["event_weight"][u])
+                    xs = None
+                    if info.pthat_bin is not None and info.pthat_bin in sigma:
+                        s, err = sigma[info.pthat_bin]
+                        xs = (s * 1e9, err * 1e9)          # mb -> pb
+                    hi = {"Ncoll": int(info.n_coll)} if info.n_coll is not None else None
+                    evt = event_to_hepmc(ev, number=e, beams=beam,
+                                         hole_partons=_hole_partons(je, info.local_event, ev),
+                                         weight=weight, cross_section=xs, heavy_ion=hi)
+                    w.write(evt)
+                    if progress and (n + 1) % progress == 0:
+                        print(f"  {path}: {n + 1}/{len(evs)} events", flush=True)
+            written.append(path)
+        return written
+    finally:
+        reader.close()
