@@ -195,3 +195,18 @@ def test_core_backend_matches_pythia8_module():
         for part in ("final", "decayed"):
             for k in a[part]:
                 np.testing.assert_array_equal(a[part][k], b[part][k], err_msg=f"{part}/{k}")
+
+
+def test_a_hadron_decays_alike_alone_in_an_event_and_reordered(standard):
+    """Per-hadron seeds: a hadron's decay depends only on itself and the sample seed, so the
+    two legs of correlated sampling (identical hadrons, different neighbours) decay alike."""
+    pid, p, x = _hadrons([111, 221, 211, 3212, 111, 311], seed=23)
+    whole = standard.decay(pid, p, x=x, seed=24)
+    perm = np.array([5, 2, 0, 4, 1, 3])
+    shuffled = standard.decay(pid[perm], p[perm], x=x[perm], seed=24)
+    for i in (0, 1, 3, 4):                                  # the ones that decay
+        alone = standard.decay(pid[i:i + 1], p[i:i + 1], x=x[i:i + 1], seed=24)
+        for res, row in ((whole, i), (shuffled, int(np.flatnonzero(perm == i)[0]))):
+            got = np.sort(res["final"]["p"][res["final"]["origin"] == row], axis=0)
+            want = np.sort(alone["final"]["p"], axis=0)
+            np.testing.assert_array_equal(got, want)

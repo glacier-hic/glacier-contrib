@@ -51,11 +51,16 @@ install works on any machine.  Both take the same steps: with the same Pythia ve
 settings, seed and input order they give the same output.  Only the hadrons that decay at
 the chosen level are handed to Pythia.
 
-Cost (GB10, 5e5 hadrons of which 1.7e5 decay at "standard"): C++ backend 0.32 s with
-decay vertices, 0.27 s without (1.9 / 1.6 us per decayed hadron); pythia8 module 2.4 /
-1.4 s (14 / 8 us), almost all of it Python-to-Pythia calls.  The two backends were
-compared on 18 configurations (three levels / stable lists, with and without vertices,
-three samples): bit-identical output (tests/test_decays.py keeps checking it).
+Every hadron is decayed in its own Pythia event with its own seed, hadron_seeds(sample
+seed, pid, momentum), on a SplitMix64 random engine (the same in both backends; reseeding
+costs nanoseconds).  A hadron's decay therefore depends only on itself and the sample seed:
+identical hadrons decay identically, so the two legs of correlated sampling (iSS's
+common seeds) keep their correlation through the decays, and a subset of an event (a
+selection, the jet part) decays as in the whole.
+
+Cost (GB10, 5e5 hadrons of which 1.7e5 decay at "standard"): C++ backend 0.45 s with
+decay vertices, 0.43 s without (2.6 / 2.5 us per decayed hadron); Python backend 3.7 /
+2.5 s (22 / 14 us).  The backends give bit-identical output (tests/test_decays.py).
 """
 
 from __future__ import annotations
@@ -64,7 +69,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-__all__ = ["LEVELS", "TESTED_LEVELS", "Decayer", "decay_seed", "level_settings"]
+__all__ = ["LEVELS", "TESTED_LEVELS", "Decayer", "decay_seed", "hadron_seeds",
+           "level_settings"]
 
 FM_TO_MM = 1e-12  # Pythia's vertices are in mm, the hadron files' in fm
 
@@ -100,6 +106,26 @@ def decay_seed(unit_seed: int, sample: int = 0, stream: int = 0) -> int:
     z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & mask
     z ^= z >> 31
     return int(z % (_SEED_MAX - 1)) + 1
+
+
+def hadron_seeds(seed: int, pid, p) -> np.ndarray:
+    """One Pythia seed per hadron: a SplitMix64 mix of the sample's ``seed`` with the hadron's
+    pid and the float32 bits of its four-momentum (E, px, py, pz), mapped to 1 ... 9e8.  A
+    hadron's decay then depends only on itself and the sample seed, not on the other hadrons
+    or their order: identical hadrons decay identically (the two legs of correlated sampling
+    keep their correlation through the decays), and a subset of an event (a selection, the
+    jet part of an event) decays as in the whole."""
+    pid = np.asarray(pid, dtype=np.int64)
+    bits = np.ascontiguousarray(np.asarray(p, dtype=np.float32).reshape(-1, 4)).view(np.uint32)
+    with np.errstate(over="ignore"):
+        z = np.full(len(pid), int(seed) & ((1 << 64) - 1), dtype=np.uint64)
+        z = z * np.uint64(0x9E3779B97F4A7C15) + (pid.astype(np.uint64) ^ np.uint64(0xD1B54A32D192ED03))
+        for c in range(4):
+            z = z ^ bits[:, c].astype(np.uint64)
+            z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+            z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+            z = z ^ (z >> np.uint64(31))
+    return (z % np.uint64(_SEED_MAX - 1)).astype(np.int64) + 1
 
 
 def level_settings(level: str, stable=()) -> list[str]:
@@ -145,6 +171,34 @@ def _pythia_xmldoc() -> str:
     return d if os.path.isfile(os.path.join(d, "Index.xml")) else ""
 
 
+_MASK64 = (1 << 64) - 1
+
+
+def _splitmix_engine_class(pythia8):
+    """Pythia RndmEngine running SplitMix64, reseeded per hadron by setting ``s`` (a few ns,
+    where Pythia's own Rndm.init costs ~40 us).  The C++ backend has the same engine
+    (src/bind_decays.cc), so both draw identical numbers: flat() = the top 53 bits of the
+    next SplitMix64 output, zero skipped."""
+
+    class SplitMixEngine(pythia8.RndmEngine):
+        def __init__(self):
+            pythia8.RndmEngine.__init__(self)
+            self.s = 0
+
+        def flat(self):
+            while True:
+                self.s = (self.s + 0x9E3779B97F4A7C15) & _MASK64
+                z = self.s
+                z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & _MASK64
+                z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & _MASK64
+                z ^= z >> 31
+                u = (z >> 11) * (1.0 / (1 << 53))
+                if u > 0.0:
+                    return u
+
+    return SplitMixEngine
+
+
 class _PythiaBackend:
     """Decays on the pythia8 Python module: one Pythia instance, decays only."""
 
@@ -166,6 +220,8 @@ class _PythiaBackend:
             os.environ["PYTHIA8DATA"] = xml
         try:
             self._py = pythia8.Pythia(xml, False)
+            self._engine = _splitmix_engine_class(pythia8)()      # kept: Pythia holds a pointer
+            self._py.setRndmEnginePtr(self._engine)
         finally:
             if xml:
                 if old is None:
@@ -192,16 +248,28 @@ class _PythiaBackend:
     def m0(self, pid: int) -> float:
         return float(self._pd.m0(pid))
 
-    def run(self, pid, p, m, x, seed, vertices=True):
-        """Decay rows (all of which decay at this level).  Returns the event record as
-        arrays: entries 0 ... n-1 are the inputs in order, then the products.  With
+    def run(self, pid, p, m, x, seeds, vertices=True):
+        """Decay rows (all of which decay at this level), each in its own Pythia event with
+        its own seed (``seeds``, one per row).  Returns the record as arrays: rows 0 ... n-1
+        are the inputs in order, then the products, mother = record row (inputs -1).  With
         vertices=False no lifetimes are drawn and no vertices read (positions None)."""
         py, ev = self._py, self._py.event
-        ev.reset()
         n = len(pid)
         tau0 = self._pd.tau0
-        py.rndm.init(int(seed))
+        width = 15 if vertices else 7
+        inputs, prods = [], []
+
+        def row(q, mother):
+            r = (q.id(), mother, q.isFinal(), q.e(), q.px(), q.py(), q.pz())
+            if vertices:
+                r += (q.tProd(), q.xProd(), q.yProd(), q.zProd(),
+                      q.tDec(), q.xDec(), q.yDec(), q.zDec())
+            return r
+
+        eng = self._engine
         for i in range(n):
+            eng.s = int(seeds[i]) & _MASK64          # this hadron's own random stream
+            ev.reset()
             k = ev.append(int(pid[i]), 81, 0, 0, float(p[i, 1]), float(p[i, 2]),
                           float(p[i, 3]), float(p[i, 0]), float(m[i]))
             if vertices:
@@ -209,31 +277,22 @@ class _PythiaBackend:
                 q.vProd(x[i, 1] * FM_TO_MM, x[i, 2] * FM_TO_MM, x[i, 3] * FM_TO_MM,
                         x[i, 0] * FM_TO_MM)
                 q.tau(tau0(int(pid[i])) * py.rndm.exp())
-        if not py.next():
-            raise RuntimeError("Pythia failed to decay the event")
-        rows = []
-        append = rows.append
-        if vertices:
-            for j in range(1, ev.size()):
+            if not py.next():
+                raise RuntimeError(f"Pythia failed to decay a {int(pid[i])}")
+            inputs.append(row(ev[1], -1))
+            base = n + len(prods)
+            for j in range(2, ev.size()):
                 q = ev[j]
-                append((q.id(), q.mother1() - 1, q.isFinal(), q.e(), q.px(), q.py(), q.pz(),
-                        q.tProd(), q.xProd(), q.yProd(), q.zProd(),
-                        q.tDec(), q.xDec(), q.yDec(), q.zDec()))
-            a = np.array(rows, dtype=np.float64).reshape(-1, 15)
-        else:
-            for j in range(1, ev.size()):
-                q = ev[j]
-                append((q.id(), q.mother1() - 1, q.isFinal(), q.e(), q.px(), q.py(), q.pz()))
-            a = np.array(rows, dtype=np.float64).reshape(-1, 7)
+                m1 = q.mother1()
+                prods.append(row(q, i if m1 == 1 else base + m1 - 2))
+        a = np.array(inputs + prods, dtype=np.float64).reshape(-1, width)
         rec_pid = a[:, 0].astype(np.int32)
-        rec_mother = a[:, 1].astype(np.int64)  # record row of the mother
-        rec_mother[:n] = -1                     # the inputs
+        rec_mother = a[:, 1].astype(np.int64)
         rec_final = a[:, 2] > 0.5
         rec_p = a[:, 3:7]
         if not vertices:
             return rec_pid, rec_mother, rec_final, rec_p, None, None
-        rec_x, rec_xd = a[:, 7:11], a[:, 11:15]
-        return rec_pid, rec_mother, rec_final, rec_p, rec_x / FM_TO_MM, rec_xd / FM_TO_MM
+        return rec_pid, rec_mother, rec_final, rec_p, a[:, 7:11] / FM_TO_MM, a[:, 11:15] / FM_TO_MM
 
 
 class _CoreBackend:
@@ -252,10 +311,10 @@ class _CoreBackend:
     def m0(self, pid: int) -> float:
         return float(self._d.m0(int(pid)))
 
-    def run(self, pid, p, m, x, seed, vertices=True):
+    def run(self, pid, p, m, x, seeds, vertices=True):
         r = self._d.run(np.ascontiguousarray(pid, np.int32), np.ascontiguousarray(p),
-                        np.ascontiguousarray(m), np.ascontiguousarray(x), int(seed),
-                        bool(vertices))
+                        np.ascontiguousarray(m), np.ascontiguousarray(x),
+                        np.ascontiguousarray(seeds, np.int64), bool(vertices))
         r_pid, r_mot, r_fin, r_p, r_x, r_xd = r
         return (np.asarray(r_pid, np.int32), np.asarray(r_mot, np.int64),
                 np.asarray(r_fin, bool), r_p, r_x, r_xd)
@@ -365,7 +424,8 @@ class Decayer:
                 n_reset = int(bad.sum())
                 m[bad] = m0[bad]
                 gp[bad, 0] = np.sqrt(np.sum(gp[bad, 1:] ** 2, axis=1) + m0[bad] ** 2)
-            r_pid, r_mot, r_fin, r_p, r_x, r_xd = self._backend.run(pid[go], gp, m, x[go], seed,
+            seeds = hadron_seeds(seed, pid[go], p[go])     # from the momenta as given
+            r_pid, r_mot, r_fin, r_p, r_x, r_xd = self._backend.run(pid[go], gp, m, x[go], seeds,
                                                                     vertices)
             nr = len(r_pid)
             # root input row of every record entry (mothers precede their daughters)
