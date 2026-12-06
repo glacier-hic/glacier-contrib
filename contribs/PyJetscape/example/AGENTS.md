@@ -74,6 +74,7 @@ On the Mac wheel, `xscape-selftest` checks the installation itself.
 | `prod_AuAu_0_10_jet/` | Au+Au (and Pb+Pb, Z+jet) with a jet, two hydro legs per event: `run_prod_jet.py`, `run_jobs.sh`, `hadronize.py`, `run_hadronize.py`, `run_h5toROOT.py`; one leg without the medium response (hydro reused): `run_prod_jet_single.py`; the p+p reference: `run_prod_vacuum.py` |
 | `prod_OO_isr/` | O+O (and Ne+Ne) with initial-state radiation: `run_prod_oo_isr.py`, `run_jobs.sh` |
 | `analysis/`, `analysis_root/` | Python and ROOT/C++ analyses of the production files |
+| `rivet_ana/` | Rivet on HepMC3 files made with `prod_AuAu_0_10_jet/hadrons_to_hepmc3.py` (Rivet in its own conda env) |
 | `python_modules/`, the scripts at the top | X-SCAPE modules written in Python; single features of the bindings |
 | `config/` | user XMLs |
 

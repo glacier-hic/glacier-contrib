@@ -124,3 +124,11 @@ def test_campaign_without_a_jet_leg_bulk_takes_the_background(tmp_path):
         assert (_physical_event(je, 0, bulk=False)["origin"] == 1).all()
         problems, _ = check_event(event_to_hepmc(ev))
         assert problems == []
+
+
+def test_split_ext_keeps_the_compression_suffix():
+    from jetscape.hepmc3_out import _split_ext
+
+    assert _split_ext("a/run.hepmc.gz") == ("a/run", ".hepmc.gz")
+    assert _split_ext("run.hepmc") == ("run", ".hepmc")
+    assert _split_ext("run") == ("run", "")

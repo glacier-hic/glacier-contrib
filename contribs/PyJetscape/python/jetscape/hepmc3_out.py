@@ -33,8 +33,10 @@ writes the thermal momenta its Rivet projection SubtractedJewelEvent subtracts. 
 stored status, when it is neither 0 nor its HepMC3 status, is the attribute "js_status".
 Positions in mm (fm x 1e-12).  Weights: the event's units/event_weight (else 1), and the cross
 section of its pTHat window [pb]; a campaign with several windows gives one file per window
-(Rivet takes one cross section per run).  Beams from the files' ``system`` attribute
-("Au+Au 200 GeV, ...", "p+p 200 GeV ...") or ``beams=("Au", "Au", 200.0)``.
+(Rivet takes one cross section per run).  An output name ending in .gz (bz2, xz) is written
+compressed (pyhepmc); Rivet and pyhepmc read it as it is (Au+Au with bulk: 2.6x smaller).
+Beams from the files' ``system`` attribute ("Au+Au 200 GeV, ...", "p+p 200 GeV ...") or
+``beams=("Au", "Au", 200.0)``.
 
 Heavy-ion record (GenHeavyIon, for Rivet's centrality options): what the files store per
 event -- impact_parameter [fm] (units/glauber_b: O+O ISR jobs), Ncoll (the event record's
@@ -221,6 +223,15 @@ def _hole_partons(je, local, ev):
     return holes[:, [col["pid"], col["E"], col["px"], col["py"], col["pz"]]]
 
 
+def _split_ext(path):
+    """("run", ".hepmc.gz") of "run.hepmc.gz": a compression suffix stays with its extension."""
+    stem, ext = os.path.splitext(path)
+    if ext in (".gz", ".bz2", ".xz", ".zst"):
+        stem, inner = os.path.splitext(stem)
+        ext = inner + ext
+    return stem, ext
+
+
 def _physical_event(je, local, bulk=True):
     """Sample 0 of the event's bulk plus sample 0 of its fragments (jet_frag, extra_frag):
     the jet leg's bulk (bulk_jet), or, in a campaign without one (no medium response:
@@ -302,7 +313,7 @@ def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=N
                 break
         beam = beam_particles(system, beams)
         written = []
-        stem, ext = os.path.splitext(out)
+        stem, ext = _split_ext(out)
         for k, evs in groups.items():
             path = out if k is None else f"{stem}_ptbin{k}{ext or '.hepmc'}"
             with pyhepmc.open(path, "w") as w:

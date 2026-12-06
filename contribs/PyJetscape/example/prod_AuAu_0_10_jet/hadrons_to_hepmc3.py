@@ -32,7 +32,9 @@ def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("source", help="a production stem, a directory or a glob of hadron files")
-    p.add_argument("--out", required=True, help="the HepMC3 file to write (.hepmc)")
+    p.add_argument("--out", required=True,
+                   help="the HepMC3 file to write (.hepmc; .hepmc.gz writes it gzipped, which "
+                        "Rivet reads as it is)")
     p.add_argument("--decay-to", default="standard", dest="decay_to",
                    help="decay level: standard (default), base (as stored), pi0_stable, "
                         "alice_primary, or a comma-separated list of pids kept stable")

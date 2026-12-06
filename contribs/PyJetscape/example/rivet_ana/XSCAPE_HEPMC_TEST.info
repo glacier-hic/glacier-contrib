@@ -1,0 +1,8 @@
+Name: XSCAPE_HEPMC_TEST
+Summary: End-user check of X-SCAPE HepMC3 files (hadrons, jets, heavy-ion record, statuses)
+Status: UNVALIDATED
+Authors:
+ - X-SCAPE
+Reentrant: true
+Description:
+  'Charged hadrons and anti-kT R=0.4 jets at |eta|<1, the heavy-ion record, counts per status.'
