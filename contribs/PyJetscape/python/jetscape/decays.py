@@ -134,6 +134,17 @@ def _pythia_module():
     return None
 
 
+def _pythia_xmldoc() -> str:
+    """The xmldoc of the Python module's own Pythia: conda's pythia8 and PyPI's pythia8mc
+    both install it under <prefix>/share/Pythia8/xmldoc.  Used instead of PYTHIA8DATA, which
+    may point at another Pythia's (the Mac wheel's import sets it to its bundled 8.310);
+    "" (PYTHIA8DATA or Pythia's default) when the directory is not there."""
+    import os
+    import sys
+    d = os.path.join(sys.prefix, "share", "Pythia8", "xmldoc")
+    return d if os.path.isfile(os.path.join(d, "Index.xml")) else ""
+
+
 class _PythiaBackend:
     """Decays on the pythia8 Python module: one Pythia instance, decays only."""
 
@@ -146,7 +157,21 @@ class _PythiaBackend:
             raise ImportError("jetscape.decays needs Pythia's Python module: pip install "
                               "pythia8mc (the 'pythia' extra; imports as pythia8mc) or "
                               "conda's pythia8 (imports as pythia8)")
-        self._py = pythia8.Pythia("", False)
+        # Pythia reads PYTHIA8DATA before its argument, so point it at the module's own
+        # xmldoc while constructing (the old value is restored right after)
+        import os
+        xml = _pythia_xmldoc()
+        old = os.environ.get("PYTHIA8DATA")
+        if xml:
+            os.environ["PYTHIA8DATA"] = xml
+        try:
+            self._py = pythia8.Pythia(xml, False)
+        finally:
+            if xml:
+                if old is None:
+                    os.environ.pop("PYTHIA8DATA", None)
+                else:
+                    os.environ["PYTHIA8DATA"] = old
         for s in settings:
             if not self._py.readString(s):
                 raise ValueError(f"Pythia rejected the setting {s!r}")
