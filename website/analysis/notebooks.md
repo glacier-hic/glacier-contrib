@@ -85,6 +85,12 @@ More on the Pythonic notebooks: [The Pythonic interface](../python/pythonic.md).
 |---|---|---|---|
 | [`analysis/AuAu-RHIC/auau_validation.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/AuAu-RHIC/auau_validation.ipynb) | the one-stage Au+Au 200 GeV validation: hadron and charged-jet R<sub>AA</sub> against PHENIX, STAR and JETSCAPE's published curve, the p+p reference against the p+p data and Pythia 8 ([the page](auau-rhic.md)); tracked with its outputs | the tracked `results/*.json` (no event files needed); to redo them `AUAU_RUN1`, `PP19_ROOT`, `PYTHIA_REFS` | venv |
 
+## Wake approx. in 2+1D
+
+| notebook | what it shows | input | environment |
+|---|---|---|---|
+| [`liquefier_in_2d/liquefier_in_2d_results.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/liquefier_in_2d/liquefier_in_2d_results.ipynb) | the 2+1D wake approximation against the same events in 3+1D hydro: fluid moments, sigma_r, hadrons in Δφ and Δy, PythiaGun with the leading-jet axis, 20–30 % ([the page](wake-2d.md)); tracked with its outputs | the validation runs of `make_data.sh` (`L2D_OUT`) | `js_fno` (source build of the `wake_in_2d` branches) |
+
 ## ROOT
 
 | notebook | what it shows | input | environment |

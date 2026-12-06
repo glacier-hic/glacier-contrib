@@ -192,6 +192,7 @@ plugins:
         Run:
           - run/index.md: what a production is, the drivers and run_jobs.sh, seeds and campaigns
           - run/rapid-2d.md: the one-stage Au+Au jets on a 2+1D medium (TRENTo SIMS + free streaming + 2+1D MUSIC, after v1.6); run_prod_jet_single.py --fs-gpu with config/AuAu_SIMS_2d_AA22.xml, campaign and validation commands, events per hour and memory against 3D
+          - run/wake-2d.md: the jet's medium response (wake) approximated on the 2+1D medium with eta-moment legs, a quick exploration tool for eta-integrated correlations, not for physics results; run_prod_wake_2d.py, its options and outputs, events per hour against the 3+1D two-stage chain
           - run/auau-one-stage.md: Au+Au 0-10 % with a jet in one hydro leg reused for many jets (no liquefier); run_prod_jet_single.py, config/AuAu_JS_tune_AA22_3d.xml with all settings, options, outputs, costs, the p+p reference
           - run/auau-jet.md: the main production, Au+Au 0-10 % with a jet in two hydro legs; run_prod_jet.py, run_jobs.sh, hadronize.py
           - run/oo-isr.md: O+O at 200 GeV with initial-state radiation; run_prod_oo_isr.py; Au+Au with the same chain
@@ -207,6 +208,7 @@ plugins:
           - analysis/hydro-hadrons.md: the hydro pair and the hadron pair together, the jet wake
           - analysis/oo.md: analysing the O+O production
           - analysis/auau-rhic.md: the one-stage Au+Au 200 GeV validation of the jet chain with JETSCAPE's AA22 settings against STAR, PHENIX and JETSCAPE's curve; run_validation.sh, the notebook, check_stored.py, run_bulk.sh
+          - analysis/wake-2d.md: the 2+1D wake approximation against the same events in 3+1D hydro (RHIC, 12 cases); what it gets right (eta-integrated correlations, 5-10 %) and not (Delta-y shapes), figures, limitations, reading the files with jetscape.wake2d.Wake2D
           - analysis/bulk.md: bulk observables and flow
           - analysis/root.md: the ROOT export, uproot, RDataFrame and the C++ reader
           - analysis/notebooks.md: index of the analysis notebooks
@@ -289,6 +291,7 @@ nav:
       - run/index.md
       - Your first event: run/first-event.md
       - "Rapid: 2+1D hydro": run/rapid-2d.md
+      - "Wake approx. in 2+1D": run/wake-2d.md
       - Au+Au jets (one stage): run/auau-one-stage.md
       - Au+Au jets (two stages): run/auau-jet.md
       - O+O with ISR: run/oo-isr.md
@@ -304,6 +307,7 @@ nav:
       - Hydro and hadrons together: analysis/hydro-hadrons.md
       - O+O: analysis/oo.md
       - "Au+Au R_AA at RHIC: the validation": analysis/auau-rhic.md
+      - "Wake approx. in 2+1D: the validation": analysis/wake-2d.md
       - Bulk and flow: analysis/bulk.md
       - ROOT and C++: analysis/root.md
       - Notebooks: analysis/notebooks.md

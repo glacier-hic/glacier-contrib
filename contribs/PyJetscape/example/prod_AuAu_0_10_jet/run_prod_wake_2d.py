@@ -47,7 +47,7 @@ their surfaces agree, and the weighted differences are far less noisy.
 
     conda activate js_fno
     python run_prod_wake_2d.py --events 2 --seed 1 --dry-run
-    python run_prod_wake_2d.py --events 10 --seed 1 --reuse 5 --pthat-bins 20-30,30-40 \\
+    python run_prod_wake_2d.py --events 10 --seed 1 --pthat-bins 20-30,30-40 --jets-per-bin 5 \\
         --correlated --oversample 5 --fs-gpu
     python run_prod_wake_2d.py --events 4 --seed 1 --hard pgun --pgun-pt 60 --pgun-y 1 --pgun-id 21
     python run_prod_wake_2d.py --events 4 --seed 1 --hard pgun-dijet --pgun-pt 100 \\
@@ -152,7 +152,9 @@ def parse_args(argv=None) -> argparse.Namespace:
     g.add_argument("--pthat-max", type=float, default=None, dest="pthat_max")
     g.add_argument("--pthat-bins", default=None, dest="pthat_bins",
                    help="PythiaGun pTHat windows, e.g. 20-30,30-40 [GeV]: event i uses window "
-                        "i mod K")
+                        "i mod K; one background serves K x --jets-per-bin events (sets --reuse)")
+    g.add_argument("--jets-per-bin", type=int, default=1, dest="jets_per_bin",
+                   help="with --pthat-bins: jet events per window and background (default 1)")
     g.add_argument("--parton-ymax", type=float, default=None, dest="parton_ymax")
     g.add_argument("--parton-y-mode", choices=("leading", "both", "any"), default="leading",
                    dest="parton_y_mode")
@@ -209,7 +211,7 @@ def parse_args(argv=None) -> argparse.Namespace:
 
 def check_args(a) -> None:
     problems = rp.seed_args_problems(a)
-    a.jets_per_bin, a.pgun_grid, a.pgun_points, a.pgun_per_point = 1, None, None, 1
+    a.pgun_grid, a.pgun_points, a.pgun_per_point = None, None, 1
     a.extra_hard = False
     if a.events < 1 or a.reuse < 1 or a.oversample < 1 or a.n_frag < 1:
         problems.append("--events, --reuse, --oversample and --n-frag must be >= 1")
@@ -238,12 +240,7 @@ def check_args(a) -> None:
             problems.append("--write-fields goes with --write-surfaces")
     try:
         if a.hard == "pythia":
-            if a.pthat_bins is not None:
-                k = len(rj.parse_pthat_bins(a.pthat_bins))
-                if a.events % k:
-                    raise ValueError(f"--events {a.events} is not a multiple of the {k} pTHat "
-                                     f"windows (event i uses window i mod {k})")
-            rj.check_pthat_bins(a)
+            rj.check_pthat_bins(a)      # sets --reuse = windows x --jets-per-bin
             rj.check_parton_ycut(a)
             rj.check_trigger(a)
         else:
