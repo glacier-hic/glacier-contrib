@@ -713,7 +713,14 @@ event of every pT̂ window over all files:
 python run_h5toROOT.py out_had -j 4                       # RNTuple (ROOT >= 6.34), next to the inputs
 python run_h5toROOT.py out_had -j 4 --out-dir out_root --no-x --eta-max 1 --charged
 python run_h5toROOT.py out_had -j 4 --format ttree        # for older ROOT
+python run_h5toROOT.py out_had -j 4 --decay-to stored     # base-level files as stored (default: decayed to standard)
 ```
+
+The hadrons are exported at the Python readers' decay level (`--decay-to`, default `auto`): files
+stored at the base level are decayed to `standard` with the readers' seeds, so ROOT and Python
+analyses see the same final hadrons; the decay history is not exported (HepMC3 has it), and the
+provenance records the level per tag. An existing output made at another level is kept, with a
+warning.
 
 It needs uproot. PyROOT gives ~20% smaller files but isn't required. Converted files are
 skipped on a re-run. The file layout, the format study (RNTuple is 0.9× the HDF5 size and

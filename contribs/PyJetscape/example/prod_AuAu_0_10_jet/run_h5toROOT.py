@@ -128,6 +128,8 @@ def parse_args(argv=None):
                    help="campaign summary file (default: <out-dir or the first input's "
                         "directory>/<prod_campaign>_campaign.root); 'none' to skip it")
     p.add_argument("--force", action="store_true", help="redo existing outputs")
+    from jetscape.hadrons_h5 import add_decay_to_option
+    add_decay_to_option(p)          # the exported hadrons are the readers' final hadrons at this level
     p.add_argument("--dry-run", action="store_true", dest="dry_run",
                    help="show what would be done and exit")
     a = p.parse_args(argv)
@@ -450,7 +452,14 @@ def write_table(fo, name, cols, fmt, jagged=None, prefix="ini", groups=None):
 def settings_of(a, writer):
     return {"tags": list(a.tags), "format": a.format, "writer": writer, "no_x": a.no_x,
             "eta_max": a.eta_max, "charged": a.charged, "bits_p": a.bits_p,
-            "bits_x": a.bits_x, "compression": a.compression}
+            "bits_x": a.bits_x, "compression": a.compression, "decay_to": a.decay_to}
+
+
+def decay_levels(stem, tags, decay_to):
+    """{tag: the level load_columns applies (None: as stored)} for one production file."""
+    import hadrons_to_root as h2r
+
+    return {t: h2r.export_level(f"{stem}_hadrons_{t}.h5", decay_to) for t in tags}
 
 
 def convert_stem(stem, out, settings):
@@ -471,6 +480,8 @@ def convert_stem(stem, out, settings):
                         "run_h5toROOT.py",
             "created": time.strftime("%Y-%m-%d %H:%M:%S"), "stem": os.path.basename(stem),
             "settings": s, "particlize": part_attrs, "event_record": os.path.basename(src),
+            # the decay level exported per tag (None: as stored; the readers' decay_to)
+            "decay_levels": decay_levels(stem, tags, s["decay_to"]),
             "hadrons": {t: _attrs(f"{stem}_hadrons_{t}.h5") for t in tags},
             "layout": "one entry per sample in bulk_jet, bulk_bg, jet_frag; jet_frag sample "
                       "k % n_samples_frag goes with bulk_jet sample k (JetEvents.jet_event); "
@@ -485,7 +496,8 @@ def convert_stem(stem, out, settings):
     win = window_table(part_attrs)
     stats = {"stem": stem, "out": out, "n_events": int(len(ev["event"])), "tags": {}}
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
-    loads = dict(with_x=not s["no_x"], eta_max=s["eta_max"], charged=s["charged"])
+    loads = dict(with_x=not s["no_x"], eta_max=s["eta_max"], charged=s["charged"],
+                 decay_to=s["decay_to"])
     level = s["compression"] % 100
     with uproot.recreate(tmp, compression=uproot.ZSTD(level)) as fo:
         write_table(fo, "events", ev, fmt, jagged=ini, groups=extra)
@@ -513,10 +525,16 @@ def convert_stem(stem, out, settings):
 
 def existing_settings(out):
     """The converter settings recorded in an existing output (None if unreadable)."""
+    prov = existing_provenance(out)
+    return prov["settings"] if prov else None
+
+
+def existing_provenance(out):
+    """The provenance of an existing output (None if unreadable)."""
     try:
         import uproot
         with uproot.open(out) as f:
-            return json.loads(str(f["provenance"]))["settings"]
+            return json.loads(str(f["provenance"]))
     except Exception:                                  # noqa: BLE001
         return None
 
@@ -632,11 +650,22 @@ def main(argv=None):
         if state != "ready":
             skipped[st] = state
         elif os.path.exists(out) and not a.force:
-            have = existing_settings(out)
+            prov = existing_provenance(out)
+            have = prov["settings"] if prov else None
             if have is not None and {k: have.get(k) for k in SETTING_KEYS} != \
                     {k: settings[k] for k in SETTING_KEYS}:
                 print(f"run_h5toROOT.py: WARNING -- {os.path.basename(out)} exists with other "
                       f"settings ({have}); kept as it is (--force redoes it)", file=sys.stderr)
+            elif prov is not None:
+                # outputs before --decay-to hold the stored hadrons: warn only where the level
+                # now applied differs (base-level files), not for every older output
+                tags = stem_tags(st, a.tags)
+                old = {t: prov.get("decay_levels", {}).get(t) for t in tags}
+                new = decay_levels(st, tags, a.decay_to)
+                if old != new:
+                    print(f"run_h5toROOT.py: WARNING -- {os.path.basename(out)} holds the hadrons "
+                          f"decayed to {old}, --decay-to gives {new}; kept as it is (--force "
+                          "redoes it)", file=sys.stderr)
             done.append(st)
         else:
             plan.append(st)
