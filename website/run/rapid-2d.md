@@ -159,6 +159,8 @@ for 20 jets, 3 threads per job ([the full benchmark](https://github.com/jhputsch
   cells per medium), so many more jobs fit on one machine: 3D stops at about 6 jobs on 64 GB, 2+1D
   still gains at 10.
 - **In a production:** the validation run above, with ten Colorless fragmentations per event, made
-  78,042 events in 57 minutes on the same Mac (10 jobs at once).
+  78,042 events in 57 minutes on the same Mac (10 jobs at once). The 1M campaign on the same medium,
+  1,000,800 Au+Au events with their bulk hadrons and one fragmentation each, took 4 h 10 min on two RTX 3090s
+  ([results](../analysis/auau-rhic.md#results)).
 - **The 3D chain can catch up a little** with its own opt-in GPU kernel for the strings' source
   (`--string-gpu`: +41 / +33 / +17 % at 1 / 3 / 6 jobs on the M3 Max).

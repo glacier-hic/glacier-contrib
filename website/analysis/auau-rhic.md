@@ -69,8 +69,14 @@ jupyter nbconvert --to notebook --execute auau_validation.ipynb --output-dir res
 - **The samples**: run 1 is 78,042 Au+Au events (three parts, about 3.2 h on one GB10 GPU with one fragmentation per event), PP19 288,000 p+p
   events (CPU). The validation runs the jobs without the bulk hadrons (`--no-bulk-hadrons`), as the stored
   samples were made; `--bulk` adds them.
-- **The notebook** `auau_validation.ipynb` is tracked with its outputs and the two result files: it draws
+- **The notebook** `auau_validation.ipynb` is tracked with its outputs and its result files (`results/`): it draws
   the figures below without any event file and runs the analysis scripts only when a result file is missing.
+- **The 1M 2+1D campaign** (below) was made by its own `run_campaign.sh`, not by `run_validation.sh`. Its
+  folder, with the script, the XMLs and a README, is public on the OSDF at
+  `osdf:///fno4hic/RHIC/AuAu-RHIC_0_10_1M_2d/` (140.9 GB: per Au+Au job a jet file with one fragmentation and a bulk
+  file; the 10-fragmentation jet files in `rehad_nfrag10/`). `auau_raa.py --medium 2d --tag 1m_2d` and
+  `--tag 1m_2d_nf10` with `--auau-glob` and `--pp-glob` read it (the commands are in the analysis
+  [README](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/AuAu-RHIC)).
 - **Several fragmentations per event** (`--n-frag 10`): the hadron spectra of bins that a few high-weight
   events carry scatter far more than their quoted errors with one fragmentation; the tracked results use ten,
   averaged per event before any sum.
@@ -126,13 +132,23 @@ two media: its energy loss starts at `<Eloss><tStart>` = 0.6 fm/c, inside free s
 τ<sub>0</sub> = 0.40 fm/c; and its tune is provisional (multiplicity at \|η\| < 1 0.95 × PHOBOS, the 3D medium
 1.03).
 
+**The 1M 2+1D campaign** (cyan triangles and magenta diamonds in Figures 1 and 2): 1,000,800 Au+Au events on
+the 2+1D medium (`config/AuAu_SIMS_2d_AA22_v2.xml`, the corrected TRENTo k and d<sub>min</sub>, within the errors
+of v1 at 0–10 %), with the same energy loss (from 0.6 fm/c) and hadronization, against their own 2.25M-event p+p
+reference in the same windows (PP19's settings). Nine p̂<sub>T</sub> windows (5–7 … 30–40, 40–80 GeV) of
+111,200 events each, 18 jets per medium; made on 5 December 2026 on two RTX 3090s in 4 h 10 min, with the bulk
+hadrons of every event in the job files. Cyan (`results/auau_raa_1m_2d.json`): the jobs' own single Colorless
+fragmentation per event. Magenta (`results/auau_raa_1m_2d_nf10.json`): the same events, their stored partons
+fragmented 10 times (Au+Au and p+p), with no new hydro or energy loss.
+
 ![Hadron R_AA](../assets/img/auau_rhic_hadrons.png)
 
 *Figure 1. Hadron R<sub>AA</sub>, Au+Au 200 GeV 0–10 %. Left: pions; PHENIX π⁰ (bars statistical, grey band
 type-B systematic), STAR π<sup>±</sup> 0–12 % (bars statistical, band systematic), JETSCAPE's published Type 3 curve
 (purple). Right: (h⁺+h⁻)/2 against STAR 0–5 % and 10–20 % (bars statistical and systematic combined).
 Normalisation uncertainties are not drawn. Model: holes subtracted; open marker: few contributing events; red
-and orange the 3D medium (run 1), green the 2+1D medium.*
+and orange the 3D medium (run 1), green the 2+1D medium (run 1), cyan and magenta the 1M 2+1D campaign with 1 and
+10 fragmentations per event.*
 
 ![Charged-jet R_AA](../assets/img/auau_rhic_chjets.png)
 
@@ -140,7 +156,14 @@ and orange the 3D medium (run 1), green the 2+1D medium.*
 leading-track requirement on the Au+Au jets. STAR (2006.00582): stars, open in the "biased" region; inner band
 the shape, outer band shape and correlated systematic uncertainties; statistical errors below the marker size.
 The model results have the holes subtracted: the 3D medium red (the dotted line: before the hole subtraction,
-for comparison only), the 2+1D medium green.*
+for comparison only), the 2+1D medium green (run 1), cyan and magenta (the 1M campaign, 1 and 10
+fragmentations).*
+
+![Statistical errors of R_AA](../assets/img/auau_rhic_stat_errors.png)
+
+*Figure 2b. The model's relative statistical error σ(R<sub>AA</sub>)/R<sub>AA</sub> per bin: the 2+1D run 1 (78k
+Au+Au events, 10 fragmentations, PP19 with 10), the 1M campaign with 1 fragmentation per event (its own 2.25M p+p,
+1 each) and the same events with 10 (Au+Au and p+p). Lower is better.*
 
 ![The p+p reference](../assets/img/auau_rhic_pp.png)
 
@@ -163,6 +186,18 @@ data's uncertainty), and PP19's charged jets over Pythia 8's.*
   points and JETSCAPE's published curve (itself on a 2+1D medium), mostly within STAR's systematic band (above
   it for R = 0.2 at 16–20 GeV); pions 0.21–0.36 and charged hadrons 0.27–0.33, at or above STAR's points and
   about 0.1 above PHENIX's π⁰.
+- **The 1M 2+1D campaign** agrees with the 2+1D run 1 within the errors in every observable. With 10
+  fragmentations: pions (\|η\| < 0.35) rise smoothly from 0.26 to 0.33 between 5 and 20 GeV (± 0.008–0.020),
+  (h⁺+h⁻)/2 from 0.27 to 0.32 (± 0.005–0.008); charged jets from 0.19 to 0.35 (R = 0.2) and from 0.11 to 0.33
+  (R = 0.4) between 8 and 30 GeV (± 0.002–0.006); full jets R = 0.4 from 0.28 to 0.36 between 10 and 50 GeV
+  (± 0.003–0.008). Pions stay about 0.08 above PHENIX's π⁰, the hadrons at or above STAR's points.
+- **What the fragmentations buy** (Figure 2b): with one fragmentation per event, the 1M sample's hadrons are
+  hardly more precise than the 78k-event run 1 with ten (pions ± 0.02–0.04): a hadron above 5 GeV is a rare
+  fragment, so the fragmentation noise dominates. Ten fragmentations make the hadron errors 3 times smaller
+  (n<sub>eff</sub> × 8) and the charged jets with STAR's leading-track cut 2–3 times; full jets, set by the
+  partons, gain little. They cost about 45 min of CPU and 40 GB, against 3.5 h of GPU production. The 10
+  fragmentations of an event share its bulk and partons: average them per event and take the errors from the
+  event-to-event spread (the campaign README, "Using the files").
 
 ## Why the two-stage XMLs now use AA22
 
