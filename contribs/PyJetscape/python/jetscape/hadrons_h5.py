@@ -281,6 +281,12 @@ AUTO = "auto"
 _AUTO_ANNOUNCED = []
 
 
+def quiet_auto_info():
+    """No "auto" info line in this process (a worker of a parent that has printed it)."""
+    if not _AUTO_ANNOUNCED:
+        _AUTO_ANNOUNCED.append("(quiet)")
+
+
 def decay_for(decay_to, tag):
     """The decay level for the file type ``tag``: ``decay_to`` itself, or, for a dict, its entry
     for ``tag``.  A dict gives each file type its own level, e.g.

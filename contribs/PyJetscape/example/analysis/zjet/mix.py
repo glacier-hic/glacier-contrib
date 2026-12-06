@@ -75,14 +75,17 @@ COLORS = {"factorized": "C3", "all": "C0", "cms10": "C2", "strict": "C1"}
 
 
 # ── the map step ─────────────────────────────────────────────────────────────────
-def _pool_job(stem, local, glob_, w, bg, seed, path, rec, extras=True):
+def _pool_job(stem, local, glob_, w, bg, seed, path, rec, extras=True, decay_to="auto"):
+    from jetscape.hadrons_h5 import quiet_auto_info
+    quiet_auto_info()                                  # the parent has said it
     t0 = time.time()
-    d = zm.file_pool(stem, local, glob_, w, bg, seed=seed, record=rec, extras=extras)
+    d = zm.file_pool(stem, local, glob_, w, bg, seed=seed, record=rec, extras=extras,
+                     decay_to=decay_to)
     np.savez_compressed(path, **d)
     return os.path.basename(stem), len(d["event"]), time.time() - t0
 
 
-def build_pools(src, outdir, jobs, seed, rebuild, extras=True):
+def build_pools(src, outdir, jobs, seed, rebuild, extras=True, decay_to="auto"):
     """The pools of every production file of ``src`` in ``outdir`` (rebuilt when the
     files, the selection, the seed, zjet_mixing's grid or the extras changed) -> their paths.
     One campaign per ``src``: the pools of several combine at load time
@@ -91,7 +94,7 @@ def build_pools(src, outdir, jobs, seed, rebuild, extras=True):
     from jetscape.hadrons_h5 import HadronFileReader
     from jetcorr import weights as jw
 
-    r = HadronFileReader(src)
+    r = HadronFileReader(src, decay_to=decay_to)
     zw.refuse_minimum_bias(r, "mix.py")
     t = zw.event_table(r)
     sel = zw.select(t, **zw.CMS_2507)
@@ -106,7 +109,7 @@ def build_pools(src, outdir, jobs, seed, rebuild, extras=True):
     stems = r.stems
     manifest = {"version": POOL_VERSION, "source": os.path.abspath(src), "seed": seed,
                 "grid": zm.grid_tag(), "selection": "CMS_2507", "n_events": r.n_events,
-                "n_selected": int(sel.sum()),
+                "n_selected": int(sel.sum()), "decay_to": decay_to,
                 "files": [[os.path.basename(s), os.path.getmtime(f"{s}_hadrons_jet_frag.h5")]
                           for s in stems]}
     if extras and bulk and r.has_extras():         # pools with the extras' fragments
@@ -131,7 +134,7 @@ def build_pools(src, outdir, jobs, seed, rebuild, extras=True):
         for i, (stem, path) in enumerate(zip(stems, paths)):
             g = np.flatnonzero(sel & (loc[:, 0] == i))
             futs.append(ex.submit(_pool_job, stem, loc[g, 1], g, w[g], bgid[g], seed, path,
-                                  jw.file_record(r, i), extras))
+                                  jw.file_record(r, i), extras, decay_to))
         for f in futs:
             name, n, dt = f.result()
             print(f"  {name}: {n} events, {dt:.0f} s", flush=True)
@@ -264,6 +267,8 @@ def main():
     ap.add_argument("--tag", default="", help="suffix of the output names")
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--rebuild", action="store_true", help="remake the pools")
+    from jetscape.hadrons_h5 import add_decay_to_option
+    add_decay_to_option(ap)                            # the pools record it; another level rebuilds them
     ap.add_argument("--no-extras", dest="extras", action="store_false",
                     help="build the pools without the extra hard scatterings' fragments "
                          "(files with extra_frag; default: in the full event)")
@@ -306,7 +311,7 @@ def main():
                 paths += found
             return paths
         return build_pools(src, os.path.join(a.pools, sub), a.jobs, a.seed, a.rebuild,
-                           a.extras)
+                           a.extras, a.decay_to)
 
     if a.pools_only:
         for given, src, sub in ((a.pbpb_pools, a.pbpb, "pbpb"),

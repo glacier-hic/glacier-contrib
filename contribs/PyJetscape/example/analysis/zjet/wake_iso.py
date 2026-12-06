@@ -223,16 +223,19 @@ def _add(acc, key, x):
         acc[key] = np.array(x, dtype=float)
 
 
-def file_job(stem, local_events, weights, rec_eta, block, rec_pt=None, extras=True):
+def file_job(stem, local_events, weights, rec_eta, block, rec_pt=None, extras=True,
+             decay_to="auto"):
     """The sums of one production file's selected events (the map step) -> dict: ``groups``
     (key -> dict of sums), ``events`` (per-event table), ``vacuum``.  ``extras``: the extra
     hard scatterings' fragments in the full event's noise (``nz*``), when the file has them."""
     import h5py
 
     import jetscape.h5_compression  # noqa: F401  (Blosc)
-    from jetscape.hadrons_h5 import EventHadrons, HadronFile, HadronFileReader, Hadrons
+    from jetscape.hadrons_h5 import (EventHadrons, HadronFile, HadronFileReader, Hadrons,
+                                     quiet_auto_info)
 
-    r = HadronFileReader([stem])
+    quiet_auto_info()                                  # the parent has said it
+    r = HadronFileReader([stem], decay_to=decay_to)
     tags = r.tags(0)
     vacuum = not ("bulk_jet" in tags and "bulk_bg" in tags)
     xtra = bool(extras) and not vacuum and "extra_frag" in tags     # extra hard scatterings
@@ -241,9 +244,9 @@ def file_job(stem, local_events, weights, rec_eta, block, rec_pt=None, extras=Tr
 
     def load(tag, units):
         path = f"{stem}_hadrons_{tag}.h5"
-        with HadronFile(path) as hf:
+        with HadronFile(path, decay_to=None) as hf:           # unit positions only
             pos = sorted({hf.unit_index(int(u)) for u in units})
-        return Hadrons.from_h5(path, units=np.array(pos, dtype=np.int64))
+        return Hadrons.from_h5(path, units=np.array(pos, dtype=np.int64), decay_to=decay_to)
 
     with h5py.File(f"{stem}_hadrons_jet_frag.h5", "r") as f:
         u = f["units"]
@@ -371,7 +374,7 @@ def stems_of(srcs):
 
 
 def build(srcs, out, jobs=4, rec_eta=1.0, block=60, rebuild=False, zpt=None, rec_pt=None,
-          extras=True):
+          extras=True, decay_to="auto"):
     """The map step of the production files in ``srcs`` (directories or stems) -> ``out``
     (.npz), cached: rebuilt when the files or the settings changed.  ``zpt``: (lo, hi) of p_T^Z
     instead of CMS 2507's 40-350 GeV; ``rec_pt``: (lo, hi) of the recoil's p_T (default any);
@@ -379,7 +382,7 @@ def build(srcs, out, jobs=4, rec_eta=1.0, block=60, rebuild=False, zpt=None, rec
     from jetscape.hadrons_h5 import HadronFileReader
 
     stems = stems_of(srcs)
-    r = HadronFileReader(stems)
+    r = HadronFileReader(stems, decay_to=decay_to)
     zw.refuse_minimum_bias(r, "wake_iso.py")
     t = zw.event_table(r)
     cuts = dict(zw.CMS_2507, **({"pt": tuple(zpt)} if zpt else {}))
@@ -398,7 +401,7 @@ def build(srcs, out, jobs=4, rec_eta=1.0, block=60, rebuild=False, zpt=None, rec
             "zr_edges": ZR_EDGES.tolist(), "zr_q": list(ZR_Q),
             "dip_core": DIP_CORE, "dip_ring": list(DIP_RING), "zr_sides": ["jet2", "mirror"],
             "cms_dphi": CMS_DPHI.tolist(),
-            "eta_max": r.eta_max()}
+            "eta_max": r.eta_max(), "decay_to": decay_to}
     if extras and r.has_extras():                  # the full event's noise with the extras
         meta["extras"] = [[os.path.basename(s),
                            os.path.getmtime(f"{s}_hadrons_extra_frag.h5")]
@@ -416,7 +419,7 @@ def build(srcs, out, jobs=4, rec_eta=1.0, block=60, rebuild=False, zpt=None, rec
     args = []
     for i, stem in enumerate(r.stems):
         g = np.flatnonzero(sel & (loc[:, 0] == i))
-        args.append((stem, loc[g, 1], w[g], rec_eta, block, rec_pt, extras))
+        args.append((stem, loc[g, 1], w[g], rec_eta, block, rec_pt, extras, decay_to))
     results = []
     with ProcessPoolExecutor(max_workers=jobs) as ex:
         for name, n, dt, res in ex.map(_job, args):
@@ -655,13 +658,16 @@ def main():
     m.add_argument("--no-extras", dest="extras", action="store_false",
                    help="the full event's noise (nz*) without the extra hard scatterings' "
                         "fragments (files with extra_frag; default: with them)")
+    from jetscape.hadrons_h5 import add_decay_to_option
+    add_decay_to_option(m)                             # recorded in the maps' meta: another level rebuilds
     c = sub.add_parser("check", help="the Z frame of one file against zjet_wake.z_frame_yields")
     c.add_argument("--src", required=True)
     c.add_argument("--file", type=int, default=0)
     c.add_argument("--tol", type=float, default=1e-9, help="relative to the largest bin")
     a = ap.parse_args()
     if a.cmd == "map":
-        build(a.src, a.out, a.jobs, a.rec_eta, a.block, a.rebuild, a.zpt, a.rec_pt, a.extras)
+        build(a.src, a.out, a.jobs, a.rec_eta, a.block, a.rebuild, a.zpt, a.rec_pt, a.extras,
+              a.decay_to)
     else:
         worst = check(a.src, a.file)
         print(f"check: {'OK' if worst <= a.tol else 'FAILED'} (worst {worst:.2g} of the largest "
