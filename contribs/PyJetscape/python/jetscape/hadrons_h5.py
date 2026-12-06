@@ -128,7 +128,7 @@ from .h5_compression import dataset_keep_bits, h5_filter_kwargs, round_mantissa,
 from .showers import INITIATOR_COLUMNS
 
 __all__ = ["FORMAT", "FORMAT_VERSION", "TAGS", "CHARGED", "SPECIES", "FIELDS", "ORIGIN",
-           "ROUNDABLE", "INITIATOR_COLUMNS", "INITIATOR_TAGS", "hadron_precision",
+           "ROUNDABLE", "INITIATOR_COLUMNS", "INITIATOR_TAGS", "WAKE2D_TAGS", "hadron_precision",
            "hadron_eta_max", "hadron_selection", "pseudorapidity", "particlize_initiators",
            "pair_initiators", "add_initiators", "PRIMARY_TAGS", "PRIMARY_OF",
            "HADRONIZATION_INPUT_COLUMNS", "PARTON_COLUMNS", "HadronH5Writer", "Hadrons",
@@ -152,6 +152,10 @@ own hadrons), ``extra_frag`` (fragments of the other hard scatterings, with extr
 scatterings only).  ``HadronFileReader`` reads these four."""
 #: the fragment tags (ColorlessHadronization; one unit per event)
 FRAG_TAGS = ("jet_frag", "extra_frag")
+#: the 2+1D wake's weighted jet legs (run_prod_wake_2d.py, jetscape.wake2d): iSS, one unit
+#: per event as bulk_jet (which is leg A); not read by HadronFileReader
+WAKE2D_TAGS = ("bulk_jet_m1p", "bulk_jet_m1m", "bulk_jet_m2", "bulk_jet_m3p", "bulk_jet_m3m",
+               "bulk_jet_m2s")
 
 #: iSS's undecayed hadrons (hadronize.py --keep-primaries), one file per bulk tag
 PRIMARY_TAGS = ("bulk_jet_primary", "bulk_bg_primary")
@@ -210,7 +214,7 @@ SPECIES = {
 ROUNDABLE = ("p", "x")
 
 #: tags whose unit is an event, so they can carry the event's shower initiators
-INITIATOR_TAGS = ("bulk_jet", "jet_frag", "extra_frag")
+INITIATOR_TAGS = ("bulk_jet", "jet_frag", "extra_frag") + WAKE2D_TAGS
 
 
 def _keep_bits_map(keep_bits):
@@ -441,8 +445,9 @@ class HadronH5Writer:
         self._flush_every = int(flush_every)
         self._pending = []                  # (unit offset, scalars) not yet committed
 
-        if tag not in TAGS + PRIMARY_TAGS:
-            raise ValueError(f"tag must be one of {TAGS + PRIMARY_TAGS}, got {tag!r}")
+        if tag not in TAGS + PRIMARY_TAGS + WAKE2D_TAGS:
+            raise ValueError(f"tag must be one of {TAGS + PRIMARY_TAGS + WAKE2D_TAGS}, got "
+                             f"{tag!r}")
         if initiators and tag not in INITIATOR_TAGS:
             raise ValueError(f"initiators: only {INITIATOR_TAGS} have one event per unit, "
                              f"not {tag!r}")

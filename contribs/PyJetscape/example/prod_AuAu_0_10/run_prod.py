@@ -59,7 +59,8 @@ from jetscape.bulk_sources import Grid, ntau_to_end         # noqa: E402  (pure 
 # jetscape.workdir since PLAN_container_user.md; re-exported under their old names, so
 # the drivers keep calling rp.enter_workdir(a, ...), rp.resolve_seed(a, ...), ...
 from jetscape.workdir import (  # noqa: E402,F401
-    SEED_MAX, WORKDIR_LINKS, _absolute_parent_paths, add_seed_args, add_workdir_args,
+    SEED_MAX, WORKDIR_LINKS, _absolute_parent_paths, add_file_uuid_arg, add_seed_args,
+    add_workdir_args, resolve_file_uuid,
     enter_workdir, hydro_label, job_workdir, leave_workdir, output_name, pythia_data_problem,
     resolve_seed, seed_args_problems, seed_provenance, seed_registry)
 from jetscape import paths as _paths  # noqa: E402

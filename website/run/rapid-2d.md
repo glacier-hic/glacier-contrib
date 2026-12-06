@@ -17,7 +17,9 @@ instead of 60, so it is made in well under a second and a job needs about a seve
 **2.3–4.5 times the jet events per hour** of the 3D chain at the same number of jobs, and about 7 times
 on a machine filled with jobs (below).
 
-Use it for quick studies, many jets per configuration, and comparisons with JETSCAPE's 2+1D results.
+Use it for quick studies, many jets per configuration, and comparisons with JETSCAPE's 2+1D results. The medium does not respond to the jets here; for an approximate
+wake on the same medium see [Wake approx. in 2+1D](wake-2d.md) (an exploration tool, not for
+physics results).
 It has no longitudinal structure: the medium is the same at every η<sub>s</sub>, and iSS samples one
 unit of η<sub>s</sub> around mid-rapidity (the bulk hadrons are a slice, see
 [`bulk_2d_vs_3d`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/AuAu-RHIC/bulk_2d_vs_3d)

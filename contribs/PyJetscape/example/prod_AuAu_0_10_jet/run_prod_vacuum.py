@@ -46,7 +46,6 @@ import platform
 import socket
 import sys
 import time
-import uuid as uuidlib
 import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -130,43 +129,9 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
-def add_file_uuid_arg(group) -> None:
-    """--file-uuid: shared with run_prod_jet_single.py."""
-    group.add_argument("--file-uuid", default=None, dest="file_uuid", metavar="UUID|FILE",
-                       help="the job's file identifier, which seeds the fragmentation (default: a new "
-                            "random one per job): a UUID, or a stored hadron file whose source_uuid is "
-                            "taken.  With the same seed and settings the job then repeats that file "
-                            "completely (in the same build environment).  Refuses to overwrite an "
-                            "existing output; recorded as file_uuid_reused in the files and the .json")
-
-
-def resolve_file_uuid(a, outputs, prog):
-    """--file-uuid -> (file uuid, attributes recording the reuse); a new uuid4 without it.  Refuses an
-    output that exists already, and a stored file made with another --hadronize-seed."""
-    if a.file_uuid is None:
-        return str(uuidlib.uuid4()), {}
-    v, src = a.file_uuid, "given"
-    if os.path.isfile(v):
-        import h5py
-        with h5py.File(v, "r") as f:
-            u = f.attrs.get("source_uuid")
-            bs = f.attrs.get("base_seed")
-        if u is None:
-            sys.exit(f"{prog}: --file-uuid {v}: the file has no source_uuid attribute")
-        u = u if isinstance(u, str) else u.decode()
-        if bs is not None and int(bs) != int(a.hadronize_seed):
-            sys.exit(f"{prog}: --file-uuid {v}: made with --hadronize-seed {int(bs)}, this job has "
-                     f"{a.hadronize_seed}")
-        v, src = u, os.path.basename(a.file_uuid)
-    try:
-        u = str(uuidlib.UUID(v))
-    except ValueError:
-        sys.exit(f"{prog}: --file-uuid {a.file_uuid!r}: neither a UUID nor a hadron file")
-    there = [p for p in outputs if os.path.exists(p)]
-    if there:
-        sys.exit(f"{prog}: --file-uuid: refusing to overwrite {', '.join(there)} (a reused identifier "
-                 "must not replace the file it came from; give another --outdir)")
-    return u, {"file_uuid_reused": True, "file_uuid_from": src}
+#: --file-uuid: shared by every production driver (jetscape.workdir, via run_prod.py)
+add_file_uuid_arg = rp.add_file_uuid_arg
+resolve_file_uuid = rp.resolve_file_uuid
 
 
 def check_args(a) -> None:
