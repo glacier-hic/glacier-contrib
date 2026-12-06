@@ -350,6 +350,8 @@ def parse_args() -> argparse.Namespace:
                    help="in-job hadron files: keep only charged hadrons")
     p.add_argument("--no-x", action="store_true", dest="no_x",
                    help="in-job hadron files: no positions t, x, y, z")
+    from jetscape import hadronizer as hz
+    hz.add_decay_level_option(p)
     p.add_argument("--no-subtraction", action="store_true", dest="no_subtraction",
                    help="REFERENCE run: 3dMCGlauber does not subtract the hard partons' "
                         "momentum (Subtract_hard_momentum 0), so the strings keep the full "
@@ -768,6 +770,13 @@ def job_xml(a, out_h5: str):
         if a.colour_closure:
             _set(jh, "colour_closure", a.colour_closure)
         _add_lines(jh, a.hadronization_lines)
+    if jh is not None and not a.no_jet_hadrons and not problems:
+        # --decay-level base: iColored's / Hybrid's Pythia stops at the base level
+        from jetscape import hadronizer as hz
+        try:
+            hz.apply_decay_level(jh, a.decay_level)
+        except ValueError as err:
+            problems.append(str(err))
     if a.hadronization_lines and a.no_jet_hadrons:
         problems.append("--hadronization-line needs the jet hadronization (no --no-jet-hadrons)")
     if a.n_frag != 1:
@@ -925,6 +934,9 @@ def hadron_selection(a) -> dict:
             sys.exit(f"run_prod_oo_isr.py: --{k.replace('_', '-')} must be 1..23")
     if a.eta_max is not None and not a.eta_max > 0:
         sys.exit("run_prod_oo_isr.py: --eta-max must be > 0")
+    from jetscape import hadronizer as hz
+    hz.check_decay_level_args("run_prod_oo_isr.py", a.decay_level, charged=a.charged,
+                              eta_max=a.eta_max)
     keep = {"p": a.keep_bits_p, "x": a.keep_bits_x}
     return {"keep_bits": keep if any(v is not None for v in keep.values()) else None,
             "eta_max": a.eta_max, "charged_only": a.charged, "positions": not a.no_x}
@@ -1444,7 +1456,14 @@ def main() -> int:
     uuid_attr = ({"source_uuid": str(pwriter.attrs["file_uuid"])}
                  if pwriter is not None else {})
     bwriter = pbwriter = iss = None
+    from jetscape import hadronizer as hz
     if out_bulk:
+        try:
+            bulk_level = hz.decay_level_attrs("bulk_bg", a.decay_level,
+                                              {"decayed": iss_decays != "none",
+                                               "hadron_list": hadron_list})
+        except ValueError as err:
+            sys.exit(f"run_prod_oo_isr.py: {err}")
         iss = tasks["iSS"]
         core.soft_set_compact_output(iss, True)   # arrays, ~8x less memory per oversample
         bwriter = HadronH5Writer(
@@ -1455,7 +1474,7 @@ def main() -> int:
                                                 encoding="unicode"),
                    "music_input": open("music_input").read(),
                    "hadron_list": hadron_list, "iss_decays": iss_decays,
-                   "decayed": iss_decays != "none",
+                   "decayed": iss_decays != "none", **bulk_level,
                    **{k: v for k, v in provenance.items()
                       if k in ("prod", "prod_seed", "system", "prod_hard",
                                  "subtract_hard_momentum", "hard_pair_string_veto",
@@ -1469,7 +1488,8 @@ def main() -> int:
                           if k not in ("format", "format_version", "producer", "tag",
                                        "n_samples", "complete", "nunits_written",
                                        "eta_max", "charged_only", "positions",
-                                       "p_columns", "x_columns", "units")},
+                                       "p_columns", "x_columns", "units",
+                                       "decay_level", "may_decay_off")},
                        "decayed": False, "primaries_of": "bulk_bg",
                        "keep_primaries": int(a.keep_primaries)})
     hwriter = None
@@ -1494,6 +1514,7 @@ def main() -> int:
                                             core, "ICOLORED_HAS_INPUT_RECORD", False)),
                                         "hadronization_input_stored":
                                             bool(a.store_hadronization_input),
+                                        **hz.decay_level_attrs("jet_frag", a.decay_level),
                                         "partons_stored": bool(a.store_partons),
                                         **({"hadrons_only": True} if hadrons_only else {}),
                                         "jet_hadronization_xml":

@@ -65,6 +65,12 @@ def parse_args(argv=None):
     p.add_argument("--decays", choices=("on", "off"), default=None,
                    help="Pythia's hadron decays (iColored <weak_decays>; default: as in the "
                         "job). 'off' gives the primary hadrons")
+    p.add_argument("--decay-level", choices=("legacy", "base"), default=None,
+                   dest="decay_level",
+                   help="base (default; pi0, eta, Sigma0, K0 undecayed: the files' storage "
+                        "level, decayed further when read) or legacy (as before 2026-12). "
+                        "--check replays the job, so it takes the level the file records "
+                        "(legacy without one); with --decays off no level applies")
     p.add_argument("--new-seeds", type=int, default=None, dest="new_seeds", metavar="BASE",
                    help="seeds derived from (BASE, event) instead of the stored ones")
     p.add_argument("--line", action="append", default=[], dest="lines", metavar="LINE",
@@ -144,9 +150,10 @@ ATTR_KEYS = ("pthat_bins", "pthat_bin_sigma_gen", "pthat_bin_sigma_err", "pthat_
              "reuse")
 
 
-def user_xml(jet_hadronization_xml, decays, lines=()):
+def user_xml(jet_hadronization_xml, decays, lines=(), decay_level=None):
     """A user XML with only the job's effective <JetHadronization>, plus extra Pythia
-    lines appended to its <LinesToRead>."""
+    lines appended to its <LinesToRead> (and with decay_level "base" the base level's,
+    jetscape.hadronizer.apply_decay_level)."""
     root = ET.fromstring("<jetscape><enableAutomaticTaskListDetermination>false"
                          "</enableAutomaticTaskListDetermination><nEvents>1</nEvents>"
                          "<vlevel>0</vlevel><Random><seed>1</seed></Random></jetscape>")
@@ -168,8 +175,27 @@ def user_xml(jet_hadronization_xml, decays, lines=()):
             n = ET.SubElement(jh, "LinesToRead")
         old = [s.strip() for s in (n.text or "").splitlines() if s.strip()]
         n.text = "\n" + "".join(f"  {s}\n" for s in old + [s.strip() for s in lines])
+    from jetscape import hadronizer as hz
+    hz.apply_decay_level(jh, decay_level)
     root.append(jh)
     return root
+
+
+def resolve_decay_level(a, file_level):
+    """--decay-level: --check replays the job (the file's level, legacy without one); with
+    --decays off no level (the primary hadrons, below every level); else default base."""
+    file_level = file_level or "legacy"
+    if a.decays == "off":
+        if a.decay_level == "base":
+            sys.exit("rehadronize_jets.py: --decays off gives the primary hadrons: no "
+                     "--decay-level base")
+        return None
+    if a.check:
+        if a.decay_level not in (None, file_level):
+            sys.exit(f"rehadronize_jets.py: --check replays the job at its level "
+                     f"({file_level}): drop --decay-level {a.decay_level}")
+        return file_level
+    return a.decay_level or "base"
 
 
 def main(argv=None):
@@ -187,6 +213,7 @@ def main(argv=None):
         sys.exit("rehadronize_jets.py: --max-reseed must be >= 0")
 
     from jetscape import pyjetscape_core as core
+    from jetscape import hadronizer as hz
     from jetscape.hadrons_h5 import (HadronFile, HadronH5Writer, hadron_precision,
                                      hadron_selection)
 
@@ -230,7 +257,11 @@ def main(argv=None):
         base, "work_rehadronize", os.path.basename(a.jet_frag).replace(".h5", "")))
     os.makedirs(workdir, exist_ok=True)
     job_xml = os.path.join(workdir, "rehadronize.xml")
-    ET.ElementTree(user_xml(jh_xml, a.decays, a.lines)).write(job_xml)
+    level = resolve_decay_level(a, hf.attrs.get("decay_level"))
+    try:
+        ET.ElementTree(user_xml(jh_xml, a.decays, a.lines, level)).write(job_xml)
+    except ValueError as err:
+        sys.exit(f"rehadronize_jets.py: {err}")
     main_xml = os.path.join(workdir, "jetscape_main.xml")
     rp._absolute_parent_paths(a.main_xml, main_xml, a.build)
     cwd = os.getcwd()
@@ -263,7 +294,8 @@ def main(argv=None):
                        "decays": a.decays or "as in the job",
                        "extra_lines": "\n".join(a.lines),
                        "seeds": "stored" if a.new_seeds is None else f"new, base {a.new_seeds}",
-                       "pythia_version": have_pythia, "decayed": a.decays != "off"})
+                       "pythia_version": have_pythia, "decayed": a.decays != "off",
+                       **hz.decay_level_attrs("jet_frag", level)})
         for u in units:
             unit = int(hf.units["unit"][u]) if "unit" in hf.units else u
             inp = hf.hadronization_input(unit)

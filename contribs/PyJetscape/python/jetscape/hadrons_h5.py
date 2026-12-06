@@ -261,6 +261,29 @@ def hadron_eta_max(f):
     return None if v is None else float(v)
 
 
+_BASE_LEVEL_WARNED = set()
+
+
+def warn_if_base_level(path, attrs):
+    """Warn once per file when it was stored at the base decay level (decay_level "base",
+    hadronize.py / run_prod_jet.py --decay-level base): pi0, eta, Sigma0 and K0 are still
+    undecayed, so analyses that count pions, photons or Lambdas must decay them first
+    (jetscape.decays.Decayer, e.g. Decayer("standard")).  Until the readers' decay_to
+    (decay-history plan, step 4) does it, this warning keeps it from going unnoticed."""
+    if str(attrs.get("decay_level", "")) != "base":
+        return
+    key = os.path.abspath(str(path))
+    if key in _BASE_LEVEL_WARNED:
+        return
+    _BASE_LEVEL_WARNED.add(key)
+    import warnings
+
+    warnings.warn(f"{os.path.basename(str(path))} is stored at the base decay level: pi0, "
+                  "eta, Sigma0 and K0 are undecayed; decay them with jetscape.decays."
+                  "Decayer('standard') before counting pions, photons or Lambdas",
+                  stacklevel=3)
+
+
 def hadron_selection(f):
     """What a hadron file (path or open h5py.File) stores: ``{"eta_max": cut or None,
     "charged_only": bool, "positions": bool}`` (hadronize.py --eta-max, --charged,
@@ -678,6 +701,7 @@ class Hadrons:
             if f.attrs.get("format") != FORMAT:
                 raise ValueError(f"{path}: not a {FORMAT} file")
             attrs = dict(f.attrs)
+            warn_if_base_level(path, attrs)
             names = ["pid", "pstat", "p"] + (["x"] if "x" in f["hadrons"] else [])
             d, so, uo, utab = _read_units(f, units, names)
         x = d["x"] if "x" in d else _no_positions(len(d["pid"]))
@@ -759,6 +783,7 @@ class HadronFile:
         if self.f.attrs.get("format") != FORMAT:
             raise ValueError(f"{self.path}: not a {FORMAT} file")
         self.attrs = dict(self.f.attrs)
+        warn_if_base_level(self.path, self.attrs)
         self.tag = str(self.attrs.get("tag", ""))
         g = self.f["hadrons"]
         self._g = g
@@ -1424,6 +1449,7 @@ class HadronFileReader:
             if not os.path.exists(path):
                 continue
             with h5py.File(path, "r") as f:
+                warn_if_base_level(path, f.attrs)
                 ftag, src = str(f.attrs.get("tag", "")), str(f.attrs.get("source_uuid", ""))
                 info["precision"][tag] = hadron_precision(f)
                 info["eta_max"][tag] = hadron_eta_max(f)

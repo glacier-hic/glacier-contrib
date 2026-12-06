@@ -160,6 +160,8 @@ def parse_args() -> argparse.Namespace:
     h.add_argument("--eta-max", type=float, default=None, dest="eta_max")
     h.add_argument("--charged", action="store_true")
     h.add_argument("--no-x", action="store_true", dest="no_x")
+    from jetscape import hadronizer as hz
+    hz.add_decay_level_option(h)
     rv.add_file_uuid_arg(h)
     b = p.add_argument_group("bulk", "iSS on MUSIC's freeze-out surface: the medium alone (see above)")
     b.add_argument("--bulk-hadrons", action="store_true", dest="bulk_hadrons", default=True,
@@ -209,6 +211,8 @@ def parse_args() -> argparse.Namespace:
 
 def check_args(a) -> None:
     rv.check_args(a)                                 # sets a.hard, a.reuse, a.jets_per_bin
+    from jetscape import hadronizer as hz            # --decay-level base: the bulk file too
+    hz.check_decay_level_args("run_prod_jet_single.py", a.decay_level, charged=a.bulk_charged)
     a.reuse = a.reuse_req
     problems = []
     if a.bulk_only:
@@ -559,7 +563,7 @@ def main() -> int:
                  "stored_seeds": False, "seed_scheme": "production_file", "hadrons_only": True,
                  "legs": ["jet"], "music_input": "", "x_had": "none", **provenance,
                  **({"bulk_bg": os.path.basename(out_bulk)} if out_bulk else {}),
-                 **hz.tag_attrs("jet_frag", core, {})}
+                 **hz.tag_attrs("jet_frag", core, {}, decay_level=a.decay_level)}
         h.open("jet_frag", out_frag, n_samples=a.n_frag, attrs=attrs,
                keep_bits={"p": a.hadron_keep_bits_p, "x": a.hadron_keep_bits_x},
                eta_max=a.eta_max, charged_only=a.charged, positions=not a.no_x,
@@ -579,6 +583,12 @@ def main() -> int:
                       "the pole masses); eta, Sigma0 stable" if eos == "91" and smash else
                       "none" if eos == "91" else "iSS, pole masses")
         keep = {"p": a.bulk_keep_bits_p, "x": a.bulk_keep_bits_x}
+        try:
+            level_attrs = hz.decay_level_attrs(
+                "bulk_bg", a.decay_level, {"decayed": iss_decays != "none",
+                                           "hadron_list": {"9": "UrQMD", "91": "SMASH"}.get(eos, "other")})
+        except ValueError as err:
+            sys.exit(f"run_prod_jet_single.py: {err}")
         bwriter = HadronH5Writer(
             out_bulk, tag="bulk_bg", n_samples=a.bulk_oversample,
             keep_bits=keep if any(v is not None for v in keep.values()) else None,
@@ -597,7 +607,7 @@ def main() -> int:
                                      "i is sample i mod reuse of pass b; with F fragmentations and B bulk samples, "
                                      "combined sample k uses fragmentation k mod F and bulk sample k mod B"),
                    "medium_responds_to_jet": False, "hadrons_only": bool(a.bulk_only),
-                   **provenance})
+                   **level_attrs, **provenance})
 
     # free streaming (TRENTo + free streaming + MUSIC): what each medium used, and whether
     # its combined history is consistent (MpiMusic.get_history_info)

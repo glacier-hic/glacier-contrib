@@ -356,9 +356,9 @@ def parse_args() -> argparse.Namespace:
                    help="store no hadron positions (hadronize.py --no-x)")
     h.add_argument("--decay-level", choices=("legacy", "base"), default=None,
                    dest="decay_level",
-                   help="hadronize.py --decay-level: legacy (default, as before) or base "
-                        "(pi0, eta, Sigma0, K0 undecayed in the jets too, as iSS stores the "
-                        "bulk; decayed further when read)")
+                   help="hadronize.py --decay-level: base (default; pi0, eta, Sigma0, K0 "
+                        "undecayed in the jets too, as iSS stores the bulk; decayed further "
+                        "when read) or legacy (as before 2026-12)")
     h.add_argument("--correlated", action="store_true",
                    help="correlated sampling, jet and background paired (hadronize.py "
                         "--correlated)")
@@ -1417,16 +1417,9 @@ def check_hadrons_only(a) -> None:
         sys.exit("run_prod_jet.py: --eta-max must be > 0")
     if a.correlated_block is not None and not a.correlated:
         sys.exit("run_prod_jet.py: --correlated-block needs --correlated")
-    a.decay_level = "legacy" if a.decay_level is None else a.decay_level
-    if a.decay_level == "base":
-        if a.charged:
-            sys.exit("run_prod_jet.py: --decay-level base needs every hadron stored: drop "
-                     "--charged (the neutral parents of charged daughters would be lost)")
-        if a.eta_max is not None:
-            print(f"run_prod_jet.py: note -- --decay-level base with --eta-max {a.eta_max:g}:"
-                  " parents just outside the cut lose daughters that would fall inside; "
-                  "keep a margin of about 0.5 beyond the analysis' acceptance",
-                  file=sys.stderr)
+    a.decay_level = "base" if a.decay_level is None else a.decay_level
+    hz.check_decay_level_args("run_prod_jet.py", a.decay_level, charged=a.charged,
+                              eta_max=a.eta_max)
 
 
 def hadron_tags(a) -> tuple:

@@ -47,7 +47,8 @@ __all__ = ["TAGS", "TAG_INDEX", "EXTRA_HADRONIZE", "SEED_SCHEMES", "PER_UNIT_OVE
            "KEEP_ALL_PRIMARIES", "unit_seed", "uuid_key", "samples_per_background",
            "iss_commit", "iss_decay_attrs", "tag_attrs", "configure_hadronize_xml",
            "collision_ecm", "set_hadronization_ecm", "Hadronizer", "DECAY_LEVELS",
-           "BASE_LEVEL_LINES", "set_base_level", "decay_level_attrs"]
+           "BASE_LEVEL_LINES", "set_base_level", "decay_level_attrs", "apply_decay_level",
+           "add_decay_level_option", "check_decay_level_args", "DECAY_LEVEL_HELP"]
 
 TAGS = ("bulk_jet", "bulk_bg", "jet_frag", "extra_frag")
 #: the 2+1D wake's weighted jet legs (run_prod_wake_2d.py): seeds of their own after TAGS
@@ -67,8 +68,8 @@ PER_UNIT_OVERSAMPLE_BG = ("auto", "per-pthat-bin")
 #: iSS's hadron list per MUSIC EOS (iSS readindata.cpp)
 HADRON_LIST = {"9": "UrQMD", "91": "SMASH"}
 
-#: How far the stored hadrons are decayed (hadronize.py / run_prod_jet.py --decay-level):
-#: "legacy" as before (Colorless decays everything with c*tau0 < 10 mm: pi0, eta, Sigma0
+#: How far the stored hadrons are decayed (hadronize.py / run_prod_jet.py --decay-level,
+#: default "base" since 2026-12): "legacy" as before (Colorless decays everything with c*tau0 < 10 mm: pi0, eta, Sigma0
 #: decayed, K0 -> K0S/K0L; files without a decay_level attribute), "base" the decay-history
 #: plan's storage level (docs: utils/analysis_env/README.md, jetscape.decays): strong
 #: resonances decayed, pi0, eta, Sigma0, K0 and the weak decays kept, as iSS with the SMASH
@@ -242,17 +243,39 @@ def configure_hadronize_xml(root, *, xscape, seed, n_events, oversample, keep_pr
     return root
 
 
+def _decays_on(had):
+    """Whether the <JetHadronization> block ``had`` lets Pythia decay hadrons, as X-SCAPE
+    reads it: iColored decays unless <weak_decays> is off; Colorless, Colored and Hybrid
+    follow <pythia_decays>, which the old <weak_decays> on/off overrides."""
+    name = (had.findtext("name") or "").strip().lower()
+    weak = (had.findtext("weak_decays") or "").strip().lower()
+    if name == "icolored":
+        return weak != "off"
+    if weak in ("on", "off"):
+        return weak == "on"
+    return (had.findtext("pythia_decays") or "").strip().lower() == "on"
+
+
 def set_base_level(root):
-    """A parsed hadronize.xml (``root``) at the base level, in place: BASE_LEVEL_LINES added
-    to <JetHadronization><LinesToRead> (lines already there are kept, none twice).  The
-    strong decays must still happen, so <pythia_decays> must be on.  -> the lines added.
-    ValueError without <JetHadronization> or with Pythia's decays off."""
-    had = root.find("JetHadronization")
+    """A parsed hadronization XML at the base level, in place: BASE_LEVEL_LINES added to
+    <JetHadronization><LinesToRead> (lines already there are kept, none twice).  ``root`` is
+    the document or the <JetHadronization> element itself.  The strong decays must still
+    happen, so Pythia's decays must be on (_decays_on), and Hybrid must hand its
+    recombination hadrons to Pythia (<reco_hadrons_in_pythia> 1 where the block sets it).
+    -> the lines added.  ValueError without <JetHadronization> or with decays off."""
+    had = root if root.tag == "JetHadronization" else root.find("JetHadronization")
     if had is None:
         raise ValueError("the hadronize XML has no <JetHadronization>")
-    if (had.findtext("pythia_decays") or "").strip().lower() != "on":
-        raise ValueError("--decay-level base needs <JetHadronization><pythia_decays>on (the "
-                         "strong resonances are decayed before storage)")
+    if not _decays_on(had):
+        raise ValueError("--decay-level base (the default) needs Pythia's hadron decays on in "
+                         "<JetHadronization> (<pythia_decays>on; iColored: <weak_decays> not "
+                         "off): the strong resonances are decayed before storage; or pass "
+                         "--decay-level legacy")
+    if ((had.findtext("name") or "").strip().lower() == "hybrid"
+            and (had.findtext("reco_hadrons_in_pythia") or "1").strip() != "1"):
+        raise ValueError("--decay-level base (the default) needs Hybrid's "
+                         "<reco_hadrons_in_pythia>1 (with 0 the recombination hadrons skip "
+                         "Pythia and stay undecayed); or pass --decay-level legacy")
     node = had.find("LinesToRead")
     old = [] if node is None or not node.text else [
         ln.strip() for ln in node.text.splitlines() if ln.strip()]
@@ -262,6 +285,49 @@ def set_base_level(root):
         _set_text(had, "LinesToRead", "\n" + "".join(f"      {ln}\n" for ln in old + added)
                   + "    ")
     return added
+
+
+def apply_decay_level(root, decay_level):
+    """set_base_level for "base"; nothing for "legacy" / None.  -> the lines added."""
+    if decay_level == "base":
+        return set_base_level(root)
+    if decay_level not in (None, "legacy"):
+        raise ValueError(f"unknown decay level {decay_level!r} ({', '.join(DECAY_LEVELS)})")
+    return []
+
+
+#: the --decay-level help, the same in every production driver
+DECAY_LEVEL_HELP = ("base (default): pi0, eta, Sigma0 and K0 stay undecayed in the jets "
+                    "(four mayDecay lines added to <JetHadronization><LinesToRead>), as iSS "
+                    "stores the bulk with the SMASH list (EOS 91): every file at one decay "
+                    "level, decayed further when read (jetscape.decays); recorded as "
+                    "decay_level, needs every hadron stored (no --charged). legacy: as before "
+                    "2026-12 (Pythia decays everything with c*tau0 < 10 mm in the jets), for "
+                    "--charged, EOS 9 / the UrQMD list, or to continue a campaign")
+
+
+def add_decay_level_option(parser, default="base", help=None):
+    """--decay-level legacy|base on a production driver's parser (dest decay_level)."""
+    parser.add_argument("--decay-level", choices=DECAY_LEVELS, default=default,
+                        dest="decay_level", help=help or DECAY_LEVEL_HELP)
+
+
+def check_decay_level_args(prog, decay_level, *, charged=False, eta_max=None):
+    """A driver's guards for --decay-level base (sys.exit / a note on stderr): every hadron
+    must be stored (no --charged: the neutral parents of charged daughters would be lost);
+    with --eta-max, parents just outside the cut lose daughters that would fall inside."""
+    import sys
+
+    if decay_level != "base":
+        return
+    if charged:
+        sys.exit(f"{prog}: --decay-level base (the default) needs every hadron stored: drop "
+                 "--charged (the neutral parents of charged daughters would be lost), or pass "
+                 "--decay-level legacy")
+    if eta_max is not None:
+        print(f"{prog}: note -- --decay-level base with --eta-max {eta_max:g}: parents just "
+              "outside the cut lose daughters that would fall inside; keep a margin of about "
+              "0.5 beyond the analysis' acceptance", file=sys.stderr)
 
 
 def decay_level_attrs(tag, decay_level, decay_attrs=None):
@@ -278,8 +344,10 @@ def decay_level_attrs(tag, decay_level, decay_attrs=None):
     if decay_attrs is None or not (decay_attrs.get("decayed")
                                    and decay_attrs.get("hadron_list") == "SMASH"):
         how = (decay_attrs or {}).get("hadron_list"), (decay_attrs or {}).get("iss_decays")
-        raise ValueError(f"--decay-level base needs iSS to decay the SMASH hadron list (EOS "
-                         f"91, <decay_smash_list> 1); here: list {how[0]}, decays {how[1]}")
+        raise ValueError(f"--decay-level base (the default) needs iSS to decay the SMASH "
+                         f"hadron list (EOS 91, <decay_smash_list> 1); here: list {how[0]}, "
+                         f"decays {how[1]}. For EOS 9 / the UrQMD list pass --decay-level "
+                         f"legacy")
     return {"decay_level": "base"}
 
 

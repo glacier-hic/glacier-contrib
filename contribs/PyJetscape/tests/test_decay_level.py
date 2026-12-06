@@ -110,7 +110,7 @@ def test_tag_attrs_legacy_unchanged_base_adds_level():
 def test_hadronize_py_option_and_guards(capsys):
     hd = _load("hadronize.py")
     a = hd.parse_args(["x_particlize.h5"])
-    assert a.decay_level == "legacy"
+    assert a.decay_level == "base"                          # the default since 2026-12
     a = hd.parse_args(["x_particlize.h5", "--decay-level", "base"])
     assert a.decay_level == "base"
     hd.check_decay_level(a)                                 # all hadrons: fine
@@ -120,7 +120,10 @@ def test_hadronize_py_option_and_guards(capsys):
     hd.check_decay_level(hd.parse_args(["x_particlize.h5", "--decay-level", "base",
                                         "--eta-max", "2"]))
     assert "margin" in capsys.readouterr().err
-    hd.check_decay_level(hd.parse_args(["x_particlize.h5", "--charged"]))   # legacy: as before
+    with pytest.raises(SystemExit, match="--decay-level legacy"):      # default base
+        hd.check_decay_level(hd.parse_args(["x_particlize.h5", "--charged"]))
+    hd.check_decay_level(hd.parse_args(["x_particlize.h5", "--charged", "--decay-level",
+                                        "legacy"]))                     # legacy: as before
 
 
 def test_hadronize_py_job_xml(tmp_path):
@@ -147,7 +150,9 @@ def test_run_prod_jet_decay_level(capsys):
     rpj = _load("run_prod_jet.py")
     a = _rpj_args()
     rpj.check_hadrons_only(a)
-    assert a.decay_level == "legacy"
+    assert a.decay_level == "base"                          # the default since 2026-12
+    a = _rpj_args(decay_level="legacy", charged=True)
+    rpj.check_hadrons_only(a)                               # legacy: --charged as before
     a = _rpj_args(decay_level="base")
     rpj.check_hadrons_only(a)
     assert a.decay_level == "base"
@@ -172,3 +177,108 @@ def test_primary_files_carry_no_decay_level(tmp_path):
         assert f.attrs["decay_level"] == "base"
     with h5py.File(tmp_path / "bp.h5") as f:
         assert "decay_level" not in f.attrs and not f.attrs["decayed"]
+
+
+def test_readers_warn_once_on_base_level_files(tmp_path):
+    import warnings
+
+    import numpy as np
+
+    from jetscape.hadrons_h5 import HadronFile, HadronH5Writer, Hadrons
+
+    for name, level in (("base.h5", "base"), ("legacy.h5", None)):
+        attrs = {"source": "x", **({"decay_level": level} if level else {})}
+        w = HadronH5Writer(str(tmp_path / name), tag="jet_frag", n_samples=1, attrs=attrs)
+        w.append_unit([{"pid": np.array([111, 211], np.int32),
+                        "pstat": np.zeros(2, np.int32),
+                        "p": np.array([[1.0, 0, 0, 0.99], [1.0, 0, 0.99, 0]]),
+                        "x": np.zeros((2, 4))}], unit=0, event=0, seed=1)
+        w.close(complete=True)
+    with warnings.catch_warnings(record=True) as rec:
+        warnings.simplefilter("always")
+        Hadrons.from_h5(str(tmp_path / "base.h5"))
+        HadronFile(str(tmp_path / "base.h5")).close()       # the same file: no second one
+        Hadrons.from_h5(str(tmp_path / "legacy.h5"))
+    msgs = [str(r.message) for r in rec if "base decay level" in str(r.message)]
+    assert len(msgs) == 1 and "base.h5" in msgs[0]
+
+
+# ── every production driver ─────────────────────────────────────────────────────────
+OO = ROOT / "example" / "prod_OO_isr"
+
+
+def _load_from(folder, name):
+    spec = importlib.util.spec_from_file_location("_t_" + name[:-3], folder / name)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _had(xml):
+    return ET.fromstring(xml)
+
+
+def test_decays_on_as_xscape_reads_it():
+    on = lambda x: hz._decays_on(_had(x))
+    assert on("<JetHadronization><name>colorless</name><pythia_decays>on</pythia_decays>"
+              "</JetHadronization>")
+    assert not on("<JetHadronization><name>colorless</name><pythia_decays>off</pythia_decays>"
+                  "</JetHadronization>")
+    # the old <weak_decays> on/off overrides pythia_decays (Colorless, Colored, Hybrid)
+    assert not on("<JetHadronization><name>colorless</name><pythia_decays>on</pythia_decays>"
+                  "<weak_decays>off</weak_decays></JetHadronization>")
+    # iColored decays unless <weak_decays> off (its pythia_decays is not read)
+    assert on("<JetHadronization><name>iColored</name><weak_decays>deprecated</weak_decays>"
+              "</JetHadronization>")
+    assert not on("<JetHadronization><name>iColored</name><pythia_decays>on</pythia_decays>"
+                  "<weak_decays>off</weak_decays></JetHadronization>")
+
+
+def test_set_base_level_on_the_block_and_hybrid_guard():
+    had = _had("<JetHadronization><name>iColored</name><LinesToRead>\n Init:showProcesses = off\n"
+               "</LinesToRead></JetHadronization>")
+    assert hz.apply_decay_level(had, "base") == list(hz.BASE_LEVEL_LINES)
+    assert _lines(ET.fromstring(f"<jetscape>{ET.tostring(had, encoding='unicode')}</jetscape>"))[1:] \
+        == list(hz.BASE_LEVEL_LINES)
+    assert hz.apply_decay_level(_had("<JetHadronization/>"), "legacy") == []
+    hyb = "<JetHadronization><name>hybrid</name><pythia_decays>on</pythia_decays>{}</JetHadronization>"
+    hz.set_base_level(_had(hyb.format("<reco_hadrons_in_pythia>1</reco_hadrons_in_pythia>")))
+    hz.set_base_level(_had(hyb.format("")))                 # main XML default 1
+    with pytest.raises(ValueError, match="reco_hadrons_in_pythia"):
+        hz.set_base_level(_had(hyb.format("<reco_hadrons_in_pythia>0</reco_hadrons_in_pythia>")))
+
+
+def test_rehadronize_jets_levels():
+    rj = _load_from(OO, "rehadronize_jets.py")
+    a = lambda **kw: SimpleNamespace(**{"decays": None, "check": False, "decay_level": None,
+                                        **kw})
+    assert rj.resolve_decay_level(a(), None) == "base"                # new output: base
+    assert rj.resolve_decay_level(a(decay_level="legacy"), None) == "legacy"
+    assert rj.resolve_decay_level(a(check=True), None) == "legacy"   # replay a legacy job
+    assert rj.resolve_decay_level(a(check=True), "base") == "base"
+    with pytest.raises(SystemExit):
+        rj.resolve_decay_level(a(check=True, decay_level="base"), None)
+    assert rj.resolve_decay_level(a(decays="off"), None) is None     # primary hadrons
+    with pytest.raises(SystemExit):
+        rj.resolve_decay_level(a(decays="off", decay_level="base"), None)
+    root = rj.user_xml("<JetHadronization><name>iColored</name></JetHadronization>", None,
+                       decay_level="base")
+    assert _lines(root) == list(hz.BASE_LEVEL_LINES)
+
+
+@pytest.mark.parametrize("folder,name,argv", [
+    (EXAMPLE, "run_prod_vacuum.py", None),
+    (EXAMPLE, "run_prod_jet_single.py", None),
+    (EXAMPLE, "run_prod_wake_2d.py", []),
+    (OO, "run_prod_oo_isr.py", None),
+    (OO, "rehadronize_colorless.py", ["x_hadrons_jet_frag.h5", "--out", "y.h5"]),
+    (OO, "rehadronize_icolored.py", ["x_hadrons_jet_frag.h5", "--out", "y.h5"]),
+])
+def test_drivers_default_base(folder, name, argv, monkeypatch):
+    mod = _load_from(folder, name)
+    if argv is None:                                        # parse_args() reads sys.argv
+        monkeypatch.setattr(sys, "argv", [name])
+        a = mod.parse_args()
+    else:
+        a = mod.parse_args(argv)
+    assert a.decay_level == "base"

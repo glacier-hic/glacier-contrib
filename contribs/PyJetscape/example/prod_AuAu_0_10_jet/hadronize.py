@@ -261,14 +261,7 @@ def parse_args(argv=None):
                    help="store only charged hadrons (all tags; default: all hadrons)")
     p.add_argument("--no-x", action="store_true", dest="no_x",
                    help="store no positions t, x, y, z (all tags; ~40%% of the bytes)")
-    p.add_argument("--decay-level", choices=hz.DECAY_LEVELS, default="legacy",
-                   dest="decay_level",
-                   help="legacy (default): the jets' Pythia decays everything with c*tau0 < "
-                        "10 mm, as before; base: pi0, eta, Sigma0 and K0 stay undecayed in "
-                        "the jets too (four mayDecay lines added to the hadronize XML), as "
-                        "iSS stores the bulk with the SMASH list (EOS 91): every tag at one "
-                        "decay level, decayed further when read (jetscape.decays). Recorded "
-                        "as decay_level; needs all hadrons stored (no --charged)")
+    hz.add_decay_level_option(p)
     p.add_argument("--keep-primaries", type=int, default=0, dest="keep_primaries",
                    metavar="N",
                    help="also write iSS's undecayed hadrons of the first N oversamples per "
@@ -369,18 +362,9 @@ def write_job_xml(a, path, n_exec, oversample, ecm=None):
 
 
 def check_decay_level(a):
-    """--decay-level base: the parents must be stored to be decayed later, so no --charged
-    (its neutral parents, pi0, K0, Lambda, Sigma0, would be gone); a note for --eta-max
-    (hadrons just outside the cut lose the daughters that would fall inside)."""
-    if a.decay_level != "base":
-        return
-    if a.charged:
-        sys.exit("hadronize.py: --decay-level base needs every hadron stored: drop --charged "
-                 "(the neutral parents of charged daughters would be lost)")
-    if a.eta_max is not None:
-        print(f"hadronize.py: note -- --decay-level base with --eta-max {a.eta_max:g}: "
-              "parents just outside the cut lose daughters that would fall inside; keep a "
-              "margin of about 0.5 beyond the analysis' acceptance", file=sys.stderr)
+    """--decay-level base: no --charged, a note for --eta-max (hz.check_decay_level_args)."""
+    hz.check_decay_level_args("hadronize.py", a.decay_level, charged=a.charged,
+                              eta_max=a.eta_max)
 
 
 def iss_commit():
