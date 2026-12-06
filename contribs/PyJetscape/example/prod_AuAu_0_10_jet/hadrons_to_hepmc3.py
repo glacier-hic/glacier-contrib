@@ -43,7 +43,7 @@ def parse_args(argv=None):
                    help="e.g. Au,Au,200 (default: from the files' system attribute)")
     p.add_argument("--centrality", type=float, default=None, metavar="PERCENT",
                    help="a centrality [%%] written into every event's heavy-ion record, the "
-                        "campaign's class (e.g. 5 for 0-10 %%), for Rivet's cent=GEN; "
+                        "campaign's class (e.g. 5 for 0-10 %%), for Rivet's cent=RAW; "
                         "impact parameter, N_coll and N_part are taken from the files")
     p.add_argument("--one-file", action="store_true", dest="one_file",
                    help="all pTHat windows in one file (Rivet then sees one cross section)")

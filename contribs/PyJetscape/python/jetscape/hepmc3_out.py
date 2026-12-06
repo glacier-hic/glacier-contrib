@@ -10,8 +10,9 @@ Rivet runs on campaign data:
 
     python example/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py out/ --out campaign.hepmc
 
-One GenEvent per physical event: the jet leg's bulk (bulk_jet, sample 0) plus the jet
-hadrons (jet_frag and extra_frag, sample 0), read through jetscape.hadrons_h5.JetEvents with
+One GenEvent per physical event: the jet leg's bulk (bulk_jet, sample 0; in a campaign
+without a jet leg's bulk the background the event used, bulk_bg) plus the jet hadrons
+(jet_frag and extra_frag, sample 0), read through jetscape.hadrons_h5.JetEvents with
 ``decay_to`` (default "standard"), so the decays and their seeds are exactly the readers'.
 Sample 0 of the bulk and sample 0 of the fragments are the event's proper pair: one
 experiment-like event.  Oversampling (bulk oversamples, --n-frag fragmentations) is not
@@ -40,7 +41,7 @@ event -- impact_parameter [fm] (units/glauber_b: O+O ISR jobs), Ncoll (the event
 n_coll, else units/glauber_ncoll); the total N_part (units/glauber_npart) is the event
 attribute "js_npart", since GenHeavyIon only has the projectile/target split.  Fields not
 stored stay -1.  ``centrality`` [%] writes one value into every event (a label for the
-campaign's class, e.g. 5 for 0-10 %, for Rivet's cent=GEN; not a per-event measurement).
+campaign's class, e.g. 5 for 0-10 %, for Rivet's cent=RAW; not a per-event measurement).
 """
 
 from __future__ import annotations
@@ -220,6 +221,33 @@ def _hole_partons(je, local, ev):
     return holes[:, [col["pid"], col["E"], col["px"], col["py"], col["pz"]]]
 
 
+def _physical_event(je, local, bulk=True):
+    """Sample 0 of the event's bulk plus sample 0 of its fragments (jet_frag, extra_frag):
+    the jet leg's bulk (bulk_jet), or, in a campaign without one (no medium response:
+    run_prod_jet_single.py, matter-only jets), the background the event used (bulk_bg,
+    the same hydro event); without either (p+p reference) the fragments alone."""
+    from .hadrons_h5 import FIELDS, ORIGIN, _concat
+
+    parts = []
+    if bulk:
+        if je.bulk_jet is not None:
+            if je.bulk_jet.n_samples(local):
+                parts.append((je.bulk_jet.sample_event(local, 0), ORIGIN["bulk"]))
+        elif je.bulk_bg is not None:
+            u = je.bg_unit(local)
+            if u is not None and je.bulk_bg.n_samples(u):
+                parts.append((je.bulk_bg.sample_event(u, 0), ORIGIN["bulk"]))
+    for hf, origin in ((je.jet_frag, "frag"), (je.extra_frag, "extra")):
+        if hf is not None and hf.n_samples(local):
+            ev = hf.sample_event(local, 0)
+            parts.append(({f: ev[f] for f in FIELDS + ("parent", "decayed") if f in ev},
+                          ORIGIN[origin]))
+    if not parts:
+        return {"pid": np.zeros(0, int), "pstat": np.zeros(0, int), "p": np.zeros((0, 4)),
+                "x": np.zeros((0, 4)), "origin": np.zeros(0, np.int8)}
+    return _concat(parts)
+
+
 def _heavy_ion(info, je, local, centrality=None):
     """The GenHeavyIon fields of one event from what its files store (None: nothing)."""
     hi = {}
@@ -282,19 +310,7 @@ def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=N
                     e = int(e)
                     info = reader.event_info(e)
                     je = reader._jet_events(info.file_index)
-                    has_bulk = bulk and je.bulk_jet is not None
-                    if has_bulk and je.bulk_jet.n_samples(info.local_event):
-                        ev = je.jet_event(info.local_event, 0, frag_sample=0)
-                    else:                       # no bulk (pp reference) or empty surface
-                        parts = [je.jet_frag, je.extra_frag]
-                        evp = [(hf.sample_event(info.local_event, 0), code)
-                               for hf, code in zip(parts, (1, 2))
-                               if hf is not None and hf.n_samples(info.local_event)]
-                        from .hadrons_h5 import _concat
-                        ev = _concat(evp) if evp else {"pid": np.zeros(0, int), "pstat":
-                                                      np.zeros(0, int), "p": np.zeros((0, 4)),
-                                                      "x": np.zeros((0, 4)), "origin":
-                                                      np.zeros(0, np.int8)}
+                    ev = _physical_event(je, info.local_event, bulk)
                     weight = 1.0
                     hfj = je.jet_frag or je.bulk_jet
                     if hfj is not None and "event_weight" in hfj.units:

@@ -105,3 +105,22 @@ def test_checker_catches_a_broken_event(tmp_path):
                                     d.momentum.e)
     problems, _ = check_event(evt)
     assert any("decay of" in t for t in problems)
+
+
+def test_campaign_without_a_jet_leg_bulk_takes_the_background(tmp_path):
+    from jetscape.hepmc3_out import _physical_event
+
+    stem = tmp_path / "s"
+    bg = _write(f"{stem}_hadrons_bulk_bg.h5", "bulk_bg", [2], [7])
+    _write(f"{stem}_hadrons_jet_frag.h5", "jet_frag", [1], [8])
+    with JetEvents(bulk_bg=bg, jet_frag=f"{stem}_hadrons_jet_frag.h5",
+                   decay_to="standard") as je:
+        ev = _physical_event(je, 0)
+        bulk0 = je.background_event(0, 0)
+        frag0 = je.jet_frag.sample_event(0, 0)
+        assert (ev["origin"] == 0).sum() == len(bulk0["pid"]) > 0
+        assert (ev["origin"] == 1).sum() == len(frag0["pid"]) > 0
+        np.testing.assert_array_equal(ev["pid"][ev["origin"] == 0], bulk0["pid"])
+        assert (_physical_event(je, 0, bulk=False)["origin"] == 1).all()
+        problems, _ = check_event(event_to_hepmc(ev))
+        assert problems == []
