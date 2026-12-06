@@ -179,9 +179,7 @@ def test_primary_files_carry_no_decay_level(tmp_path):
         assert "decay_level" not in f.attrs and not f.attrs["decayed"]
 
 
-def test_readers_warn_once_on_base_level_files(tmp_path):
-    import warnings
-
+def test_readers_refuse_base_level_files_without_decay_to(tmp_path):
     import numpy as np
 
     from jetscape.hadrons_h5 import HadronFile, HadronH5Writer, Hadrons
@@ -194,13 +192,14 @@ def test_readers_warn_once_on_base_level_files(tmp_path):
                         "p": np.array([[1.0, 0, 0, 0.99], [1.0, 0, 0.99, 0]]),
                         "x": np.zeros((2, 4))}], unit=0, event=0, seed=1)
         w.close(complete=True)
-    with warnings.catch_warnings(record=True) as rec:
-        warnings.simplefilter("always")
-        Hadrons.from_h5(str(tmp_path / "base.h5"))
-        HadronFile(str(tmp_path / "base.h5")).close()       # the same file: no second one
-        Hadrons.from_h5(str(tmp_path / "legacy.h5"))
-    msgs = [str(r.message) for r in rec if "base decay level" in str(r.message)]
-    assert len(msgs) == 1 and "base.h5" in msgs[0]
+    for open_ in (lambda p: Hadrons.from_h5(p), lambda p: HadronFile(p).close()):
+        with pytest.raises(ValueError, match="base decay level"):
+            open_(str(tmp_path / "base.h5"))
+        open_(str(tmp_path / "legacy.h5"))                 # legacy: as stored, as before
+    h = Hadrons.from_h5(str(tmp_path / "base.h5"), decay_to="base")
+    assert h.pid.tolist() == [111, 211] and h.parent.tolist() == [-1, -1]
+    with pytest.raises(ValueError, match="decay_to"):
+        HadronFile(str(tmp_path / "base.h5"), decay_to="no_such_level")
 
 
 # ── every production driver ─────────────────────────────────────────────────────────
