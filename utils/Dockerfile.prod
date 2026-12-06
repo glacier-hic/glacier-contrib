@@ -30,8 +30,9 @@
 # (the -slim tags, production only) -- and with --build-arg WITH_VIZ=1 pyvista/vtk for
 # contribs/Visualization.
 #
-# Not included: PyTorch, FNO4d, HepMC3 and -- by default -- ROOT: the pair and
-# particlize files are written from Python with h5py.  --build-arg WITH_ROOT=1 adds
+# Not included: PyTorch, FNO4d, HepMC3's C++ library (so X-SCAPE's own HepMC writers are not
+# built) and -- by default -- ROOT: the pair and particlize files are written from Python
+# with h5py.  pyhepmc (HepMC3 for Python) is included, for HepMC3 files from the hadron files.  --build-arg WITH_ROOT=1 adds
 # conda-forge's root_base (ROOT's core libraries, not the full 'root' metapackage).
 #
 # Remote storage: Pelican/OSDF always (pelicanfs for Python, the pelican CLI);
@@ -211,9 +212,14 @@ RUN rm -f /etc/apt/sources.list.d/cuda*.list \
   && /opt/miniforge3/bin/conda config --set auto_activate_base false
 
 COPY --from=build /opt/X-SCAPE/conda-runtime.txt /opt/X-SCAPE/pip-freeze.txt /tmp/
+# pyhepmc: HepMC3 for Python (its own HepMC3 inside; wheels for aarch64 and x86_64), for
+# the h5 -> HepMC3 converter of the decay-history work (jetscape.decays); in every image,
+# also -slim.  Pythia's Python module (jetscape.decays' fallback backend) comes with
+# conda-forge's pythia8; pyjetscape_core's HadronDecayer is the default backend.
 RUN /opt/miniforge3/bin/conda create -n xscape -y --file /tmp/conda-runtime.txt \
   && /opt/miniforge3/envs/xscape/bin/pip install --no-cache-dir \
        $(grep -iE '^(h5py|hdf5plugin|pyyaml)==' /tmp/pip-freeze.txt) \
+       pyhepmc==2.16.1 \
   && /opt/miniforge3/bin/conda clean -afy
 
 # ── Remote storage ───────────────────────────────────────────────────────────────────
