@@ -224,7 +224,10 @@ environment.
 
 `XSCAPE_PI0_TRACE` counts, in STAR's window 0.8 < η < 2.0, the π⁰ that Rivet's `UnstableParticles`
 returns, whether they decayed (status 2, with their photons as children) or are final (status 1),
-the γγ mass of each decayed π⁰, and the final photons with a π⁰ mother. Run it with the stock
+the γγ mass of each decayed π⁰, and the final photons with a π⁰ mother. It also reconstructs π⁰
+**blind**, as an experiment would: the mass of every pair of final photons (E > 1 GeV each, pair
+p<sub>T</sub> > 5 GeV), without the record's links, and only afterwards checks with the links
+which peak pairs come from one π⁰. Run it with the stock
 `STAR_2014_I1253360` (π⁰ cross section in p+p at 200 GeV, 0.8 < η < 2.0, p<sub>T</sub> 5–16 GeV,
 found with `UnstableParticles`):
 
@@ -242,13 +245,23 @@ Three versions of p+p at 200 GeV (PP19 settings, 8 windows 5–40 GeV; GB10, 202
 | the same files, `--decay-to base` (π⁰ as stored) | found, as status 1 (no children) | none: no photons from π⁰ | the same as above |
 | legacy PP19 (Pythia decayed the π⁰ in the job; 145,566 events) | **0** | **0** of 369,603 | **0** |
 
+Blind photon-pair reconstruction (windows 14–23 GeV only):
+
+| file | pairs in the π⁰ peak, 0.115–0.155 GeV | side band 0.20–0.24 GeV | peak pairs from one π⁰ |
+|---|---|---|---|
+| base level, `--decay-to standard` (16,000 events) | 774 | 66 | 727 (94 %), checked with the links |
+| the same files, `--decay-to base` | **0** | 0 | (751 photons in all, none from a π⁰) |
+| legacy PP19 (29,955 events) | 1,055 | 93 | cannot be checked: no mothers |
+
 - **What matters is that the π⁰ is in the record.** Rivet 4.1.5's `UnstableParticles` also
   returns a final (status-1) π⁰, despite its header's comment, so for an analysis like STAR's a
   stored-stable π⁰ is enough. The legacy jet files have no π⁰ at all: Pythia decayed it and only
   the photons were written, without a mother. No status code can bring it back.
-- **The photons need the decay.** With the π⁰ left stable there are no π⁰ photons, so photon
-  and full-final-state analyses see a π⁰ where the experiment sees two photons; Rivet cannot
-  decay it. Decaying at read time with the history (`--decay-to standard`) serves both kinds of
+- **The photons need the decay.** With the π⁰ left stable there are no π⁰ photons: a π⁰
+  reconstructed from photon pairs finds nothing, and photon and full-final-state analyses see a π⁰
+  where the experiment sees two photons; Rivet cannot decay it. The legacy files have the photons,
+  so the blind reconstruction works there, but nothing can be checked against the truth
+  (efficiency, combinatorial background, feed-down). Decaying at read time with the history (`--decay-to standard`) serves both kinds of
   analysis from the same file.
 
 Tested on the GB10 (2026-12-06):
