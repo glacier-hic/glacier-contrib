@@ -49,12 +49,16 @@ def test_layout_beams_statuses_and_links(tmp_path):
     ev = _event(tmp_path)
     beams = beam_particles("Au+Au 200 GeV, b in [0, 4.7] fm")
     evt = event_to_hepmc(ev, number=7, beams=beams, weight=0.5, cross_section=(3.0, 0.1),
-                         heavy_ion={"Ncoll": 900})
+                         heavy_ion={"Ncoll": 900, "impact_parameter": 3.2, "Npart": 350,
+                                    "centrality": 5.0})
     problems, st = check_event(evt)
     assert problems == []
     assert st[1] == len(ev["pid"]) and st[2] == len(ev["decayed"]["pid"]) and st[4] == 2
     assert evt.event_number == 7 and evt.weights[0] == 0.5
     assert evt.cross_section.xsec() == pytest.approx(3.0) and evt.heavy_ion.Ncoll == 900
+    assert evt.heavy_ion.impact_parameter == pytest.approx(3.2)
+    assert evt.heavy_ion.centrality == pytest.approx(5.0)
+    assert int(evt.attributes["js_npart"]) == 350 and evt.heavy_ion.Npart_proj == -1
     # the bulk, jet and the beams' collision vertex: two hadronization vertices hang on it
     tops = [v for v in evt.vertices if any(p.status == 4 for p in v.particles_in)]
     assert len(tops) == 1 and len(tops[0].particles_out) == 2

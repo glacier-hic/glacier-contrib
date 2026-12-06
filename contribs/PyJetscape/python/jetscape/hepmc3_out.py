@@ -34,6 +34,13 @@ Positions in mm (fm x 1e-12).  Weights: the event's units/event_weight (else 1),
 section of its pTHat window [pb]; a campaign with several windows gives one file per window
 (Rivet takes one cross section per run).  Beams from the files' ``system`` attribute
 ("Au+Au 200 GeV, ...", "p+p 200 GeV ...") or ``beams=("Au", "Au", 200.0)``.
+
+Heavy-ion record (GenHeavyIon, for Rivet's centrality options): what the files store per
+event -- impact_parameter [fm] (units/glauber_b: O+O ISR jobs), Ncoll (the event record's
+n_coll, else units/glauber_ncoll); the total N_part (units/glauber_npart) is the event
+attribute "js_npart", since GenHeavyIon only has the projectile/target split.  Fields not
+stored stay -1.  ``centrality`` [%] writes one value into every event (a label for the
+campaign's class, e.g. 5 for 0-10 %, for Rivet's cent=GEN; not a per-event measurement).
 """
 
 from __future__ import annotations
@@ -100,7 +107,9 @@ def event_to_hepmc(ev, *, number=0, beams=None, hole_partons=None, weight=1.0,
     """One event (a JetEvents.jet_event dict: pid, pstat, p [E, px, py, pz], origin, and with
     decays parent, decayed, decayed_origin) as a pyhepmc.GenEvent in the layout of the
     module docstring.  ``hole_partons``: (n, 4) momenta [E, px, py, pz] written as status 3;
-    ``cross_section``: (value, error) [pb]; ``heavy_ion``: dict of GenHeavyIon fields."""
+    ``cross_section``: (value, error) [pb]; ``heavy_ion``: dict of GenHeavyIon fields
+    (impact_parameter [fm], Ncoll, centrality [%], ...; "Npart": the event attribute
+    js_npart)."""
     import pyhepmc
 
     evt = pyhepmc.GenEvent(pyhepmc.Units.GEV, pyhepmc.Units.MM)
@@ -184,7 +193,10 @@ def event_to_hepmc(ev, *, number=0, beams=None, hole_partons=None, weight=1.0,
     if heavy_ion:
         hi = pyhepmc.GenHeavyIon()
         for k, val in heavy_ion.items():
-            setattr(hi, k, val)
+            if k == "Npart":                   # no total in GenHeavyIon: an event attribute
+                evt.attributes["js_npart"] = int(val)
+            else:
+                setattr(hi, k, val)
         evt.heavy_ion = hi
     return evt
 
@@ -208,14 +220,36 @@ def _hole_partons(je, local, ev):
     return holes[:, [col["pid"], col["E"], col["px"], col["py"], col["pz"]]]
 
 
+def _heavy_ion(info, je, local, centrality=None):
+    """The GenHeavyIon fields of one event from what its files store (None: nothing)."""
+    hi = {}
+    for hf in (je.jet_frag, je.bulk_jet, je.extra_frag):
+        if hf is None or not {"glauber_b", "glauber_ncoll", "glauber_npart"} & set(hf.units):
+            continue
+        u = hf.unit_index(local)
+        for key, field, cast in (("glauber_b", "impact_parameter", float),
+                                 ("glauber_ncoll", "Ncoll", int),
+                                 ("glauber_npart", "Npart", int)):
+            if field not in hi and key in hf.units:
+                val = cast(hf.units[key][u])
+                if val >= 0 and np.isfinite(val):
+                    hi[field] = val
+    if info.n_coll is not None and int(info.n_coll) >= 0:
+        hi["Ncoll"] = int(info.n_coll)
+    if centrality is not None:
+        hi["centrality"] = float(centrality)
+    return hi or None
+
+
 def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=None,
-            per_pthat_bin=True, progress=None):
+            per_pthat_bin=True, centrality=None, progress=None):
     """Write the events of ``source`` (anything HadronFileReader takes: a stem, a directory,
     a glob or a list) to HepMC3 file(s) ``out`` -> the paths written.  ``decay_to`` as for
     the readers ("standard" by default; None or "base" writes the stored hadrons);
     ``events``: global events (None: all); ``bulk``: include the jet leg's bulk hadrons;
     ``beams``: (projectile, target, sqrt(s_NN) GeV), default from the files' ``system``;
-    ``per_pthat_bin``: with several pTHat windows one file per window (<out>_ptbinK)."""
+    ``per_pthat_bin``: with several pTHat windows one file per window (<out>_ptbinK);
+    ``centrality``: a fixed centrality [%] written into every event (the campaign's class)."""
     import h5py
     import pyhepmc
 
@@ -270,7 +304,7 @@ def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=N
                     if info.pthat_bin is not None and info.pthat_bin in sigma:
                         s, err = sigma[info.pthat_bin]
                         xs = (s * 1e9, err * 1e9)          # mb -> pb
-                    hi = {"Ncoll": int(info.n_coll)} if info.n_coll is not None else None
+                    hi = _heavy_ion(info, je, info.local_event, centrality)
                     evt = event_to_hepmc(ev, number=e, beams=beam,
                                          hole_partons=_hole_partons(je, info.local_event, ev),
                                          weight=weight, cross_section=xs, heavy_ion=hi)

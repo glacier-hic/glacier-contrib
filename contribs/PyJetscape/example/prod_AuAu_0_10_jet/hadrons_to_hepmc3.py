@@ -41,6 +41,10 @@ def parse_args(argv=None):
                    help="the jet hadrons only (no bulk_jet hadrons)")
     p.add_argument("--beams", default=None, metavar="PROJ,TARG,SQRTS",
                    help="e.g. Au,Au,200 (default: from the files' system attribute)")
+    p.add_argument("--centrality", type=float, default=None, metavar="PERCENT",
+                   help="a centrality [%%] written into every event's heavy-ion record, the "
+                        "campaign's class (e.g. 5 for 0-10 %%), for Rivet's cent=GEN; "
+                        "impact parameter, N_coll and N_part are taken from the files")
     p.add_argument("--one-file", action="store_true", dest="one_file",
                    help="all pTHat windows in one file (Rivet then sees one cross section)")
     return p.parse_args(argv)
@@ -62,7 +66,8 @@ def main(argv=None):
         proj, targ, sqrts = a.beams.split(",")
         beams = (proj.strip(), targ.strip(), float(sqrts))
     paths = convert(a.source, a.out, decay_to=decay_to, events=events, bulk=not a.no_bulk,
-                    beams=beams, per_pthat_bin=not a.one_file, progress=100)
+                    beams=beams, per_pthat_bin=not a.one_file, centrality=a.centrality,
+                    progress=100)
     for p in paths:
         print(f"hadrons_to_hepmc3.py: -> {p}")
     return 0
