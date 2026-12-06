@@ -55,7 +55,8 @@ their surfaces agree, and the weighted differences are far less noisy.
 
 Needs X-SCAPE with the liquefier's 2D mode and the per-leg droplet weights
 (XSCAPE_LIQUEFIER_DROPLET_WEIGHT, MpiMusic.set_droplet_weight) and iSS with
-decay_vertex_at_production (branch wake_in_2d).
+decay_vertex_at_production: js-contrib later than 1.7 and its X-SCAPE contrib (until merged: the
+branches wake_in_2d).
 """
 
 from __future__ import annotations

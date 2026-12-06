@@ -10,6 +10,10 @@
     data: for those use the full 3+1D chain. Validated at RHIC only (Au+Au 200 GeV, 0–10 % and one
     20–30 % case). Model results, not vetted.
 
+!!! warning "Requires js-contrib later than 1.7"
+    The production, `jetscape.wake2d` and the validation scripts are in the releases after v1.7;
+    v1.7 and its containers and Mac wheel do not have them.
+
 How good is the [wake approximation in 2+1D](../run/wake-2d.md)? Every event of a 2D job was
 **replayed in boost-invariant 3+1D hydro**: the same TRENTo + free-streaming medium (extruded in
 η<sub>s</sub>), the same showers and the same liquefier droplets, now deposited with the kernel's
@@ -203,7 +207,7 @@ err = per_event.std(0, ddof=1) / np.sqrt(len(per_event))   # errors over jet eve
 
 ## Reproducing the validation
 
-From `example/liquefier_in_2d` (a source build of the `wake_in_2d` branches, CUDA GPU):
+From `example/liquefier_in_2d` (a source build after js-contrib v1.7 with its X-SCAPE contrib, CUDA GPU):
 
 ```bash
 export JETSCAPE_BUILD=<X-SCAPE build> XSCAPE=<X-SCAPE source tree>

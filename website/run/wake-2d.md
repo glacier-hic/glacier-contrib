@@ -12,11 +12,11 @@
     results, not vetted. The validation and its figures:
     [Wake approx. in 2+1D: the validation](../analysis/wake-2d.md).
 
-!!! warning "Requires the `wake_in_2d` changes (after js-contrib v1.6)"
-    It needs X-SCAPE contrib with the liquefier's 2D mode, the per-leg droplet weights and the
-    η-moment solver, iSS with `decay_vertex_at_production`, and js-contrib's
-    `run_prod_wake_2d.py` and `jetscape.wake2d` (branches `wake_in_2d`). Not in v1.6 or its
-    containers and Mac wheel. Tested with CUDA (NVIDIA GB10); Apple Metal is untested.
+!!! warning "Requires js-contrib later than 1.7"
+    The wake approximation is in the releases after v1.7: js-contrib's `run_prod_wake_2d.py` and
+    `jetscape.wake2d`, with X-SCAPE contrib's liquefier 2D mode, per-leg droplet weights and
+    η-moment solver, and iSS with `decay_vertex_at_production`. v1.7 and its containers and Mac
+    wheel do not have it. Tested with CUDA (NVIDIA GB10); Apple Metal is untested.
 
 The [rapid 2+1D production](rapid-2d.md) puts jets into a boost-invariant 2+1D medium (TRENTo + free
 streaming + 2+1D MUSIC, JETSCAPE's SIMS and AA22 settings) but the medium does not respond to them.

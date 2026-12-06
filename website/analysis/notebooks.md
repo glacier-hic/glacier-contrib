@@ -89,7 +89,7 @@ More on the Pythonic notebooks: [The Pythonic interface](../python/pythonic.md).
 
 | notebook | what it shows | input | environment |
 |---|---|---|---|
-| [`liquefier_in_2d/liquefier_in_2d_results.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/liquefier_in_2d/liquefier_in_2d_results.ipynb) | the 2+1D wake approximation against the same events in 3+1D hydro: fluid moments, sigma_r, hadrons in Δφ and Δy, PythiaGun with the leading-jet axis, 20–30 % ([the page](wake-2d.md)); tracked with its outputs | the validation runs of `make_data.sh` (`L2D_OUT`) | `js_fno` (source build of the `wake_in_2d` branches) |
+| [`liquefier_in_2d/liquefier_in_2d_results.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/liquefier_in_2d/liquefier_in_2d_results.ipynb) | the 2+1D wake approximation against the same events in 3+1D hydro: fluid moments, sigma_r, hadrons in Δφ and Δy, PythiaGun with the leading-jet axis, 20–30 % ([the page](wake-2d.md)); tracked with its outputs | the validation runs of `make_data.sh` (`L2D_OUT`) | `js_fno` (source build, after v1.7) |
 
 ## ROOT
 

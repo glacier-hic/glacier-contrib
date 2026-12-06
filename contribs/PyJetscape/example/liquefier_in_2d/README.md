@@ -7,7 +7,8 @@ Model results, not vetted.
 Method and plan: the Claude Doc "Plan: the liquefier wake in 2+1D hydro with an eta response"
 (<https://claude.ai/artifact/TsV3brbr42XVC4PnbG16Yt>) and `docs/Plans/PLAN_wake_2d.md`. The
 production driver is `../prod_AuAu_0_10_jet/run_prod_wake_2d.py`, the analysis side
-`jetscape.wake2d`. Branches `wake_in_2d` of X-SCAPE, jhputschke/iSS and js-contrib.
+`jetscape.wake2d`. Requires js-contrib later than 1.7 (until merged: the branches `wake_in_2d` of
+X-SCAPE, jhputschke/iSS and js-contrib).
 
 ## What is compared
 
