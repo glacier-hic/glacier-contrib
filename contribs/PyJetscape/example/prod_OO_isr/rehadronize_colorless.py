@@ -10,6 +10,7 @@ own effect on R_AA, at fixed energy loss.
 
     python rehadronize_colorless.py IN_hadrons_jet_frag.h5 --out OUT_hadrons_jet_frag.h5
     python rehadronize_colorless.py IN.h5 --out OUT.h5 --hadronize-xml ../analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml
+    python rehadronize_colorless.py IN.h5 --out OUT.h5 --n-frag 10 --eta-max 1.5     # 10 fragmentations, |eta| < 1.5
 
 Colorless (X-SCAPE ColorlessHadronization) takes the <JetHadronization> block of --hadronize-xml
 (default ../config/hadronize.xml; eCMforHadronization from the source job's XML).  With take_recoil it
@@ -19,10 +20,13 @@ hadrons with pstat -1
 (stored with E > 0): an analysis subtracts those (analysis/AuAu-RHIC/auau_raa.py does).  The beam
 remnants and the colour-balancing partons of iColored (hadronization_input/) are not used.
 
-Output: a jet_frag file (jetscape.hadrons_h5) with one sample per event, the source's units/ event
+Output: a jet_frag file (jetscape.hadrons_h5) with --n-frag samples (fragmentations) per event, at full
+acceptance or, with --eta-max, only the hadrons at |eta| < ETA_MAX (as the jobs' --eta-max), the source's units/ event
 record (pthat, window, weights, the hard partons' rapidities, Glauber values), initiators/ and partons/,
 the source's cross sections and parton cut (attributes), and rehadronized_from / hadronization =
-colorless.  Seeds: jetscape.hadronizer's per-unit scheme from --seed and the source's file name.
+colorless.  The job's source_uuid and the event -> bulk map (units/bg_unit) are carried over too: put
+the new file next to the job's <stem>_hadrons_bulk_bg.h5 (same stem) and HadronFileReader pairs every
+fragmentation of an event with that event's bulk sample(s).  Seeds: jetscape.hadronizer's per-unit scheme from --seed and the source's file name.
 """
 
 from __future__ import annotations
@@ -41,16 +45,22 @@ _spec = importlib.util.spec_from_file_location("_run_prod", os.path.join(PROD, "
 rp = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(rp)                 # also puts PyJetscape/python on sys.path
 
-#: event-record columns carried over (when the source has them)
+#: event-record columns carried over (when the source has them); bg_unit (the event's bulk unit),
+#: n_cells_bg and n_showers as run_prod_jet_single.py writes them, so that HadronFileReader pairs the new
+#: jet file with the job's bulk file (<stem>_hadrons_bulk_bg.h5 in the same folder)
 UNIT_KEYS = ("pthat", "pthat_bin", "event_weight", "parton_pt_lead", "parton_pt_sub", "parton_y_lead",
              "parton_y_sub", "glauber_b", "glauber_ncoll", "glauber_npart", "has_medium", "tau0_music",
-             "sigma_gen", "sigma_err", "hydro_event", "hydro_ran", "reuse_index")
+             "sigma_gen", "sigma_err", "hydro_event", "hydro_ran", "reuse_index", "bg_unit", "n_cells_bg",
+             "n_showers")
 #: file attributes carried over
 ATTR_KEYS = ("pthat_bins", "pthat_bin_sigma_gen", "pthat_bin_sigma_err", "pthat_bin_n_accepted",
              "pthat_bin_sigma_gen_raw", "pthat_bin_sigma_err_raw", "pthat_bin_acceptance", "pthat_bin_n_tried",
              "pthat_bin_n_kept", "pthat_bin_seeds", "parton_ymax", "parton_y_mode", "prod_user_xml",
              "prod_hard", "system", "eloss", "prod_seed", "subtract_hard_momentum", "hard_pair_string_veto",
-             "reuse")
+             "reuse",
+             # the production job's identity: HadronFileReader checks that every hadron file of a stem
+             # has the same source_uuid, so the new jet file pairs with the job's bulk file, not another's
+             "source_uuid", "bulk_bg", "prod_index", "prod_campaign")
 
 
 def parse_args(argv=None):
@@ -63,6 +73,9 @@ def parse_args(argv=None):
     p.add_argument("--n-frag", type=int, default=1, dest="n_frag",
                    help="fragmentations per event (oversamples of the same partons; default 1). Sample 0 has "
                         "the seed of a 1-sample run; analyses average the samples per event")
+    p.add_argument("--eta-max", type=float, default=None, dest="eta_max",
+                   help="store only hadrons with |eta| < ETA_MAX (default: all; the production jobs' "
+                        "--eta-max, e.g. 1.5, keeps the files small)")
     p.add_argument("--build", default=rp.BUILD)
     p.add_argument("--main-xml", default=rp.MAIN_XML, dest="main_xml")
     p.add_argument("--workdir", default=None, help="scratch directory (default: next to --out)")
@@ -125,7 +138,7 @@ def main(argv=None) -> int:
                 "hadrons_only": True, "legs": ["jet"], "music_input": "", "x_had": "none", "n_frag": a.n_frag,
                 **hz.tag_attrs("jet_frag", core, {})}
         h.open("jet_frag", out, n_samples=a.n_frag, attrs=meta, keep_bits={"p": None, "x": None},
-               eta_max=None, charged_only=False, positions=False, initiators=ini is not None, partons=True)
+               eta_max=a.eta_max, charged_only=False, positions=False, initiators=ini is not None, partons=True)
         n_neg = n_pos = 0
         try:
             for i in range(n):
