@@ -13,6 +13,11 @@ Rivet runs on campaign data:
 One GenEvent per physical event: the jet leg's bulk (bulk_jet, sample 0) plus the jet
 hadrons (jet_frag and extra_frag, sample 0), read through jetscape.hadrons_h5.JetEvents with
 ``decay_to`` (default "standard"), so the decays and their seeds are exactly the readers'.
+Sample 0 of the bulk and sample 0 of the fragments are the event's proper pair: one
+experiment-like event.  Oversampling (bulk oversamples, --n-frag fragmentations) is not
+written and will not be: an oversample is not an event, and Rivet would treat it as one
+(statistical errors too small).  Analyses that use the oversamples stay with the h5 files
+and the readers of jetscape.hadrons_h5, which average them per event.
 
     beams (status 4, with their nucleus mass)  ->  collision vertex
         -> one hadronization vertex per source: bulk, jet, extra, holes (an incoming

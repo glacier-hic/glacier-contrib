@@ -12,7 +12,9 @@ X-SCAPE's HepMC3 writers, decay-history plan step 4b):
 
 One event per physical event: the jet leg's bulk (sample 0) and the jet hadrons (sample 0),
 decayed to --decay-to (default standard: stable at c*tau > 10 mm) with mother links, as the
-readers decay them.  Statuses: 1 final, 2 decayed, 4 beams, 120 / 121 hole hadrons, 3 hole
+readers decay them.  Sample 0 of the bulk and of the fragments is the event's proper pair, one
+experiment-like event; the other oversamples / fragmentations are not written (they are not
+events: analyses that use them stay with the h5 files and jetscape.hadrons_h5).  Statuses: 1 final, 2 decayed, 4 beams, 120 / 121 hole hadrons, 3 hole
 partons.  With several pTHat windows one file per window (<out>_ptbinK.hepmc).  Needs pyhepmc.
 """
 
