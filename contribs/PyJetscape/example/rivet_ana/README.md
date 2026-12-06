@@ -16,6 +16,7 @@ come from a production's hadron files through
 | [`XSCAPE_AUAU_RAA.cc`](XSCAPE_AUAU_RAA.cc), [`.info`](XSCAPE_AUAU_RAA.info) | the R<sub>AA</sub> observables of the one-stage Au+Au validation (`analysis/AuAu-RHIC/auau_raa.py`) with JETSCAPE's hadron-level hole subtraction (§7) |
 | [`merge_pthat_windows.py`](merge_pthat_windows.py) | combines the Rivet outputs of pT-hat windows, also from several campaigns (§5) |
 | [`raa_from_yoda.py`](raa_from_yoda.py) | R<sub>AA</sub> from the Au+Au and p+p outputs, and a bin-by-bin comparison with `auau_raa.py` (§7) |
+| [`compare_raa.ipynb`](compare_raa.ipynb) | figure: jet R<sub>AA</sub> from Rivet against `auau_raa.py` on the same files and the tracked validation, and the hole subtraction's effect (§7) |
 
 ## Decay history: which HepMC3 files have it
 
@@ -206,7 +207,8 @@ HepMC3 files carry one (sample 0, §2). Against it the jets agree within about 1
 one-fragmentation error (mean |ΔR<sub>AA</sub>|/σ 0.7–1.3); the hadron spectra scatter more
 (1.1–1.9 on average, up to 6 for single pion bins), because a few high-weight events from the
 low windows carry each hadron bin, which one fragmentation does not average out. For hadron
-R<sub>AA</sub> use the h5 files with all fragmentations.
+R<sub>AA</sub> use the h5 files with all fragmentations. The figure: [`compare_raa.ipynb`](compare_raa.ipynb) (inputs from
+`RIVET_JSON`, `SAME_JSON`, `TRACKED_JSON`; it writes `jet_raa_rivet_vs_auau_raa.png`).
 
 Tested on the GB10 (2026-12-06):
 
