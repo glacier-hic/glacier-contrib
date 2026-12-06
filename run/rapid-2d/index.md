@@ -113,5 +113,5 @@ Jet events per hour on an **Apple M3 Max** (16 cores, 64 GB, Metal), jobs of 200
 
 - **Jets only:** these rates are for jet events without the bulk hadrons (`--no-bulk-hadrons`: no freeze-out surface, no iSS). With the default, one bulk sample per jet event, a job takes longer: on the same Mac, one job alone, 200 events, +29 % for 2+1D (+0.045 s per jet event) and +42 % for 3D (+0.18 s).
 - **Memory:** a 2+1D job needs about **1.1 GB**, a 3D job 7.5–8.2 GB (0.9 M against 46 M stored fluid cells per medium), so many more jobs fit on one machine: 3D stops at about 6 jobs on 64 GB, 2+1D still gains at 10.
-- **In a production:** the validation run above, with ten Colorless fragmentations per event, made 78,042 events in 57 minutes on the same Mac (10 jobs at once).
+- **In a production:** the validation run above, with ten Colorless fragmentations per event, made 78,042 events in 57 minutes on the same Mac (10 jobs at once). The 1M campaign on the same medium, 1,000,800 Au+Au events with their bulk hadrons and one fragmentation each, took 4 h 10 min on two RTX 3090s ([results](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/#results)).
 - **The 3D chain can catch up a little** with its own opt-in GPU kernel for the strings' source (`--string-gpu`: +41 / +33 / +17 % at 1 / 3 / 6 jobs on the M3 Max).
