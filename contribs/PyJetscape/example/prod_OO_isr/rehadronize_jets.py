@@ -18,9 +18,11 @@ settings (the jet_frag file's jet_hadronization_xml).
     python rehadronize_jets.py F.h5 --line "StringFlav:probStoUD = 0.25" --out F_s025.h5
                                     # other Lund settings (a scan of probStoUD), same seeds
 
---check needs the same Pythia version as the job (the file's pythia_version) and a jet_frag
-file written at full precision without a selection (no --keep-bits, --eta-max, --charged);
-it compares pid, pstat and p of every event and exits 1 on a difference.
+--check needs the same Pythia version as the job (the file's pythia_version).  The regenerated
+hadrons are stored with the file's own selection (--eta-max, --charged, positions) and precision
+(--keep-bits), as in the job, and then compared with the file's: pid, pstat and p of every event;
+exit 1 on a difference.  So files with a cut or rounding are checked too.  A few events
+(--events 0:5) are enough to show that this build reproduces a campaign's files.
 
 Output (--out): a jet_frag file (jetscape.hadrons_h5) with --n-frag samples per event (default
 one), the seeds in units/seed (sample 0's), the source file's initiators/, hadronization_input/,
@@ -181,6 +183,28 @@ def user_xml(jet_hadronization_xml, decays, lines=(), decay_level=None):
     return root
 
 
+def compare_check(hf, check_writer, check_path, checked):
+    """--check: the regenerated events, stored by check_writer with the file's selection and
+    precision, against the file's events: pid, pstat and p of sample 0, event by event.
+    Prints one line per event -> the number that differ."""
+    from jetscape.hadrons_h5 import HadronFile
+
+    check_writer.close(complete=True)
+    with HadronFile(check_path) as new:
+        n_bad = 0
+        for unit, seed, n_all, note in checked:
+            old, d = hf.sample_event(unit, 0), new.sample_event(unit, 0)
+            same = (np.array_equal(old["pid"], d["pid"])
+                    and np.array_equal(old["pstat"], d["pstat"])
+                    and np.array_equal(old["p"], d["p"]))
+            n_bad += not same
+            kept = f" ({len(d['pid'])} stored)" if len(d["pid"]) != n_all else ""
+            print(f"  unit {unit}: {n_all} hadrons{kept}, seed {seed}: "
+                  + ("same as the job" if same else
+                     f"DIFFERENT ({len(old['pid'])} in the job)") + note, flush=True)
+    return n_bad
+
+
 def resolve_decay_level(a, file_level):
     """--decay-level: --check replays the job (the file's level, legacy without one); with
     --decays off no level (the primary hadrons, below every level); else default base."""
@@ -235,11 +259,10 @@ def main(argv=None):
         if a.check:
             sys.exit(f"rehadronize_jets.py: --check: {msg}")
         print(f"rehadronize_jets.py: note -- {msg}", file=sys.stderr)
-    if a.check:
-        sel, prec = hadron_selection(a.jet_frag), hadron_precision(a.jet_frag)
-        if sel["eta_max"] is not None or sel["charged_only"] or prec["p"] is not None:
-            sys.exit(f"rehadronize_jets.py: --check needs a jet_frag file at full precision "
-                     f"without a selection (this one: {sel}, precision {prec})")
+    # --check compares like with like: the regenerated hadrons go through a HadronH5Writer
+    # with the stored file's own selection (eta_max, charged_only, positions) and precision
+    # (keep_bits), as in the job, so files with a cut or rounding are checked too
+    sel, prec = hadron_selection(a.jet_frag), hadron_precision(a.jet_frag)
     seeds = hf.units.get("seed")
     if seeds is None and a.new_seeds is None:
         sys.exit("rehadronize_jets.py: the file records no seeds (units/seed): a job before "
@@ -278,6 +301,15 @@ def main(argv=None):
         jetscape.Init()
         module = core.create_module("iColoredHadronization")
         module.Init()
+        check_writer = check_path = None
+        checked = []
+        if a.check:
+            check_path = os.path.join(workdir, "check_jet_frag.h5")
+            check_writer = HadronH5Writer(
+                check_path, tag="jet_frag", n_samples=1,
+                keep_bits=prec if any(v is not None for v in prec.values()) else None,
+                eta_max=sel["eta_max"], charged_only=sel["charged_only"],
+                positions=sel["positions"], attrs={"check_of": os.path.basename(a.jet_frag)})
         if out:
             writer = HadronH5Writer(
                 out, tag="jet_frag", n_samples=a.n_frag, initiators=hf.has_initiators,
@@ -314,14 +346,8 @@ def main(argv=None):
                     + (f", {n_fail} of {a.n_frag} sample(s) EMPTY (Pythia failed with every seed)"
                        if n_fail else ""))
             if a.check:
-                old = hf.sample_event(unit, 0)
-                same = (np.array_equal(old["pid"], d["pid"])
-                        and np.array_equal(old["pstat"], d["pstat"])
-                        and np.array_equal(old["p"], np.asarray(d["p"], dtype=np.float32)))
-                n_bad += not same
-                print(f"  unit {unit}: {len(d['pid'])} hadrons, seed {seed}: "
-                      + ("same as the job" if same else
-                         f"DIFFERENT ({len(old['pid'])} in the job)") + note, flush=True)
+                check_writer.append_unit([d], unit=unit, seed=seed)
+                checked.append((unit, seed, len(d["pid"]), note))
             else:
                 print(f"  unit {unit}: {len(d['pid'])} hadrons, seed {seed}{note}", flush=True)
             if writer is not None:
@@ -331,6 +357,8 @@ def main(argv=None):
                 writer.append_unit(frags, initiators=hf.initiators(unit), hadronization_input=inp,
                                    unit=unit, event=int(hf.units.get("event", units)[u]),
                                    seed=seed, reseeded=retries0, failed_samples=n_fail, **kw, **sc)
+        if a.check:
+            n_bad = compare_check(hf, check_writer, check_path, checked)
         jetscape.Finish()
         finished = True
     finally:
