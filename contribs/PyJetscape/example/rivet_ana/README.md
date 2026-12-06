@@ -207,8 +207,12 @@ HepMC3 files carry one (sample 0, §2). Against it the jets agree within about 1
 one-fragmentation error (mean |ΔR<sub>AA</sub>|/σ 0.7–1.3); the hadron spectra scatter more
 (1.1–1.9 on average, up to 6 for single pion bins), because a few high-weight events from the
 low windows carry each hadron bin, which one fragmentation does not average out. For hadron
-R<sub>AA</sub> use the h5 files with all fragmentations. The figure: [`compare_raa.ipynb`](compare_raa.ipynb) (inputs from
-`RIVET_JSON`, `SAME_JSON`, `TRACKED_JSON`; it writes `jet_raa_rivet_vs_auau_raa.png`).
+R<sub>AA</sub> use the h5 files with all fragmentations. The figure: [`compare_raa.ipynb`](compare_raa.ipynb), which runs on its own from
+[`results/`](results/): the merged Rivet outputs (`auau_run1.yoda`, `pp19.yoda`), their R<sub>AA</sub>
+(`raa_rivet_run1.json`), `auau_raa.py` on the same files (`auau_raa_samefiles.json`), and the
+figure (`jet_raa_rivet_vs_auau_raa.png`). `python raa_from_yoda.py results/auau_run1.yoda
+results/pp19.yoda --compare results/auau_raa_samefiles.json` redoes the check in the Rivet
+environment.
 
 Tested on the GB10 (2026-12-06):
 
