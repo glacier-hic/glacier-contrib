@@ -7,7 +7,7 @@
     than about 2 units apart are smeared into one, and no structure finer than about one unit in
     rapidity can be reproduced. Think of it as quick exploration of correlation observables,
     detector responses and parameter dependences, **not** as a production for comparisons with
-    data: for those use the full 3+1D chain. Compared with 3D at RHIC only (Au+Au 200 GeV, 0–10 % and one
+    data: for those use the full 3+1D chain ([Au+Au jets (two stages)](../run/auau-jet.md): the real wake). Compared with 3D at RHIC only (Au+Au 200 GeV, 0–10 % and one
     20–30 % case). Model results, not vetted.
 
 !!! warning "Requires js-contrib later than 1.7"

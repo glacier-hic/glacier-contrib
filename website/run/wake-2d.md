@@ -8,7 +8,7 @@
     out 15–20 % too narrow in Δy, two wakes more than about 2 units apart are smeared into one,
     and no structure finer than about one unit in rapidity can be reproduced. Use it to explore
     correlation observables, detector responses and parameter dependences quickly; for results to
-    compare with data, use the full 3+1D chain ([Au+Au jets in two stages](auau-jet.md)). Model
+    compare with data, use the full 3+1D chain ([Au+Au jets (two stages)](auau-jet.md): the real wake). Model
     results, not vetted. The comparison with 3D and its figures:
     [Wake approx. in 2+1D](../analysis/wake-2d.md) under Analyse.
 
@@ -150,7 +150,7 @@ medium for 5 jet events, one iSS sample per leg, 8 OpenMP threads alone, 5 with 
 
 | production | per jet event, one job alone | 4 jobs at once | memory per job |
 |---|---|---|---|
-| 3+1D two stages with the liquefier ([`run_prod_jet.py`](auau-jet.md): 3dMCGlauber + 3+1D MUSIC, jet leg restarted from the background's checkpoint) | 5.9 s | 3.5 s per event, **~1,000 events/h** | 5.9 GB |
+| 3+1D two stages with the liquefier, the real wake ([Au+Au jets (two stages)](auau-jet.md), `run_prod_jet.py`: 3dMCGlauber + 3+1D MUSIC, jet leg restarted from the background's checkpoint) | 5.9 s | 3.5 s per event, **~1,000 events/h** | 5.9 GB |
 | 2+1D + wake approx. (`run_prod_wake_2d.py`: background + 4 moment legs) | 1.9 s | 0.9 s per event, **~4,100 events/h** | 1.5 GB |
 | ratio | 3.1 | 3.9 | 1/4 |
 
