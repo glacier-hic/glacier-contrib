@@ -43,16 +43,19 @@ its own mass sqrt(E^2 - p^2) when that is within 10 % of the PDG mass (iSS's iso
 averaged 0.138 GeV pi0 is kept); otherwise (e.g. after keep_bits rounding) it gets the
 PDG mass with E recomputed from p, and ``out["n_mass_reset"]`` counts those.
 
-Backends: the mechanics (hand hadrons to Pythia, decay, read the products back) run on
-the ``pythia8`` Python module (PyPI ``pythia8mc``, the ``pythia`` extra; or conda's
-pythia8), so a reader-only install works on any machine.  A C++ backend in
-pyjetscape_core, used automatically where the core is installed, is planned behind the
-same interface; with the same Pythia version, seed and input order both must give the
-same output.  Only the hadrons that decay at the chosen level are handed to Pythia.
+Backends: the mechanics (hand hadrons to Pythia, decay, read the products back) run
+either in C++ (pyjetscape_core.HadronDecayer, src/bind_decays.cc, on libJetScape's
+Pythia; picked automatically where the core is importable) or on the ``pythia8`` Python
+module (PyPI ``pythia8mc``, the ``pythia`` extra; or conda's pythia8), so a reader-only
+install works on any machine.  Both take the same steps: with the same Pythia version,
+settings, seed and input order they give the same output.  Only the hadrons that decay at
+the chosen level are handed to Pythia.
 
-Cost on the pythia8 module (GB10, 5e5 hadrons of which 1.7e5 decay at "standard"):
-2.5 s with decay vertices, 1.4 s with vertices=False, i.e. 15 / 8 us per decayed hadron,
-almost all of it Python-to-Pythia calls; the C++ backend removes that.
+Cost (GB10, 5e5 hadrons of which 1.7e5 decay at "standard"): C++ backend 0.32 s with
+decay vertices, 0.27 s without (1.9 / 1.6 us per decayed hadron); pythia8 module 2.4 /
+1.4 s (14 / 8 us), almost all of it Python-to-Pythia calls.  The two backends were
+compared on 18 configurations (three levels / stable lists, with and without vertices,
+three samples): bit-identical output (tests/test_decays.py keeps checking it).
 """
 
 from __future__ import annotations
@@ -197,8 +200,45 @@ class _PythiaBackend:
         return rec_pid, rec_mother, rec_final, rec_p, rec_x / FM_TO_MM, rec_xd / FM_TO_MM
 
 
+class _CoreBackend:
+    """Decays on pyjetscape_core.HadronDecayer (C++, libJetScape's Pythia): the same
+    steps as _PythiaBackend, without a Python call per particle."""
+
+    name = "core"
+
+    def __init__(self, settings: list[str], tau0_max_mm: float, core):
+        self._d = core.HadronDecayer(list(settings), float(tau0_max_mm))
+        self.version = self._d.version
+
+    def decays(self, pid: int) -> bool:
+        return bool(self._d.decays(int(pid)))
+
+    def m0(self, pid: int) -> float:
+        return float(self._d.m0(int(pid)))
+
+    def run(self, pid, p, m, x, seed, vertices=True):
+        r = self._d.run(np.ascontiguousarray(pid, np.int32), np.ascontiguousarray(p),
+                        np.ascontiguousarray(m), np.ascontiguousarray(x), int(seed),
+                        bool(vertices))
+        r_pid, r_mot, r_fin, r_p, r_x, r_xd = r
+        return (np.asarray(r_pid, np.int32), np.asarray(r_mot, np.int64),
+                np.asarray(r_fin, bool), r_p, r_x, r_xd)
+
+
+def _core_module():
+    """pyjetscape_core when it is importable and has HadronDecayer, else None."""
+    try:
+        from . import pyjetscape_core as core
+    except ImportError:
+        return None
+    return core if hasattr(core, "HadronDecayer") else None
+
+
 class Decayer:
-    """Decays stored hadrons to a level, with history.  See the module docstring."""
+    """Decays stored hadrons to a level, with history.  See the module docstring.
+
+    backend: "auto" (the C++ core when importable, else the pythia8 module), "core",
+    "pythia8", or a module object with HadronDecayer (e.g. a core built elsewhere)."""
 
     def __init__(self, level: str = "standard", stable=(), backend: str = "auto"):
         self.level = level
@@ -208,9 +248,21 @@ class Decayer:
         self.settings = level_settings(level, stable)
         self._backend = None
         if lv.tau0_max_mm is not None:
-            if backend not in ("auto", "pythia8"):
-                raise ValueError(f"unknown backend {backend!r} (available: pythia8)")
-            self._backend = _PythiaBackend(self.settings, lv.tau0_max_mm)
+            if not isinstance(backend, str):
+                self._backend = _CoreBackend(self.settings, lv.tau0_max_mm, backend)
+            elif backend in ("auto", "core"):
+                core = _core_module()
+                if core is not None:
+                    self._backend = _CoreBackend(self.settings, lv.tau0_max_mm, core)
+                elif backend == "core":
+                    raise ImportError("backend='core' needs pyjetscape_core with "
+                                      "HadronDecayer (a build of this js-contrib version)")
+                else:
+                    self._backend = _PythiaBackend(self.settings, lv.tau0_max_mm)
+            elif backend == "pythia8":
+                self._backend = _PythiaBackend(self.settings, lv.tau0_max_mm)
+            else:
+                raise ValueError(f"unknown backend {backend!r} (auto, core, pythia8)")
         self._decays_cache: dict[int, bool] = {}
 
     @property

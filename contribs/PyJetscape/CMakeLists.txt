@@ -58,6 +58,7 @@ set(PYJETSCAPE_SOURCES
   src/bind_stages.cc
   src/bind_pipeline.cc
   src/bind_hadronization.cc
+  src/bind_decays.cc
   src/bind_hard_process.cc
   src/bind_signal_manager.cc
 )

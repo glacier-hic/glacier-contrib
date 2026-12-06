@@ -2944,6 +2944,32 @@ class HardProcess(JetScapeModuleBase):
         The hard partons as HARD_PARTON_DTYPE records (pid, E px py pz, pt, y), hardest
         first (hard_partons_numpy).
         """
+class HadronDecayer:
+    """
+    The C++ backend of jetscape.decays: decays hadrons on libJetScape's Pythia with the given
+    settings and records mothers.  Same steps as the pythia8-module backend, so the same
+    Pythia version, settings, seed and input order give the same output.  Use it through
+    jetscape.decays.Decayer, which picks it when pyjetscape_core is importable.
+    """
+    def __init__(self, settings: collections.abc.Sequence[str], tau0_max_mm: typing.SupportsFloat) -> None:
+        ...
+    def decays(self, pid: typing.SupportsInt) -> bool:
+        """
+        Whether Pythia decays this species under the settings and tau0 cut
+        """
+    def m0(self, pid: typing.SupportsInt) -> float:
+        """
+        Pythia's nominal mass [GeV]
+        """
+    def run(self, pid: typing.Annotated[numpy.typing.ArrayLike, numpy.int32], p: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], m: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], x: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], seed: typing.SupportsInt, vertices: bool = True) -> tuple:
+        """
+        Decay the rows (all must decay): returns (pid, mother, final, p, x, x_decay) for the record, inputs first; x, x_decay in fm, None without vertices
+        """
+    @property
+    def version(self) -> float:
+        """
+        Pythia's version number (8.312 ...)
+        """
 class Hadronization(JetScapeModuleBase):
     """
             A jet hadronization task: the container a HadronizationManager runs (Add()

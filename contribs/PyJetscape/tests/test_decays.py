@@ -156,7 +156,7 @@ def test_decay_vertices(standard):
 
 def test_info_records_backend_and_version(standard):
     info = standard.info()
-    assert info["decay_backend"] == "pythia8"
+    assert info["decay_backend"] in ("core", "pythia8")  # auto: core when importable
     assert info["decay_pythia_version"] is not None
     assert info["decay_level"] == "standard" and info["decay_tested"]
 
@@ -168,3 +168,27 @@ def test_without_vertices_same_particles_positions_from_input(standard):
     np.testing.assert_allclose(f["p"].sum(0), p.sum(0), rtol=1e-9, atol=1e-9)
     np.testing.assert_array_equal(f["x"], x[f["origin"]])
     assert np.isnan(d["x_decay"]).all()
+
+
+def test_core_backend_matches_pythia8_module():
+    """The C++ backend (pyjetscape_core.HadronDecayer) and the pythia8 module take the same
+    steps, so with the same Pythia version, seed and input order the output is identical.
+    Skipped where the installed core has no HadronDecayer (older builds)."""
+    from jetscape.decays import _core_module
+    core = _core_module()
+    if core is None:
+        pytest.skip("pyjetscape_core without HadronDecayer")
+    py = Decayer("standard", backend="pythia8")
+    cc = Decayer("standard", backend="core")
+    if cc.pythia_version != py.pythia_version:
+        pytest.skip(f"Pythia versions differ: core {cc.pythia_version}, "
+                    f"module {py.pythia_version}")
+    pid, p, x = _hadrons([111] * 300 + [221] * 100 + [3212] * 50 + [311] * 100 + [211] * 200,
+                         seed=21)
+    pstat = np.where(np.arange(len(pid)) % 7 == 0, -1, 11)
+    for vertices in (True, False):
+        a = py.decay(pid, p, x=x, pstat=pstat, seed=22, vertices=vertices)
+        b = cc.decay(pid, p, x=x, pstat=pstat, seed=22, vertices=vertices)
+        for part in ("final", "decayed"):
+            for k in a[part]:
+                np.testing.assert_array_equal(a[part][k], b[part][k], err_msg=f"{part}/{k}")
