@@ -55,8 +55,8 @@ their surfaces agree, and the weighted differences are far less noisy.
 
 Needs X-SCAPE with the liquefier's 2D mode and the per-leg droplet weights
 (XSCAPE_LIQUEFIER_DROPLET_WEIGHT, MpiMusic.set_droplet_weight) and iSS with
-decay_vertex_at_production: js-contrib later than 1.7 and its X-SCAPE contrib (until merged: the
-branches wake_in_2d).
+decay_vertex_at_production: js-contrib later than 1.7 and X-SCAPE contrib from e2776513 on
+(X-SCAPE #202).
 """
 
 from __future__ import annotations
@@ -571,7 +571,7 @@ def main(argv=None) -> int:
                  "(MpiMusic.set_eta_moment_solver)")
     if not hasattr(core.MpiMusic, "set_droplet_weight"):
         sys.exit("run_prod_wake_2d.py: this X-SCAPE has no per-leg droplet weights "
-                 "(MpiMusic.set_droplet_weight, branch wake_in_2d)")
+                 "(MpiMusic.set_droplet_weight: X-SCAPE contrib from e2776513 on)")
 
     provenance = {
         "prod": "PyJetscape/example/prod_AuAu_0_10_jet/run_prod_wake_2d.py",

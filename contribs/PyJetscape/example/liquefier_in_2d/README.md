@@ -7,8 +7,8 @@ Model results, not vetted.
 Method and plan: the Claude Doc "Plan: the liquefier wake in 2+1D hydro with an eta response"
 (<https://claude.ai/artifact/TsV3brbr42XVC4PnbG16Yt>) and `docs/Plans/PLAN_wake_2d.md`. The
 production driver is `../prod_AuAu_0_10_jet/run_prod_wake_2d.py`, the analysis side
-`jetscape.wake2d`. Requires js-contrib later than 1.7 (until merged: the branches `wake_in_2d` of
-X-SCAPE, jhputschke/iSS and js-contrib).
+`jetscape.wake2d`. Requires js-contrib later than 1.7 and X-SCAPE `contrib` from e2776513 on (X-SCAPE #202,
+js-contrib #97).
 
 ## What is compared
 
@@ -84,7 +84,7 @@ test the projection and the rebuild, not the finite rapidity plateau of a real R
 
 ```bash
 conda activate js_fno
-export JETSCAPE_BUILD=<X-SCAPE wake_in_2d build> XSCAPE=<its source tree>
+export JETSCAPE_BUILD=<X-SCAPE contrib build> XSCAPE=<its source tree>
 CASES=gluon20_y0 NEV=2 OVERSAMPLE=5 OUT=/tmp/l2d ./make_data.sh     # pilot (~3 min)
 OUT=/data/liquefier_in_2d ./make_data.sh                            # every case (~2.3 h)
 STAGE=figs OUT=/data/liquefier_in_2d ./make_data.sh                 # only the figures
