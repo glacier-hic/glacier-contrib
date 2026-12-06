@@ -293,7 +293,7 @@ nav:
       - "Rapid: 2+1D hydro": run/rapid-2d.md
       - "Wake approx. in 2+1D": run/wake-2d.md
       - Au+Au jets (one stage): run/auau-one-stage.md
-      - Au+Au jets (two stages): run/auau-jet.md
+      - "Au+Au jets (two stages): the real wake": run/auau-jet.md
       - O+O with ISR: run/oo-isr.md
       - Z+jet and other systems: run/zjet-other.md
       - Extra hard scatterings, O+O and Ne+Ne: run/extra-hard.md

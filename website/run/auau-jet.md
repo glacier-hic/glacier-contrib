@@ -1,4 +1,4 @@
-# Au+Au jets in two stages
+# Au+Au jets in two stages: the real wake
 
 `prod_AuAu_0_10_jet` is the main production: 0–10 % Au+Au collisions at 200 GeV (3D
 MC-Glauber strings, MUSIC on the GPU) with a hard jet whose energy loss feeds back into the
