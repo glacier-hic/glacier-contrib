@@ -407,6 +407,25 @@ def bulk_seed(seed: int, hydro_event: int, b: int = 0) -> int:
     return int.from_bytes(h[:4], "little") % 2147483646 + 1
 
 
+#: 3dMCGlauber's per-event summary in the working directory (Npart, Ncoll, strings, b)
+GLAUBER_SUMMARY = "events_summary.dat"
+
+
+def glauber_record() -> dict:
+    """The current medium's 3dMCGlauber numbers (the last row of events_summary.dat): b [fm],
+    N_coll and N_part, for the event record and the HepMC3 heavy-ion record.  Always the same
+    keys, -1 where there is no summary (TRENTo, the 2+1D chain), so the columns never change."""
+    out = {"glauber_b": -1.0, "glauber_ncoll": -1, "glauber_npart": -1}
+    try:
+        with open(GLAUBER_SUMMARY) as fh:
+            rows = [ln.split() for ln in fh if ln.strip() and not ln.startswith("#")]
+        _, npart, ncoll, _, b = rows[-1][:5]
+        out.update(glauber_b=float(b), glauber_ncoll=int(ncoll), glauber_npart=int(npart))
+    except (OSError, IndexError, ValueError):
+        pass
+    return out
+
+
 def split_samples(bulk, n):
     """soft_hadrons_numpy's dict (sample_counts) -> a list of n per-sample dicts."""
     import numpy as np
@@ -671,6 +690,7 @@ def main() -> int:
                                     hydro_event=i // a.reuse, n_cells=n_cells)
                 n_bulk_had += sum(len(b["pid"]) for b in bs)
             d = rj.pthat_diag(gun, a.trigger_kind)
+            d.update(glauber_record())                  # the medium this jet ran in (reuse: its hydro event)
             if bwriter is not None:
                 d.update(bg_unit=i, n_cells_bg=n_cells)
             partons = np.asarray(mgr.final_partons_numpy(), dtype=np.float64).reshape(

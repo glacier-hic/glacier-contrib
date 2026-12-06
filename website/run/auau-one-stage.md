@@ -130,7 +130,7 @@ python run_prod_jet_single.py --events 1 --seed 1 --dry-run     # check the XML,
 
 | file | what | unit |
 |---|---|---|
-| `<stem>_hadrons_jet_frag.h5` | the jet's hadrons (`--n-frag` samples per event), the holes' hadrons with pstat −1, `partons/` (the final partons with the holes, for the hole subtraction and for hadronizing again), `initiators/`, and the event record `units/` (p̂<sub>T</sub>, window, the hardest partons' rapidities, the MUSIC event); the windows' cross sections and acceptances as attributes | jet event |
+| `<stem>_hadrons_jet_frag.h5` | the jet's hadrons (`--n-frag` samples per event), the holes' hadrons with pstat −1, `partons/` (the final partons with the holes, for the hole subtraction and for hadronizing again), `initiators/`, and the event record `units/` (p̂<sub>T</sub>, window, the hardest partons' rapidities, the MUSIC event, and the medium's 3dMCGlauber b, N<sub>coll</sub>, N<sub>part</sub> as `glauber_b`, `glauber_ncoll`, `glauber_npart`; −1 for TRENTo media); the windows' cross sections and acceptances as attributes | jet event |
 | `<stem>_hadrons_bulk_bg.h5` | the medium's bulk hadrons (iSS), `--bulk-oversample` samples per jet event; `units/bg_unit` in the jet file pairs the two files in `HadronFileReader` | jet event |
 | `<stem>.json`, `<stem>.xml` | the job's summary (events, reuse, holes per event, wall time, file identifier) and the job XML that ran | job |
 
