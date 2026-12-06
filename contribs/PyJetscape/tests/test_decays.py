@@ -18,7 +18,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
-pytest.importorskip("pythia8")
+try:  # conda-forge's pythia8, or PyPI's pythia8mc (the same bindings)
+    import pythia8  # noqa: F401
+except ImportError:
+    pytest.importorskip("pythia8mc")
 
 from jetscape.decays import LEVELS, TESTED_LEVELS, Decayer, decay_seed  # noqa: E402
 

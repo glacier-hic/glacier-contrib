@@ -45,8 +45,8 @@ PDG mass with E recomputed from p, and ``out["n_mass_reset"]`` counts those.
 
 Backends: the mechanics (hand hadrons to Pythia, decay, read the products back) run
 either in C++ (pyjetscape_core.HadronDecayer, src/bind_decays.cc, on libJetScape's
-Pythia; picked automatically where the core is importable) or on the ``pythia8`` Python
-module (PyPI ``pythia8mc``, the ``pythia`` extra; or conda's pythia8), so a reader-only
+Pythia; picked automatically where the core is importable) or on Pythia's Python module
+(conda's ``pythia8``, or PyPI's ``pythia8mc``, the ``pythia`` extra), so a reader-only
 install works on any machine.  Both take the same steps: with the same Pythia version,
 settings, seed and input order they give the same output.  Only the hadrons that decay at
 the chosen level are handed to Pythia.
@@ -123,6 +123,17 @@ def _level(level: str) -> _Level:
         raise ValueError(f"unknown decay level {level!r}; known: {', '.join(LEVELS)}") from None
 
 
+def _pythia_module():
+    """Pythia's Python module: conda-forge's pythia8, else PyPI's pythia8mc (the same
+    bindings under another name), else None."""
+    for name in ("pythia8", "pythia8mc"):
+        try:
+            return __import__(name)
+        except ImportError:
+            continue
+    return None
+
+
 class _PythiaBackend:
     """Decays on the pythia8 Python module: one Pythia instance, decays only."""
 
@@ -130,11 +141,11 @@ class _PythiaBackend:
 
     def __init__(self, settings: list[str], tau0_max_mm: float):
         self._tau0_max = tau0_max_mm
-        try:
-            import pythia8
-        except ImportError as e:  # pragma: no cover - environment dependent
-            raise ImportError("jetscape.decays needs the pythia8 module: pip install "
-                              "pythia8mc (the 'pythia' extra) or conda's pythia8") from e
+        pythia8 = _pythia_module()
+        if pythia8 is None:  # pragma: no cover - environment dependent
+            raise ImportError("jetscape.decays needs Pythia's Python module: pip install "
+                              "pythia8mc (the 'pythia' extra; imports as pythia8mc) or "
+                              "conda's pythia8 (imports as pythia8)")
         self._py = pythia8.Pythia("", False)
         for s in settings:
             if not self._py.readString(s):
