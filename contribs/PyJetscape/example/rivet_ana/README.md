@@ -164,9 +164,13 @@ python merge_pthat_windows.py merged.yoda a/*_pthat*.yoda b/*_pthat*.yoda
 - **Stock analyses do not subtract holes.** Rivet's projections (`FinalState`,
   `ChargedFinalState`, jets) take status 1 only, so hole hadrons (120) and hole partons (3) are
   left out, not subtracted. `XSCAPE_HEPMC_TEST` only counts them. `XSCAPE_AUAU_RAA` subtracts
-  the hole hadrons (Colorless's negative pass, §7). Hole partons (status 3: iColored, whose holes
-  are not hadronized) need a parton-level subtraction, as JEWEL's constituent subtraction does;
-  that projection is planned.
+  the hole hadrons (Colorless's negative pass, §7): the validated route, and the one for physics
+  now. Hole partons (status 3: iColored, whose holes are not hadronized) need a parton-level
+  subtraction, which is a follow-up: the hole partons and the copies of their colour partners are
+  stored (`partons/`, `hadronization_input/`), and `analysis/OO-RHIC/oo_analysis_rhic.py`
+  subtracts both (charged jets with a charged fraction of 2/3), but the converter writes only the
+  holes as status 3 so far, not the partner copies, and `XSCAPE_AUAU_RAA` has no parton-level
+  option yet.
 - **Statistical errors** are Rivet's: every particle an independent entry, not the per-event
   (or per-medium, with hydro reuse) errors of `auau_raa.py`. The central values are the same.
 - **p+p and jet-only files** have no heavy-ion record: `HepMCHeavyIon` warns and returns −1,
