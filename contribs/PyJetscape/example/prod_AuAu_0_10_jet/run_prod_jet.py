@@ -325,6 +325,9 @@ def parse_args() -> argparse.Namespace:
     h.add_argument("--hadronize-seed", type=int, default=None, dest="hadronize_seed",
                    help="base seed of the hadronization (hadronize.py --seed; default 1); "
                         "every unit's seed derives from it and this job's file uuid")
+    # --file-uuid: also without --hadrons-only (the particlize file's file_uuid, which
+    # hadronize.py's seeds derive from)
+    rp.add_file_uuid_arg(h)
     h.add_argument("--oversample", type=int, default=None,
                    help="iSS samples per jet event (default 1)")
     h.add_argument("--oversample-bg", default=None, dest="oversample_bg",
@@ -1767,6 +1770,17 @@ def main() -> int:
     if a.hadrons_only:
         print(f"  output   {stem}_hadrons_{{{','.join(hadron_tags(a))}}}.h5"
               + (" + *_primary.h5" if a.keep_primaries_n > 0 else ""))
+    file_uuid, uuid_reuse = None, {}
+    if out_particlize or a.hadrons_only:
+        outs = ([out_particlize, stem + ".json"]
+                + ([f"{stem}_hadrons_{t}.h5" for t in hadron_tags(a)] if a.hadrons_only else [])
+                + ([out_h5] if not a.particlize_only else []))
+        file_uuid, uuid_reuse = rp.resolve_file_uuid(a, outs, "run_prod_jet.py")
+        if uuid_reuse:
+            print(f"  file id  {file_uuid} (reused, from {uuid_reuse['file_uuid_from']})")
+    elif a.file_uuid:
+        sys.exit("run_prod_jet.py: --file-uuid seeds the hadronization: it needs a particlize "
+                 "file (--write-particlize) or --hadrons-only")
     if a.hadrons_only or a.validate_inline:
         print(f"  hadrons  {a.hadronize_xml}"
               + (f", eCMforHadronization {a.ecm:g} (the collision's)" if a.ecm else ""))
@@ -1846,7 +1860,8 @@ def main() -> int:
         pwriter = ParticlizeH5Writer(
             out_particlize, legs=particlize_legs(a), bg_id=BG_ID, jet_id=JET_ID,
             T_fo=provenance["T_fo"], pair_file=None if a.particlize_only else out_h5,
-            extra_attrs={k: v for k, v in provenance.items() if k != "T_fo"},
+            extra_attrs={**{k: v for k, v in provenance.items() if k != "T_fo"},
+                         "file_uuid": file_uuid, **uuid_reuse},
             verbose=True, sink=records.append if a.hadrons_only else None,
             extra_hard=a.extra_hard)
 
@@ -2040,6 +2055,8 @@ def main() -> int:
         summary.update(pthat_bins=windows["pthat_bins"].tolist(), jets_per_bin=a.jets_per_bin,
                        pthat_bin_sigma_gen_mb=list(windows["pthat_bin_sigma_gen"]),
                        pthat_bin_seeds=[int(x) for x in windows["pthat_bin_seeds"]])
+    if file_uuid is not None:
+        summary.update(file_uuid=file_uuid, **uuid_reuse)
     with open(os.path.splitext(out_h5)[0] + ".json", "w") as f:
         json.dump(summary, f, indent=1)
     print("prod_AuAu_0_10_jet:", json.dumps(summary))

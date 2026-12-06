@@ -180,6 +180,55 @@ def seed_provenance(a) -> dict:
             "prod_campaign": a.campaign or "", "prod_index": a.index}
 
 
+def add_file_uuid_arg(group) -> None:
+    """--file-uuid: the job's file identifier (every production driver that hadronizes)."""
+    group.add_argument("--file-uuid", default=None, dest="file_uuid", metavar="UUID|FILE",
+                       help="the job's file identifier, which seeds the hadronization (iSS, "
+                            "Colorless; default: a new random one per job): a UUID, or a "
+                            "stored hadron file (its source_uuid) or particlize file (its "
+                            "file_uuid).  With the same --seed, --hadronize-seed and settings "
+                            "the job then repeats that job's files bit for bit (in the same "
+                            "build environment).  Refuses to overwrite an existing output; "
+                            "recorded as file_uuid_reused in the files and the .json")
+
+
+def resolve_file_uuid(a, outputs, prog):
+    """--file-uuid -> (file uuid, attributes recording the reuse); a new uuid4 without it.
+    Refuses an output that exists already, and a stored file made with another
+    --hadronize-seed."""
+    import uuid as uuidlib
+
+    if getattr(a, "file_uuid", None) is None:
+        return str(uuidlib.uuid4()), {}
+    v, src = a.file_uuid, "given"
+    if os.path.isfile(v):
+        import h5py
+        with h5py.File(v, "r") as f:
+            u = f.attrs.get("source_uuid")      # a hadron file
+            if u is None:
+                u = f.attrs.get("file_uuid")    # a particlize file
+            bs = f.attrs.get("base_seed")
+        if u is None:
+            sys.exit(f"{prog}: --file-uuid {v}: the file has neither a source_uuid nor a "
+                     "file_uuid attribute")
+        u = u if isinstance(u, str) else u.decode()
+        hs = getattr(a, "hadronize_seed", None)
+        if bs is not None and hs is not None and int(bs) != int(hs):
+            sys.exit(f"{prog}: --file-uuid {v}: made with --hadronize-seed {int(bs)}, this job "
+                     f"has {hs}")
+        v, src = u, os.path.basename(a.file_uuid)
+    try:
+        u = str(uuidlib.UUID(v))
+    except ValueError:
+        sys.exit(f"{prog}: --file-uuid {a.file_uuid!r}: neither a UUID nor a hadron or "
+                 "particlize file")
+    there = [p for p in outputs if p and os.path.exists(p)]
+    if there:
+        sys.exit(f"{prog}: --file-uuid: refusing to overwrite {', '.join(there)} (a reused "
+                 "identifier must not replace the file it came from; give another --outdir)")
+    return u, {"file_uuid_reused": True, "file_uuid_from": src}
+
+
 def add_workdir_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--workdir", default=None,
                    help="this job's working directory (default: OUTDIR/work/<output name>)")
