@@ -131,3 +131,35 @@ def test_a_pid_list_keeps_those_species(tmp_path):
     path = _write(tmp_path / "p.h5", "bulk_bg", [1], [61])
     h = Hadrons.from_h5(path, decay_to=[111])
     assert (np.abs(h.pid) == 111).any() and not (np.abs(h.pid) == 221).any()
+
+
+def test_per_file_type_levels(tmp_path):
+    """decay_to as a dict: the jet fragments decayed, the bulk as stored (decay_for)."""
+    from jetscape.hadrons_h5 import HadronFileReader, decay_for, decay_levels
+
+    stem = tmp_path / "e"
+    _write(f"{stem}_hadrons_bulk_jet.h5", "bulk_jet", [1], [31])
+    _write(f"{stem}_hadrons_jet_frag.h5", "jet_frag", [1], [41])
+    mixed = {"jet_frag": "standard", "bulk_jet": "base"}
+    with JetEvents(bulk_jet=f"{stem}_hadrons_bulk_jet.h5",
+                   jet_frag=f"{stem}_hadrons_jet_frag.h5", decay_to=mixed) as je:
+        ev = je.jet_event(0, 0)
+        bulk, frag = ev["origin"] == 0, ev["origin"] == 1
+        assert np.isin(np.abs(ev["pid"][bulk]), [111, 221]).any()      # bulk as stored
+        assert not np.isin(np.abs(ev["pid"][frag]), [111, 221, 3212, 311]).any()
+        assert (ev["parent"][bulk] == -1).all() and (ev["parent"][frag] >= 0).any()
+        assert set(ev["decayed_origin"]) <= {1}
+    # the same as decaying each file on its own
+    a = HadronFile(f"{stem}_hadrons_jet_frag.h5", decay_to="standard").sample_event(0, 0)
+    b = HadronFile(f"{stem}_hadrons_jet_frag.h5", decay_to=mixed).sample_event(0, 0)
+    np.testing.assert_array_equal(a["p"], b["p"])
+    # "default" covers the types not named; a base file whose type has no entry is refused
+    assert decay_for({"default": "standard", "bulk_bg": "base"}, "jet_frag") == "standard"
+    assert decay_levels({"default": "standard", "bulk_bg": "base"}, ("bulk_bg", "jet_frag")) == \
+        {"bulk_bg": "base", "jet_frag": "standard"}
+    with pytest.raises(ValueError, match="base decay level"):
+        HadronFile(f"{stem}_hadrons_bulk_jet.h5", decay_to={"jet_frag": "standard"})
+    with pytest.raises(ValueError, match="unknown file type"):
+        HadronFile(f"{stem}_hadrons_jet_frag.h5", decay_to={"jetfrag": "standard"})
+    h = Hadrons.from_h5(f"{stem}_hadrons_bulk_jet.h5", decay_to=mixed)
+    assert np.isin(np.abs(h.pid), [111]).any() and h.decay_info is None

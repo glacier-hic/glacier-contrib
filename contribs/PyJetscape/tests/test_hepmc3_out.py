@@ -138,3 +138,26 @@ def test_pthat_tag_names_the_window():
     from jetscape.hepmc3_out import pthat_tag
 
     assert pthat_tag((7.0, 9.0)) == "pthat7-9" and pthat_tag((5.5, 7)) == "pthat5.5-7"
+
+
+
+def test_convert_refuses_mixed_decay_levels(tmp_path):
+    """Per-type decay levels are a reader option; a HepMC3 file is one final state."""
+    from jetscape.hadrons_h5 import HadronH5Writer
+    from jetscape.hepmc3_out import convert
+
+    stem = tmp_path / "j_seed1"
+    rng = np.random.default_rng(1)
+    for tag, seed in (("bulk_bg", 5), ("jet_frag", 6)):
+        w = HadronH5Writer(f"{stem}_hadrons_{tag}.h5", tag=tag, n_samples=1,
+                           attrs={"source": "x", "decay_level": "base", "hadrons_only": True})
+        w.append_unit([_sample(rng, 20)], unit=0, event=0, seed=seed,
+                      **({"bg_unit": 0} if tag == "jet_frag" else {}))
+        w.close(complete=True)
+    mixed = {"jet_frag": "standard", "bulk_bg": "base"}
+    with pytest.raises(ValueError, match="one decay level"):
+        convert(str(stem), str(tmp_path / "x.hepmc"), decay_to=mixed)
+    # without the bulk only the jet's level counts
+    out = convert(str(stem), str(tmp_path / "y.hepmc"), decay_to=mixed, bulk=False)
+    problems, _ = check_event(next(iter(pyhepmc.open(out[0]))))
+    assert problems == []

@@ -371,6 +371,13 @@ def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=N
 
     reader = HadronFileReader(source, decay_to=decay_to)
     try:
+        if isinstance(decay_to, dict):
+            levels = reader.decay_levels()
+            used = {repr(v) for t, v in levels.items() if bulk or t not in ("bulk_jet", "bulk_bg")}
+            if len(used) > 1:
+                raise ValueError(f"convert: one decay level for every file type, not {levels}: a "
+                                 "HepMC3 event is one final state (per-type levels are a reader "
+                                 "option for analyses on the h5 files)")
         g = reader.events(events)
         g_all = g
         if parton_ymax is not None:

@@ -69,6 +69,15 @@ later.  Sample k of a unit there is the undecayed form of sample k of the same u
 without a selection (SMASH needs every hadron, its position and its mass from E^2 - p^2).
 The ``decayed`` attribute tells the two apart.
 
+Decay levels.  Files with ``decay_level`` "base" keep pi0, eta, Sigma0 and K0 undecayed; every
+reader then needs ``decay_to`` (check_decay_to): "standard" (stable at c*tau > 10 mm), "base"
+(as stored), a preset or a pid list; the decays are done when reading, with mother links
+(decay_sample).  ``decay_to`` may also be a dict per file type, e.g.
+``{"jet_frag": "standard", "bulk_jet": "base", "bulk_bg": "base"}`` (decay_for; "default" for
+the types not named): for charged-hadron or wake observables it keeps the bulk legs as stored
+(fast, the full paired-error gain of correlated sampling) while the jets are decayed.  Mixed
+levels are wrong for photon or pi0 observables, and the HepMC3 converter refuses them.
+
 ``p`` and ``x`` are full float32 unless the writer was given ``keep_bits``: then they are
 rounded to that many mantissa bits (``keep_mantissa_bits`` / ``max_rel_error`` on the
 dataset, :func:`hadron_precision` reads them back); pid, pstat and the offsets are always
@@ -262,6 +271,27 @@ def hadron_eta_max(f):
 
 
 # ── decays when reading (decay-history plan, step 4a) ──────────────────────────────
+def decay_for(decay_to, tag):
+    """The decay level for the file type ``tag``: ``decay_to`` itself, or, for a dict, its entry
+    for ``tag``.  A dict gives each file type its own level, e.g.
+    ``{"jet_frag": "standard", "bulk_jet": "base", "bulk_bg": "base"}`` (keys from TAGS, and
+    "default" for the types not named; a type with no entry is read as stored, which a
+    base-level file refuses).  Mixing levels is an analyst's choice: fine for charged-hadron
+    and charged-jet observables, wrong for photons or pi0, where every part must be decayed."""
+    if isinstance(decay_to, dict):
+        bad = set(decay_to) - set(TAGS) - {"default"}
+        if bad:
+            raise ValueError(f"decay_to: unknown file type(s) {sorted(bad)}; the keys are "
+                             f"{', '.join(TAGS)} and 'default'")
+        return decay_to.get(tag, decay_to.get("default"))
+    return decay_to
+
+
+def decay_levels(decay_to, tags=TAGS):
+    """{tag: level} of ``decay_to`` for the file types ``tags`` (None: as stored)."""
+    return {t: decay_for(decay_to, t) for t in tags}
+
+
 def check_decay_to(path, attrs, decay_to):
     """A file stored at the base decay level (``decay_level`` "base": pi0, eta, Sigma0 and K0
     undecayed) needs ``decay_to``: ValueError without it.  ``decay_to``: None (as stored;
@@ -271,6 +301,8 @@ def check_decay_to(path, attrs, decay_to):
     ``"standard"``."""
     from .decays import LEVELS
 
+    tag = str(attrs.get("tag", ""))
+    decay_to = decay_for(decay_to, tag)
     if decay_to is None:
         if str(attrs.get("decay_level", "")) == "base":
             raise ValueError(f"{os.path.basename(str(path))} is stored at the base decay level "
@@ -337,7 +369,11 @@ def decay_sample(ev, decay_to, *, unit_seed, k, tag):
     parent: the hadrons that decayed).  None: ``ev`` as it is; "base": as stored, empty
     history.  Seed: jetscape.decays.decay_seed(unit_seed, k, decay_stream(tag)), every hadron
     its own (decays.hadron_seeds), so a re-read and the HepMC3 converter give the same
-    decays.  Decay vertices only when the file stores positions."""
+    decays.  Decay vertices only when the file stores positions.  A dict (per file type,
+    :func:`decay_for`) gives this sample the level of ``tag``; a type it does not name is
+    read as stored, with an empty history."""
+    if isinstance(decay_to, dict):
+        decay_to = decay_for(decay_to, tag) or "base"
     if decay_to is None:
         return ev
     n = len(ev["pid"])
@@ -772,7 +808,7 @@ class Hadrons:
         their rows are read from disk).  ``decay_to``: decay the hadrons when reading
         (:func:`decay_sample`; required for base-level files, :func:`check_decay_to`); the
         decayed hadrons and the links are then in ``decayed``, ``decayed_offsets`` and
-        ``parent``."""
+        ``parent``.  A dict {file type: level} picks this file's level (:func:`decay_for`)."""
         import h5py
 
         from . import h5_compression  # noqa: F401  (Blosc filter)
@@ -797,8 +833,10 @@ class Hadrons:
     def decayed_to(self, decay_to):
         """These hadrons decayed to ``decay_to``, sample by sample (:func:`decay_sample`;
         the seeds from ``units/seed``): a new Hadrons with the final hadrons and the
-        decayed ones in ``decayed``."""
+        decayed ones in ``decayed``.  A dict: the level of this file's type (decay_for)."""
         tag = self.attrs.get("tag", "")
+        if isinstance(decay_to, dict):
+            decay_to = decay_for(decay_to, tag) or "base"
         parts, dparts, so, dso = [], [], [0], [0]
         for u in range(self.n_units):
             seed = unit_decay_seed(self.units, u)
@@ -907,7 +945,8 @@ class HadronFile:
             raise ValueError(f"{self.path}: not a {FORMAT} file")
         self.attrs = dict(self.f.attrs)
         check_decay_to(self.path, self.attrs, decay_to)
-        #: sample_event decays to this (decay_sample); None: as stored
+        #: sample_event decays to this (decay_sample; a dict: this file type's entry,
+        #: decay_for); None: as stored
         self.decay_to = decay_to
         self.tag = str(self.attrs.get("tag", ""))
         g = self.f["hadrons"]
@@ -1482,6 +1521,11 @@ class HadronFileReader:
     ``lambda ev, info: (ev.eta, ev.phi, ev.pt)``) to get the single pass for them too;
     ``True`` forces the per-event evaluation.  Both give the same result.
     """
+
+    def decay_levels(self):
+        """{file type: decay level} this reader applies (None: as stored); with a per-type
+        ``decay_to`` dict the levels differ between the types."""
+        return decay_levels(self.decay_to, self.tags())
 
     def __init__(self, source, *, check_uuid=True, decay_to=None):
         #: decay the hadrons when reading (decay_sample; required for base-level files)
