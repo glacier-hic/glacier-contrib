@@ -62,6 +62,23 @@ streaming (which ends at 1.46 fm/c), while run 1 started at MUSIC's τ<sub>0</su
 up to v1.6); and the 2D tune is provisional (`bulk_2d_vs_3d/`: 0.95 × PHOBOS at |η| < 1, 3D 1.03).
 `--n-frag 10` gives the ten Colorless fragmentations per event that run 1's stored partons got afterwards.
 
+**The 1M 2+1D campaign** (`/data/AuAu-RHIC_0_10_1M`, made by its own `run_campaign.sh`, with
+1,000,800 Au+Au events and a 2.25M-event p+p reference in nine windows), analysed with:
+
+```bash
+python auau_raa.py --medium 2d --tag 1m_2d -j 32 \
+  --auau-glob '/data/AuAu-RHIC_0_10_1M/auau/gpu*/single_jet_seed*_hadrons_jet_frag.h5' \
+  --pp-glob '/data/AuAu-RHIC_0_10_1M/pp/vacuum_jet_seed*_hadrons_jet_frag.h5'   # -> results/auau_raa_1m_2d.json, ~2 min
+# the same events with 10 fragmentations (run_campaign.sh rehad: prod_OO_isr/rehadronize_colorless.py
+# --n-frag 10 --eta-max 1.5 on every job's stored partons, ~45 min on 44 cores, 40 GB):
+python auau_raa.py --medium 2d --tag 1m_2d_nf10 -j 16 \
+  --auau-glob '/data/AuAu-RHIC_0_10_1M/rehad_nfrag10/auau/single_jet_seed*_hadrons_jet_frag.h5' \
+  --pp-glob '/data/AuAu-RHIC_0_10_1M/rehad_nfrag10/pp/vacuum_jet_seed*_hadrons_jet_frag.h5'  # -> results/auau_raa_1m_2d_nf10.json, ~25 min
+```
+
+With 10 fragmentations a p+p file of 22,500 events needs ~3.4 GB per worker (4.4 GB under load), the
+Au+Au files ~0.4 GB: `-j 40` ran out of the 125 GB in the p+p phase, `-j 16` peaked at ~64 GB.
+
 **The tracked results.** `results/auau_raa_run1.json`, `results/pp_ref_check.json` and the outputs of
 `auau_validation.ipynb` (its figures) are from the stored samples with **10 Colorless fragmentations per
 event**: run 1 (78,042 Au+Au events, 323 jobs, made 26–27 November 2026 on the GB10) and PP19 (8 × 20k events,
@@ -220,6 +237,49 @@ holes subtracted at hadron level; the stored samples above.
   PHENIX's π⁰ (about 0.2) by about 0.1. Not a like-for-like comparison of the media: this energy loss starts
   at 0.6 fm/c, inside free streaming, run 1's at 0.40 fm/c (see "Running"); the 2D tune is provisional and
   its multiplicity at |η| < 1 is 0.95 × PHOBOS against 3D's 1.03 (`bulk_2d_vs_3d/`).
+- **The 1M 2+1D campaign**, drawn twice in Figures 1 and 2:
+  - cyan triangles: `results/auau_raa_1m_2d.json`, the jobs' own single fragmentation;
+  - magenta diamonds: `results/auau_raa_1m_2d_nf10.json`, the same events fragmented 10 times.
+
+  Figure 2b compares their statistical errors.
+  - **Sample:** 1,000,800 Au+Au events in 1,112 jobs and 2,250,000 p+p events in 100 jobs, made
+    5 December 2026 on the 2 × RTX 3090 box in 4 h 10 min. The campaign's folder and script, with
+    every setting, are in `/data/AuAu-RHIC_0_10_1M` (README, `run_campaign.sh`).
+  - **Settings:**
+    - `config/AuAu_SIMS_2d_AA22_v2.xml`: the corrected TRENTo k and d<sub>min</sub>; at 0–10 % this is
+      within the errors of v1.
+    - The same energy loss (from 0.6 fm/c) and hadronization as run 1.
+    - Nine windows (5–7 … 30–40, 40–80 GeV) with 111,200 events each, and reuse 18.
+    - Its own p+p reference in the same windows: PP19's settings, with the parton cut in the jobs.
+    - **One** Colorless fragmentation per event in the jobs; the bulk is in the jobs' files too.
+    - Then **10 fragmentations** per event, Au+Au and p+p, from the stored partons (`run_campaign.sh
+      rehad`, 5 December 2026). This is no new hydro or energy loss: the same events, with new
+      fragmentation seeds.
+  - **Agreement:** every observable agrees with the 2+1D run 1 within the errors.
+  - **With 10 fragmentations** (magenta):
+    - Pions (|η| < 0.35) rise smoothly from 0.26 to 0.33 between 5 and 20 GeV (± 0.008–0.020).
+    - (h⁺+h⁻)/2 rises from 0.27 to 0.32 (± 0.005–0.008).
+    - Charged jets (STAR's definition) rise from 0.19 to 0.35 for R = 0.2 and from 0.11 to 0.33 for
+      R = 0.4 between 8 and 30 GeV (± 0.002–0.006).
+    - Full jets R = 0.4 rise from 0.28 to 0.36 between 10 and 50 GeV (± 0.003–0.008).
+    - Pions are still about 0.08 above PHENIX's π⁰, and the hadrons at or above STAR's points.
+  - **What the fragmentations buy** (Figure 2b):
+    - With one fragmentation, the hadrons are hardly more precise than the 78k-event run 1, which
+      had ten: pions ± 0.02–0.04, (h⁺+h⁻)/2 ± 0.013–0.021. A hadron above 5 GeV is a rare
+      fragment, so with one fragmentation per event its noise dominates.
+    - Ten fragmentations make the hadron errors 3 times smaller (n<sub>eff</sub> × 8). The charged
+      jets with STAR's leading-track cut gain 2–3 times; full jets, set by the partons, gain little.
+    - The p+p reference behaves the same way. With one fragmentation per event, the 2.25M-event
+      sample had a smaller n<sub>eff</sub> for the 5–6 GeV hadrons than PP19 (288k events,
+      10 fragmentations).
+    - So the fragmentations cost little: ~45 min of CPU and 40 GB, against 3.5 h of GPU production.
+  - **Bulk + jet together:** the jobs' own folders are the experiment-like setup: each event's single
+    fragmentation with its bulk sample. The 10-fragmentation files pair with the jobs' bulk files
+    too, when both sit in one folder (they carry the job's `source_uuid` and `units/bg_unit`). The 10
+    fragmentations are then oversamples of one event, sharing its bulk and partons, not 10 events.
+    Average them per event and take the errors from the event-to-event spread, not from the reader's
+    compound-Poisson default. See the campaign README, "Using the files".
+  - **Bulk:** charged dN/dη at |η| < 0.5 is 560, and ⟨p<sub>T</sub>⟩ of π, K and p is 0.48, 0.74 and 1.13 GeV.
 
 ## Bulk hadrons
 
@@ -401,7 +461,7 @@ How the `--skip pion` result at κ = 0.4 compares with run 1, per window:
 | `auau_run1_args.txt` | run 1's driver options for `run_prod_jet_single.py` (the user XML above, the parton rapidity cut, the hadronization XML, the acceptance); the physics settings are all in the XML |
 | `auau_raa.py`, `pp_ref_check.py` | the Au+Au R<sub>AA</sub> and the p+p comparison → `results/` |
 | `auau_validation.ipynb` | the notebook, tracked with its outputs (the figures of the stored samples); further executed copies go to `results/` (git-ignored) |
-| `results/` | the results the notebook draws, tracked: `auau_raa_run1.json`, `pp_ref_check.json` (the stored samples), `auau_raa_run1_2d.json` (the 2+1D run); executed notebook copies there are git-ignored |
+| `results/` | the results the notebook draws, tracked: `auau_raa_run1.json`, `pp_ref_check.json` (the stored samples), `auau_raa_run1_2d.json` (the 2+1D run), `auau_raa_1m_2d.json` and `auau_raa_1m_2d_nf10.json` (the 1M 2+1D campaign, 1 and 10 fragmentations); executed notebook copies there are git-ignored |
 | `pthat_pilot.py`, `pthat_alloc.py` | events per p̂<sub>T</sub> window for a new production, from a pilot sample: the per-event rows (→ `data/`, git-ignored), then the allocation against the data's errors (section above) |
 | `check_stored.py` | a remade job against the stored one: dataset groups and the replay |
 | `fetch_data.py` | HEPData tables of the p+p spectra → `data/` (git-ignored) |
