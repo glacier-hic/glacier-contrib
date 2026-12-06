@@ -27,6 +27,10 @@ Exposes C++ classes and the module factory so that Python code can:
 
 ### `FINISHED: HydroStatus`
 
+### `HADRONIZATION_HAS_SAMPLES: bool = True`
+
+### `HAS_FREESTREAM: bool = True`
+
 ### `HAS_GZIP_READER: bool = True`
 
 ### `HAS_NEXT_TASK_NUMBER: bool = True`
@@ -47,7 +51,11 @@ Exposes C++ classes and the module factory so that Python code can:
 
 ### `NOT_START: HydroStatus`
 
+### `PGUN_HAS_DIJET: bool = True`
+
 ### `PGUN_HAS_POINTS: bool = True`
+
+### `PGUN_HAS_RANDOM_PHI: bool = True`
 
 ### `PYTHIA_GUN_HAS_EXTRA_HARD: bool = True`
 
@@ -720,6 +728,42 @@ FourVector.position(t, x, y, z) (the constructor takes x, y, z, t).
 #### `y_boost(dy: typing.SupportsFloat | typing.SupportsIndex) -> None`
 
 #### `z() -> float`
+
+### `FreestreamMilneWrapper()`
+
+Bases: `PreequilibriumDynamics`
+
+Free streaming (freestream-milne) from the initial state to the hydro's start.
+
+Registered module name: `"FreestreamMilne"`. Its settings are XML elements of `<Preequilibrium><FreestreamMilne>`: `<ntau>` (time steps; with `<evolutionInMemory>1` the history's frame spacing, MUSIC then steps with spacing / `output_evolution_every_N_timesteps`), `<dim_phip>` (directions of the angular integral; 0: the input file's 500) and `<gpu>` (1: the streaming and the stress tensor on the GPU, 2+1D, Metal or CUDA builds). The getters report what a run used.
+
+#### `get_directions() -> int`
+
+Directions phi_p of the angular integral (after the code's arc-length minimum, once it ran); 0 before Init.
+
+#### `get_gpu_requested() -> bool`
+
+was 1.
+
+#### `get_streaming_backend() -> str`
+
+What did the streaming and the stress tensor in the last run: 'CPU', the GPU back-end (e.g. 'Metal (Apple M3 Max)'), or '' before a run.
+
+#### `get_streaming_seconds() -> float`
+
+Wall time of the last run's free streaming [s].
+
+#### `get_time_steps() -> int`
+
+Free-streaming time steps (); the history has one frame more.
+
+#### `gpu_available() -> bool`
+
+This build has GPU free streaming (Metal or CUDA) and a device for it.
+
+#### `gpu_backend() -> str`
+
+The GPU back-end's name, or '' without one.
 
 ### `Hadron`
 
@@ -2201,6 +2245,10 @@ Return whether is enabled (native store kept, bulk_info.data not built).
 
 Whether MUSIC builds the freeze-out surface for this instance.
 
+#### `get_history_info() -> dict[str, float]`
+
+The combined (pre-equilibrium + hydro) history of the last run, when the pre-equilibrium evolution is kept in memory (free streaming with `<evolutionInMemory>1`), as a dict: `tau_min`, `dtau`, `ntau`, `tau_last` (its last frame), `pre_eq_frames`, `music_tau0`, `music_dtau`, `music_last` (MUSIC's last stored frame) and `consistent` (1.0: the history ends at MUSIC's last frame, i.e. the energy loss reads the medium at the right times). Empty for a hydro-only history.
+
 #### `get_hit_grid_boundary() -> bool`
 
 True if the last evolution stopped because the freeze-out surface reached the transverse grid boundary (MUSIC's reRunHydro): the stored evolution is truncated. Reset at the start of every evolution.
@@ -2929,6 +2977,10 @@ Output hadrons of a HadronizationManager (all its Hadronization tasks) or of one
 
 iColoredHadronization with 1: the parton list the last event handed to Pythia (final partons, beam remnants, the colour-balancing parton), as a dict of pid, col, acol (int32), p (N, 4) float64 [E, px, py, pz] and mass float64. Empty without . Accepts the module, its parent or the HadronizationManager.
 
+### `hadronization_samples_numpy(task: JetScapeTask) -> list`
+
+The event's hadron samples of a HadronizationManager (or one Hadronization task) as a list of dicts of arrays: [0] is hadronization_hadrons_numpy's, [1 ...] the extra samples of (a list of one without). Call between ExecPerEvent() and ClearPerEvent().
+
 ### `hadronize_input(module: JetScapeTask, pid: typing.Annotated[numpy.typing.ArrayLike, numpy.int32], col: typing.Annotated[numpy.typing.ArrayLike, numpy.int32], acol: typing.Annotated[numpy.typing.ArrayLike, numpy.int32], p: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], mass: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], seed: typing.Any = None) -> dict`
 
 Hadronize a parton list stored with hadronization_input_numpy again with iColoredHadronization (create_module('iColoredHadronization') after a JetScape Init() that loaded the job's XML, then module.Init()). With the stored `seed` and the same Pythia version and settings the hadrons are those of the job. Returns the hadron dict plus the seed used.
@@ -3011,9 +3063,13 @@ with js.per_event(main_xml, user_xml) as driver:
 
 The bound constructor JetScapePerEvent() stays as it is.
 
+### `pgun_dijet(task: JetScapeTask) -> dict`
+
+PGunDiJet's settings and the current event: trigger_id (1..5, -1..-5, 21, 22 photon, 23 Z), recoil_id (0 = auto: q -> qbar, g -> g), recoil_auto, boson, fire ('both', 'first', 'second'), recoil_xj (None unless ), the points (pT1, y1, pT2, dy) with n_points and the current event's point active, phi / random_phi as PGun; the current event's trigger and recoil {id, pt, y, phi} (the recoil at phi + pi, y1 + dy; with first or second only one of them is in the event) and, for a Z trigger, its muons (2, 5): pid, px, py, pz, E (mu- first; (0, 5) otherwise), the layout of pythia_gun_trigger's leptons.
+
 ### `pgun_points(task: JetScapeTask) -> dict`
 
-PGun's (pT, rapidity) points (, else the one of /), the current event's point (i mod K), phi and parID.
+PGun's (pT, rapidity) points (, else the one of /), the current event's point (i mod K), phi (the fixed ), random_phi and phi_event (the current event's phi), and parID.
 
 ### `pythia_gun_bins(task: JetScapeTask) -> dict`
 

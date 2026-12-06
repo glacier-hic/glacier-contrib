@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -930,6 +930,8 @@
       
         
       
+        
+      
     
     
     
@@ -1047,6 +1049,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../run/wake-2d/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wake approx. in 2+1D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../run/auau-one-stage/" class="md-nav__link">
         
   
@@ -1082,7 +1112,7 @@
   <span class="md-ellipsis">
     
   
-    Au+Au jets (two stages)
+    Au+Au jets (two stages): the real wake
   
 
     
@@ -1254,6 +1284,8 @@
       
         
           
+        
+      
         
       
         
@@ -1483,6 +1515,34 @@
     
   
     Au+Au R_AA at RHIC: the validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../analysis/wake-2d/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wake approx. in 2+1D
   
 
     
@@ -2298,6 +2358,28 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;resolve_seed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.workdir.add_file_uuid_arg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;add_file_uuid_arg
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.workdir.resolve_file_uuid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;resolve_file_uuid
       
     </span>
   </a>
@@ -3817,6 +3899,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#jetscape.workdir.add_file_uuid_arg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;add_file_uuid_arg
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.workdir.resolve_file_uuid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;resolve_file_uuid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#jetscape.workdir.resolve_parent_path" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5100,6 +5204,44 @@ paired comparisons, not for more statistics).</p>
 <div class="doc doc-object doc-function">
 
 
+<h4 id="jetscape.workdir.add_file_uuid_arg" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">add_file_uuid_arg</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span></code>
+
+<a href="#jetscape.workdir.add_file_uuid_arg" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>--file-uuid: the job's file identifier (every production driver that hadronizes).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.workdir.resolve_file_uuid" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">resolve_file_uuid</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">outputs</span><span class="p">,</span> <span class="n">prog</span><span class="p">)</span></code>
+
+<a href="#jetscape.workdir.resolve_file_uuid" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>--file-uuid -&gt; (file uuid, attributes recording the reuse); a new uuid4 without it.
+Refuses an output that exists already, and a stored file made with another
+--hadronize-seed.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h4 id="jetscape.workdir.resolve_parent_path" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">resolve_parent_path</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">build</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span></code>
 
@@ -5867,7 +6009,7 @@ files only, else everything but outputs and caches (_EXCLUDE).</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "navigation.instant", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "toc.follow", "search.suggest", "search.highlight"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../../assets/mathjax.js"></script>
       

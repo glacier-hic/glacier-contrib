@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -930,6 +930,8 @@
       
         
       
+        
+      
     
     
     
@@ -1047,6 +1049,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../run/wake-2d/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wake approx. in 2+1D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../run/auau-one-stage/" class="md-nav__link">
         
   
@@ -1082,7 +1112,7 @@
   <span class="md-ellipsis">
     
   
-    Au+Au jets (two stages)
+    Au+Au jets (two stages): the real wake
   
 
     
@@ -1254,6 +1284,8 @@
       
         
           
+        
+      
         
       
         
@@ -1483,6 +1515,34 @@
     
   
     Au+Au R_AA at RHIC: the validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../analysis/wake-2d/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wake approx. in 2+1D
   
 
     
@@ -3083,7 +3143,7 @@
 
 <h1 id="x-scape-changes-since-21">X-SCAPE changes since 2.1<a class="headerlink" href="#x-scape-changes-since-21" title="Permanent link">¶</a></h1>
 <p>The same table is in the X-SCAPE repository as <a href="https://github.com/JETSCAPE/X-SCAPE/blob/contrib/RELEASE_NOTES.md"><code>RELEASE_NOTES.md</code></a>.</p>
-<p>Changes on the <code>contrib</code> branch (<a href="https://github.com/JETSCAPE/X-SCAPE/commit/c7cac737"><code>c7cac737</code></a>, 2026-12-03, with the 2+1D chain and the energy-loss start time of <a href="https://github.com/JETSCAPE/X-SCAPE/pull/200">#200</a>), relative to the X-SCAPE 2.1 release (tag <a href="https://github.com/JETSCAPE/X-SCAPE/tree/v2.1"><code>v2.1</code></a>, 2026-03-05). The third-party packages X-SCAPE fetches (iSS, 3dMCGlauber, MUSIC, trento, the LBT tables) are included. MUSIC4GPU's own changes are not listed here, except for physics bug fixes that X-SCAPE switches; see <a href="https://github.com/jhputschke/MUSIC4GPU">jhputschke/MUSIC4GPU</a>. Since 2026-12-02 <code>contrib</code> includes the HybridHadronization and iColored fixes, LBT's colour tags off by default and the AA22 settings of the two-stage example (merged from <code>hadronization_fixes</code>; the same code is the branch <code>XSCAPE-3.1-RC-draft</code>). They are not part of <code>XSCAPE-3.0-RC</code>.</p>
+<p>Changes on the <code>contrib</code> branch (<a href="https://github.com/JETSCAPE/X-SCAPE/commit/e2776513"><code>e2776513</code></a>, 2026-12-06, with the 2+1D wake approximation of <a href="https://github.com/JETSCAPE/X-SCAPE/pull/202">#202</a>), relative to the X-SCAPE 2.1 release (tag <a href="https://github.com/JETSCAPE/X-SCAPE/tree/v2.1"><code>v2.1</code></a>, 2026-03-05). The third-party packages X-SCAPE fetches (iSS, 3dMCGlauber, MUSIC, trento, the LBT tables) are included. MUSIC4GPU's own changes are not listed here, except for physics bug fixes that X-SCAPE switches; see <a href="https://github.com/jhputschke/MUSIC4GPU">jhputschke/MUSIC4GPU</a>. Since 2026-12-02 <code>contrib</code> includes the HybridHadronization and iColored fixes, LBT's colour tags off by default and the AA22 settings of the two-stage example (merged from <code>hadronization_fixes</code>; the same code is the branch <code>XSCAPE-3.1-RC-draft</code>). They are not part of <code>XSCAPE-3.0-RC</code>.</p>
 <p>All changes of X-SCAPE 2.1.1 are included. Fixes to code that was added after 2.1 are folded into the feature that added it.</p>
 <ul>
 <li><a href="#physics-bug-fixes">Physics bug fixes</a>: change the physics output of existing setups.</li>
@@ -3431,6 +3491,16 @@
 <td><code>&lt;rapidity&gt;</code> and <code>&lt;phi&gt;</code> of the parton (both 0 as before); <code>&lt;points&gt;</code>: several (pT, y) points in one run, event i takes point i mod K.</td>
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/189">#189</a></td>
 </tr>
+<tr>
+<td>PGun</td>
+<td><code>&lt;phi&gt;random&lt;/phi&gt;</code>: a φ uniform in [0, 2π) per event, from a generator seeded with the run's seed and the event number only (event i gets the same φ in every run with that seed).</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/201">#201</a></td>
+</tr>
+<tr>
+<td>PGunDiJet (new)</td>
+<td>Two objects back to back in φ from the origin: a dijet, or a photon (<code>&lt;parID&gt;22</code>) / Z (<code>23</code>, decayed isotropically to μ⁺μ⁻) and its recoil quark or gluon. <code>&lt;recoil&gt;</code>: <code>&lt;parID&gt;</code> (auto: q → q̄, g → g, a colour singlet), <code>&lt;pT&gt;</code> or <code>&lt;xJ&gt;</code>, <code>&lt;dy&gt;</code> (y₂ = y₁ + dy); <code>&lt;points&gt;</code> "pT1 y1 pT2 dy …"; <code>&lt;fire&gt;first|second</code> hands over one object with the kinematics of both (a linearity test; <code>first</code> reproduces PGun event by event). The photon and muons pass the energy loss and the liquefier untouched and come out of the hadronization as final particles. PGun is unchanged.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/201">#201</a></td>
+</tr>
 </tbody>
 </table>
 <h3 id="energy-loss-and-hadronization">Energy loss and hadronization<a class="headerlink" href="#energy-loss-and-hadronization" title="Permanent link">¶</a></h3>
@@ -3482,6 +3552,16 @@
 <td>CausalLiquefier</td>
 <td><code>&lt;frame&gt;fluid</code>: the diffusion in the rest frame of the background fluid where the droplet was made (the droplet stores that cell's velocity and energy density). Opt-in; a droplet without a usable fluid takes the Bjorken frame.</td>
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/189">#189</a></td>
+</tr>
+<tr>
+<td>CausalLiquefier / MUSIC wrapper</td>
+<td>The 2+1D wake with an eta response (branch <code>wake_in_2d</code>). On a boost-invariant MUSIC (one eta cell) the liquefier deposits each droplet's kernel integrated over eta_s, per unit eta_s: J_2D = (C(rho) p^tau(eta_d), A(rho) p^x, A(rho) p^y, 0) from a radial table per (tau, tau_d), normalized on the (x, y) grid as in 3D (Bjorken frame only). Before, a 2+1D jet leg sampled the 3D kernel at eta_s = 0, un-normalized. A jet leg's own <code>&lt;droplet_weight&gt;</code> (<code>1</code>, <code>eta+</code>, <code>eta-</code>, <code>eta2</code>, <code>eta3+</code>, ...) and <code>&lt;droplet_weight_eta_c&gt;</code> (<code>event</code>: the energy-weighted mean rapidity of the event's droplets) weight each droplet by a power of eta_d - eta_c: the moment legs, whose differences to the background give the wake's eta_s moments (js-contrib <code>run_prod_wake_2d.py</code>, <code>jetscape.wake2d</code>). 3D output bit-identical; defaults unchanged. The weighted legs use the kernel's exact eta moments (<code>&lt;droplet_weight_kernel_moments&gt;</code>, default 1). Opt-in second moment without calibration: <code>&lt;eta_moment_leg&gt;</code> / <code>&lt;eta_moment_background&gt;</code> name the legs between which <code>EtaMomentSolver</code> (linearized ideal hydro on the 2+1D background, driven by leg A's pressure perturbation and the kernel's eta current) transports the first eta moment of the eta momentum and adds its divergence to that leg's source. A jet leg that keeps its native store no longer reports a garbage pre-equilibrium history.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/202">#202</a></td>
+</tr>
+<tr>
+<td>MUSIC wrapper</td>
+<td><code>&lt;extrude_eta&gt;N</code> (N &gt; 1 cells of <code>&lt;extrude_deta&gt;</code>, default 0.2 in eta_s): a boost-invariant (2+1D) pre-equilibrium initial state, e.g. TRENTo + free streaming, replicated over a 3+1D eta_s grid, so a 3+1D MUSIC run starts from the same event (the 3D reference of the 2+1D wake). Default 0.</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/202">#202</a></td>
 </tr>
 <tr>
 <td>HybridHadronization</td>
@@ -3627,6 +3707,11 @@
 <td>SoftParticlization</td>
 <td><code>&lt;iSS&gt;&lt;y_LB&gt;</code>, <code>&lt;y_RB&gt;</code>: the rapidity window of a boost-invariant (2+1D) surface with <code>hydro_mode</code> 1, taken from the XML (default +-5, iSS's own); <code>hydro_mode</code> 2 does not use them (3D bit-identical).</td>
 <td><a href="https://github.com/JETSCAPE/X-SCAPE/commit/d38324a4"><code>d38324a4</code></a></td>
+</tr>
+<tr>
+<td>iSS</td>
+<td><code>&lt;decay_vertex_at_production&gt;1</code>: decay products start at their primary's production point, momenta bit-identical (default 0, the decay vertex as before): atanh(z / t) is then the emitting cell's eta_s for every hadron, as the 2+1D moment legs need. Pin <code>839f33e</code> to <code>fdf50d3</code> (jhputschke/iSS <code>wake_in_2d</code>).</td>
+<td><a href="https://github.com/JETSCAPE/X-SCAPE/pull/202">#202</a></td>
 </tr>
 </tbody>
 </table>
@@ -3957,7 +4042,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "navigation.instant", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "toc.follow", "search.suggest", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../assets/mathjax.js"></script>
       

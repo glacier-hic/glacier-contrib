@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -930,6 +930,8 @@
       
         
       
+        
+      
     
     
     
@@ -1047,6 +1049,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../run/wake-2d/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wake approx. in 2+1D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../run/auau-one-stage/" class="md-nav__link">
         
   
@@ -1082,7 +1112,7 @@
   <span class="md-ellipsis">
     
   
-    Au+Au jets (two stages)
+    Au+Au jets (two stages): the real wake
   
 
     
@@ -1256,6 +1286,8 @@
       
         
           
+        
+      
         
       
         
@@ -1508,6 +1540,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../wake-2d/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wake approx. in 2+1D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../bulk/" class="md-nav__link">
         
   
@@ -1694,6 +1754,17 @@
     <span class="md-ellipsis">
       
         Au+Au RAA at RHIC
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wake-approx-in-21d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wake approx. in 2+1D
       
     </span>
   </a>
@@ -3056,6 +3127,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#wake-approx-in-21d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wake approx. in 2+1D
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#root" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3315,6 +3397,25 @@ read from the OSDF need nothing extra.</p>
 <td>the one-stage Au+Au 200 GeV validation: hadron and charged-jet R<sub>AA</sub> against PHENIX, STAR and JETSCAPE's published curve, the p+p reference against the p+p data and Pythia 8 (<a href="../auau-rhic/">the page</a>); tracked with its outputs</td>
 <td>the tracked <code>results/*.json</code> (no event files needed); to redo them <code>AUAU_RUN1</code>, <code>PP19_ROOT</code>, <code>PYTHIA_REFS</code></td>
 <td>venv</td>
+</tr>
+</tbody>
+</table>
+<h2 id="wake-approx-in-21d">Wake approx. in 2+1D<a class="headerlink" href="#wake-approx-in-21d" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>notebook</th>
+<th>what it shows</th>
+<th>input</th>
+<th>environment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/liquefier_in_2d/liquefier_in_2d_results.ipynb"><code>liquefier_in_2d/liquefier_in_2d_results.ipynb</code></a></td>
+<td>the 2+1D wake approximation against the same events in 3+1D hydro: fluid moments, sigma_r, hadrons in Δφ and Δy, PythiaGun with the leading-jet axis, 20–30 % (<a href="../wake-2d/">the page</a>); tracked with its outputs</td>
+<td>the validation runs of <code>make_data.sh</code> (<code>L2D_OUT</code>)</td>
+<td><code>js_fno</code> (source build, after v1.7)</td>
 </tr>
 </tbody>
 </table>
@@ -3606,7 +3707,7 @@ see <a href="../../python/fasthydro/">FastHydro</a>.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "navigation.instant", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "toc.follow", "search.suggest", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../assets/mathjax.js"></script>
       

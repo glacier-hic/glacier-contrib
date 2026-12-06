@@ -1,4 +1,4 @@
-# Au+Au jets in two stages
+# Au+Au jets in two stages: the real wake
 
 `prod_AuAu_0_10_jet` is the main production: 0–10 % Au+Au collisions at 200 GeV (3D MC-Glauber strings, MUSIC on the GPU) with a hard jet whose energy loss feeds back into the medium. Each event is written as a **pair** of hydro evolutions, the background and the same event with the jet, and, for hadron-level work, as the freeze-out surfaces and partons that a second stage turns into hadrons on CPUs. Use it for the medium response to jets (the wake) in hydro and in hadrons, for jet observables with a realistic background, and as training data for the ML hydro surrogates. This page goes from a single job to a campaign; the first two events are in [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/#2-two-auau-jet-events).
 
@@ -183,7 +183,7 @@ For campaigns with little or no oversampling (1–10 samples per jet event), the
 ./run_jobs.sh -j 8 --mps 60 45 0 /work/AuAu_ho --reuse 4 --hadrons-only
 ```
 
-Its options are `hadronize.py`'s (`--oversample`, default 1; `--n-frag`, default 1; `--correlated`; `--eta-max`, `--charged`, `--no-x`; the rounding is `--hadron-keep-bits-p/-x`). The hadrons equal those of the two-stage path for the same seed, bit for bit. What is lost: no surfaces (no new samples later) and no hydro history. On the GB10 it cost ~4 % in events/h against `--particlize-only` and wrote 0.64 MB per event, against ~160 MB in two stages.
+Its options are `hadronize.py`'s (`--oversample`, default 1; `--n-frag`, default 1; `--correlated`; `--eta-max`, `--charged`, `--no-x`; the rounding is `--hadron-keep-bits-p/-x`; `--file-uuid` to repeat a stored job). The hadrons equal those of the two-stage path bit for bit for the same seed, file identifier and sample counts (`hadronize.py --oversample 1 --oversample-bg auto --n-frag 1` on that job's particlize file; [Reproducing a job](#reproducing-a-job)). What is lost: no surfaces (no new samples later) and no hydro history. On the GB10 it cost ~4 % in events/h against `--particlize-only` and wrote 0.64 MB per event, against ~160 MB in two stages.
 
 ## 4. A realistic campaign
 
@@ -257,6 +257,14 @@ On a cluster, the sizing per GPU type and a 12,000-event SLURM example are in [C
 Pin the image, one per campaign
 
 The moving tags (`cu126`) change with every build, and different builds can differ in the last digits or more. For a campaign use a dated tag (`cu126-<YYYYMMDD>-<commit>`) or the digest, the same one on every machine, and note it: the files don't record which image made them. Run the whole campaign on GPUs: MUSIC's CPU path differs systematically (~0.2 % in multiplicity).
+
+## Reproducing a job
+
+- **The same seed and settings** repeat everything before the hadronization bit for bit, in the same build environment: the media, the partons, the droplets, the event record.
+- **The hadrons** are seeded per unit and sample from `--hadronize-seed` and the job's **file identifier** (`file_uuid` of the particlize file, `source_uuid` of the hadron files), a new random one per job, so that a rerun or a second job with the same seed never repeats another file's samples. To repeat a job's hadrons, give it the stored identifier: `--file-uuid STORED.h5` (a hadron or particlize file of that job) or `--file-uuid UUID`. The job then repeats the stored files in every dataset; it refuses to overwrite an existing output and records the reuse (`file_uuid_reused`).
+- **Stage 2** takes the identifier from the particlize file, so `hadronize.py` on the same file with the same settings repeats its hadrons; with the settings of a `--hadrons-only` job (`--oversample 1 --oversample-bg auto --n-frag 1`) it gives that job's hadrons bit for bit.
+- **Checked** (2026-12-05, GB10, 10 PythiaGun events): with one `--file-uuid` two jobs of one build, jobs of two X-SCAPE builds, and stage 1 + `hadronize.py` against `--hadrons-only` gave bit-identical hadron files (`bulk_bg`, `bulk_jet`, `jet_frag` and their primaries, initiators and partons).
+- **Another build environment** (another machine or container image) does not reproduce a file bit for bit (above).
 
 ## One hydro leg (`run_prod_jet_single.py`)
 

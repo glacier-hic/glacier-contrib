@@ -330,6 +330,14 @@ Make `a.seed` concrete and note where it came from (`a.seed_source`).
 
 --seed 0 draws from OS entropy (`secrets`) a seed in 1..SEED_MAX that the registry does not hold yet. With `record` the seed is appended to the registry (under an exclusive lock, so jobs starting together cannot draw the same one); an explicit seed is recorded too, and reported when the registry has it for another file (the same collisions: fine for paired comparisons, not for more statistics).
 
+#### `add_file_uuid_arg(group) -> None`
+
+--file-uuid: the job's file identifier (every production driver that hadronizes).
+
+#### `resolve_file_uuid(a, outputs, prog)`
+
+--file-uuid -> (file uuid, attributes recording the reuse); a new uuid4 without it. Refuses an output that exists already, and a stored file made with another --hadronize-seed.
+
 #### `resolve_parent_path(text: str, build: str) -> tuple`
 
 A '../' path of an XML -> (absolute path, whether it exists).

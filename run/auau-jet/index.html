@@ -22,11 +22,11 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
-        <title>Au+Au jets (two stages) - js-contrib</title>
+        <title>Au+Au jets (two stages): the real wake - js-contrib</title>
       
     
     
@@ -93,7 +93,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#auau-jets-in-two-stages" class="md-skip">
+        <a href="#auau-jets-in-two-stages-the-real-wake" class="md-skip">
           Skip to content
         </a>
       
@@ -127,7 +127,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Au+Au jets (two stages)
+              Au+Au jets (two stages): the real wake
             
           </span>
         </div>
@@ -932,6 +932,8 @@
       
         
       
+        
+      
     
     
     
@@ -1052,6 +1054,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../wake-2d/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wake approx. in 2+1D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../auau-one-stage/" class="md-nav__link">
         
   
@@ -1096,7 +1126,7 @@
   <span class="md-ellipsis">
     
   
-    Au+Au jets (two stages)
+    Au+Au jets (two stages): the real wake
   
 
     
@@ -1114,7 +1144,7 @@
   <span class="md-ellipsis">
     
   
-    Au+Au jets (two stages)
+    Au+Au jets (two stages): the real wake
   
 
     
@@ -1277,6 +1307,17 @@
     <span class="md-ellipsis">
       
         4. A realistic campaign
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproducing-a-job" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproducing a job
       
     </span>
   </a>
@@ -1472,6 +1513,8 @@
       
         
           
+        
+      
         
       
         
@@ -1701,6 +1744,34 @@
     
   
     Au+Au R_AA at RHIC: the validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../analysis/wake-2d/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wake approx. in 2+1D
   
 
     
@@ -3179,6 +3250,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reproducing-a-job" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproducing a job
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#one-hydro-leg-run_prod_jet_singlepy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3225,7 +3307,7 @@
   
 
 
-<h1 id="auau-jets-in-two-stages">Au+Au jets in two stages<a class="headerlink" href="#auau-jets-in-two-stages" title="Permanent link">¶</a></h1>
+<h1 id="auau-jets-in-two-stages-the-real-wake">Au+Au jets in two stages: the real wake<a class="headerlink" href="#auau-jets-in-two-stages-the-real-wake" title="Permanent link">¶</a></h1>
 <p><code>prod_AuAu_0_10_jet</code> is the main production: 0–10 % Au+Au collisions at 200 GeV (3D
 MC-Glauber strings, MUSIC on the GPU) with a hard jet whose energy loss feeds back into the
 medium. Each event is written as a <strong>pair</strong> of hydro evolutions, the background and the same
@@ -3598,8 +3680,10 @@ turns them off) and the <code>.json</code>. No pair or particlize file, no stage
 </code></pre></div>
 <p>Its options are <code>hadronize.py</code>'s (<code>--oversample</code>, default 1; <code>--n-frag</code>, default 1;
 <code>--correlated</code>; <code>--eta-max</code>, <code>--charged</code>, <code>--no-x</code>; the rounding is
-<code>--hadron-keep-bits-p/-x</code>). The hadrons equal those of the two-stage path for the same seed,
-bit for bit. What is lost: no surfaces (no new samples later) and no hydro history. On the
+<code>--hadron-keep-bits-p/-x</code>; <code>--file-uuid</code> to repeat a stored job). The hadrons equal those of the
+two-stage path bit for bit for the same seed, file identifier and sample counts (<code>hadronize.py
+--oversample 1 --oversample-bg auto --n-frag 1</code> on that job's particlize file;
+<a href="#reproducing-a-job">Reproducing a job</a>). What is lost: no surfaces (no new samples later) and no hydro history. On the
 GB10 it cost ~4 % in events/h against <code>--particlize-only</code> and wrote 0.64 MB per event, against
 ~160 MB in two stages.</p>
 <h2 id="4-a-realistic-campaign">4. A realistic campaign<a class="headerlink" href="#4-a-realistic-campaign" title="Permanent link">¶</a></h2>
@@ -3698,6 +3782,27 @@ the digest, the same one on every machine, and note it: the files don't record w
 image made them. Run the whole campaign on GPUs: MUSIC's CPU path differs systematically
 (~0.2 % in multiplicity).</p>
 </div>
+<h2 id="reproducing-a-job">Reproducing a job<a class="headerlink" href="#reproducing-a-job" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>The same seed and settings</strong> repeat everything before the hadronization bit for bit, in the
+  same build environment: the media, the partons, the droplets, the event record.</li>
+<li><strong>The hadrons</strong> are seeded per unit and sample from <code>--hadronize-seed</code> and the job's <strong>file
+  identifier</strong> (<code>file_uuid</code> of the particlize file, <code>source_uuid</code> of the hadron files), a new random
+  one per job, so that a rerun or a second job with the same seed never repeats another file's
+  samples. To repeat a job's hadrons, give it the stored identifier: <code>--file-uuid STORED.h5</code> (a
+  hadron or particlize file of that job) or <code>--file-uuid UUID</code>. The job then repeats the stored
+  files in every dataset; it refuses to overwrite an existing output and records the reuse
+  (<code>file_uuid_reused</code>).</li>
+<li><strong>Stage 2</strong> takes the identifier from the particlize file, so <code>hadronize.py</code> on the same file
+  with the same settings repeats its hadrons; with the settings of a <code>--hadrons-only</code> job
+  (<code>--oversample 1 --oversample-bg auto --n-frag 1</code>) it gives that job's hadrons bit for bit.</li>
+<li><strong>Checked</strong> (2026-12-05, GB10, 10 PythiaGun events): with one <code>--file-uuid</code> two jobs of one build,
+  jobs of two X-SCAPE builds, and stage 1 + <code>hadronize.py</code> against <code>--hadrons-only</code> gave
+  bit-identical hadron files (<code>bulk_bg</code>, <code>bulk_jet</code>, <code>jet_frag</code> and their primaries, initiators and
+  partons).</li>
+<li><strong>Another build environment</strong> (another machine or container image) does not reproduce a file
+  bit for bit (above).</li>
+</ul>
 <h2 id="one-hydro-leg-run_prod_jet_singlepy">One hydro leg (<code>run_prod_jet_single.py</code>)<a class="headerlink" href="#one-hydro-leg-run_prod_jet_singlepy" title="Permanent link">¶</a></h2>
 <p>When the medium's response to the jet is not needed (inclusive jet and hadron R<sub>AA</sub> with
 recoils and holes, JETSCAPE's picture), one MUSIC run per medium, reused for many jets and without
@@ -3978,7 +4083,7 @@ and <a href="https://github.com/jhputschke/js-contrib/blob/main/docs/README_2sta
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "navigation.instant", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "toc.follow", "search.suggest", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="../../assets/mathjax.js"></script>
       
