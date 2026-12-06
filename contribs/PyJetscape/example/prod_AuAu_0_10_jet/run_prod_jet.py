@@ -354,6 +354,11 @@ def parse_args() -> argparse.Namespace:
                    help="store only charged hadrons (hadronize.py --charged)")
     h.add_argument("--no-x", action="store_true", dest="no_x",
                    help="store no hadron positions (hadronize.py --no-x)")
+    h.add_argument("--decay-level", choices=("legacy", "base"), default=None,
+                   dest="decay_level",
+                   help="hadronize.py --decay-level: legacy (default, as before) or base "
+                        "(pi0, eta, Sigma0, K0 undecayed in the jets too, as iSS stores the "
+                        "bulk; decayed further when read)")
     h.add_argument("--correlated", action="store_true",
                    help="correlated sampling, jet and background paired (hadronize.py "
                         "--correlated)")
@@ -1351,7 +1356,7 @@ def open_inline(a, jetscape, stem):
 #: --hadrons-only options: value options (None when not given) and flags
 HADRON_VALUE_OPTS = ("hadronize_seed", "oversample", "oversample_bg", "oversample_bg_max",
                      "n_frag", "keep_primaries", "hadron_keep_bits_p", "hadron_keep_bits_x",
-                     "eta_max", "correlated_block")
+                     "eta_max", "correlated_block", "decay_level")
 HADRON_FLAG_OPTS = ("charged", "no_x", "correlated")
 
 
@@ -1412,6 +1417,16 @@ def check_hadrons_only(a) -> None:
         sys.exit("run_prod_jet.py: --eta-max must be > 0")
     if a.correlated_block is not None and not a.correlated:
         sys.exit("run_prod_jet.py: --correlated-block needs --correlated")
+    a.decay_level = "legacy" if a.decay_level is None else a.decay_level
+    if a.decay_level == "base":
+        if a.charged:
+            sys.exit("run_prod_jet.py: --decay-level base needs every hadron stored: drop "
+                     "--charged (the neutral parents of charged daughters would be lost)")
+        if a.eta_max is not None:
+            print(f"run_prod_jet.py: note -- --decay-level base with --eta-max {a.eta_max:g}:"
+                  " parents just outside the cut lose daughters that would fall inside; "
+                  "keep a margin of about 0.5 beyond the analysis' acceptance",
+                  file=sys.stderr)
 
 
 def hadron_tags(a) -> tuple:
@@ -1442,6 +1457,11 @@ def hadronize_xml_for_job(a):
         sys.exit(f"run_prod_jet.py: {err}")
     if a.ecm:
         hz.set_hadronization_ecm(root, a.ecm)
+    if a.decay_level == "base":
+        try:
+            hz.set_base_level(root)
+        except ValueError as err:
+            sys.exit(f"run_prod_jet.py: {err}")
     blocks = ("<jetscape>" + ET.tostring(soft, encoding="unicode")
               + ET.tostring(had, encoding="unicode") + "</jetscape>")
     return ET.tostring(root, encoding="unicode"), blocks
@@ -1493,8 +1513,11 @@ class HadronsOnly:
         per_unit = str(a.oversample_bg).lower() in hz.PER_UNIT_OVERSAMPLE_BG
         self.outs = {}
         for t in hadron_tags(a):
-            extra = hz.tag_attrs(t, core, decay, common_seeds=a.correlated,
-                                 correlated=a.correlated)
+            try:
+                extra = hz.tag_attrs(t, core, decay, common_seeds=a.correlated,
+                                     correlated=a.correlated, decay_level=a.decay_level)
+            except ValueError as err:
+                sys.exit(f"run_prod_jet.py: {err}")
             if t in ("jet_frag", "extra_frag"):
                 n = a.n_frag
                 extra["x_had"] = "none"

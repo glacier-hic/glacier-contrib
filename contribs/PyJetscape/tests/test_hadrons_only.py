@@ -240,7 +240,7 @@ def _args(**kw):
              hadronize_seed=None, oversample=None, oversample_bg=None, oversample_bg_max=None,
              n_frag=None, keep_primaries=None, hadron_keep_bits_p=None,
              hadron_keep_bits_x=None, eta_max=None, charged=False, no_x=False,
-             correlated=False, correlated_block=None)
+             correlated=False, correlated_block=None, decay_level=None)
     a.update(kw)
     return SimpleNamespace(**a)
 
