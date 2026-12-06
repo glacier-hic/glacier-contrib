@@ -7,6 +7,8 @@ X-SCAPE's HepMC3 writers, decay-history plan step 4b):
 
     python hadrons_to_hepmc3.py out/AuAu_0_10_jet_seed0001 --out seed0001.hepmc
     python hadrons_to_hepmc3.py out/ --out campaign.hepmc               # a whole campaign
+    python hadrons_to_hepmc3.py out/ --out campaign.hepmc.gz -j 8       # windows in parallel, gzipped
+    python hadrons_to_hepmc3.py out/ --out c.hepmc.gz -j 8 --parts 4    # 4 files per window
     python hadrons_to_hepmc3.py out/ --out campaign.hepmc --decay-to pi0_stable --events 0:100
     python hadrons_to_hepmc3.py out/vacuum_jet_seed0003 --out pp.hepmc   # no bulk: jets only
 
@@ -53,6 +55,14 @@ def parse_args(argv=None):
                         "files made without the cut, e.g. the p+p reference of the Au+Au validation")
     p.add_argument("--parton-y-mode", default="any", choices=("any", "leading", "both"),
                    dest="parton_y_mode", help="with --parton-ymax: which partons (default any)")
+    p.add_argument("-j", "--jobs", type=int, default=1,
+                   help="worker processes: the output files (one per pTHat window, or per part) "
+                        "are written in parallel (default 1)")
+    p.add_argument("--parts", type=int, default=1,
+                   help="split every output file into N files of consecutive events "
+                        "(<out>_pthat7-9_partK...), to spread a window, or a campaign with one "
+                        "window, over -j workers; in Rivet they are equivalent runs of the "
+                        "window (merge_pthat_windows.py merges them with -e)")
     p.add_argument("--one-file", action="store_true", dest="one_file",
                    help="all pTHat windows in one file (Rivet then sees one cross section)")
     return p.parse_args(argv)
@@ -75,7 +85,8 @@ def main(argv=None):
         beams = (proj.strip(), targ.strip(), float(sqrts))
     paths = convert(a.source, a.out, decay_to=decay_to, events=events, bulk=not a.no_bulk,
                     beams=beams, per_pthat_bin=not a.one_file, centrality=a.centrality,
-                    parton_ymax=a.parton_ymax, parton_y_mode=a.parton_y_mode, progress=1000)
+                    parton_ymax=a.parton_ymax, parton_y_mode=a.parton_y_mode,
+                    jobs=a.jobs, parts=a.parts, progress=1000)
     for p in paths:
         print(f"hadrons_to_hepmc3.py: -> {p}")
     return 0

@@ -16,6 +16,7 @@ come from a production's hadron files through
 | [`XSCAPE_AUAU_RAA.cc`](XSCAPE_AUAU_RAA.cc), [`.info`](XSCAPE_AUAU_RAA.info) | the R<sub>AA</sub> observables of the one-stage Au+Au validation (`analysis/AuAu-RHIC/auau_raa.py`) with JETSCAPE's hadron-level hole subtraction (§7) |
 | [`merge_pthat_windows.py`](merge_pthat_windows.py) | combines the Rivet outputs of pT-hat windows, also from several campaigns (§5) |
 | [`raa_from_yoda.py`](raa_from_yoda.py) | R<sub>AA</sub> from the Au+Au and p+p outputs, and a bin-by-bin comparison with `auau_raa.py` (§7) |
+| [`XSCAPE_PI0_TRACE.cc`](XSCAPE_PI0_TRACE.cc), [`.info`](XSCAPE_PI0_TRACE.info) | traces π⁰ to their photons: the decay history in Rivet (§8) |
 | [`compare_raa.ipynb`](compare_raa.ipynb) | figure: jet R<sub>AA</sub> from Rivet against `auau_raa.py` on the same files and the tracked validation, and the hole subtraction's effect (§7) |
 
 ## Decay history: which HepMC3 files have it
@@ -77,6 +78,11 @@ python hadrons_to_hepmc3.py OUT/out --out test.hepmc --events 0:20           # a
   hardest partons pass the drivers' rapidity cut, and scales each window's cross section by the
   acceptance. Use it for files made without the cut, such as the p+p reference of the Au+Au
   validation (`--parton-ymax 1`); the Au+Au jobs apply it themselves.
+- **`-j N`** writes the output files in parallel (one worker per file); **`--parts P`** splits
+  every file into P files of consecutive events (`auau_pthat7-9_part0.hepmc.gz`, ...), to spread
+  one window, or a campaign with one window, over the workers. The parts are equivalent runs of
+  their window: `merge_pthat_windows.py` merges them with `-e`. The events are identical to a
+  serial conversion (checked event by event).
 - **No HepMC3 ROOT files.** pyhepmc writes ASCII only (HepMC3 v3, plain or compressed), and the
   conda-forge HepMC3 has no ROOT I/O. Use `.gz`.
 
@@ -214,6 +220,37 @@ figure (`jet_raa_rivet_vs_auau_raa.png`). `python raa_from_yoda.py results/auau_
 results/pp19.yoda --compare results/auau_raa_samefiles.json` redoes the check in the Rivet
 environment.
 
+## 8. Tracing a π⁰: `XSCAPE_PI0_TRACE` and STAR's π⁰ cross section
+
+`XSCAPE_PI0_TRACE` counts, in STAR's window 0.8 < η < 2.0, the π⁰ that Rivet's `UnstableParticles`
+returns, whether they decayed (status 2, with their photons as children) or are final (status 1),
+the γγ mass of each decayed π⁰, and the final photons with a π⁰ mother. Run it with the stock
+`STAR_2014_I1253360` (π⁰ cross section in p+p at 200 GeV, 0.8 < η < 2.0, p<sub>T</sub> 5–16 GeV,
+found with `UnstableParticles`):
+
+```bash
+rivet -a XSCAPE_PI0_TRACE pp/*.hepmc.gz -o trace.yoda          # counts in the log
+for f in pp/*.hepmc.gz; do rivet -q -a STAR_2014_I1253360 "$f" -o "star_$(basename "$f" .hepmc.gz).yoda"; done
+python merge_pthat_windows.py --assume-reentrant star.yoda star_pp_pthat*.yoda
+```
+
+Three versions of p+p at 200 GeV (PP19 settings, 8 windows 5–40 GeV; GB10, 2026-12-06):
+
+| file | π⁰ in 0.8 < η < 2.0 per Rivet | final photons with a π⁰ mother | STAR π⁰ cross section |
+|---|---|---|---|
+| base level, `--decay-to standard` (64,000 events) | 116,533, all status 2; 115,122 → γγ, m<sub>γγ</sub> = 0.13498 GeV, every decay balanced | 225,101 of 240,841 | MC/data 0.9–2.7 (STAR's errors 40–145 %) |
+| the same files, `--decay-to base` (π⁰ as stored) | found, as status 1 (no children) | none: no photons from π⁰ | the same as above |
+| legacy PP19 (Pythia decayed the π⁰ in the job; 145,566 events) | **0** | **0** of 369,603 | **0** |
+
+- **What matters is that the π⁰ is in the record.** Rivet 4.1.5's `UnstableParticles` also
+  returns a final (status-1) π⁰, despite its header's comment, so for an analysis like STAR's a
+  stored-stable π⁰ is enough. The legacy jet files have no π⁰ at all: Pythia decayed it and only
+  the photons were written, without a mother. No status code can bring it back.
+- **The photons need the decay.** With the π⁰ left stable there are no π⁰ photons, so photon
+  and full-final-state analyses see a π⁰ where the experiment sees two photons; Rivet cannot
+  decay it. Decaying at read time with the history (`--decay-to standard`) serves both kinds of
+  analysis from the same file.
+
 Tested on the GB10 (2026-12-06):
 
 - the converted Au+Au (with bulk), p+p and two-window files
@@ -222,3 +259,4 @@ Tested on the GB10 (2026-12-06):
 - `rivet-merge` of two pT-hat windows (merged = bin0 + bin1)
 - gzipped files (identical histograms)
 - `XSCAPE_AUAU_RAA` on run 1 and PP19, against `auau_raa.py` (§7)
+- `XSCAPE_PI0_TRACE` and `STAR_2014_I1253360` on base-level and legacy p+p (§8)

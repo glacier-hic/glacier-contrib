@@ -308,9 +308,45 @@ def parton_y_keep(reader, events, ymax, mode="any"):
     return keep
 
 
+def _write_events(source, decay_to, path, evs, beam, sigma, bulk, centrality, progress):
+    """Write the global events ``evs`` of ``source`` to the HepMC3 file ``path`` (its own
+    reader, so it runs in a worker process) -> (path, number of events)."""
+    import pyhepmc
+
+    from .hadrons_h5 import HadronFileReader
+
+    reader = HadronFileReader(source, decay_to=decay_to)
+    try:
+        with pyhepmc.open(path, "w") as w:
+            for n, e in enumerate(evs):
+                e = int(e)
+                info = reader.event_info(e)
+                je = reader._jet_events(info.file_index)
+                ev = _physical_event(je, info.local_event, bulk)
+                weight = 1.0
+                hfj = je.jet_frag or je.bulk_jet
+                if hfj is not None and "event_weight" in hfj.units:
+                    u = hfj.unit_index(info.local_event)
+                    weight = float(hfj.units["event_weight"][u])
+                xs = None
+                if info.pthat_bin is not None and info.pthat_bin in sigma:
+                    s, err = sigma[info.pthat_bin]
+                    xs = (s * 1e9, err * 1e9)          # mb -> pb
+                hi = _heavy_ion(info, je, info.local_event, centrality)
+                evt = event_to_hepmc(ev, number=e, beams=beam,
+                                     hole_partons=_hole_partons(je, info.local_event, ev),
+                                     weight=weight, cross_section=xs, heavy_ion=hi)
+                w.write(evt)
+                if progress and (n + 1) % progress == 0:
+                    print(f"  {path}: {n + 1}/{len(evs)} events", flush=True)
+    finally:
+        reader.close()
+    return path, len(evs)
+
+
 def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=None,
             per_pthat_bin=True, centrality=None, parton_ymax=None, parton_y_mode="any",
-            progress=None):
+            jobs=1, parts=1, progress=None):
     """Write the events of ``source`` (anything HadronFileReader takes: a stem, a directory,
     a glob or a list) to HepMC3 file(s) ``out`` -> the paths written.  ``decay_to`` as for
     the readers ("standard" by default; None or "base" writes the stored hadrons);
@@ -323,9 +359,13 @@ def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=N
     ``parton_ymax``, ``parton_y_mode``: write only the events whose hardest partons pass the
     drivers' rapidity cut (--parton-ymax / --parton-y-mode; for files made without it, such as
     the p+p reference) and scale each window's cross section by its acceptance, kept / all,
-    as the jobs that apply the cut do, so cross section / sum of weights stays sigma / N."""
+    as the jobs that apply the cut do, so cross section / sum of weights stays sigma / N;
+    ``jobs``: worker processes, one output file each at a time (the files are independent);
+    ``parts``: split every output file into this many files of consecutive events
+    (<out>_pthat7-9_part0.hepmc, ...), e.g. to spread one window over several workers.  Each
+    part carries the window's full cross section: in Rivet they are equivalent runs of one
+    window (rivet-merge -e; merge_pthat_windows.py does it by the window in the name)."""
     import h5py
-    import pyhepmc
 
     from .hadrons_h5 import HadronFileReader
 
@@ -356,33 +396,30 @@ def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=N
                     system = f.attrs.get("system")
                 break
         beam = beam_particles(system, beams)
-        written = []
-        stem, ext = _split_ext(out)
-        for k, evs in groups.items():
-            path = out if k is None else f"{stem}_{pthat_tag(bins[k])}{ext or '.hepmc'}"
-            with pyhepmc.open(path, "w") as w:
-                for n, e in enumerate(evs):
-                    e = int(e)
-                    info = reader.event_info(e)
-                    je = reader._jet_events(info.file_index)
-                    ev = _physical_event(je, info.local_event, bulk)
-                    weight = 1.0
-                    hfj = je.jet_frag or je.bulk_jet
-                    if hfj is not None and "event_weight" in hfj.units:
-                        u = hfj.unit_index(info.local_event)
-                        weight = float(hfj.units["event_weight"][u])
-                    xs = None
-                    if info.pthat_bin is not None and info.pthat_bin in sigma:
-                        s, err = sigma[info.pthat_bin]
-                        xs = (s * 1e9, err * 1e9)          # mb -> pb
-                    hi = _heavy_ion(info, je, info.local_event, centrality)
-                    evt = event_to_hepmc(ev, number=e, beams=beam,
-                                         hole_partons=_hole_partons(je, info.local_event, ev),
-                                         weight=weight, cross_section=xs, heavy_ion=hi)
-                    w.write(evt)
-                    if progress and (n + 1) % progress == 0:
-                        print(f"  {path}: {n + 1}/{len(evs)} events", flush=True)
-            written.append(path)
-        return written
     finally:
         reader.close()
+    stem, ext = _split_ext(out)
+    ext = ext or ".hepmc"
+    if os.path.dirname(out):
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+    tasks = []                                   # (path, events), in the order written
+    for k, evs in groups.items():
+        base = stem if k is None else f"{stem}_{pthat_tag(bins[k])}"
+        if parts > 1:
+            for p, chunk in enumerate(np.array_split(np.asarray(evs), parts)):
+                tasks.append((f"{base}_part{p}{ext}", chunk))
+        else:
+            tasks.append((out if k is None else f"{base}{ext}", evs))
+    args = [(source, decay_to, path, [int(e) for e in evs], beam, sigma, bulk, centrality,
+             progress) for path, evs in tasks]
+    if jobs > 1 and len(tasks) > 1:
+        import multiprocessing as mp
+        from concurrent.futures import ProcessPoolExecutor
+
+        # spawn: each worker opens its own HDF5 files (no handles inherited through fork)
+        with ProcessPoolExecutor(max_workers=min(jobs, len(tasks)),
+                                 mp_context=mp.get_context("spawn")) as ex:
+            done = list(ex.map(_write_events, *zip(*args)))
+    else:
+        done = [_write_events(*a) for a in args]
+    return [path for path, _ in done]

@@ -34,7 +34,12 @@ def main(argv=None):
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("out", help="the merged YODA file")
     p.add_argument("files", nargs="+", help="YODA files with pthatLO-HI in their names")
+    p.add_argument("--assume-reentrant", action="store_true", dest="reentrant",
+                   help="pass --assume-reentrant to rivet-merge: keeps analyses not marked "
+                        "Reentrant in their .info; only for those whose finalize() scales with "
+                        "crossSection() and sumW() alone (e.g. STAR_2014_I1253360)")
     a = p.parse_args(argv)
+    flags = ["--assume-reentrant"] if a.reentrant else []
     groups = {}
     for f in a.files:
         m = WINDOW.search(os.path.basename(f))
@@ -48,10 +53,10 @@ def main(argv=None):
                 merged.append(fs[0])
                 continue
             out = os.path.join(tmp, f"pthat{lo:g}-{hi:g}.yoda")
-            subprocess.run(["rivet-merge", "-q", "-e", *fs, "-o", out], check=True)
+            subprocess.run(["rivet-merge", "-q", "-e", *flags, *fs, "-o", out], check=True)
             merged.append(out)
             print(f"  pTHat {lo:g}-{hi:g}: {len(fs)} runs merged (equivalent)")
-        subprocess.run(["rivet-merge", "-q", *merged, "-o", a.out], check=True)
+        subprocess.run(["rivet-merge", "-q", *flags, *merged, "-o", a.out], check=True)
     print(f"merge_pthat_windows.py: {len(groups)} windows -> {a.out}")
     return 0
 
