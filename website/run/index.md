@@ -68,7 +68,9 @@ Every production works the same way.
   against the seed registry `seeds_used.tsv` next to OUTDIR, so two campaigns never share a
   collision. `FIRST_SEED > 0` gives exactly those seeds, for reproducing a file or comparing
   settings on the same events. The seed that ran is stored in every file, and `--seed <it>`
-  reproduces the file bit for bit.
+  reproduces everything up to the hadronization bit for bit. The hadrons are seeded also from the
+  job's file identifier, a new random one per job; `--file-uuid STORED.h5` gives a rerun the
+  stored one, and then the hadron files repeat too ([Reproducing a job](auau-jet.md#reproducing-a-job)).
 - **Stages.** The expensive part, hydro and jets, runs on a GPU. Hadronization, which needs
   only the stored freeze-out surfaces and final partons, runs later on CPUs, as often as
   wanted. Productions with little oversampling can make the hadrons in the GPU job instead

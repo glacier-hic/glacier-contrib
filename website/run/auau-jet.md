@@ -290,8 +290,10 @@ turns them off) and the `.json`. No pair or particlize file, no stage 2:
 
 Its options are `hadronize.py`'s (`--oversample`, default 1; `--n-frag`, default 1;
 `--correlated`; `--eta-max`, `--charged`, `--no-x`; the rounding is
-`--hadron-keep-bits-p/-x`). The hadrons equal those of the two-stage path for the same seed,
-bit for bit. What is lost: no surfaces (no new samples later) and no hydro history. On the
+`--hadron-keep-bits-p/-x`; `--file-uuid` to repeat a stored job). The hadrons equal those of the
+two-stage path bit for bit for the same seed, file identifier and sample counts (`hadronize.py
+--oversample 1 --oversample-bg auto --n-frag 1` on that job's particlize file;
+[Reproducing a job](#reproducing-a-job)). What is lost: no surfaces (no new samples later) and no hydro history. On the
 GB10 it cost ~4 % in events/h against `--particlize-only` and wrote 0.64 MB per event, against
 ~160 MB in two stages.
 
