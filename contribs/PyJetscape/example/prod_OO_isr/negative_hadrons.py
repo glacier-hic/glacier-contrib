@@ -238,7 +238,7 @@ def main(argv=None):
     from jetscape.hadrons_h5 import HadronFile, HadronH5Writer
     if not getattr(core, "ICOLORED_HAS_INPUT_RECORD", False):
         sys.exit("negative_hadrons.py: this PyJetscape has no hadronize_input")
-    hf = HadronFile(a.jet_frag)
+    hf = HadronFile(a.jet_frag, decay_to=None)                   # as stored
     if hf.tag != "jet_frag" or not hf.has_partons:
         sys.exit(f"negative_hadrons.py: {a.jet_frag} has no partons/ (run_prod_oo_isr.py --store-partons)")
     if not a.no_partners and not hf.has_hadronization_input:

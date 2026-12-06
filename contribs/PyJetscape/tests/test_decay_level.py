@@ -179,7 +179,7 @@ def test_primary_files_carry_no_decay_level(tmp_path):
         assert "decay_level" not in f.attrs and not f.attrs["decayed"]
 
 
-def test_readers_refuse_base_level_files_without_decay_to(tmp_path):
+def test_readers_decay_base_level_files_by_default(tmp_path):
     import numpy as np
 
     from jetscape.hadrons_h5 import HadronFile, HadronH5Writer, Hadrons
@@ -192,10 +192,13 @@ def test_readers_refuse_base_level_files_without_decay_to(tmp_path):
                         "p": np.array([[1.0, 0, 0, 0.99], [1.0, 0, 0.99, 0]]),
                         "x": np.zeros((2, 4))}], unit=0, event=0, seed=1)
         w.close(complete=True)
-    for open_ in (lambda p: Hadrons.from_h5(p), lambda p: HadronFile(p).close()):
-        with pytest.raises(ValueError, match="base decay level"):
-            open_(str(tmp_path / "base.h5"))
-        open_(str(tmp_path / "legacy.h5"))                 # legacy: as stored, as before
+    # default "auto": base -> standard (the pi0 decays), legacy as stored, as before
+    assert 111 not in Hadrons.from_h5(str(tmp_path / "base.h5")).pid.tolist()
+    with HadronFile(str(tmp_path / "base.h5")) as hf:
+        assert hf.decay_to == "standard"
+    assert Hadrons.from_h5(str(tmp_path / "legacy.h5")).pid.tolist() == [111, 211]
+    with HadronFile(str(tmp_path / "legacy.h5")) as hf:
+        assert hf.decay_to is None
     h = Hadrons.from_h5(str(tmp_path / "base.h5"), decay_to="base")
     assert h.pid.tolist() == [111, 211] and h.parent.tolist() == [-1, -1]
     with pytest.raises(ValueError, match="decay_to"):

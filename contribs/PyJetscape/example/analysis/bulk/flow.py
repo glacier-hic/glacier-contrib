@@ -373,11 +373,13 @@ def _chunks(reader, g, n_chunks):
 
 def _rows_of_files(args):
     """A worker process: its own reader of the parent's files, the rows of its events."""
+    import jetscape.hadrons_h5 as H
     from jetscape.hadrons_h5 import HadronFileReader
-    stems, cuts, g = args
+    stems, cuts, g, decay_to = args
+    H._AUTO_ANNOUNCED.append("parent")               # the parent's reader has said it already
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")              # the parent's reader has warned already
-        with HadronFileReader(list(stems), check_uuid=False) as reader:
+        with HadronFileReader(list(stems), check_uuid=False, decay_to=decay_to) as reader:
             return _rows(reader, cuts, g)
 
 
@@ -388,7 +390,8 @@ def _parallel_rows(reader, cuts, g, progress, workers):
     stems = list(reader.stems)
     tables, done = [], 0
     with mp.get_context("spawn").Pool(min(workers, len(parts))) as pool:
-        for p, t in zip(parts, pool.imap(_rows_of_files, [(stems, cuts, p) for p in parts])):
+        jobs = [(stems, cuts, p, reader.decay_to) for p in parts]      # the parent's decay level
+        for p, t in zip(parts, pool.imap(_rows_of_files, jobs)):
             tables.append(t)
             done += len(p)
             if progress is not None:

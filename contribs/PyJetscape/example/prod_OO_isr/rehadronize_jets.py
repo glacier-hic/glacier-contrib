@@ -190,7 +190,7 @@ def compare_check(hf, check_writer, check_path, checked):
     from jetscape.hadrons_h5 import HadronFile
 
     check_writer.close(complete=True)
-    with HadronFile(check_path) as new:
+    with HadronFile(check_path, decay_to=None) as new:          # as stored, like the file
         n_bad = 0
         for unit, seed, n_all, note in checked:
             old, d = hf.sample_event(unit, 0), new.sample_event(unit, 0)
@@ -244,7 +244,7 @@ def main(argv=None):
     if not getattr(core, "ICOLORED_HAS_INPUT_RECORD", False):
         sys.exit("rehadronize_jets.py: this PyJetscape has no hadronize_input (X-SCAPE "
                  "smash_ready or later)")
-    hf = HadronFile(a.jet_frag)
+    hf = HadronFile(a.jet_frag, decay_to=None)                   # as stored: input and --check reference
     if hf.tag != "jet_frag" or not hf.has_hadronization_input:
         sys.exit(f"rehadronize_jets.py: {a.jet_frag} is no jet_frag file with "
                  "hadronization_input/ (run_prod_oo_isr.py --store-hadronization-input)")

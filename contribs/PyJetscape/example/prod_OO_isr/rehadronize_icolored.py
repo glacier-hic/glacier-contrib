@@ -208,7 +208,7 @@ def main(argv=None) -> int:
     hf_in = None
     if a.beam_ends == "stored":
         from jetscape.hadrons_h5 import HadronFile
-        hf_in = HadronFile(src)
+        hf_in = HadronFile(src, decay_to=None)
         if not hf_in.has_hadronization_input:
             sys.exit(f"rehadronize_icolored.py: --beam-ends stored needs hadronization_input/ in {src}")
         try:                                     # the job's own eCMforHadronization, as close to the job as possible

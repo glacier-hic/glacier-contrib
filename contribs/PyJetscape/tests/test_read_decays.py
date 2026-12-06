@@ -153,13 +153,48 @@ def test_per_file_type_levels(tmp_path):
     a = HadronFile(f"{stem}_hadrons_jet_frag.h5", decay_to="standard").sample_event(0, 0)
     b = HadronFile(f"{stem}_hadrons_jet_frag.h5", decay_to=mixed).sample_event(0, 0)
     np.testing.assert_array_equal(a["p"], b["p"])
-    # "default" covers the types not named; a base file whose type has no entry is refused
+    # "default" covers the types not named; a type with neither is "auto" (base -> standard)
     assert decay_for({"default": "standard", "bulk_bg": "base"}, "jet_frag") == "standard"
     assert decay_levels({"default": "standard", "bulk_bg": "base"}, ("bulk_bg", "jet_frag")) == \
         {"bulk_bg": "base", "jet_frag": "standard"}
-    with pytest.raises(ValueError, match="base decay level"):
-        HadronFile(f"{stem}_hadrons_bulk_jet.h5", decay_to={"jet_frag": "standard"})
+    assert HadronFile(f"{stem}_hadrons_bulk_jet.h5", decay_to={"jet_frag": "base"}).decay_to == \
+        "standard"
     with pytest.raises(ValueError, match="unknown file type"):
         HadronFile(f"{stem}_hadrons_jet_frag.h5", decay_to={"jetfrag": "standard"})
     h = Hadrons.from_h5(f"{stem}_hadrons_bulk_jet.h5", decay_to=mixed)
     assert np.isin(np.abs(h.pid), [111]).any() and h.decay_info is None
+
+
+def test_default_decays_base_files_to_standard_and_says_so_once(tmp_path, capsys):
+    """decay_to "auto" (the default): base-level files decayed to standard, one info line per
+    process; legacy files as stored; decay_to=None reads base files as stored."""
+    import jetscape.hadrons_h5 as H
+
+    H._AUTO_ANNOUNCED.clear()
+    pb = _write(tmp_path / "b.h5", "bulk_bg", [1], [11])
+    pl = _write(tmp_path / "l.h5", "bulk_bg", [1], [11], level=None)
+    a = HadronFile(pb).sample_event(0, 0)
+    b = HadronFile(pb, decay_to="standard").sample_event(0, 0)
+    np.testing.assert_array_equal(a["p"], b["p"])
+    assert not np.isin(np.abs(a["pid"]), [111, 221]).any() and "parent" in a
+    Hadrons.from_h5(pb)                                       # a second base file read: no new line
+    err = capsys.readouterr().err
+    assert err.count("info:") == 1 and "decayed to 'standard'" in err
+    legacy = HadronFile(pl).sample_event(0, 0)
+    assert np.isin(np.abs(legacy["pid"]), [111]).any() and "parent" not in legacy
+    stored = HadronFile(pb, decay_to=None).sample_event(0, 0)
+    assert np.isin(np.abs(stored["pid"]), [111]).any()
+    assert capsys.readouterr().err == ""
+
+
+def test_parse_decay_to():
+    from jetscape.hadrons_h5 import AUTO, parse_decay_to
+
+    assert parse_decay_to("auto") == AUTO and parse_decay_to("") == AUTO
+    assert parse_decay_to("stored") is None and parse_decay_to("none") is None
+    assert parse_decay_to("standard") == "standard" and parse_decay_to("pi0_stable") == "pi0_stable"
+    assert parse_decay_to("111,221") == [111, 221] and parse_decay_to("111") == [111]
+    assert parse_decay_to("jet_frag=standard,bulk_bg=stored") == {"jet_frag": "standard",
+                                                                  "bulk_bg": None}
+    with pytest.raises(ValueError, match="unknown file type"):
+        parse_decay_to("jetfrag=standard")

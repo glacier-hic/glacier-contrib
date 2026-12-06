@@ -124,13 +124,15 @@ def main():
                          "B (default 1); 0 leaves them out")
     ap.add_argument("--no-extras", dest="extras", action="store_const", const=0,
                     help="the same as --extras 0")
+    from jetscape.hadrons_h5 import add_decay_to_option
+    add_decay_to_option(ap)
     a = ap.parse_args()
     import awkward as ak
     import fastjet as fj
     import uproot
     from jetscape.hadrons_h5 import EventHadrons, HadronFileReader, Hadrons
 
-    r = HadronFileReader(a.h5)
+    r = HadronFileReader(a.h5, decay_to=a.decay_to)
     zw.refuse_minimum_bias(r, "zjet_jets_map.py")
     infos = [r.event_info(g) for g in range(r.n_events)]
     bulk = "bulk_jet" in r.tags()
@@ -158,7 +160,7 @@ def main():
         t0 = time.time()
         name = os.path.basename(stem)
         xtra = bool(a.extras) and bulk and "extra_frag" in r.tags(fi)   # extra scatterings
-        h = {t: Hadrons.from_h5(f"{stem}_hadrons_{t}.h5")
+        h = {t: Hadrons.from_h5(f"{stem}_hadrons_{t}.h5", decay_to=a.decay_to)
              for t in (("bulk_jet", "bulk_bg", "jet_frag") if bulk else ("jet_frag",))
              + (("extra_frag",) if xtra else ())}
 

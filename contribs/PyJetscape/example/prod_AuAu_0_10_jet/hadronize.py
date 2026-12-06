@@ -512,7 +512,8 @@ def compare_jet_frag(ref_path, new_path, events):
     -> the number of events that differ."""
     from jetscape.hadrons_h5 import Hadrons
 
-    ref, new = Hadrons.from_h5(ref_path), Hadrons.from_h5(new_path)
+    # as stored: the regenerated file is compared with the original hadron by hadron
+    ref, new = Hadrons.from_h5(ref_path, decay_to=None), Hadrons.from_h5(new_path, decay_to=None)
     n_bad = 0
     for e in events:
         nr, nn = ref.n_samples(e), new.n_samples(e)
@@ -546,7 +547,7 @@ class JetFileInput:
     def __init__(self, path):
         from jetscape.hadrons_h5 import HadronFile
 
-        self.hf = HadronFile(path)
+        self.hf = HadronFile(path, decay_to=None)          # partons and event record, as stored
         if self.hf.tag != "jet_frag" or not self.hf.has_partons:
             self.hf.close()
             raise ValueError(f"{path}: no jet_frag file with partons/ (run_prod_jet.py "
