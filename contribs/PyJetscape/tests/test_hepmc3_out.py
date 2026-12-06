@@ -132,3 +132,9 @@ def test_split_ext_keeps_the_compression_suffix():
     assert _split_ext("a/run.hepmc.gz") == ("a/run", ".hepmc.gz")
     assert _split_ext("run.hepmc") == ("run", ".hepmc")
     assert _split_ext("run") == ("run", "")
+
+
+def test_pthat_tag_names_the_window():
+    from jetscape.hepmc3_out import pthat_tag
+
+    assert pthat_tag((7.0, 9.0)) == "pthat7-9" and pthat_tag((5.5, 7)) == "pthat5.5-7"

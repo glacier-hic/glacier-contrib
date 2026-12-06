@@ -15,7 +15,7 @@ decayed to --decay-to (default standard: stable at c*tau > 10 mm) with mother li
 readers decay them.  Sample 0 of the bulk and of the fragments is the event's proper pair, one
 experiment-like event; the other oversamples / fragmentations are not written (they are not
 events: analyses that use them stay with the h5 files and jetscape.hadrons_h5).  Statuses: 1 final, 2 decayed, 4 beams, 120 / 121 hole hadrons, 3 hole
-partons.  With several pTHat windows one file per window (<out>_ptbinK.hepmc).  Needs pyhepmc.
+partons.  With several pTHat windows one file per window, named by it (<out>_pthat7-9.hepmc).  Needs pyhepmc.
 """
 
 from __future__ import annotations
@@ -47,6 +47,12 @@ def parse_args(argv=None):
                    help="a centrality [%%] written into every event's heavy-ion record, the "
                         "campaign's class (e.g. 5 for 0-10 %%), for Rivet's cent=RAW; "
                         "impact parameter, N_coll and N_part are taken from the files")
+    p.add_argument("--parton-ymax", type=float, default=None, dest="parton_ymax", metavar="Y",
+                   help="write only events whose hardest partons pass |y| < Y (as the drivers' "
+                        "--parton-ymax), each window's cross section scaled by the acceptance: for "
+                        "files made without the cut, e.g. the p+p reference of the Au+Au validation")
+    p.add_argument("--parton-y-mode", default="any", choices=("any", "leading", "both"),
+                   dest="parton_y_mode", help="with --parton-ymax: which partons (default any)")
     p.add_argument("--one-file", action="store_true", dest="one_file",
                    help="all pTHat windows in one file (Rivet then sees one cross section)")
     return p.parse_args(argv)
@@ -69,7 +75,7 @@ def main(argv=None):
         beams = (proj.strip(), targ.strip(), float(sqrts))
     paths = convert(a.source, a.out, decay_to=decay_to, events=events, bulk=not a.no_bulk,
                     beams=beams, per_pthat_bin=not a.one_file, centrality=a.centrality,
-                    progress=100)
+                    parton_ymax=a.parton_ymax, parton_y_mode=a.parton_y_mode, progress=1000)
     for p in paths:
         print(f"hadrons_to_hepmc3.py: -> {p}")
     return 0

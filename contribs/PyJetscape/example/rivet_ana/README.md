@@ -6,12 +6,16 @@ come from a production's hadron files through
 [`../prod_AuAu_0_10_jet/hadrons_to_hepmc3.py`](../prod_AuAu_0_10_jet/hadrons_to_hepmc3.py).
 
 > [!WARNING]
-> `XSCAPE_HEPMC_TEST` is an example that checks the files. It is not a vetted analysis.
+> `XSCAPE_HEPMC_TEST` is an example that checks the files. `XSCAPE_AUAU_RAA` is the Au+Au
+> validation's analysis in Rivet form (§7). Model results, not vetted.
 
 | file | what |
 |---|---|
 | [`XSCAPE_HEPMC_TEST.cc`](XSCAPE_HEPMC_TEST.cc) | charged hadrons and anti-kT R = 0.4 jets at \|η\| < 1, the heavy-ion record, particles per status |
 | [`XSCAPE_HEPMC_TEST.info`](XSCAPE_HEPMC_TEST.info) | its metadata; `Reentrant: true` is needed for `rivet-merge` (§5) |
+| [`XSCAPE_AUAU_RAA.cc`](XSCAPE_AUAU_RAA.cc), [`.info`](XSCAPE_AUAU_RAA.info) | the R<sub>AA</sub> observables of the one-stage Au+Au validation (`analysis/AuAu-RHIC/auau_raa.py`) with JETSCAPE's hadron-level hole subtraction (§7) |
+| [`merge_pthat_windows.py`](merge_pthat_windows.py) | combines the Rivet outputs of pT-hat windows, also from several campaigns (§5) |
+| [`raa_from_yoda.py`](raa_from_yoda.py) | R<sub>AA</sub> from the Au+Au and p+p outputs, and a bin-by-bin comparison with `auau_raa.py` (§7) |
 
 ## Decay history: which HepMC3 files have it
 
@@ -65,8 +69,13 @@ python hadrons_to_hepmc3.py OUT/out --out test.hepmc --events 0:20           # a
   `cent=RAW` (§4).
 - **A name ending in `.gz`** writes the file gzipped. Rivet reads it as it is. Au+Au with the
   bulk out to |η| < 5.2 takes about 2.4 MB per event as plain text, 2.6 times less gzipped.
-- **Several pT-hat windows** give one file per window (`auau_ptbin0.hepmc.gz`, ...), each with
-  its own cross section; `--one-file` puts them all together.
+- **Several pT-hat windows** give one file per window, named by the window
+  (`auau_pthat7-9.hepmc.gz`, ...), each with its own cross section; `--one-file` puts them all
+  together. Campaigns with different window sets give the same name to a shared window.
+- **`--parton-ymax Y`** (with `--parton-y-mode any|leading|both`) writes only the events whose
+  hardest partons pass the drivers' rapidity cut, and scales each window's cross section by the
+  acceptance. Use it for files made without the cut, such as the p+p reference of the Au+Au
+  validation (`--parton-ymax 1`); the Au+Au jobs apply it themselves.
 - **No HepMC3 ROOT files.** pyhepmc writes ASCII only (HepMC3 v3, plain or compressed), and the
   conda-forge HepMC3 has no ROOT I/O. Use `.gz`.
 
@@ -121,9 +130,17 @@ together with a matching `--centrality` (for BRAHMS 0–5 %: a value below 5).
 ## 5. pT-hat windows: one run per file, then `rivet-merge`
 
 ```bash
-rivet -a XSCAPE_HEPMC_TEST auau_ptbin0.hepmc.gz -o bin0.yoda
-rivet -a XSCAPE_HEPMC_TEST auau_ptbin1.hepmc.gz -o bin1.yoda
-rivet-merge bin0.yoda bin1.yoda -o merged.yoda        # different windows: no -e
+rivet -a XSCAPE_HEPMC_TEST auau_pthat5-7.hepmc.gz -o auau_pthat5-7.yoda
+rivet -a XSCAPE_HEPMC_TEST auau_pthat7-9.hepmc.gz -o auau_pthat7-9.yoda
+rivet-merge auau_pthat5-7.yoda auau_pthat7-9.yoda -o merged.yoda   # different windows: no -e
+```
+
+Several campaigns (or jobs) with the same windows: keep the window in each YODA name and let
+`merge_pthat_windows.py` do both steps: runs of one window with `-e` (their cross sections
+averaged by events, as the readers combine the jobs' estimates), then the windows without:
+
+```bash
+python merge_pthat_windows.py merged.yoda a/*_pthat*.yoda b/*_pthat*.yoda
 ```
 
 - Without `-e`, `rivet-merge` treats the files as different processes: the cross sections add
@@ -137,14 +154,59 @@ rivet-merge bin0.yoda bin1.yoda -o merged.yoda        # different windows: no -e
 
 ## 6. Limits
 
-- **Holes are not subtracted.** Rivet's projections (`FinalState`, `ChargedFinalState`, jets)
-  take status 1 only, so hole hadrons (120) and hole partons (3) are left out, not subtracted.
-  `XSCAPE_HEPMC_TEST` only counts them. Subtracting them (as JEWEL's constituent subtraction
-  does) needs a projection of its own, which is planned.
-- **Statistical errors** are Rivet's, one entry per physical event. With several jobs of the
-  same window, merge them with `-e`.
+- **Stock analyses do not subtract holes.** Rivet's projections (`FinalState`,
+  `ChargedFinalState`, jets) take status 1 only, so hole hadrons (120) and hole partons (3) are
+  left out, not subtracted. `XSCAPE_HEPMC_TEST` only counts them. `XSCAPE_AUAU_RAA` subtracts
+  the hole hadrons (Colorless's negative pass, §7). Hole partons (status 3: iColored, whose holes
+  are not hadronized) need a parton-level subtraction, as JEWEL's constituent subtraction does;
+  that projection is planned.
+- **Statistical errors** are Rivet's: every particle an independent entry, not the per-event
+  (or per-medium, with hydro reuse) errors of `auau_raa.py`. The central values are the same.
 - **p+p and jet-only files** have no heavy-ion record: `HepMCHeavyIon` warns and returns −1,
   which the example skips.
+
+## 7. Au+Au R<sub>AA</sub> with the hole subtraction: `XSCAPE_AUAU_RAA`
+
+The one-stage Au+Au validation ([`analysis/AuAu-RHIC`](../analysis/AuAu-RHIC/README.md),
+`config/AuAu_JS_tune_AA22_3d.xml`: MATTER + LBT, Colorless with the holes hadronized in a
+negative pass) as Rivet sees it. `XSCAPE_AUAU_RAA` has `auau_raa.py`'s observables, bins and cuts:
+pions, charged hadrons, STAR's acceptances, charged jets R = 0.2–0.4 with and without the
+leading-track cut, full jets R = 0.4. The holes are subtracted as in JETSCAPE (2204.01163
+eq. 28): spectra are positive (status 1) minus hole (status 120) hadrons; jets are clustered from
+the positive hadrons, and the holes within ΔR < R of the axis are subtracted from the jet's
+transverse momentum. Every jet spectrum also comes without the subtraction (`_raw`).
+
+```bash
+# 1. HepMC3 files, one per pTHat window (jetscape environment). Hard event only: --no-bulk when
+#    the jobs wrote bulk files; the p+p reference needs the parton cut the Au+Au jobs applied.
+python ../prod_AuAu_0_10_jet/hadrons_to_hepmc3.py RUN1/a --out hepmc/run1_a/auau.hepmc.gz --no-bulk --centrality 5
+python ../prod_AuAu_0_10_jet/hadrons_to_hepmc3.py PP19 --out hepmc/pp19/pp.hepmc.gz --parton-ymax 1
+
+# 2. Rivet per file, then merge the windows (rivet environment)
+rivet-build RivetXSCAPEAuAu.so XSCAPE_AUAU_RAA.cc && export RIVET_ANALYSIS_PATH=$PWD
+for f in hepmc/*/*.hepmc.gz; do
+  rivet -q -a XSCAPE_AUAU_RAA "$f" -o "yoda/$(echo "$f" | tr / _ | sed 's/.hepmc.gz/.yoda/')"
+done
+python merge_pthat_windows.py auau.yoda yoda/hepmc_run1_*.yoda
+python merge_pthat_windows.py pp.yoda yoda/hepmc_pp19_*.yoda
+
+# 3. R_AA, optionally against a result of auau_raa.py
+python raa_from_yoda.py auau.yoda pp.yoda --out raa.json --compare ../analysis/AuAu-RHIC/results/auau_raa_run1.json
+```
+
+**Checked against `auau_raa.py`** (GB10, 2026-12-06): run 1 (78,042 Au+Au events in three sets
+with different window sets) and PP19 (288,000 p+p events, 243,758 in the parton cut; two sets),
+converted, run through Rivet in 6.5 s (31 files, 16 at a time), merged. Against `auau_raa.py`
+on the same files, every spectrum and every R<sub>AA</sub> agree to 2 × 10⁻⁴ or better (the
+hadrons pass through HepMC3's text format; Au+Au, p+p and the ratio, with and without the hole
+subtraction).
+
+The tracked `results/auau_raa_run1.json` is from **10** Colorless fragmentations per event; the
+HepMC3 files carry one (sample 0, §2). Against it the jets agree within about 1σ of the
+one-fragmentation error (mean |ΔR<sub>AA</sub>|/σ 0.7–1.3); the hadron spectra scatter more
+(1.1–1.9 on average, up to 6 for single pion bins), because a few high-weight events from the
+low windows carry each hadron bin, which one fragmentation does not average out. For hadron
+R<sub>AA</sub> use the h5 files with all fragmentations.
 
 Tested on the GB10 (2026-12-06):
 
@@ -153,3 +215,4 @@ Tested on the GB10 (2026-12-06):
 - weights and cross sections
 - `rivet-merge` of two pT-hat windows (merged = bin0 + bin1)
 - gzipped files (identical histograms)
+- `XSCAPE_AUAU_RAA` on run 1 and PP19, against `auau_raa.py` (§7)

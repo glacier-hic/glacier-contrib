@@ -32,8 +32,8 @@ when the event has no hole hadrons (their holes were not hadronized: iColored), 
 writes the thermal momenta its Rivet projection SubtractedJewelEvent subtracts.  A hadron's
 stored status, when it is neither 0 nor its HepMC3 status, is the attribute "js_status".
 Positions in mm (fm x 1e-12).  Weights: the event's units/event_weight (else 1), and the cross
-section of its pTHat window [pb]; a campaign with several windows gives one file per window
-(Rivet takes one cross section per run).  An output name ending in .gz (bz2, xz) is written
+section of its pTHat window [pb]; a campaign with several windows gives one file per window,
+named by the window (<out>_pthat7-9.hepmc; Rivet takes one cross section per run).  An output name ending in .gz (bz2, xz) is written
 compressed (pyhepmc); Rivet and pyhepmc read it as it is (Au+Au with bulk: 2.6x smaller).
 Beams from the files' ``system`` attribute ("Au+Au 200 GeV, ...", "p+p 200 GeV ...") or
 ``beams=("Au", "Au", 200.0)``.
@@ -223,6 +223,12 @@ def _hole_partons(je, local, ev):
     return holes[:, [col["pid"], col["E"], col["px"], col["py"], col["pz"]]]
 
 
+def pthat_tag(window):
+    """"pthat7-9" of the window (7, 9); "pthat5.5-7" of (5.5, 7)."""
+    lo, hi = (float(x) for x in window)
+    return f"pthat{lo:g}-{hi:g}"
+
+
 def _split_ext(path):
     """("run", ".hepmc.gz") of "run.hepmc.gz": a compression suffix stays with its extension."""
     stem, ext = os.path.splitext(path)
@@ -280,15 +286,44 @@ def _heavy_ion(info, je, local, centrality=None):
     return hi or None
 
 
+def parton_y_keep(reader, events, ymax, mode="any"):
+    """Per global event whether its hardest partons pass the rapidity cut of the drivers'
+    --parton-ymax / --parton-y-mode (the jet file's units/parton_y_lead, parton_y_sub):
+    "any" (either), "leading" or "both"."""
+    keep = np.zeros(len(events), bool)
+    cache = {}
+    for n, e in enumerate(events):
+        info = reader.event_info(int(e))
+        if info.file_index not in cache:
+            hf = reader._jet_events(info.file_index).jet_frag
+            if hf is None or not {"parton_y_lead", "parton_y_sub"} <= set(hf.units):
+                raise ValueError(f"{info.stem}: no parton_y_lead / parton_y_sub in the jet file's "
+                                 "units, so the parton rapidity cut cannot be applied")
+            cache[info.file_index] = hf
+        hf = cache[info.file_index]
+        u = hf.unit_index(info.local_event)
+        lead = abs(float(hf.units["parton_y_lead"][u])) < ymax
+        sub = abs(float(hf.units["parton_y_sub"][u])) < ymax
+        keep[n] = {"any": lead or sub, "leading": lead, "both": lead and sub}[mode]
+    return keep
+
+
 def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=None,
-            per_pthat_bin=True, centrality=None, progress=None):
+            per_pthat_bin=True, centrality=None, parton_ymax=None, parton_y_mode="any",
+            progress=None):
     """Write the events of ``source`` (anything HadronFileReader takes: a stem, a directory,
     a glob or a list) to HepMC3 file(s) ``out`` -> the paths written.  ``decay_to`` as for
     the readers ("standard" by default; None or "base" writes the stored hadrons);
     ``events``: global events (None: all); ``bulk``: include the jet leg's bulk hadrons;
     ``beams``: (projectile, target, sqrt(s_NN) GeV), default from the files' ``system``;
-    ``per_pthat_bin``: with several pTHat windows one file per window (<out>_ptbinK);
-    ``centrality``: a fixed centrality [%] written into every event (the campaign's class)."""
+    ``per_pthat_bin``: with several pTHat windows one file per window, named by the window
+    (<out>_pthat7-9.hepmc for 7 < pTHat < 9 GeV), so the files of campaigns with different
+    window sets that share a window carry the same name;
+    ``centrality``: a fixed centrality [%] written into every event (the campaign's class);
+    ``parton_ymax``, ``parton_y_mode``: write only the events whose hardest partons pass the
+    drivers' rapidity cut (--parton-ymax / --parton-y-mode; for files made without it, such as
+    the p+p reference) and scale each window's cross section by its acceptance, kept / all,
+    as the jobs that apply the cut do, so cross section / sum of weights stays sigma / N."""
     import h5py
     import pyhepmc
 
@@ -297,12 +332,21 @@ def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=N
     reader = HadronFileReader(source, decay_to=decay_to)
     try:
         g = reader.events(events)
+        g_all = g
+        if parton_ymax is not None:
+            g = g[parton_y_keep(reader, g, float(parton_ymax), parton_y_mode)]
         bins = reader.pthat_bins
         groups = {None: g}
         if bins is not None and len(bins) > 1 and per_pthat_bin:
             groups = {k: np.intersect1d(g, reader.pthat_bin_events(k)) for k in range(len(bins))}
         sigma = ({k: reader.pthat_bin_sigma(k) for k in range(len(bins))}
                  if bins is not None else {})
+        if parton_ymax is not None and bins is not None:     # the cut's acceptance per window
+            for k in sigma:
+                n_all = len(np.intersect1d(g_all, reader.pthat_bin_events(k)))
+                n_kept = len(np.intersect1d(g, reader.pthat_bin_events(k)))
+                acc = n_kept / n_all if n_all else 0.0
+                sigma[k] = (sigma[k][0] * acc, sigma[k][1] * acc)
         first = reader.stems[0]
         system = None
         for tag in ("jet_frag", "bulk_jet", "bulk_bg"):
@@ -315,7 +359,7 @@ def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=N
         written = []
         stem, ext = _split_ext(out)
         for k, evs in groups.items():
-            path = out if k is None else f"{stem}_ptbin{k}{ext or '.hepmc'}"
+            path = out if k is None else f"{stem}_{pthat_tag(bins[k])}{ext or '.hepmc'}"
             with pyhepmc.open(path, "w") as w:
                 for n, e in enumerate(evs):
                     e = int(e)
