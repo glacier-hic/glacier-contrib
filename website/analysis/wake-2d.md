@@ -1,4 +1,4 @@
-# Wake approx. in 2+1D: the validation
+# Wake approx. in 2+1D
 
 !!! danger "A quick exploration tool, not suited for physics results"
     The 2+1D wake approximation gets **η-integrated correlations** (wake yields, Δφ correlations to
@@ -7,11 +7,11 @@
     than about 2 units apart are smeared into one, and no structure finer than about one unit in
     rapidity can be reproduced. Think of it as quick exploration of correlation observables,
     detector responses and parameter dependences, **not** as a production for comparisons with
-    data: for those use the full 3+1D chain. Validated at RHIC only (Au+Au 200 GeV, 0–10 % and one
+    data: for those use the full 3+1D chain. Compared with 3D at RHIC only (Au+Au 200 GeV, 0–10 % and one
     20–30 % case). Model results, not vetted.
 
 !!! warning "Requires js-contrib later than 1.7"
-    The production, `jetscape.wake2d` and the validation scripts are in the releases after v1.7;
+    The production, `jetscape.wake2d` and the comparison scripts are in the releases after v1.7;
     v1.7 and its containers and Mac wheel do not have them.
 
 How good is the [wake approximation in 2+1D](../run/wake-2d.md)? Every event of a 2D job was
@@ -137,9 +137,9 @@ be rebuilt.*
 - **The reference is boost-invariant.** The 3D replay extrudes the 2D medium in η<sub>s</sub>, so the
   comparison tests the projection and the rebuild, not the finite rapidity plateau of a real RHIC
   medium (which matters at y ≈ 1.5).
-- **RHIC only.** No LHC validation, one centrality besides 0–10 %, statistics of 10–30 events per
+- **RHIC only.** No comparison at the LHC, one centrality besides 0–10 %, statistics of 10–30 events per
   case.
-- **Sampling noise.** The validation's hadron comparison is noise-free by construction. Sampled
+- **Sampling noise.** The hadron comparison with 3D is noise-free by construction. Sampled
   hadrons (what a production writes) carry large noise in the weighted wake: iSS's correlated
   sampling shares only ~40 % of a leg's hadrons with the background. The needed oversampling per
   observable has not been studied.
@@ -205,7 +205,7 @@ err = per_event.std(0, ddof=1) / np.sqrt(len(per_event))   # errors over jet eve
 - `w.info(e)` gives the event's η<sub>c</sub>, the droplets' rapidity variance, energy and number,
   and pTHat.
 
-## Reproducing the validation
+## Reproducing the comparison
 
 From `example/liquefier_in_2d` (a source build after js-contrib v1.7 with its X-SCAPE contrib, CUDA GPU):
 

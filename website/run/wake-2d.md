@@ -9,8 +9,8 @@
     and no structure finer than about one unit in rapidity can be reproduced. Use it to explore
     correlation observables, detector responses and parameter dependences quickly; for results to
     compare with data, use the full 3+1D chain ([Au+Au jets in two stages](auau-jet.md)). Model
-    results, not vetted. The validation and its figures:
-    [Wake approx. in 2+1D: the validation](../analysis/wake-2d.md).
+    results, not vetted. The comparison with 3D and its figures:
+    [Wake approx. in 2+1D](../analysis/wake-2d.md) under Analyse.
 
 !!! warning "Requires js-contrib later than 1.7"
     The wake approximation is in the releases after v1.7: js-contrib's `run_prod_wake_2d.py` and
@@ -61,7 +61,7 @@ minus the background's, are the event's rapidity-resolved wake. The jet's own ha
 What it cannot do, by construction: moments up to M2 give **one bump in η per transverse point**.
 Two jets far apart in rapidity, or a depletion and an excess with different η structure in the
 same place, come out as one smooth shape. (`--moments 3` adds two legs for M3; it did not help in the
-validation.) The ISR of X-SCAPE (3dMCGlauber, 3+1D) and the extra hard scatterings are not part of
+comparison with 3D.) The ISR of X-SCAPE (3dMCGlauber, 3+1D) and the extra hard scatterings are not part of
 this route; Pythia's own ISR and MPI are on, as in the AA22 XMLs.
 
 ## The chain
@@ -158,7 +158,7 @@ medium for 5 jet events, one iSS sample per leg, 8 OpenMP threads alone, 5 with 
   + 2+1D MUSIC (as the rapid runs); both with the same energy loss and the liquefier.
 - **Where the time goes in 2D:** four 2+1D hydro runs of the jet per event (each well under a second
   on the GPU) and five iSS passes. `--m2 both` adds a fifth leg, `--write-surfaces` and
-  `--write-fields` add I/O: the validation jobs took about 5 s per event alone.
+  `--write-fields` add I/O: the jobs of the comparison with 3D took about 5 s per event alone.
 - **Memory:** a quarter of the 3D job's, so more jobs fit on one GPU; how far that scales has not
   been measured.
 - **For comparison, without any wake:** the [rapid 2+1D runs](rapid-2d.md#speed) (no liquefier)
