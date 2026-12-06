@@ -53,6 +53,35 @@ evolve a live event. The ROOT macros and the C++ reader in
 ([With ROOT](#with-root)); the distributions of `hadron_distributions.C` are also in
 `analysis/tutorials/hadron_distributions.ipynb`.
 
+## Decays with history and HepMC3 files (optional)
+
+`jetscape.decays` decays stored hadrons to a chosen level (`"base"`, `"standard"`: stable at
+c&tau; > 10 mm, ...) and records the mother of every product; the h5 &rarr; HepMC3 converter
+(decay-history work, branch `decay_hist_hepmc3`) writes HepMC3 files for Rivet. Neither
+package is installed by `setup_analysis_env.sh`; add them by hand where you want the feature:
+
+| environment | decays (`jetscape.decays`) | HepMC3 (`pyhepmc`) |
+|---|---|---|
+| this venv | Pythia's Python module: the setup's default Pythia step installs `pythia8mc==8.312.1` where a wheel exists (Linux x86_64, Apple-silicon macOS); on Linux aarch64 there is none, `pip install pythia8mc==8.312.1` builds it from source (about 12 min on a GB10, needs a C++ compiler) | `pip install pyhepmc` (wheels for Linux x86_64 and aarch64, Apple-silicon macOS) |
+| the Mac wheel (xscape) | nothing: `pyjetscape_core` carries the C++ decayer (`HadronDecayer`) from the js-contrib release that includes it on; its Pythia is the bundled 8.310, so decays differ from Linux's 8.312 (recorded as `decay_pythia_version`). Older wheels: `pip install pythia8mc==8.312.1` for the Python backend | `pip install pyhepmc` |
+| the production image | both backends (C++ decayer, conda-forge's `pythia8` module) | `pyhepmc` 2.16.1, in every tag |
+
+`Decayer(backend="auto")` takes the C++ decayer when `pyjetscape_core` has it, else
+Pythia's Python module (`pythia8` or `pythia8mc`); with the same Pythia version, seed and
+input order both give identical output. The Python backend uses its own Pythia's xmldoc, so
+the wheel's `PYTHIA8DATA` does not interfere. Rivet itself is not on PyPI: conda-forge's
+`rivet` or the Rivet container.
+
+**Fallback and override: the container.** Where a by-hand install is not possible or not
+wanted, run the analysis in the production image
+([analysis only](../README_Container_Usage.md#3-analysis-only)); an image older than these
+packages gets `pyhepmc` from a shared folder, installed once with the image's own Python
+([Python packages that are not in the image](../README_Container_Usage.md#23-python-packages-that-are-not-in-the-image)):
+`pip install --target /work/pylib pyhepmc`, then `PYTHONPATH=/work/pylib:...`.
+
+Check: `python -c "from jetscape.decays import Decayer; print(Decayer('standard').info())"`
+(prints the backend and Pythia version) and `python -c "import pyhepmc"`.
+
 ## Options
 
 ```bash
