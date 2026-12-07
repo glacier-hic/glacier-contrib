@@ -475,6 +475,41 @@ def hadron_selection(f):
             "positions": "x" in f["hadrons"]}
 
 
+def decay_samples(arrays, sample_offsets, unit_offsets, units, tag, level):
+    """Every sample of hadrons grouped by unit (``arrays``: pid, pstat, p, x; the offsets
+    and the units table of a hadron file) decayed to ``level`` (a resolved level, not
+    "auto": :func:`check_decay_to`), sample by sample with :func:`decay_sample`'s seeds
+    (``units/seed``).  Returns pid, pstat, p, x and ``sample_offsets`` of the final hadrons,
+    ``parent`` (per final hadron, a row in its sample's part of ``decayed``, -1 if stored),
+    ``decayed`` (pid, pstat, p, x, x_decay, parent of the hadrons that decayed) and
+    ``decayed_offsets`` (per sample).  Hadrons.decayed_to and HadronArray share it."""
+    parts, dparts, so, dso = [], [], [0], [0]
+    sample_offsets = np.asarray(sample_offsets)
+    unit_offsets = np.asarray(unit_offsets)
+    for u in range(len(unit_offsets) - 1):
+        seed = unit_decay_seed(units if units is not None else {}, u)
+        for k in range(int(unit_offsets[u + 1] - unit_offsets[u])):
+            s = int(unit_offsets[u]) + k
+            a, b = int(sample_offsets[s]), int(sample_offsets[s + 1])
+            ev = {key: arrays[key][a:b] for key in ("pid", "pstat", "p", "x")}
+            r = decay_sample(ev, level, unit_seed=seed, k=k, tag=tag)
+            parts.append(r)
+            dparts.append(r["decayed"])
+            so.append(so[-1] + len(r["pid"]))
+            dso.append(dso[-1] + len(r["decayed"]["pid"]))
+    cat = lambda rows, key, shape: (np.concatenate([np.asarray(r[key]) for r in rows])
+                                    if rows else np.zeros(shape))
+    x_shape = (0,) + np.asarray(arrays["x"]).shape[1:]
+    return {"pid": cat(parts, "pid", 0).astype(np.int32),
+            "pstat": cat(parts, "pstat", 0).astype(np.int32),
+            "p": cat(parts, "p", (0, 4)), "x": cat(parts, "x", x_shape),
+            "sample_offsets": np.array(so, dtype=np.int64),
+            "parent": cat(parts, "parent", 0).astype(np.int32),
+            "decayed": {key: cat(dparts, key, (0, 4) if key in ("p", "x", "x_decay") else 0)
+                        for key in ("pid", "pstat", "p", "x", "x_decay", "parent")},
+            "decayed_offsets": np.array(dso, dtype=np.int64)}
+
+
 def _no_positions(n):
     """``x`` of hadrons written without positions: (n, 0), nothing to read."""
     return np.zeros((int(n), 0), np.float32)
@@ -902,29 +937,11 @@ class Hadrons:
         decay_to = check_decay_to(self.attrs.get("source", ""), self.attrs, decay_to)
         if decay_to is None:
             return self
-        parts, dparts, so, dso = [], [], [0], [0]
-        for u in range(self.n_units):
-            seed = unit_decay_seed(self.units, u)
-            for k in range(int(self.samples_per_unit[u])):
-                s = int(self.unit_offsets[u]) + k
-                a, b = int(self.sample_offsets[s]), int(self.sample_offsets[s + 1])
-                ev = {"pid": self.pid[a:b], "pstat": self.pstat[a:b], "p": self.p[a:b],
-                      "x": self.x[a:b]}
-                r = decay_sample(ev, decay_to, unit_seed=seed, k=k, tag=tag)
-                parts.append(r)
-                dparts.append(r["decayed"])
-                so.append(so[-1] + len(r["pid"]))
-                dso.append(dso[-1] + len(r["decayed"]["pid"]))
-        cat = lambda rows, key, shape: (np.concatenate([np.asarray(r[key]) for r in rows])
-                                        if rows else np.zeros(shape))
-        x_shape = (0,) + self.x.shape[1:]
-        h = Hadrons(cat(parts, "pid", 0).astype(np.int32), cat(parts, "pstat", 0).astype(np.int32),
-                    cat(parts, "p", (0, 4)), cat(parts, "x", x_shape), np.array(so),
+        r = decay_samples({"pid": self.pid, "pstat": self.pstat, "p": self.p, "x": self.x},
+                          self.sample_offsets, self.unit_offsets, self.units, tag, decay_to)
+        h = Hadrons(r["pid"], r["pstat"], r["p"], r["x"], r["sample_offsets"],
                     self.unit_offsets, attrs=self.attrs, units=self.units)
-        h.parent = cat(parts, "parent", 0).astype(np.int32)
-        h.decayed = {key: cat(dparts, key, (0, 4) if key in ("p", "x", "x_decay") else 0)
-                     for key in ("pid", "pstat", "p", "x", "x_decay", "parent")}
-        h.decayed_offsets = np.array(dso, dtype=np.int64)
+        h.parent, h.decayed, h.decayed_offsets = r["parent"], r["decayed"], r["decayed_offsets"]
         h.decay_info = (None if decay_to == "base" else _decayer(decay_to).info())
         return h
 

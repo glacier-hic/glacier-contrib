@@ -198,3 +198,84 @@ def test_parse_decay_to():
                                                                   "bulk_bg": None}
     with pytest.raises(ValueError, match="unknown file type"):
         parse_decay_to("jetfrag=standard")
+
+
+# ── HadronArray.from_h5(decay_to=...) (after v1.7) ───────────────────────────────────
+def _same_events(arr, h):
+    """A HadronArray and a Hadrons of the same file: the same final hadrons and history."""
+    for key in ("pid", "pstat", "p", "x", "parent"):
+        np.testing.assert_array_equal(np.asarray(getattr(arr, key)), np.asarray(getattr(h, key)))
+    np.testing.assert_array_equal(arr.sample_offsets, h.sample_offsets)
+    np.testing.assert_array_equal(arr.decayed_offsets, h.decayed_offsets)
+    for key in h.decayed:
+        np.testing.assert_array_equal(arr.decayed[key], h.decayed[key])
+
+
+def test_hadron_array_decays_like_the_readers(tmp_path):
+    from jetscape import HadronArray
+
+    path = _write(tmp_path / "a_bulk_jet.h5", "bulk_jet", [3, 2], [81, 82])
+    arr = HadronArray.from_h5(path)                       # default "auto": base -> standard
+    assert arr.info["decay_level"] == "standard"
+    assert not np.isin(np.abs(arr.pid), [111, 221, 3212, 311]).any()
+    _same_events(arr, Hadrons.from_h5(path))
+    # read as stored, then decayed in memory: the same
+    raw = HadronArray.from_h5(path, decay_to=None)
+    assert raw.parent is None and (np.abs(raw.pid) == 111).any()
+    _same_events(raw.decayed_to("standard"), Hadrons.from_h5(path, decay_to="standard"))
+    with pytest.raises(ValueError, match="already decayed"):
+        arr.decayed_to("pi0_stable")
+    # to_hadrons keeps the history
+    h = arr.to_hadrons()
+    assert h.parent is not None and len(h.decayed["pid"]) == len(arr.decayed["pid"])
+
+
+def test_hadron_array_units_decay_with_their_own_seeds(tmp_path):
+    from jetscape import HadronArray
+
+    path = _write(tmp_path / "u_bulk_bg.h5", "bulk_bg", [2, 3, 1], [91, 92, 93])
+    full = HadronArray.from_h5(path, decay_to="standard")
+    one = HadronArray.from_h5(path, units=[1], decay_to="standard")
+    s0, s1 = full.info["unit_offsets"][1], full.info["unit_offsets"][2]
+    a, b = full.sample_offsets[s0], full.sample_offsets[s1]
+    np.testing.assert_array_equal(one.pid, full.pid[a:b])
+    np.testing.assert_array_equal(one.p, full.p[a:b])
+    np.testing.assert_array_equal(one.parent, full.parent[a:b])
+
+
+def test_hadron_array_legacy_and_per_type(tmp_path):
+    from jetscape import HadronArray
+
+    legacy = _write(tmp_path / "l_bulk_bg.h5", "bulk_bg", [1], [95], level=None)
+    arr = HadronArray.from_h5(legacy)
+    assert arr.parent is None and arr.info["decay_level"] is None
+    base = _write(tmp_path / "t_bulk_bg.h5", "bulk_bg", [1], [96])
+    kept = HadronArray.from_h5(base, decay_to={"jet_frag": "standard", "bulk_bg": "base"})
+    assert kept.info["decay_level"] == "base" and (np.abs(kept.pid) == 111).any()
+    assert (kept.parent == -1).all() and len(kept.decayed["pid"]) == 0
+
+
+def test_hadron_array_awkward_history(tmp_path):
+    pytest.importorskip("awkward")
+    pytest.importorskip("vector")
+    from jetscape import HadronArray
+
+    path = _write(tmp_path / "w_bulk_jet.h5", "bulk_jet", [2], [97])
+    arr = HadronArray.from_h5(path)
+    had = arr.to_awkward(by_unit=True)
+    dec = arr.decayed_array().to_awkward(position=True, by_unit=True)
+    assert "parent" in had.fields and "decay_position" in dec.fields
+    with pytest.raises(ValueError, match="read as stored"):
+        HadronArray.from_h5(path, decay_to=None).decayed_array()
+    # photons from a pi0, found with the links; each decayed hadron = sum of its daughters
+    for k in range(2):
+        h, d = had[0, k], dec[0, k]
+        par = np.asarray(h.parent)
+        photons = (np.asarray(h.pid) == 22) & (par >= 0)
+        assert photons.any()
+        assert set(np.asarray(d.pid)[par[photons]]) <= {111, 221, 3212}
+        for i in range(len(d)):
+            kids = [np.asarray([h.E, h.px, h.py, h.pz]).T[par == i],
+                    np.asarray([d.E, d.px, d.py, d.pz]).T[np.asarray(d.parent) == i]]
+            np.testing.assert_allclose(np.vstack(kids).sum(0),
+                                       [d.E[i], d.px[i], d.py[i], d.pz[i]], rtol=1e-4, atol=1e-4)
