@@ -13,7 +13,7 @@ own effect on R_AA, at fixed energy loss.
     python rehadronize_colorless.py IN.h5 --out OUT.h5 --n-frag 10 --eta-max 1.5     # 10 fragmentations, |eta| < 1.5
 
 Colorless (X-SCAPE ColorlessHadronization) takes the <JetHadronization> block of --hadronize-xml
-(default ../config/hadronize.xml; eCMforHadronization from the source job's XML).  With take_recoil it
+(default ../config/hadronize.xml; eCMforHadronization from the source job's XML, or --ecm-hadronization).  With take_recoil it
 hadronizes the positive partons (pstat 0, 1; the O+O chain's status 1000, PythiaIsrGun's hard partons and
 their Matter daughters, is relabelled 0 first, else Colorless drops them) and, separately, the holes into
 hadrons with pstat -1
@@ -69,6 +69,10 @@ def parse_args(argv=None):
     p.add_argument("--out", required=True, help="the new jet_frag file")
     p.add_argument("--hadronize-xml", default=os.path.join(os.path.dirname(HERE), "config", "hadronize.xml"),
                    dest="hadronize_xml", help="its <JetHadronization> (name colorless)")
+    p.add_argument("--ecm-hadronization", type=float, default=None, dest="ecm_hadronization",
+                   help="Colorless's eCMforHadronization [GeV] (a beam remnant carries 1/6 of it); default: the "
+                        "collision's sqrt(s_NN) from the source job's XML.  E.g. 2510 for Pb+Pb 5.02 TeV, as "
+                        "JETSCAPE's arXiv:2204.01163 XML")
     p.add_argument("--seed", type=int, default=1, help="base seed of the fragmentation (default 1)")
     p.add_argument("--n-frag", type=int, default=1, dest="n_frag",
                    help="fragmentations per event (oversamples of the same partons; default 1). Sample 0 has "
@@ -106,6 +110,8 @@ def main(argv=None) -> int:
         units = {k: h[f"units/{k}"][:n] for k in UNIT_KEYS if f"units/{k}" in h}
         attrs = {k: h.attrs[k] for k in ATTR_KEYS if k in h.attrs}
         ecm = hz.collision_ecm(str(h.attrs.get("prod_user_xml", "")))
+    if a.ecm_hadronization is not None:
+        ecm = a.ecm_hadronization
 
     root = ET.parse(a.hadronize_xml).getroot()
     had = root.find("JetHadronization")
