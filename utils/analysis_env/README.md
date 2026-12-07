@@ -53,17 +53,18 @@ evolve a live event. The ROOT macros and the C++ reader in
 ([With ROOT](#with-root)); the distributions of `hadron_distributions.C` are also in
 `analysis/tutorials/hadron_distributions.ipynb`.
 
-## Decays with history and HepMC3 files (optional)
+## Decays with history and HepMC3 files
 
 `jetscape.decays` decays stored hadrons to a chosen level (`"base"`, `"standard"`: stable at
 c&tau; > 10 mm, ...) and records the mother of every product; the h5 &rarr; HepMC3 converter
-(decay-history work, branch `decay_hist_hepmc3`) writes HepMC3 files for Rivet. Neither
-package is installed by `setup_analysis_env.sh`; add them by hand where you want the feature:
+(decay-history work, after v1.7) writes HepMC3 files for Rivet. `setup_analysis_env.sh` installs
+`pyhepmc` with the base list (`requirements.txt`, also the `pyjetscape[analysis]` extra); the
+decays need Pythia's Python module where there is no compiled core:
 
 | environment | decays (`jetscape.decays`) | HepMC3 (`pyhepmc`) |
 |---|---|---|
-| this venv | Pythia's Python module: the setup's default Pythia step installs `pythia8mc==8.312.1` where a wheel exists (Linux x86_64, Apple-silicon macOS); on Linux aarch64 there is none, `pip install pythia8mc==8.312.1` builds it from source (about 12 min on a GB10, needs a C++ compiler) | `pip install pyhepmc` (wheels for Linux x86_64 and aarch64, Apple-silicon macOS) |
-| the Mac wheel (xscape) | nothing: `pyjetscape_core` carries the C++ decayer (`HadronDecayer`) from the js-contrib release that includes it on; its Pythia is the bundled 8.310, so decays differ from Linux's 8.312 (recorded as `decay_pythia_version`). Older wheels: `pip install pythia8mc==8.312.1` for the Python backend | `pip install pyhepmc` |
+| this venv | Pythia's Python module, installed by the setup's default Pythia step: `pythia8mc` 8.312.1 on Linux x86_64 (the image's Pythia, Python up to 3.13), 8.318.3 on Apple-silicon macOS 15 or later (Python 3.9&ndash;3.14). Linux aarch64 has no wheel: use the production container there (building Pythia from source, about 12 min on a GB10, also works) | installed (`pyhepmc` 2.16: wheels for Linux x86_64 and aarch64, Apple-silicon macOS, Windows; Python 3.10&ndash;3.14) |
+| the Mac wheel (xscape) | nothing: `pyjetscape_core` carries the C++ decayer (`HadronDecayer`) from the js-contrib release that includes it on; its Pythia is the bundled 8.310, so decays differ from Linux's 8.312 (recorded as `decay_pythia_version`) | `pip install pyhepmc` until a wheel release includes it |
 | the production image | both backends (C++ decayer, conda-forge's `pythia8` module) | `pyhepmc` 2.16.1, in every tag |
 
 `Decayer(backend="auto")` takes the C++ decayer when `pyjetscape_core` has it, else

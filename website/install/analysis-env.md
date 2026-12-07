@@ -30,15 +30,31 @@ compiled core.
 
 !!! note "Decays when reading and HepMC3 files (after v1.7)"
     The readers decay files stored at the base level (the productions' default after v1.7)
-    when reading ([Analyse](../analysis/index.md), the box at the top). Without the compiled
-    core this needs Pythia's Python module: the setup installs the `pythia8mc` wheel where one
-    exists (Linux x86-64, Apple-silicon macOS; not with `--no-pythia`); on Linux aarch64 there is
-    none, and `pip install pythia8mc==8.312.1` builds it (about 12 minutes, needs a C++
-    compiler). Without it a base-level file stops with an ImportError: install it, or read
-    the files as stored (`decay_to=None`, `--decay-to stored`, `DECAY_TO=stored`). The
-    [HepMC3 converter](../rivet/hepmc.md) needs `pip install pyhepmc` in addition. The Mac
-    wheel and the production image carry both. Check:
-    `python -c "from jetscape.decays import Decayer; print(Decayer('standard').info())"`.
+    when reading ([Analyse](../analysis/index.md), the box at the top). That needs a decayer:
+    the compiled one (`HadronDecayer` in `pyjetscape_core`) or, without the compiled core,
+    Pythia's Python module, which the setup installs (not with `--no-pythia`). Where neither
+    exists, read the files as stored (`decay_to=None`, `--decay-to stored`, `DECAY_TO=stored`);
+    a base-level file otherwise stops with an ImportError that says so. Older files need no
+    decayer.
+
+    | environment | decays base-level files with | HepMC3 (`pyhepmc`) |
+    |---|---|---|
+    | production container | the compiled decayer (Pythia 8.312) | included |
+    | Mac wheel (xscape, macOS 26) | the compiled decayer (Pythia 8.310, bundled) | `pip install pyhepmc` until a wheel release includes it |
+    | this venv, Linux x86-64 | `pythia8mc` 8.312.1, the container's Pythia: the same decays (Python 3.9&ndash;3.13) | included |
+    | this venv, Apple-silicon macOS 15 or later | `pythia8mc` 8.318.3 (Python 3.9&ndash;3.14) | included |
+    | this venv, **Linux aarch64** (e.g. a GB10) | none: no `pythia8mc` wheel. Use the [production container](container.md), or read as stored | included |
+
+    Different Pythia versions decay equally well but not hadron for hadron alike. The HepMC3
+    files record which decayer and version ran (run attributes `js_decay_backend`,
+    `js_decay_pythia_version`); in Python, `Hadrons.decay_info` and `Decayer.info()` say it.
+    Readers and the [HepMC3 converter](../rivet/hepmc.md) in one environment always agree.
+    Check the decayer and its version, and run the decay tests:
+
+    ```bash
+    python -c "from jetscape.decays import Decayer; print(Decayer('standard').info())"
+    python -m pytest -q contribs/PyJetscape/tests/test_decays.py contribs/PyJetscape/tests/test_read_decays.py
+    ```
 
 ## 1. Make the venv
 

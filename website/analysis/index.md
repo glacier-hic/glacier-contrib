@@ -46,6 +46,9 @@ pages runs in a plain Python environment; ROOT is needed only for the C++ route.
       and photons above 0.5 GeV, about 1.5 for softer photons ([Run](../run/index.md), the box).
     - **Mixing old and new files** in one campaign: pass `--decay-to standard` explicitly, so the
       old files' bulk (stored with π⁰, η, Σ⁰, K⁰) is decayed too.
+    - **Which environment can decay:** the container, the Mac wheel and the analysis venv on
+      Linux x86-64 and macOS 15 or later; on Linux aarch64 use the container
+      ([the table](../install/analysis-env.md)).
     - Only `base` and `standard` are validated; `pi0_stable` and `alice_primary` (an alias of
       `standard`) are implemented, not tested. Tools that write or re-make files read as stored.
 

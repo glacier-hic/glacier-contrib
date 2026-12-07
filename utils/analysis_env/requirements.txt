@@ -39,3 +39,4 @@ rich>=13
 textual>=8
 pelicanfs>=1.0         # the OSDF: osdf:// and pelican:// for fsspec, h5py and uproot
 aiowebdav2<1          # pelicanfs 1.5's listing and info fail with aiowebdav2 1.0 (2026-11-02)
+pyhepmc>=2.16         # HepMC3 for Python (its own HepMC3 inside): hadrons_to_hepmc3.py, jetscape.hepmc3_check
