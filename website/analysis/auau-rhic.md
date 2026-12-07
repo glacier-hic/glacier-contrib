@@ -91,7 +91,9 @@ jupyter nbconvert --to notebook --execute auau_validation.ipynb --output-dir res
 All event files behind the notebook are public on the OSDF at
 `osdf:///fno4hic/RHIC/AuAu200_eloss_validation/` (7.7 GB, 363 files, uploaded 2 December 2026, with a
 README; reading needs no login). They are the jet files (`*_hadrons_jet_frag.h5`) only: **no bulk hadrons**
-(the stored run has none), no logs or job summaries.
+(the stored run has none), no logs or job summaries. Run 1 and PP19 converted to HepMC3, for
+Rivet, are in `RHIC/AuAu200_eloss_validation_hepmc/`
+([Rivet analysis examples](../rivet/rivet.md#the-validations-hepmc3-files-on-the-osdf)).
 
 | folder | what | size | variable |
 |---|---|---|---|
@@ -112,6 +114,7 @@ python auau_raa.py -j 12              # -> results/auau_raa_run1.json
 python pp_ref_check.py -j 6           # -> results/pp_ref_check.json
 ```
 
+Both take `--decay-to` (after v1.7; default `auto`: base-level files decayed to `standard` as every reader does, older files read as before; [Analyse](index.md), the box at the top) and record the level in their JSON.
 `auau_raa.py` and `pp_ref_check.py` read the files directly in each folder or one level below it (as
 `run_validation.sh` writes them), and the Pythia folders under either name (`default`, `detroit` or
 `pythia8_<tune>_icdecays`); with these files they give the tracked result files again (`auau_raa_run1.json` up to

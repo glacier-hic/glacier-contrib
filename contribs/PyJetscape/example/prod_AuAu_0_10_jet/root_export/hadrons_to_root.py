@@ -51,18 +51,36 @@ P_FIELDS = ("E", "px", "py", "pz")
 X_FIELDS = ("t", "x", "y", "z")
 
 
-def load_columns(path, *, with_x=True, eta_max=None, charged=False, particlize=None):
+def export_level(path, decay_to="auto"):
+    """The decay level load_columns applies to a hadron file (jetscape.hadrons_h5.check_decay_to):
+    None (as stored) or a level; with "auto" base-level files go to "standard"."""
+    import h5py
+
+    from jetscape import h5_compression  # noqa: F401  (Blosc filter)
+    from jetscape.hadrons_h5 import check_decay_to
+
+    with h5py.File(path, "r") as f:
+        return check_decay_to(path, dict(f.attrs), decay_to)
+
+
+def load_columns(path, *, with_x=True, eta_max=None, charged=False, particlize=None,
+                 decay_to="auto"):
     """A hadron file as flat columns: per sample (``soff``, ``event``, ``unit``, ``sample``,
     ``bg_unit``) and per hadron (``pid``, ``pstat``, ``E`` ... ``pz``, ``t`` ... ``z``).
+    ``decay_to``: the readers' decay level (jetscape.hadrons_h5; default "auto": base-level
+    files decayed to "standard", others as stored), applied before the cuts with the readers'
+    seeds, so the exported hadrons are the readers' final hadrons; the decay history itself is
+    not exported (the HepMC3 converter keeps it); ``cols["decay_level"]`` says what was done.
     ``eta_max`` / ``charged`` drop hadrons; every sample keeps its entry.  ``bg_unit`` comes
     from the file's own ``units/bg_unit`` (run_prod_jet.py --hadrons-only), else from
     ``particlize`` (default: the file the hadron file names as its ``source``, next to it)."""
     import h5py
 
     from jetscape import h5_compression  # noqa: F401  (Blosc filter)
-    from jetscape.hadrons_h5 import CHARGED, pseudorapidity
+    from jetscape.hadrons_h5 import CHARGED, Hadrons, _no_positions, check_decay_to, pseudorapidity
 
     with h5py.File(path, "r") as f:
+        attrs = dict(f.attrs)
         tag = str(f.attrs["tag"])
         g = f["hadrons"]
         so = g["sample_offsets"][:].astype(np.int64)
@@ -71,9 +89,16 @@ def load_columns(path, *, with_x=True, eta_max=None, charged=False, particlize=N
         x = g["x"][:] if with_x and "x" in g else None      # hadronize.py --no-x: none
         units = {k: f["units"][k][:] for k in f["units"]}
         source = str(f.attrs.get("source", ""))
+    level = check_decay_to(path, attrs, decay_to)
+    if level is not None:               # decayed as the readers do (Hadrons.decayed_to)
+        h = Hadrons(pid, pstat, p, x if x is not None else _no_positions(len(pid)), so, uo,
+                    attrs=attrs, units=units).decayed_to(level)
+        pid, pstat, p = h.pid, h.pstat, np.asarray(h.p, np.float32)
+        so = np.asarray(h.sample_offsets, np.int64)
+        x = h.x if x is not None else None
     n_units = len(uo) - 1
     sample_unit = np.repeat(np.arange(n_units), np.diff(uo))
-    cols = {"tag": tag,
+    cols = {"tag": tag, "decay_level": level,
             "unit": units["unit"].astype(np.int32)[sample_unit],
             "event": units["event"].astype(np.int32)[sample_unit],
             "sample": (np.arange(len(so) - 1) - uo[sample_unit]).astype(np.int32)}
@@ -217,6 +242,8 @@ def main(argv=None):
     p.add_argument("--charged", action="store_true", help="only charged hadrons")
     p.add_argument("--compression", type=int, default=505,
                    help="ROOT compression setting, algorithm*100 + level (default 505: ZSTD 5)")
+    from jetscape.hadrons_h5 import add_decay_to_option
+    add_decay_to_option(p)
     a = p.parse_args(argv)
     writer = a.writer
     if writer == "auto":
@@ -230,7 +257,8 @@ def main(argv=None):
     if writer == "uproot" and (a.bits_p or a.bits_x):
         p.error("truncated floats (--bits-p/--bits-x) need the ROOT writer (PyROOT)")
     t0 = time.time()
-    cols = load_columns(a.hadrons, with_x=not a.no_x, eta_max=a.eta_max, charged=a.charged)
+    cols = load_columns(a.hadrons, with_x=not a.no_x, eta_max=a.eta_max, charged=a.charged,
+                        decay_to=a.decay_to)
     t_load = time.time() - t0
     if writer == "uproot":
         t_write = write_uproot(a.out, cols, fmt=a.format, level=a.compression % 100)

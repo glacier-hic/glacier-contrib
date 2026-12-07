@@ -25,6 +25,7 @@ void bind_pipeline(py::module_ &m);
 void bind_hadronization(py::module_ &m);
 void bind_hard_process(py::module_ &m);
 void bind_signal_manager(py::module_ &m);
+void bind_decays(py::module_ &m);
 
 PYBIND11_MODULE(pyjetscape_core, m) {
   m.doc() = R"pbdoc(
@@ -76,6 +77,8 @@ PYBIND11_MODULE(pyjetscape_core, m) {
   bind_pipeline(m);
   // Hadrons (iSS output, jet hadronization) as numpy; re-hadronizing stored partons.
   bind_hadronization(m);
+  // HadronDecayer: the C++ backend of jetscape.decays
+  bind_decays(m);
   // The current event's hard process; PythiaGun's pTHat windows.
   bind_hard_process(m);
   // Singleton signal manager — must come AFTER all module base-class bindings

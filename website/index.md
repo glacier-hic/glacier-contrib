@@ -134,10 +134,14 @@ From there, the site follows the order you work in:
    not validated results.
 4. **[Extend in Python](python/index.md):** the [Pythonic interface](python/pythonic.md),
    [your own modules](python/modules.md), and the [live PyTorch FNO hydro](python/fno.md).
+5. **[Rivet / HepMC](rivet/index.md):** the hadron files as [HepMC3 files](rivet/hepmc.md) with
+   the full decay history, analysed with [Rivet](rivet/rivet.md) in a conda environment of its
+   own (after v1.7).
 
 ## What is in the box
 
 ```mermaid
+%%{init: {"flowchart": {"subGraphTitleMargin": {"top": 6, "bottom": 22}}}}%%
 flowchart TB
   subgraph engine["Simulation engine (C++)"]
     direction TB
@@ -157,6 +161,9 @@ flowchart TB
   H5 --> OSDF[("OSDF<br/>osdf:///fno4hic")]
   H5 --> ANA["analysis<br/>numpy · awkward · FastJet · ROOT"]
   OSDF --> ANA
+  H5 --> HM["HepMC3 files<br/>with decay history"]
+  OSDF --> HM
+  HM --> RIV["Rivet<br/>(own conda env)"]
 ```
 
 The physics behind each box is explained in [The physics](about/physics.md). If you use these
@@ -170,4 +177,7 @@ simulations in a publication, cite the papers listed in
     `<Eloss><tStart>`, 0.6 fm/c in the A+A configs; the faster iSS). From 1.5 on, the Mac wheel, the `pyjetscape` package and
     the production container images all carry js-contrib's release number: the images are
     tagged by CUDA version (`cu126`, `cu130`, `cu124`) and, per release, `cu126-v1.7` etc. See [Contribs and repositories](reference/contribs.md)
-    for the full list of components.
+    for the full list of components. Coming in the next release (branch `decay_hist_hepmc3`):
+    the decay levels, productions stored at the base level and decayed when read, with the
+    decay history ([Run](run/index.md) and [Analyse](analysis/index.md), the boxes at the top),
+    and the [Rivet / HepMC](rivet/index.md) route. All changes: [Changes](reference/changes.md).

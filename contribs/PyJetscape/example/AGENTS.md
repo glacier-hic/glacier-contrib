@@ -74,6 +74,7 @@ On the Mac wheel, `xscape-selftest` checks the installation itself.
 | `prod_AuAu_0_10_jet/` | Au+Au (and Pb+Pb, Z+jet) with a jet, two hydro legs per event: `run_prod_jet.py`, `run_jobs.sh`, `hadronize.py`, `run_hadronize.py`, `run_h5toROOT.py`; one leg without the medium response (hydro reused): `run_prod_jet_single.py`; the p+p reference: `run_prod_vacuum.py` |
 | `prod_OO_isr/` | O+O (and Ne+Ne) with initial-state radiation: `run_prod_oo_isr.py`, `run_jobs.sh` |
 | `analysis/`, `analysis_root/` | Python and ROOT/C++ analyses of the production files |
+| `rivet_ana/` | Rivet on HepMC3 files made with `prod_AuAu_0_10_jet/hadrons_to_hepmc3.py` (Rivet in its own conda env) |
 | `python_modules/`, the scripts at the top | X-SCAPE modules written in Python; single features of the bindings |
 | `config/` | user XMLs |
 
@@ -128,6 +129,15 @@ with HadronFileReader("/path/to/campaign") as r:            # a directory, a fil
 - `HadronFileReader` takes the directory that holds the `_particlize.h5` files with their
   hadron files next to them (or the hadron files of a `--hadrons-only` job, or of
   `pythonic/oo_workflow.py`).
+- **Decay levels (after v1.7).** Productions store the hadrons at the base level by default
+  (attribute `decay_level = "base"`: π⁰, η, Σ⁰, K⁰ undecayed, in jets and bulk). Every reader
+  (`HadronFileReader`, `JetEvents`, `HadronFile`, `Hadrons.from_h5`, `HadronArray.from_h5`)
+  takes `decay_to`, default `"auto"`: base-level files are decayed to `"standard"` (cτ > 10 mm
+  stable) with mother links, older files read as stored. Scripts take `--decay-to`
+  (`jetscape.hadrons_h5.add_decay_to_option`), notebooks `DECAY_TO`. Code that reads hadron
+  files with plain `h5py` gets the stored, undecayed hadrons: use a reader, or decay with
+  `jetscape.hadrons_h5.decay_sample`. Tools that write or re-make files read with
+  `decay_to=None`. Productions choose with `--decay-level base|legacy`.
 - The analyses need no X-SCAPE and no GPU; `hadronize.py` needs X-SCAPE, but no GPU.
 
 ## 6. Rules

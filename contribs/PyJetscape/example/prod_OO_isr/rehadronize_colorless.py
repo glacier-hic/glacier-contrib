@@ -76,6 +76,8 @@ def parse_args(argv=None):
     p.add_argument("--eta-max", type=float, default=None, dest="eta_max",
                    help="store only hadrons with |eta| < ETA_MAX (default: all; the production jobs' "
                         "--eta-max, e.g. 1.5, keeps the files small)")
+    from jetscape import hadronizer as hz
+    hz.add_decay_level_option(p)
     p.add_argument("--build", default=rp.BUILD)
     p.add_argument("--main-xml", default=rp.MAIN_XML, dest="main_xml")
     p.add_argument("--workdir", default=None, help="scratch directory (default: next to --out)")
@@ -111,6 +113,11 @@ def main(argv=None) -> int:
         sys.exit(f"rehadronize_colorless.py: {a.hadronize_xml}: need <JetHadronization><name>colorless")
     if ecm:
         hz.set_hadronization_ecm(root, ecm)
+    hz.check_decay_level_args("rehadronize_colorless.py", a.decay_level, eta_max=a.eta_max)
+    try:
+        hz.apply_decay_level(had, a.decay_level)
+    except ValueError as err:
+        sys.exit(f"rehadronize_colorless.py: {err}")
     had_text = ET.tostring(had, encoding="unicode")
 
     workdir = os.path.abspath(a.workdir or (os.path.splitext(out)[0] + "_work"))
@@ -136,7 +143,7 @@ def main(argv=None) -> int:
         meta = {**attrs, "source": os.path.basename(src), "rehadronized_from": src, "hadronization": "colorless",
                 "hadronize_xml": had_text, "base_seed": a.seed, "seed_scheme": "production_file",
                 "hadrons_only": True, "legs": ["jet"], "music_input": "", "x_had": "none", "n_frag": a.n_frag,
-                **hz.tag_attrs("jet_frag", core, {})}
+                **hz.tag_attrs("jet_frag", core, {}, decay_level=a.decay_level)}
         h.open("jet_frag", out, n_samples=a.n_frag, attrs=meta, keep_bits={"p": None, "x": None},
                eta_max=a.eta_max, charged_only=False, positions=False, initiators=ini is not None, partons=True)
         n_neg = n_pos = 0

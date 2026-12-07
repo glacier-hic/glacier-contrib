@@ -230,7 +230,9 @@ def main(argv=None):
     ap.add_argument("--mb", default="phys_mb", help="minimum-bias sample (default phys_mb)")
     ap.add_argument("--min-entries", type=int, default=MIN_ENTRIES,
                     help=f"raw entries a window needs in a bin (every class) to enter it (default {MIN_ENTRIES})")
+    B.add_decay_to_option(ap)
     a = ap.parse_args(argv)
+    B.set_decay_to(a)
     if a.out:
         B.OUT = Path(a.out)
     comps, windows = components(a.sample)
@@ -246,7 +248,7 @@ def main(argv=None):
     # the estimator counts, same file order as above (oo_bias.load reads the finished jobs sorted)
     parts = [B.load(name) for name, _ in comps]
     jet = {k: np.concatenate([d[k] for d in parts]) for k in parts[0]}
-    with ProcessPoolExecutor(max_workers=a.j) as ex:
+    with ProcessPoolExecutor(max_workers=a.j, **B.pool_kwargs(files)) as ex:
         res = list(ex.map(file_jets, files))
     jets_ev = np.concatenate([r[0] for r in res])
     had_ev = np.concatenate([r[5] for r in res])
@@ -271,6 +273,7 @@ def main(argv=None):
     w_all = jet["glauber_ncoll"] * s_k[win]
     rng = np.random.default_rng(11)
     out = {"sample": a.sample, "components": [n for n, _ in comps], "mb_sample": mb_name,
+           "decay_to": repr(B.DECAY_TO),
            "jet_def": {"R": JET_R, "eta_max": JET_ETA, "const_ptmin": CONST_PTMIN, "charged_only": charged_only,
                        "particles": "charged" if charged_only else "all but neutrinos"},
            "pt_edges": PT_EDGES.tolist(), "windows": [list(w) for w in windows], "sigma": sigma.tolist(),

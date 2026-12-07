@@ -1,4 +1,4 @@
-# O+O with initial-state radiation
+# ISR: O+O as example
 
 `prod_OO_isr` runs O+O collisions at 200 GeV with X-SCAPE's initial-state radiation (ISR)
 workflow: the hard scattering's incoming partons are showered backward in time by iMATTER,
@@ -226,6 +226,7 @@ command above.
 | `--flush-every N` | 100 with `--vacuum`, else 1 | commit the in-job hadron files every N events (offsets, per-event record, flush) instead of every event: the same file, much faster for events of a few ms; after a crash every committed event reads back |
 | `--vacuum` | | no medium: the [p+p reference](#the-pp-reference-vacuum), or O+O without a medium |
 | `--pythia-line LINE`, `--hadronization-line LINE` | | add a Pythia setting to the hard process or to iColored's Pythia (repeatable, recorded) |
+| `--decay-level base\|legacy` | `base` | the jets' decay level (after v1.7): π⁰, η, Σ⁰, K⁰ undecayed, decayed when read; `legacy`: iColored's Pythia decays them as up to v1.7 ([Run](index.md), the box at the top) |
 | `--keep-primaries N` | | with `--bulk-hadrons`: also the undecayed bulk hadrons of the first N oversamples, for SMASH later |
 | `--colour-closure MODE` | the XML's (`reconnect`) | how iColored closes colour lines that end in the medium: `reconnect`, `reconnect_global`, `thermal`, `fake`, `none` |
 | `--eloss matter\|matter+lbt` | by the jet hadronization: `matter` for iColored, `matter+lbt` for Hybrid | the energy loss in the medium: Matter alone (no LBT, no recoils) or Matter with recoils + LBT. With iColored `matter+lbt` is experimental (LBT's colour tags and the colour closure); it was the default until 2026-12-02 |

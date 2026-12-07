@@ -212,7 +212,7 @@ class Wake2D:
         for tag in ("bulk_bg", "jet_frag") + LEG_TAGS:
             path = f"{stem}_hadrons_{tag}.h5"
             if os.path.exists(path):
-                self.files[tag] = HadronFile(path)
+                self.files[tag] = HadronFile(path, decay_to=None)   # as stored (legs combined linearly)
         for need in ("bulk_bg", "bulk_jet", "bulk_jet_m1p", "bulk_jet_m1m", "bulk_jet_m2"):
             if need not in self.files:
                 raise FileNotFoundError(f"Wake2D: {stem}_hadrons_{need}.h5 is missing")

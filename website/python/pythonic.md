@@ -256,6 +256,31 @@ a = h.to_awkward(by_unit=True)                               # units x samples x
 first = js.HadronArray.from_h5("x_hadrons_bulk_bg.h5", units=[0])
 ```
 
+**Decay levels** (after v1.7). `from_h5` decays as every hadron reader does: `decay_to="auto"`
+(the default) gives files stored at the base level (π⁰, η, Σ⁰, K⁰ undecayed, the productions'
+default) at `standard`, cτ > 10 mm stable, and reads older files as stored; `None`, `"base"`,
+`"pi0_stable"`, a list of pids or a dict per file type choose otherwise
+([Analyse](../analysis/index.md), the box at the top). The decay history comes along:
+
+```python
+jet = js.HadronArray.from_h5(jet_path)                 # base level: decayed to standard ("auto")
+had = jet.to_awkward()                                  # events x hadrons, with `parent`
+dec = jet.decayed_array().to_awkward()                  # the decayed hadrons, same nesting
+prod = had[had.parent >= 0]                             # the decay products
+mother = dec[prod.parent]                               # each product's mother
+gam_pi0 = prod[(prod.pid == 22) & (mother.pid == 111)]  # photons from a pi0
+stored = js.HadronArray.from_h5(jet_path, decay_to=None)   # as stored
+pi0 = stored.decayed_to("pi0_stable")                       # decayed later, the same seeds
+```
+
+| member (after v1.7) | |
+|---|---|
+| `from_h5(path, units=None, decay_to="auto")` | the hadrons at the chosen level; `info["decay_level"]` says which |
+| `h.parent`, `h.decayed`, `h.decayed_offsets` | the history: each hadron's mother (a row of its sample's decayed hadrons, -1 if stored), the decayed hadrons, their offsets per sample; None if read as stored |
+| `h.decayed_to(level)` | an array read as stored, decayed; equals `from_h5(path, decay_to=level)` |
+| `h.decayed_array()` | the decayed hadrons as a HadronArray with the same samples, with their own `parent` and `x_decay` |
+| `to_awkward(...)` | adds `parent` for decayed arrays; for `decayed_array()` with `position=True` also `decay_position` |
+
 For whole campaigns, with event-averaged histograms and compound-Poisson errors, use
 [`hadrons_h5.HadronFileReader`][jetscape.hadrons_h5.HadronFileReader] and [`Hadrons`][jetscape.hadrons_h5.Hadrons]: [Hadrons](../analysis/hadrons.md).
 

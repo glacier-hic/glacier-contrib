@@ -55,6 +55,7 @@ python run_h5toROOT.py /data/c00/gpu0 /data/c00/gpu1 -j 8 --out-dir /data/root/c
 | `--no-x`, `--charged`, `--eta-max X` | leave out positions (40 % of the bytes), neutral hadrons, \(|\eta| \ge X\) |
 | `--tags` | a subset of `bulk_jet,bulk_bg,jet_frag,extra_frag` (default: all a file has; `extra_frag` only with extra hard scatterings) |
 | `--campaign-file NAME` / `none` | the campaign file's name, or none |
+| `--decay-to LEVEL` | the decay level of the exported hadrons, as for the Python readers (default `auto`: files stored at the base level, with π⁰, η, Σ⁰ and K⁰ undecayed, are decayed to `standard`, cτ > 10 mm stable; older files as stored); `stored` keeps the stored hadrons; also `pi0_stable`, a pid list, or per file type. The ROOT files hold the final hadrons only, not the decay history (that is in the HepMC3 files of `hadrons_to_hepmc3.py`); the provenance records the level per tag (`decay_levels`) |
 | `--force` | redo files already converted |
 
 A file is converted once its particlize file and every tag's hadron file are complete (hadrons-only

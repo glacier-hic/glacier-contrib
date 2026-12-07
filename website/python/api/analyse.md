@@ -180,7 +180,7 @@ awkward and FastJet's array interface:
 import awkward as ak
 import jetscape as js
 
-bulk = js.HadronArray.from_h5(f"{stem}_hadrons_bulk_bg.h5")
+bulk = js.HadronArray.from_h5(f"{stem}_hadrons_bulk_bg.h5")   # decay_to="auto", as the readers
 had = bulk.to_awkward(by_unit=True)             # units x samples x hadrons, Momentum4D
 charged = had[js.select(had, "charged") & (abs(had.eta) < 0.5)]
 n_ch = ak.num(charged, axis=-1)                 # charged multiplicity per unit and sample
@@ -284,3 +284,31 @@ with h5py.File(f"{stem}.h5", "r") as f:
 ## Shower graphs
 
 ::: jetscape.showers
+
+## Decay levels and HepMC3 (after v1.7)
+
+The readers' `decay_to` (default `"auto"`) and the decays behind it, the HepMC3 converter and
+its graph checks: [Analyse](../../analysis/index.md) (the box at the top) and
+[Rivet / HepMC](../../rivet/index.md) explain them.
+
+::: jetscape.hadrons_h5.check_decay_to
+
+::: jetscape.hadrons_h5.decay_for
+
+::: jetscape.hadrons_h5.decay_levels
+
+::: jetscape.hadrons_h5.parse_decay_to
+
+::: jetscape.hadrons_h5.add_decay_to_option
+
+::: jetscape.hadrons_h5.quiet_auto_info
+
+::: jetscape.hadrons_h5.decay_sample
+
+::: jetscape.hadrons_h5.decay_samples
+
+::: jetscape.decays
+
+::: jetscape.hepmc3_out
+
+::: jetscape.hepmc3_check

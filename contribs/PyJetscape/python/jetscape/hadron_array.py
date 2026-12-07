@@ -22,6 +22,17 @@ used.  to_hadrons() converts to hadrons_h5.Hadrons when its hist/total are wante
 The same arrays go to a hadron file (to_dict() for HadronH5Writer.append_unit) and come
 back from one (from_h5: the raw fields only, no derived columns, with the units' sample
 offsets and their table in `info`).
+
+Decay levels (after v1.7).  from_h5 takes ``decay_to`` as every hadrons_h5 reader does
+(default "auto": a file stored at the base level is decayed to "standard" when read, older
+files are read as stored).  A decayed array also holds the decay history:
+
+    parent          (n,)  int32    each final hadron's mother: a row in its sample's part of
+                                   ``decayed`` (-1: stored, not a decay product)
+    decayed         dict of pid, pstat, p, x, x_decay, parent: the hadrons that decayed
+    decayed_offsets (n_samples + 1,) int64; sample s's decayed hadrons
+
+None for hadrons read as stored.
 """
 
 from __future__ import annotations
@@ -34,9 +45,11 @@ __all__ = ["HadronArray"]
 class HadronArray:
     """One event's hadrons, flat per field, with sample offsets.  numpy only."""
 
-    __slots__ = ("pid", "pstat", "p", "x", "mass", "sample_offsets", "info")
+    __slots__ = ("pid", "pstat", "p", "x", "mass", "sample_offsets", "info",
+                 "parent", "decayed", "decayed_offsets", "x_decay")
 
-    def __init__(self, pid, pstat, p, x, mass, sample_offsets=None, info=None):
+    def __init__(self, pid, pstat, p, x, mass, sample_offsets=None, info=None, *,
+                 parent=None, decayed=None, decayed_offsets=None, x_decay=None):
         self.pid = np.asarray(pid)
         self.pstat = np.asarray(pstat)
         self.p = np.asarray(p).reshape(-1, 4)
@@ -51,6 +64,13 @@ class HadronArray:
                              f"{self.sample_offsets[0]}..{self.sample_offsets[-1]}")
         #: what came with the hadrons besides them (e.g. hadronize's seed, n_partons_out)
         self.info = dict(info or {})
+        #: the decay history when decayed on reading (module docstring); else None
+        self.parent = None if parent is None else np.asarray(parent, dtype=np.int32)
+        self.decayed = decayed
+        self.decayed_offsets = (None if decayed_offsets is None
+                                else np.asarray(decayed_offsets, dtype=np.int64))
+        #: decay vertices, only for the array of decayed hadrons (decayed_array)
+        self.x_decay = None if x_decay is None else np.asarray(x_decay).reshape(-1, 4)
 
     @classmethod
     def from_dict(cls, d) -> "HadronArray":
@@ -67,7 +87,7 @@ class HadronArray:
         return cls(d["pid"], d["pstat"], d["p"], d.get("x"), d.get("mass"), offsets, info)
 
     @classmethod
-    def from_h5(cls, path, units=None) -> "HadronArray":
+    def from_h5(cls, path, units=None, decay_to="auto") -> "HadronArray":
         """A hadron file (hadrons_h5 format: jet_frag, bulk_bg, ...) as one HadronArray: the
         stored fields as they are (float32, no derived columns), every sample of every unit
         in file order.  ``units``: an index array or slice of unit positions (not the
@@ -76,13 +96,23 @@ class HadronArray:
         For events of a campaign by their number, with samples and a hadron selection, see
         ``HadronFileReader.hadron_array`` (new in v1.6).
 
+        ``decay_to`` (after v1.7): the decay level, as for every hadrons_h5 reader (see
+        ``hadrons_h5.check_decay_to``): "auto" (the default: a file stored at the base level,
+        pi0, eta, Sigma0 and K0 undecayed, is decayed to "standard", cτ > 10 mm stable, with
+        one info line per process; other files as stored), None (as stored), "base",
+        "standard", "pi0_stable", "alice_primary", a list of pids kept stable, or a dict per
+        file type.  Decayed hadrons come with ``parent``, ``decayed`` and
+        ``decayed_offsets``, from the same seeds as the other readers and the HepMC3
+        converter.
+
         info: ``unit_offsets`` (samples of unit u: unit_offsets[u]:[u+1]), ``units`` (the
         file's per-unit table: event, seed, event_weight, ...), ``attrs`` (the file's
-        attributes), ``path``.  The mass is not stored (None)."""
+        attributes), ``path``, ``decay_level`` (the level applied, None: as stored).  The
+        mass is not stored (None)."""
         import h5py
 
         from . import h5_compression  # noqa: F401  (the Blosc filter)
-        from .hadrons_h5 import FORMAT, _read_units
+        from .hadrons_h5 import FORMAT, _read_units, check_decay_to
 
         with h5py.File(path, "r") as f:
             if f.attrs.get("format") != FORMAT:
@@ -90,8 +120,61 @@ class HadronArray:
             attrs = dict(f.attrs)
             names = ["pid", "pstat", "p"] + (["x"] if "x" in f["hadrons"] else [])
             data, so, uo, table = _read_units(f, units, names)
-        info = {"unit_offsets": uo, "units": table, "attrs": attrs, "path": str(path)}
-        return cls(data["pid"], data["pstat"], data["p"], data.get("x"), None, so, info)
+        info = {"unit_offsets": uo, "units": table, "attrs": attrs, "path": str(path),
+                "decay_level": None}
+        arr = cls(data["pid"], data["pstat"], data["p"], data.get("x"), None, so, info)
+        level = check_decay_to(path, attrs, decay_to)
+        return arr if level is None else arr._decayed(level)
+
+    def decayed_to(self, decay_to="standard") -> "HadronArray":
+        """These hadrons decayed to ``decay_to`` (the values of :meth:`from_h5`), sample by
+        sample: a new HadronArray with the final hadrons and the history.  For an array
+        read as stored (``from_h5(..., decay_to=None)``, a streamed file); the seeds come
+        from ``info["units"]`` and the level "auto" from ``info["attrs"]``, as from_h5 sets
+        them, so the result equals ``from_h5(path, decay_to=...)``.  Without them each unit's
+        position seeds its decays (reproducible, but not the readers' decays)."""
+        from .hadrons_h5 import check_decay_to
+
+        if self.parent is not None:
+            raise ValueError("decayed_to: these hadrons are already decayed (level "
+                             f"{self.info.get('decay_level')!r}); read them with "
+                             "decay_to=None to choose another level")
+        level = check_decay_to(self.info.get("path", ""), self.info.get("attrs") or {},
+                               decay_to)
+        return self if level is None else self._decayed(level)
+
+    def _decayed(self, level):
+        from .hadrons_h5 import _no_positions, decay_samples
+
+        attrs = self.info.get("attrs") or {}
+        uo = self.info.get("unit_offsets")
+        uo = np.array([0, self.n_samples]) if uo is None else uo
+        x = self.x if self.x is not None else _no_positions(len(self))
+        r = decay_samples({"pid": self.pid, "pstat": self.pstat, "p": self.p, "x": x},
+                          self.sample_offsets, uo, self.info.get("units"),
+                          str(attrs.get("tag", "")), level)
+        info = {**self.info, "decay_level": level}
+        return HadronArray(r["pid"], r["pstat"], np.asarray(r["p"], dtype=np.float32),
+                           r["x"] if self.x is not None else None, None, r["sample_offsets"],
+                           info, parent=r["parent"], decayed=r["decayed"],
+                           decayed_offsets=r["decayed_offsets"])
+
+    def decayed_array(self) -> "HadronArray":
+        """The hadrons that decayed, as a HadronArray with the same samples (and units):
+        their ``parent`` (a row of this array, -1 if stored) and ``x_decay`` (the decay
+        vertex) come along; ``to_awkward(position=True)`` adds ``decay_position``.  Only for
+        decayed hadrons (``parent`` set)."""
+        if self.parent is None:
+            raise ValueError("decayed_array: these hadrons were read as stored (no decays); "
+                             "read with decay_to='standard' or use decayed_to()")
+        d = self.decayed
+        x = np.asarray(d["x"])
+        return HadronArray(d["pid"], d["pstat"], np.asarray(d["p"], dtype=np.float32),
+                           x if self.x is not None and x.ndim == 2 and x.shape[1] == 4 else None,
+                           None, self.decayed_offsets,
+                           {k: v for k, v in self.info.items() if k != "decay_level"},
+                           parent=d["parent"],
+                           x_decay=(d["x_decay"] if self.x is not None else None))
 
     def to_dict(self) -> dict:
         """The bindings' hadron dict (pid, pstat, p, x, mass, sample_counts), the arrays
@@ -128,9 +211,13 @@ class HadronArray:
         if unit_offsets is None:
             unit_offsets = self.info.get("unit_offsets", [0, self.n_samples])
         x = self.x if self.x is not None else _no_positions(len(self))
-        return Hadrons(self.pid, self.pstat, self.p, x, self.sample_offsets, unit_offsets,
-                       attrs=attrs if attrs is not None else self.info.get("attrs"),
-                       units=self.info.get("units"))
+        h = Hadrons(self.pid, self.pstat, self.p, x, self.sample_offsets, unit_offsets,
+                    attrs=attrs if attrs is not None else self.info.get("attrs"),
+                    units=self.info.get("units"))
+        if self.parent is not None and self.decayed_offsets is not None:
+            h.parent, h.decayed, h.decayed_offsets = (self.parent, self.decayed,
+                                                      self.decayed_offsets)
+        return h
 
     def to_awkward(self, position=False, charge=False, by_unit=False, charged=False,
                    massless=False, pion_mass=False):
@@ -155,6 +242,11 @@ class HadronArray:
                 (``awkward_views.M_PION``) for the charged particles (as ``charged``,
                 leptons included) and no mass for the neutral ones: every track a pion,
                 every neutral massless.  Not together with ``massless``.
+
+        Decayed hadrons (after v1.7) also carry ``parent`` (a row of :meth:`decayed_array`'s
+        sample, -1 if stored); :meth:`decayed_array` ``.to_awkward()`` gives the decayed
+        hadrons themselves, with their own ``parent`` and, with ``position``, the
+        ``decay_position``.
 
         Only ``charge``, ``charged``, ``massless`` and ``pion_mass`` add arrays; the rest are views of
         this array's buffers."""

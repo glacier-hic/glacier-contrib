@@ -1,0 +1,15 @@
+Name: XSCAPE_AUAU_RAA
+Summary: R_AA observables of the X-SCAPE one-stage Au+Au 200 GeV validation, with hadron-level hole subtraction
+Status: UNVALIDATED
+Authors:
+ - X-SCAPE / js-contrib
+References:
+ - arXiv:2204.01163
+Reentrant: true
+Description:
+  'The observables of example/analysis/AuAu-RHIC/auau_raa.py (pions, charged hadrons, STAR acceptances,
+   charged jets R = 0.2-0.4 with and without the leading-track cut, full jets R = 0.4) as cross sections
+   per bin [pb]. Holes (status 120 hadrons) are subtracted as in JETSCAPE (2204.01163 eq. 28): spectra
+   positive minus holes, jets of the positive hadrons minus the holes within dR < R of the axis; every
+   jet spectrum also without (_raw). Run on the Au+Au files and the p+p reference, divide with
+   raa_from_yoda.py. Model results, not vetted.'

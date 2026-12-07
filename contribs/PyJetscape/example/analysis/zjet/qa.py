@@ -127,17 +127,18 @@ def nch_per_sample(ev, keep, n_samples, eta_max):
 
 
 def qa_file(stem, file_index, local_events, global_events, w_s, n_coll, bgid, out,
-            extras=True):
+            extras=True, decay_to="auto"):
     """The map step for one production file -> ``out`` (.npz).  ``extras``: the extra hard
     scatterings' fragments in the full event and their own histograms and columns, when the
-    file has them."""
-    from jetscape.hadrons_h5 import EventHadrons, HadronFileReader, Hadrons
+    file has them.  ``decay_to``: the readers' decay level (jetscape.hadrons_h5)."""
+    from jetscape.hadrons_h5 import EventHadrons, HadronFileReader, Hadrons, quiet_auto_info
+    quiet_auto_info()                                  # the parent has said it
     t0 = time.time()
-    r = HadronFileReader([stem])
+    r = HadronFileReader([stem], decay_to=decay_to)
     bulk = "bulk_jet" in r.tags(0)
     xtra = bool(extras) and bulk and "extra_frag" in r.tags(0)
     sources = (SOURCES if bulk else ("jet_frag",)) + (("extra_frag",) if xtra else ())
-    h = {t: Hadrons.from_h5(f"{stem}_hadrons_{t}.h5") for t in sources}
+    h = {t: Hadrons.from_h5(f"{stem}_hadrons_{t}.h5", decay_to=decay_to) for t in sources}
     hist = {f"h_{s}_{v}_{c}_{w}": np.zeros(len(EDGES[v]) - 1)
             for s in sources for v in VARS for c in CHARGES for w in WEIGHTS}
     hist.update({f"s_{s}_{w}": np.zeros(len(SPECIES) + 1) for s in sources for w in WEIGHTS})
@@ -226,7 +227,7 @@ def qa_file(stem, file_index, local_events, global_events, w_s, n_coll, bgid, ou
 
 def cmd_map(a):
     from jetscape.hadrons_h5 import HadronFileReader
-    r = HadronFileReader(a.source)
+    r = HadronFileReader(a.source, decay_to=a.decay_to)
     zw.refuse_minimum_bias(r, "qa.py")
     n = r.n_events
     infos = [r.event_info(g) for g in range(n)]
@@ -258,7 +259,7 @@ def cmd_map(a):
             local = g - int(r._offsets[fi])
             futs.append(ex.submit(qa_file, stem, fi, local, g, w_s[g], n_coll[g], bgid[g],
                                   os.path.join(a.out, f"{os.path.basename(stem)}_qa.npz"),
-                                  a.extras))
+                                  a.extras, a.decay_to))
         for f in futs:
             name, ne, dt = f.result()
             print(f"  {name}: {ne} events, {dt:.0f} s", flush=True)
@@ -506,6 +507,8 @@ def main():
     m.add_argument("--no-extras", dest="extras", action="store_false",
                    help="leave the extra hard scatterings' fragments out (files with "
                         "extra_frag; default: in the full event, and their own histograms)")
+    from jetscape.hadrons_h5 import add_decay_to_option
+    add_decay_to_option(m)
     p = sub.add_parser("plot", help="the figures and the summary")
     p.add_argument("--pbpb", required=True, help="the map step's Pb+Pb outputs (.npz or .root)")
     p.add_argument("--pp", default=None, help="the same for the vacuum reference")

@@ -173,3 +173,20 @@ def test_formation_mode_on_the_tracks_and_the_parton_switch(tmp_path):
     assert hjpp.parton_off_time("frag", 5.0, tr) == 5.0
     assert hjpp.parton_off_time("formed", 5.0, tr) == pytest.approx(t_on)
     assert hjpp.parton_off_time("formed", 5.0, None) == 5.0
+
+
+def test_base_level_files_are_drawn_as_stored(tmp_path):
+    """Hadron files at the base decay level (after v1.7) are drawn as stored: the pi0 stays
+    a pi0 (no read-time decays, so no decayer needed)."""
+    stem = str(tmp_path / "base")
+    pi0 = _sample([_hadron(2.0, 1.0, 1.0, 1.0, pid=111), _hadron(1.0, 0.5, 0.0, 0.0)])
+    with hh5.HadronH5Writer(f"{stem}_hadrons_bulk_jet.h5", tag="bulk_jet", n_samples=1,
+                            attrs={"decay_level": "base"}) as w:
+        w.append_unit([pi0], unit=0, event=0)
+    with hh5.HadronH5Writer(f"{stem}_hadrons_jet_frag.h5", tag="jet_frag", n_samples=1,
+                            initiators=True, attrs={"decay_level": "base"}) as w:
+        w.append_unit([pi0], initiators=_initiators(), unit=0, event=0)
+    h = hjpp.load_hadrons(f"{stem}.h5", event=0, sample=0, frag_sample=0)
+    for part in ("bulk", "frag"):
+        assert sorted(h[part]["pid"].tolist()) == [111, 211]
+        assert "parent" not in h[part]

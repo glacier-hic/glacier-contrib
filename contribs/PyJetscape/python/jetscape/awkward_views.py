@@ -170,6 +170,13 @@ def _hadrons(ak, h, position, charge, by_unit=False, charged=False, massless=Fal
         contents.append(ak.contents.RecordArray(
             [ak.contents.NumpyArray(h.x[:, i]) for i in range(4)], list(_POSITION),
             length=len(h), parameters={"__record__": "Vector4D"}))
+    if position and getattr(h, "x_decay", None) is not None:
+        names.append("decay_position")
+        contents.append(ak.contents.RecordArray(
+            [ak.contents.NumpyArray(h.x_decay[:, i]) for i in range(4)], list(_POSITION),
+            length=len(h), parameters={"__record__": "Vector4D"}))
+    if getattr(h, "parent", None) is not None:   # decayed on reading: the mother's row
+        add("parent", h.parent)
     if charge:
         add("charge", pdg_charge(h.pid))
     if charged:

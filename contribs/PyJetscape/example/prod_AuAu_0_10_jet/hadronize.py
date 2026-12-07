@@ -261,6 +261,7 @@ def parse_args(argv=None):
                    help="store only charged hadrons (all tags; default: all hadrons)")
     p.add_argument("--no-x", action="store_true", dest="no_x",
                    help="store no positions t, x, y, z (all tags; ~40%% of the bytes)")
+    hz.add_decay_level_option(p)
     p.add_argument("--keep-primaries", type=int, default=0, dest="keep_primaries",
                    metavar="N",
                    help="also write iSS's undecayed hadrons of the first N oversamples per "
@@ -351,8 +352,19 @@ def write_job_xml(a, path, n_exec, oversample, ecm=None):
         sys.exit(f"hadronize.py: {err}")
     if ecm:
         hz.set_hadronization_ecm(root, ecm)
+    if a.decay_level == "base":
+        try:
+            hz.set_base_level(root)
+        except ValueError as err:
+            sys.exit(f"hadronize.py: {err}")
     tree.write(path)
     return ET.tostring(root, encoding="unicode")
+
+
+def check_decay_level(a):
+    """--decay-level base: no --charged, a note for --eta-max (hz.check_decay_level_args)."""
+    hz.check_decay_level_args("hadronize.py", a.decay_level, charged=a.charged,
+                              eta_max=a.eta_max)
 
 
 def iss_commit():
@@ -484,6 +496,7 @@ def check_settings(a, core, pf, path):
     a.n_frag = int(at["n_samples"])
     a.keep_bits_p, a.keep_bits_x = prec["p"], prec["x"]
     a.eta_max, a.charged, a.no_x = sel["eta_max"], sel["charged_only"], not sel["positions"]
+    a.decay_level = str(at.get("decay_level", "legacy"))   # files before it: legacy
     a.common_seeds = a.correlated = False
     a.oversample_bg, a.keep_primaries = None, 0
     a.no_initiators = a.force = True
@@ -499,7 +512,8 @@ def compare_jet_frag(ref_path, new_path, events):
     -> the number of events that differ."""
     from jetscape.hadrons_h5 import Hadrons
 
-    ref, new = Hadrons.from_h5(ref_path), Hadrons.from_h5(new_path)
+    # as stored: the regenerated file is compared with the original hadron by hadron
+    ref, new = Hadrons.from_h5(ref_path, decay_to=None), Hadrons.from_h5(new_path, decay_to=None)
     n_bad = 0
     for e in events:
         nr, nn = ref.n_samples(e), new.n_samples(e)
@@ -533,7 +547,7 @@ class JetFileInput:
     def __init__(self, path):
         from jetscape.hadrons_h5 import HadronFile
 
-        self.hf = HadronFile(path)
+        self.hf = HadronFile(path, decay_to=None)          # partons and event record, as stored
         if self.hf.tag != "jet_frag" or not self.hf.has_partons:
             self.hf.close()
             raise ValueError(f"{path}: no jet_frag file with partons/ (run_prod_jet.py "
@@ -698,6 +712,7 @@ def main(argv=None):
         a.common_seeds = True
     if a.correlated_block is not None and not a.correlated:
         sys.exit("hadronize.py: --correlated-block needs --correlated")
+    check_decay_level(a)
     if a.common_seeds and (a.use_stored_seeds or a.oversample_bg is not None):
         sys.exit("hadronize.py: --common-seeds / --correlated need the jet seeds derived "
                  "from the backgrounds and the same number of samples on both legs: drop "
@@ -869,8 +884,11 @@ def main(argv=None):
     for t in tags:
         # how the two iSS legs were sampled relative to each other: only on bulk_jet and
         # bulk_bg (jet_frag's Pythia seeds are its own whatever these options)
-        extra = hz.tag_attrs(t, core, decay_attrs, common_seeds=a.common_seeds,
-                             correlated=a.correlated)
+        try:
+            extra = hz.tag_attrs(t, core, decay_attrs, common_seeds=a.common_seeds,
+                                 correlated=a.correlated, decay_level=a.decay_level)
+        except ValueError as err:
+            sys.exit(f"hadronize.py: {err}")
         writer_kw = {}
         if t == "jet_frag":
             n = n_frag

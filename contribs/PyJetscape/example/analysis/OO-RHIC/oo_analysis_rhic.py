@@ -307,9 +307,9 @@ def file_obs(path):
         sig = np.asarray(h.attrs["pthat_bin_sigma_gen"], float)
         nacc = np.asarray(h.attrs["pthat_bin_n_accepted"], float)
         bins = [tuple(map(float, w)) for w in np.asarray(h.attrs["pthat_bins"]).reshape(-1, 2)]
-        pa, ca, pid = B._units(h, n, charged=False, with_pid=True)
-        so, uo = h["hadrons/sample_offsets"][:], h["hadrons/unit_offsets"][: n + 1]
-        pst = h["hadrons/pstat"][: int(so[uo[-1]])] if "hadrons/pstat" in h else np.zeros(len(pa), int)
+        r = B.read_hadrons(h, n)                        # at the decay level of --decay-to (B.DECAY_TO)
+        pa, ca, pid, pst = r["p"], r["counts"], r["pid"], r["pstat"]
+        so, uo = r["sample_offsets"], r["unit_offsets"]
         neg = negative_partons(h, n)
         hard = hard_partons(h, n)
     nsu, ns, unit_of, cs, samp, first = samples_of(so, uo, n)
@@ -329,8 +329,9 @@ def file_obs(path):
     est = {k: v.astype(float) for k, v in B.counts_of(pb, cb).items()}
     if orig != path:
         with h5py.File(orig) as h:
-            po_, co_, pido_ = B._units(h, n, charged=False, with_pid=True)
-            fo_ = samples_of(h["hadrons/sample_offsets"][:], h["hadrons/unit_offsets"][: n + 1], n)[5]
+            ro_ = B.read_hadrons(h, n)
+            po_, co_, pido_ = ro_["p"], ro_["counts"], ro_["pid"]
+            fo_ = samples_of(ro_["sample_offsets"], ro_["unit_offsets"], n)[5]
         cho = np.isin(np.abs(pido_), B.charged_ids()) & fo_
         evo = np.repeat(np.arange(n), co_)
         for k, v in B.counts_of(po_[cho], np.bincount(evo[cho], minlength=n)).items():
@@ -500,7 +501,7 @@ def load_family(fam, j):
         files = [f for name, _ in comps for f in J.finished_files(name)]
     if not files:
         return None
-    with ProcessPoolExecutor(max_workers=j) as ex:
+    with ProcessPoolExecutor(max_workers=j, **B.pool_kwargs(files)) as ex:
         res = list(ex.map(file_obs, files))
     wl = sorted({w for bins, *_ in res for w in bins})
     sig_n, nacc = np.zeros(len(wl)), np.zeros(len(wl))
@@ -836,7 +837,9 @@ def main(argv=None):
                     help="re-hadronized samples under --out: take the centrality estimators and the bulk from "
                          "the original files under this root (every event keeps its class)")
     ap.add_argument("--tag", default="", help="suffix of the caches and of the default --json (e.g. colorless)")
+    B.add_decay_to_option(ap)
     a = ap.parse_args(argv)
+    B.set_decay_to(a)
     global SPLIT_AT, PHASE3_ONLY, WITH_3E, EST_ROOT, OUT_ROOT
     EST_ROOT = a.est_root
     OUT_ROOT = str(Path(a.out).resolve()) if a.est_root else None
@@ -854,10 +857,12 @@ def main(argv=None):
         cache = HERE / "results" / f"oo_analysis_rhic_{f}{sfx}.npz"
         if a.cached and cache.exists():
             ev = dict(np.load(cache))
-            if str(ev.get("root", "")) == str(Path(a.out).resolve()):  # only a cache of this root
+            same_level = str(ev.get("decay_to", repr("auto"))) == repr(B.DECAY_TO)   # older caches: auto
+            if str(ev.get("root", "")) == str(Path(a.out).resolve()) and same_level:  # this root and level
                 fams[f] = ev
                 continue
-            print(f"oo_analysis_rhic.py: {cache.name} is of another root ({ev.get('root', '?')}), re-reading")
+            print(f"oo_analysis_rhic.py: {cache.name} is of another root ({ev.get('root', '?')}) or decay "
+                  f"level ({ev.get('decay_to', repr('auto'))}), re-reading")
         B.OUT = Path(a.out)
         ev = load_family(f, a.j)
         if ev is None:
@@ -865,6 +870,7 @@ def main(argv=None):
             cache.unlink(missing_ok=True)                                # no stale cache of another root
             continue
         ev["root"] = np.array(str(Path(a.out).resolve()))
+        ev["decay_to"] = np.array(repr(B.DECAY_TO))
         if not SPLIT_AT:
             np.savez(cache, **ev)
         fams[f] = ev
@@ -874,7 +880,7 @@ def main(argv=None):
     mb = mb_reference()
     print(f"{MB_SAMPLE}: {len(mb['b'])} events")
     oo = {f: fams[f] for f in OO_FAMILIES if f in fams}
-    res = {"inputs": {"out": a.out, "mb_root": str(B.OUT),
+    res = {"inputs": {"out": a.out, "mb_root": str(B.OUT), "decay_to": repr(B.DECAY_TO),
                       "events": {f: int(len(ev["w"])) for f, ev in fams.items()}, "mb_events": int(len(mb["b"]))},
            "edges": {"had": HAD_EDGES.tolist(), "sph_jet": SPH_EDGES.tolist(), "ch_jet": CH_EDGES.tolist(),
                      "hjet": HJET_EDGES.tolist()},

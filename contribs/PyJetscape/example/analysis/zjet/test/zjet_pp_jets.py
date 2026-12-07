@@ -44,6 +44,11 @@ rng = np.random.default_rng(7)
 jdef = fastjet.JetDefinition(fastjet.antikt_algorithm, 0.3)
 
 f = h5py.File(glob.glob(f"{VAC}/*_hadrons_jet_frag.h5")[0], "r")
+if str(f.attrs.get("decay_level", "")) == "base":    # after v1.7: pi0, eta, Sigma0, K0 stored undecayed
+    sys.exit(f"zjet_pp_jets.py: {f.filename} is stored at the base decay level (pi0, eta, Sigma0, K0 "
+             "undecayed); this test reads the hadrons with h5py and does not decay them, so its jets "
+             "would not be CMS's particle level. Use files made with --decay-level legacy, or read them "
+             "through jetscape.hadrons_h5 (decay_to)")
 u = f["units"]
 summ = __import__("json").load(open(glob.glob(f"{VAC}/*.json")[0]))
 sig = np.array(summ["pthat_bin_sigma_gen_mb"]) * 1e9

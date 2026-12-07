@@ -10,6 +10,57 @@ production files in hand, your own or downloaded, and want physics out of them.
 None of the analysis needs X-SCAPE, a GPU or the production container. Everything on these
 pages runs in a plain Python environment; ROOT is needed only for the C++ route.
 
+!!! abstract "Decay levels: what the readers give you (defaults, releases after v1.7)"
+    **Default: `decay_to="auto"`.** Files stored at the base level (the productions' default,
+    π⁰, η, Σ⁰ and K⁰ undecayed in jets and bulk alike, [Run](../run/index.md)) are decayed when
+    read to `standard`, the experiments' usual particle level (cτ > 10 mm stable: K⁰<sub>S</sub>,
+    Λ, Σ<sup>±</sup>, Ξ, Ω stay), with the mother of every decay product and the decayed hadrons
+    kept (`parent`, `decayed`); one info line per process says so. Older files, which carry no
+    level, are read as stored, so their results do not change. Every reader
+    (`HadronFileReader`, `JetEvents`, `HadronFile`, `Hadrons.from_h5`, `HadronArray.from_h5`),
+    the analysis scripts, the notebooks, the [ROOT export](root.md) and the
+    [HepMC3 converter](../rivet/hepmc.md) follow the same rule.
+
+    **Why decay when reading:** the level is your choice per analysis, not fixed by the
+    production. The same base-level files serve a charged-jet analysis, a π⁰ or decay-photon
+    analysis and a Rivet comparison, each at its own level, and a different choice never means
+    reproducing the files on GPU nodes. The price is the read-time decay (below).
+
+    | to choose | in Python: `decay_to=` | scripts `--decay-to`, notebooks `DECAY_TO=` |
+    |---|---|---|
+    | the default | `"auto"` | `auto` |
+    | the stored hadrons | `None` (`"base"`: the same, with an empty history) | `stored` |
+    | another level | `"standard"`, `"pi0_stable"`, `"alice_primary"`, `"weak"`, or a list of pids kept stable | `pi0_stable`, `weak`, `111,221` |
+    | a level per file type | `{"jet_frag": "standard",`<br/>`"bulk_jet": "base", "bulk_bg": "base"}` | `jet_frag=standard,`<br/>`bulk_jet=base,bulk_bg=base` |
+
+    - **Cost:** decaying makes a pure read 2.5–5 times slower (about 8 ms per Au+Au bulk
+      sample, 0.1 ms per jet event with the compiled decayer; 5–8 times more without
+      `pyjetscape_core`); in a whole analysis the share is smaller.
+    - **Correlated sampling** (`--correlated`): decays when reading lose part of the paired
+      errors' gain for the products (full-jet wake energy 5.2× as stored, 4.4× decayed; charged
+      hadrons below 0.5 GeV). For charged-hadron, charged-jet and wake observables, a level per
+      file type (jets decayed, bulk as stored) keeps both the gain and the speed; for photons and
+      π⁰ every part must be decayed.
+    - **Files stored with `--eta-max`:** at the base level, hadrons stored just outside the cut
+      lose their decay products inside it. Stay 0.5 inside the stored |η| for charged particles
+      and photons above 0.5 GeV, about 1.5 for softer photons ([Run](../run/index.md), the box).
+    - **Mixing old and new files** in one campaign: pass `--decay-to standard` explicitly, so the
+      old files' bulk (stored with π⁰, η, Σ⁰, K⁰) is decayed too.
+    - **Which environment can decay:** the container, the Mac wheel and the analysis venv on
+      Linux x86-64 and macOS 15 or later; on Linux aarch64 use the container
+      ([the table](../install/analysis-env.md)).
+    - Only `base` and `standard` are validated; `pi0_stable` and `alice_primary` (an alias of
+      `standard`) are implemented, not tested. Tools that write or re-make files read as stored.
+    - **`weak`** (after v1.7; implemented, not validated): `standard` plus the weak decays of
+      Λ, Σ±, Ξ, Ω and K⁰<sub>S</sub> (stable only at cτ > 1 m: π±, K±, K⁰<sub>L</sub>, p, n, μ),
+      with their decay vertices, for feed-down and DCA studies. Pythia does these decays as it
+      does π⁰ → γγ, so they are right in principle; the unit tests check the mechanics (each
+      species decays, four-momentum is conserved at every decay, the proper decay lengths
+      average to cτ: Λ 78.8 ± 0.6 mm, K⁰<sub>S</sub> 26.6 ± 0.2 mm, Ξ⁻ 48.9 ± 0.4 mm, ...), but no
+      analysis has been checked with it. It works on old files too: their Λ, Σ±, Ξ, Ω and
+      K⁰<sub>S</sub> are stored undecayed. A pid list keeps species stable on top of `standard`,
+      not of `weak`.
+
 !!! warning "Work in progress: examples, not vetted physics results"
     The physics analysis scripts, notebooks and their implementations in this section (spectra,
     jets and jet-hadron correlations, the wake observables, bulk and flow observables such as
@@ -20,15 +71,23 @@ pages runs in a plain Python environment; ROOT is needed only for the C++ route.
     experiments' exact procedures and against independent code, before you rely on it.
 
 ```mermaid
-flowchart LR
-  P["production job<br/>(GPU)"] --> PAIR["stem.h5<br/>hydro pair"]
-  P --> PART["stem_particlize.h5<br/>surfaces, partons"]
-  PART --> HAD["hadronize.py<br/>(CPU)"]
-  HAD --> H["stem_hadrons_{bulk_jet,bulk_bg,jet_frag}.h5<br/>(+ extra_frag with --extra-hard)"]
-  H --> ROOT["run_h5toROOT.py"] --> R["stem_hadrons.root<br/>campaign_campaign.root"]
-  PAIR --> A1["h5py, wake_observables.py,<br/>jet_wake.ipynb"]
-  H --> A2["HadronFileReader,<br/>FastJet, notebooks"]
-  R --> A3["uproot, RDataFrame,<br/>HadronFileReader.h"]
+%%{init: {"themeVariables": {"fontSize": "18px"}, "flowchart": {"nodeSpacing": 18, "rankSpacing": 26, "subGraphTitleMargin": {"top": 6, "bottom": 22}}}}%%
+flowchart TB
+  subgraph prod["1 · produce: a job's files"]
+    direction LR
+    P["production job<br/>(GPU)"] --> PART["stem_particlize.h5<br/>surfaces, partons"]
+    PART --> HAD["hadronize.py<br/>(CPU)"]
+    HAD --> H["stem_hadrons_*.h5<br/>bulk_jet, bulk_bg,<br/>jet_frag (+ extra_frag)<br/>base level"]
+    P --> PAIR["stem.h5<br/>hydro pair"]
+  end
+  subgraph ana["2 · analyse: the hadron files (three routes), the hydro pair"]
+    direction LR
+    RD["HadronFileReader"] --> RS["decayed to standard,<br/>mother links"] --> A2["FastJet, notebooks,<br/>scripts"]
+    RT["run_h5toROOT.py"] --> R["stem_hadrons.root"] --> A3["uproot, RDataFrame,<br/>HadronFileReader.h"]
+    HM["hadrons_to_hepmc3.py"] --> F["*_pthat*.hepmc.gz"] --> RV["Rivet<br/>(own conda env)"]
+    PR["stem.h5"] --> PH["h5py"] --> A1["wake_observables.py,<br/>jet_wake.ipynb"]
+  end
+  prod --> ana
 ```
 
 ## 1. Pick an environment

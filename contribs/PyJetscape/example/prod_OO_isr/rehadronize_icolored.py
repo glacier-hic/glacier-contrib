@@ -113,6 +113,8 @@ def parse_args(argv=None):
                    help="fragmentations per event (oversamples of the same partons; default 1). Sample 0 has the "
                         "seeds of a 1-sample run (identical result); sample j uses seed indices 100 j + retry. The "
                         "colour audit is sample 0's; analyses average the samples per event")
+    from jetscape import hadronizer as hz
+    hz.add_decay_level_option(p)
     p.add_argument("--build", default=rp.BUILD)
     p.add_argument("--main-xml", default=rp.MAIN_XML, dest="main_xml")
     p.add_argument("--workdir", default=None, help="scratch directory (default: next to --out)")
@@ -206,7 +208,7 @@ def main(argv=None) -> int:
     hf_in = None
     if a.beam_ends == "stored":
         from jetscape.hadrons_h5 import HadronFile
-        hf_in = HadronFile(src)
+        hf_in = HadronFile(src, decay_to=None)
         if not hf_in.has_hadronization_input:
             sys.exit(f"rehadronize_icolored.py: --beam-ends stored needs hadronization_input/ in {src}")
         try:                                     # the job's own eCMforHadronization, as close to the job as possible
@@ -219,6 +221,10 @@ def main(argv=None) -> int:
     had.find("colour_duplicates").text = a.duplicates
     if ecm:
         had.find("eCMforHadronization").text = f"{ecm:g}"
+    try:
+        hz.apply_decay_level(had, a.decay_level)
+    except ValueError as err:
+        sys.exit(f"rehadronize_icolored.py: {err}")
     had_text = ET.tostring(had, encoding="unicode")
 
     workdir = os.path.abspath(a.workdir or (os.path.splitext(out)[0] + "_work"))
@@ -246,7 +252,7 @@ def main(argv=None) -> int:
         meta = {**attrs, "source": os.path.basename(src), "rehadronized_from": src, "hadronization": "icolored", "colour_closure": a.closure, "beam_ends": a.beam_ends,
                 "hadronize_xml": had_text, "base_seed": a.seed, "seed_scheme": "production_file",
                 "hadrons_only": True, "legs": ["jet"], "music_input": "", "x_had": "none", "n_frag": a.n_frag,
-                **hz.tag_attrs("jet_frag", core, {})}
+                **hz.tag_attrs("jet_frag", core, {}, decay_level=a.decay_level)}
         h.open("jet_frag", out, n_samples=a.n_frag, attrs=meta, keep_bits={"p": None, "x": None},
                eta_max=None, charged_only=False, positions=False, initiators=ini is not None, partons=True)
         n_neg = n_pos = 0

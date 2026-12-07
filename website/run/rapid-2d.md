@@ -78,6 +78,7 @@ and every jet event gets its own sample of the unmodified medium (the medium doe
 | `--no-bulk-hadrons` | no bulk file: no freeze-out surface, no iSS (jets only, the cheapest) |
 | `--bulk-oversample N` | N independent bulk samples per jet event (sample 0 is the N = 1 sample; the others come from further iSS passes over the same surface); with `--bulk-only` N samples per medium |
 | `--bulk-only` | the medium and its bulk hadrons alone: no hard process, no energy loss, no jet file |
+| `--decay-level base\|legacy` | the jets' decay level, default `base` (after v1.7; [Run](index.md), the box at the top) |
 | `--bulk-eta-max X`, `--bulk-charged` | keep only hadrons with \|η\| < X (default: the jet file's `--eta-max`), only charged ones |
 | `--bulk-2d-ymax Y` | 2+1D media: the bulk file is a complete boost-invariant event at \|η\| < Y (default 1; 0: one unit of η<sub>s</sub>, as the earlier files) |
 

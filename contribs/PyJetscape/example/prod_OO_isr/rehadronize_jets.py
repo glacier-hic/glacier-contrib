@@ -18,9 +18,11 @@ settings (the jet_frag file's jet_hadronization_xml).
     python rehadronize_jets.py F.h5 --line "StringFlav:probStoUD = 0.25" --out F_s025.h5
                                     # other Lund settings (a scan of probStoUD), same seeds
 
---check needs the same Pythia version as the job (the file's pythia_version) and a jet_frag
-file written at full precision without a selection (no --keep-bits, --eta-max, --charged);
-it compares pid, pstat and p of every event and exits 1 on a difference.
+--check needs the same Pythia version as the job (the file's pythia_version).  The regenerated
+hadrons are stored with the file's own selection (--eta-max, --charged, positions) and precision
+(--keep-bits), as in the job, and then compared with the file's: pid, pstat and p of every event;
+exit 1 on a difference.  So files with a cut or rounding are checked too.  A few events
+(--events 0:5) are enough to show that this build reproduces a campaign's files.
 
 Output (--out): a jet_frag file (jetscape.hadrons_h5) with --n-frag samples per event (default
 one), the seeds in units/seed (sample 0's), the source file's initiators/, hadronization_input/,
@@ -65,6 +67,12 @@ def parse_args(argv=None):
     p.add_argument("--decays", choices=("on", "off"), default=None,
                    help="Pythia's hadron decays (iColored <weak_decays>; default: as in the "
                         "job). 'off' gives the primary hadrons")
+    p.add_argument("--decay-level", choices=("legacy", "base"), default=None,
+                   dest="decay_level",
+                   help="base (default; pi0, eta, Sigma0, K0 undecayed: the files' storage "
+                        "level, decayed further when read) or legacy (as before 2026-12). "
+                        "--check replays the job, so it takes the level the file records "
+                        "(legacy without one); with --decays off no level applies")
     p.add_argument("--new-seeds", type=int, default=None, dest="new_seeds", metavar="BASE",
                    help="seeds derived from (BASE, event) instead of the stored ones")
     p.add_argument("--line", action="append", default=[], dest="lines", metavar="LINE",
@@ -144,9 +152,10 @@ ATTR_KEYS = ("pthat_bins", "pthat_bin_sigma_gen", "pthat_bin_sigma_err", "pthat_
              "reuse")
 
 
-def user_xml(jet_hadronization_xml, decays, lines=()):
+def user_xml(jet_hadronization_xml, decays, lines=(), decay_level=None):
     """A user XML with only the job's effective <JetHadronization>, plus extra Pythia
-    lines appended to its <LinesToRead>."""
+    lines appended to its <LinesToRead> (and with decay_level "base" the base level's,
+    jetscape.hadronizer.apply_decay_level)."""
     root = ET.fromstring("<jetscape><enableAutomaticTaskListDetermination>false"
                          "</enableAutomaticTaskListDetermination><nEvents>1</nEvents>"
                          "<vlevel>0</vlevel><Random><seed>1</seed></Random></jetscape>")
@@ -168,8 +177,49 @@ def user_xml(jet_hadronization_xml, decays, lines=()):
             n = ET.SubElement(jh, "LinesToRead")
         old = [s.strip() for s in (n.text or "").splitlines() if s.strip()]
         n.text = "\n" + "".join(f"  {s}\n" for s in old + [s.strip() for s in lines])
+    from jetscape import hadronizer as hz
+    hz.apply_decay_level(jh, decay_level)
     root.append(jh)
     return root
+
+
+def compare_check(hf, check_writer, check_path, checked):
+    """--check: the regenerated events, stored by check_writer with the file's selection and
+    precision, against the file's events: pid, pstat and p of sample 0, event by event.
+    Prints one line per event -> the number that differ."""
+    from jetscape.hadrons_h5 import HadronFile
+
+    check_writer.close(complete=True)
+    with HadronFile(check_path, decay_to=None) as new:          # as stored, like the file
+        n_bad = 0
+        for unit, seed, n_all, note in checked:
+            old, d = hf.sample_event(unit, 0), new.sample_event(unit, 0)
+            same = (np.array_equal(old["pid"], d["pid"])
+                    and np.array_equal(old["pstat"], d["pstat"])
+                    and np.array_equal(old["p"], d["p"]))
+            n_bad += not same
+            kept = f" ({len(d['pid'])} stored)" if len(d["pid"]) != n_all else ""
+            print(f"  unit {unit}: {n_all} hadrons{kept}, seed {seed}: "
+                  + ("same as the job" if same else
+                     f"DIFFERENT ({len(old['pid'])} in the job)") + note, flush=True)
+    return n_bad
+
+
+def resolve_decay_level(a, file_level):
+    """--decay-level: --check replays the job (the file's level, legacy without one); with
+    --decays off no level (the primary hadrons, below every level); else default base."""
+    file_level = file_level or "legacy"
+    if a.decays == "off":
+        if a.decay_level == "base":
+            sys.exit("rehadronize_jets.py: --decays off gives the primary hadrons: no "
+                     "--decay-level base")
+        return None
+    if a.check:
+        if a.decay_level not in (None, file_level):
+            sys.exit(f"rehadronize_jets.py: --check replays the job at its level "
+                     f"({file_level}): drop --decay-level {a.decay_level}")
+        return file_level
+    return a.decay_level or "base"
 
 
 def main(argv=None):
@@ -187,13 +237,14 @@ def main(argv=None):
         sys.exit("rehadronize_jets.py: --max-reseed must be >= 0")
 
     from jetscape import pyjetscape_core as core
+    from jetscape import hadronizer as hz
     from jetscape.hadrons_h5 import (HadronFile, HadronH5Writer, hadron_precision,
                                      hadron_selection)
 
     if not getattr(core, "ICOLORED_HAS_INPUT_RECORD", False):
         sys.exit("rehadronize_jets.py: this PyJetscape has no hadronize_input (X-SCAPE "
                  "smash_ready or later)")
-    hf = HadronFile(a.jet_frag)
+    hf = HadronFile(a.jet_frag, decay_to=None)                   # as stored: input and --check reference
     if hf.tag != "jet_frag" or not hf.has_hadronization_input:
         sys.exit(f"rehadronize_jets.py: {a.jet_frag} is no jet_frag file with "
                  "hadronization_input/ (run_prod_oo_isr.py --store-hadronization-input)")
@@ -208,11 +259,10 @@ def main(argv=None):
         if a.check:
             sys.exit(f"rehadronize_jets.py: --check: {msg}")
         print(f"rehadronize_jets.py: note -- {msg}", file=sys.stderr)
-    if a.check:
-        sel, prec = hadron_selection(a.jet_frag), hadron_precision(a.jet_frag)
-        if sel["eta_max"] is not None or sel["charged_only"] or prec["p"] is not None:
-            sys.exit(f"rehadronize_jets.py: --check needs a jet_frag file at full precision "
-                     f"without a selection (this one: {sel}, precision {prec})")
+    # --check compares like with like: the regenerated hadrons go through a HadronH5Writer
+    # with the stored file's own selection (eta_max, charged_only, positions) and precision
+    # (keep_bits), as in the job, so files with a cut or rounding are checked too
+    sel, prec = hadron_selection(a.jet_frag), hadron_precision(a.jet_frag)
     seeds = hf.units.get("seed")
     if seeds is None and a.new_seeds is None:
         sys.exit("rehadronize_jets.py: the file records no seeds (units/seed): a job before "
@@ -230,7 +280,11 @@ def main(argv=None):
         base, "work_rehadronize", os.path.basename(a.jet_frag).replace(".h5", "")))
     os.makedirs(workdir, exist_ok=True)
     job_xml = os.path.join(workdir, "rehadronize.xml")
-    ET.ElementTree(user_xml(jh_xml, a.decays, a.lines)).write(job_xml)
+    level = resolve_decay_level(a, hf.attrs.get("decay_level"))
+    try:
+        ET.ElementTree(user_xml(jh_xml, a.decays, a.lines, level)).write(job_xml)
+    except ValueError as err:
+        sys.exit(f"rehadronize_jets.py: {err}")
     main_xml = os.path.join(workdir, "jetscape_main.xml")
     rp._absolute_parent_paths(a.main_xml, main_xml, a.build)
     cwd = os.getcwd()
@@ -247,6 +301,15 @@ def main(argv=None):
         jetscape.Init()
         module = core.create_module("iColoredHadronization")
         module.Init()
+        check_writer = check_path = None
+        checked = []
+        if a.check:
+            check_path = os.path.join(workdir, "check_jet_frag.h5")
+            check_writer = HadronH5Writer(
+                check_path, tag="jet_frag", n_samples=1,
+                keep_bits=prec if any(v is not None for v in prec.values()) else None,
+                eta_max=sel["eta_max"], charged_only=sel["charged_only"],
+                positions=sel["positions"], attrs={"check_of": os.path.basename(a.jet_frag)})
         if out:
             writer = HadronH5Writer(
                 out, tag="jet_frag", n_samples=a.n_frag, initiators=hf.has_initiators,
@@ -263,7 +326,8 @@ def main(argv=None):
                        "decays": a.decays or "as in the job",
                        "extra_lines": "\n".join(a.lines),
                        "seeds": "stored" if a.new_seeds is None else f"new, base {a.new_seeds}",
-                       "pythia_version": have_pythia, "decayed": a.decays != "off"})
+                       "pythia_version": have_pythia, "decayed": a.decays != "off",
+                       **hz.decay_level_attrs("jet_frag", level)})
         for u in units:
             unit = int(hf.units["unit"][u]) if "unit" in hf.units else u
             inp = hf.hadronization_input(unit)
@@ -282,14 +346,8 @@ def main(argv=None):
                     + (f", {n_fail} of {a.n_frag} sample(s) EMPTY (Pythia failed with every seed)"
                        if n_fail else ""))
             if a.check:
-                old = hf.sample_event(unit, 0)
-                same = (np.array_equal(old["pid"], d["pid"])
-                        and np.array_equal(old["pstat"], d["pstat"])
-                        and np.array_equal(old["p"], np.asarray(d["p"], dtype=np.float32)))
-                n_bad += not same
-                print(f"  unit {unit}: {len(d['pid'])} hadrons, seed {seed}: "
-                      + ("same as the job" if same else
-                         f"DIFFERENT ({len(old['pid'])} in the job)") + note, flush=True)
+                check_writer.append_unit([d], unit=unit, seed=seed)
+                checked.append((unit, seed, len(d["pid"]), note))
             else:
                 print(f"  unit {unit}: {len(d['pid'])} hadrons, seed {seed}{note}", flush=True)
             if writer is not None:
@@ -299,6 +357,8 @@ def main(argv=None):
                 writer.append_unit(frags, initiators=hf.initiators(unit), hadronization_input=inp,
                                    unit=unit, event=int(hf.units.get("event", units)[u]),
                                    seed=seed, reseeded=retries0, failed_samples=n_fail, **kw, **sc)
+        if a.check:
+            n_bad = compare_check(hf, check_writer, check_path, checked)
         jetscape.Finish()
         finished = True
     finally:

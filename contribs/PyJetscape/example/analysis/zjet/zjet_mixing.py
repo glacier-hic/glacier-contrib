@@ -206,7 +206,7 @@ def _tracks(ev, info, mask):
 
 
 def file_pool(stem, local_events, global_events, weights, backgrounds, *, seed=0,
-              eta_max=2.4, record=None, extras=True):
+              eta_max=2.4, record=None, extras=True, decay_to="auto"):
     """The pool of one production file (the map step), for its selected events
     ``local_events`` (their campaign indices ``global_events``, weights ``weights``,
     background ids ``backgrounds``: those of the directory it was built from, kept for the
@@ -232,13 +232,14 @@ def file_pool(stem, local_events, global_events, weights, backgrounds, *, seed=0
     contents are the same, stored once (``Pool`` aliases them).  With extra hard scatterings
     (an extra_frag file and ``extras``) the full event and its one oversample include the
     extras' fragments, the Z-correlated contents do not, and ``bgw_R_extra`` holds the extras'
-    lab density per (background, window) (module docstring)."""
+    lab density per (background, window) (module docstring).  ``decay_to``: the readers' decay
+    level (jetscape.hadrons_h5)."""
     from jetscape.hadrons_h5 import EventHadrons, HadronFile, HadronFileReader, Hadrons
 
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from jetcorr import weights as jw
 
-    r = HadronFileReader([stem])
+    r = HadronFileReader([stem], decay_to=decay_to)
     tags = r.tags(0)
     bulk = "bulk_jet" in tags and "bulk_bg" in tags
     xtra = bool(extras) and bulk and "extra_frag" in tags      # extra hard scatterings
@@ -249,9 +250,9 @@ def file_pool(stem, local_events, global_events, weights, backgrounds, *, seed=0
 
     def load(tag, units):
         path = f"{stem}_hadrons_{tag}.h5"
-        with HadronFile(path) as hf:
+        with HadronFile(path, decay_to=None) as hf:           # unit positions only
             pos = sorted({hf.unit_index(int(u)) for u in units})
-        return Hadrons.from_h5(path, units=np.array(pos, dtype=np.int64))
+        return Hadrons.from_h5(path, units=np.array(pos, dtype=np.int64), decay_to=decay_to)
 
     out = {k: [] for k in ("event", "bg", "w", "y", "phi", "k_one", "n_samples", "S_full",
                            "S_one", "trk_n", "trk_pt", "trk_eta", "trk_phi", "local_event",

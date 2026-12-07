@@ -195,6 +195,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     h.add_argument("--hadron-keep-bits-p", type=int, default=None, dest="hadron_keep_bits_p")
     h.add_argument("--hadron-keep-bits-x", type=int, default=None, dest="hadron_keep_bits_x")
     h.add_argument("--charged", action="store_true")
+    from jetscape import hadronizer as hz
+    hz.add_decay_level_option(h)
     rv.add_file_uuid_arg(h)
     h.add_argument("--write-surfaces", action="store_true", dest="write_surfaces",
                    help="also <stem>_surfaces.h5: every leg's and background's freeze-out "
@@ -220,6 +222,10 @@ def check_args(a) -> None:
         problems.append(f"--events {a.events} is not a multiple of --reuse {a.reuse}")
     if not a.y_window > 0:
         problems.append("--y-window must be > 0")
+    # --decay-level base: no --charged (no note for --y-window: the files hold complete
+    # boost-invariant events at |eta| < Y, iSS samples a margin beyond it)
+    from jetscape import hadronizer as hz
+    hz.check_decay_level_args("run_prod_wake_2d.py", a.decay_level, charged=a.charged)
     if a.eta_c != "event":
         try:
             float(a.eta_c)
@@ -415,6 +421,10 @@ def hadronize_blocks(a, ecm):
     rj._set(iss, "decay_vertex_at_production", 1)
     if ecm == ecm:
         hz.set_hadronization_ecm(root, ecm)
+    try:
+        hz.apply_decay_level(root, a.decay_level)
+    except ValueError as err:
+        sys.exit(f"run_prod_wake_2d.py: {err}")
     blocks = ("<jetscape>" + ET.tostring(soft, encoding="unicode")
               + ET.tostring(had, encoding="unicode") + "</jetscape>")
     return ET.tostring(root, encoding="unicode"), blocks
@@ -633,13 +643,18 @@ def main(argv=None) -> int:
               "legs": json.dumps(["bg"] + [t for _, _, t in legs]), **provenance}
     keep_bits = {"p": a.hadron_keep_bits_p, "x": a.hadron_keep_bits_x}
     for mid, w, t in [(BG_ID, "", "bulk_bg")] + legs:
-        extra = hz.tag_attrs(t, core, decay, common_seeds=a.correlated, correlated=a.correlated)
+        try:
+            extra = hz.tag_attrs(t, core, decay, common_seeds=a.correlated,
+                                 correlated=a.correlated, decay_level=a.decay_level)
+        except ValueError as err:
+            sys.exit(f"run_prod_wake_2d.py: {err}")
         extra.update(hydro_id=mid, **({"droplet_weight": w} if w else {}))
         h.open(t, outs[t], n_samples=a.oversample, attrs=dict(common, **extra),
                keep_bits=keep_bits, eta_max=a.y_window, charged_only=a.charged, positions=True,
                initiators=t != "bulk_bg", partons=False)
     h.open("jet_frag", outs["jet_frag"], n_samples=a.n_frag,
-           attrs=dict(common, x_had="none", **hz.tag_attrs("jet_frag", core, decay)),
+           attrs=dict(common, x_had="none",
+                      **hz.tag_attrs("jet_frag", core, decay, decay_level=a.decay_level)),
            keep_bits=keep_bits, eta_max=a.y_window, charged_only=a.charged, positions=True,
            initiators=True, partons=True)
 

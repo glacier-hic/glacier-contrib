@@ -265,7 +265,9 @@ copy):
 | `prod_AuAu_0_10_jet/jet_wake.ipynb` | a pair file and its hadron files |
 | `prod_OO_isr/oo_isr_overview.ipynb` | an O+O production |
 
-How to read the files: [Analyse](../analysis/index.md).
+How to read the files: [Analyse](../analysis/index.md). The image also has what the decays
+when reading and the [HepMC3 converter](../rivet/hepmc.md) need (after v1.7): the compiled
+decayer, Pythia's Python module and `pyhepmc`.
 
 ## 8. Jupyter
 

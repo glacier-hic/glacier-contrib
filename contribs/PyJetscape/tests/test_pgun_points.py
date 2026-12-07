@@ -33,8 +33,11 @@ rpj = _run_prod_jet()
 
 
 def _args(**kw):
+    # PGunDiJet's options (run_prod_jet.py --pgun2-*, --pgun-fire) as the parser leaves
+    # them when not given
     a = dict(hard="pgun", pgun_pt=60.0, pgun_y=None, pgun_phi=None, pgun_id=None,
-             pgun_grid=None, pgun_per_point=1, reuse=1, events=6)
+             pgun_grid=None, pgun_per_point=1, reuse=1, events=6, pgun2_id=None,
+             pgun2_pt=None, pgun2_xj=None, pgun2_dy=None, pgun_fire=None)
     a.update(kw)
     return SimpleNamespace(**a)
 

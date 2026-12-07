@@ -263,7 +263,9 @@ one sample per iSS oversample, one for a jet hadronization.
 | member | |
 |---|---|
 | `HadronArray.from_dict(d)` | from a bindings hadron dict, without a copy; `sample_counts` becomes `sample_offsets`, other keys go to `info` |
-| `HadronArray.from_h5(path, units=None)` | a hadron file (section 10) |
+| `HadronArray.from_h5(path, units=None, decay_to="auto")` | a hadron file (section 10); `decay_to` as the hadrons_h5 readers (after v1.7) |
+| `h.parent`, `h.decayed`, `h.decayed_offsets` | the decay history of an array decayed on reading (None: as stored) |
+| `h.decayed_to(level)`, `h.decayed_array()` | decay an array read as stored; the decayed hadrons as a HadronArray (`parent`, `x_decay`) |
 | `len(h)`, `h.n_samples`, `h.sample_counts` | hadrons, samples, hadrons per sample |
 | `h.to_dict()` | the bindings' dict (the same arrays), what `HadronH5Writer.append_unit` takes |
 | `h.to_awkward(position=False, charge=False, by_unit=False)` | the nested view (section 8) |
@@ -369,7 +371,20 @@ a = h.to_awkward(by_unit=True)                               # units x samples x
 first = js.HadronArray.from_h5("x_hadrons_bulk_bg.h5", units=[0])
 ```
 
-`from_h5` reads the stored fields only (float32, no derived columns). For whole campaigns
+`from_h5` reads the stored fields only (float32, no derived columns). After v1.7 it takes
+`decay_to` as every hadrons_h5 reader (default `"auto"`: a base-level file is decayed to
+`standard`, older files as stored); a decayed array has `parent` (also a field of
+`to_awkward()`), `decayed`, `decayed_offsets`, and `decayed_array()` for the decayed hadrons:
+
+```python
+jet = js.HadronArray.from_h5(jet_path)                 # base level: decayed to standard ("auto")
+had = jet.to_awkward()                                  # events x hadrons, with `parent`
+dec = jet.decayed_array().to_awkward()                  # the decayed hadrons, same nesting
+prod = had[had.parent >= 0]                             # the decay products
+mother = dec[prod.parent]                               # each product's mother
+gam_pi0 = prod[(prod.pid == 22) & (mother.pid == 111)]  # photons from a pi0
+```
+ For whole campaigns
 with event-averaged histograms and compound-Poisson errors, `hadrons_h5.HadronFileReader`
 and `Hadrons` stay the tools; `HadronArray.to_hadrons()` bridges to them.
 

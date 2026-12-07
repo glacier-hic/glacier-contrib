@@ -1,0 +1,10 @@
+Name: XSCAPE_PI0_TRACE
+Summary: Traces pi0 to their photons in X-SCAPE HepMC3 files with the decay history
+Status: UNVALIDATED
+Authors:
+ - X-SCAPE / js-contrib
+Reentrant: true
+Description:
+  'Counts pi0 found by UnstableParticles (decayed, status 2) and final pi0 (status 1) in 0.8 < eta < 2.0,
+   final photons and those with a pi0 mother, and the gamma-gamma mass of each decayed pi0. A check that the
+   decay history reaches Rivet; not a vetted analysis.'

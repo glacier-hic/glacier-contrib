@@ -128,8 +128,9 @@ echo "==> installing the analysis packages$EXTRA"
 pip_install "${REQS[@]}"
 
 # Pythia 8 (requirements_pythia.txt): its own step, wheels only and never fatal. pythia8mc
-# 8.312.1 has wheels for Linux x86_64 (Python 3.9-3.13) and Apple-silicon macOS >= 13
-# (3.9-3.12); elsewhere it is skipped with a note instead of compiling from source. Skipped as
+# 8.312.1 on Linux (wheels for x86_64, Python 3.9-3.13), 8.318.3 on Apple-silicon macOS >= 15
+# (Python 3.9-3.14); elsewhere (Linux aarch64) it is skipped with a note instead of compiling
+# from source: the readers then cannot decay base-level files, use the production container. Skipped as
 # well where a pythia8 Python module is already there (for example a JETSCAPE or X-SCAPE build
 # with Pythia's Python interface, with --system-site-packages): two Pythias in one prefix share
 # share/Pythia8.
@@ -145,7 +146,7 @@ if [ "$PYTHIA" = 1 ]; then
     else
         echo "==> installing Pythia 8 (pythia8mc)"
         pip_install --only-binary pythia8mc -r "$HERE/requirements_pythia.txt" \
-            || echo "setup_analysis_env: note: no pythia8mc wheel for this platform/Python; Pythia 8 skipped (--no-pythia silences this)" >&2
+            || echo "setup_analysis_env: note: no pythia8mc wheel for this platform/Python; Pythia 8 skipped (--no-pythia silences this). Without it the readers cannot decay base-level files (read them as stored, or use the production container)" >&2
     fi
 fi
 

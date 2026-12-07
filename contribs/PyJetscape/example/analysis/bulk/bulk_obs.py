@@ -30,7 +30,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import flow  # noqa: E402
-from jetscape.hadrons_h5 import HadronFileReader  # noqa: E402
+from jetscape.hadrons_h5 import HadronFileReader, add_decay_to_option  # noqa: E402
 
 ROWS = ("nch", "dnch_deta", "pt", "sigma_pt", "sigma_pt_dyn", "sigma_pt_one")
 DROWS = ("dnch", "rdnch", "dpt")
@@ -133,12 +133,13 @@ def main(argv=None):
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--workers", type=int, default=1,
                     help="processes for the per-event pass (default 1; 0: all CPUs)")
+    add_decay_to_option(ap)
     a = ap.parse_args(argv)
 
     cuts = flow.Cuts(eta_max=a.eta_max, pt_min=a.pt_min, pt_max=a.pt_max, eta_gap=a.eta_gap,
                      flow_eta_max=a.flow_eta_max, harmonics=tuple(a.harmonics))
     t0 = time.time()
-    with HadronFileReader(sources(a.source)) as reader:
+    with HadronFileReader(sources(a.source), decay_to=a.decay_to) as reader:
         tags = reader.tags()
         extras = reader.has_extras()
         stems = reader.stems

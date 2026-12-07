@@ -121,6 +121,8 @@ def parse_args() -> argparse.Namespace:
     h.add_argument("--charged", action="store_true",
                    help="store only charged particles (jetscape.hadrons_h5.CHARGED)")
     h.add_argument("--no-x", action="store_true", dest="no_x", help="store no positions")
+    from jetscape import hadronizer as hz
+    hz.add_decay_level_option(h)
     add_file_uuid_arg(h)
     p.add_argument("--dry-run", action="store_true", dest="dry_run",
                    help="check the XMLs, write the job XML, print the plan; do not run")
@@ -148,6 +150,9 @@ def check_args(a) -> None:
             problems.append(f"--{k.replace('_', '-')} must be 1..23")
     if a.eta_max is not None and not a.eta_max > 0:
         problems.append("--eta-max must be > 0")
+    from jetscape import hadronizer as hz
+    hz.check_decay_level_args(os.path.basename(sys.argv[0]) or "run_prod_vacuum.py",
+                              a.decay_level, charged=a.charged, eta_max=a.eta_max)
     try:
         if a.pthat_bins is not None:
             k = len(rj.parse_pthat_bins(a.pthat_bins))
@@ -226,6 +231,10 @@ def hadronize_blocks(a, ecm: float):
         sys.exit(f"run_prod_vacuum.py: {a.hadronize_xml}: <JetHadronization><name> must be "
                  "colorless")
     was = hz.set_hadronization_ecm(root, ecm)
+    try:
+        hz.apply_decay_level(had, getattr(a, "decay_level", "legacy"))
+    except ValueError as err:
+        sys.exit(f"run_prod_vacuum.py: {err}")
     text = ET.tostring(had, encoding="unicode")
     return text, "<jetscape>" + text + "</jetscape>", was
 
@@ -335,7 +344,7 @@ def main() -> int:
              "hadronize_xml": had_text, "base_seed": a.hadronize_seed,
              "stored_seeds": False, "seed_scheme": "production_file", "hadrons_only": True,
              "legs": ["jet"], "music_input": "", "x_had": "none", **provenance,
-             **hz.tag_attrs("jet_frag", core, {})}
+             **hz.tag_attrs("jet_frag", core, {}, decay_level=a.decay_level)}
     h.open("jet_frag", out_frag, n_samples=a.n_frag, attrs=attrs,
            keep_bits={"p": a.hadron_keep_bits_p, "x": a.hadron_keep_bits_x},
            eta_max=a.eta_max, charged_only=a.charged, positions=not a.no_x,
