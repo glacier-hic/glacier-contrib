@@ -1,0 +1,8 @@
+# results/: only the default chain's R_AA (Colorless with the shift, as released), which pbpb_validation.ipynb reads,
+# is tracked; the shift study's results (shift0, *_e5020, job, pair_cut_window_*, string_topology_*) stay local
+results/*
+!results/pbpb_raa_shift1.json
+__pycache__/
+*_executed.ipynb
+*_executed.html
+data/
