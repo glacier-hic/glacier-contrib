@@ -210,7 +210,9 @@ class _PythiaBackend:
         if pythia8 is None:  # pragma: no cover - environment dependent
             raise ImportError("jetscape.decays needs Pythia's Python module: pip install "
                               "pythia8mc (the 'pythia' extra; imports as pythia8mc) or "
-                              "conda's pythia8 (imports as pythia8)")
+                              "conda's pythia8 (imports as pythia8); or read base-level "
+                              "files as stored: decay_to=None (scripts --decay-to stored, "
+                              "notebooks DECAY_TO=stored)")
         # Pythia reads PYTHIA8DATA before its argument, so point it at the module's own
         # xmldoc while constructing (the old value is restored right after)
         import os

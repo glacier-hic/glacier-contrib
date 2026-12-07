@@ -327,7 +327,8 @@ def check_decay_level_args(prog, decay_level, *, charged=False, eta_max=None):
     if eta_max is not None:
         print(f"{prog}: note -- --decay-level base with --eta-max {eta_max:g}: parents just "
               "outside the cut lose daughters that would fall inside; keep a margin of about "
-              "0.5 beyond the analysis' acceptance", file=sys.stderr)
+              "0.5 beyond the analysis' acceptance for charged particles and photons above "
+              "0.5 GeV, about 1.5 for softer photons (pi0 decays)", file=sys.stderr)
 
 
 def decay_level_attrs(tag, decay_level, decay_attrs=None):
