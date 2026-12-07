@@ -91,7 +91,9 @@ jupyter nbconvert --to notebook --execute auau_validation.ipynb --output-dir res
 All event files behind the notebook are public on the OSDF at
 `osdf:///fno4hic/RHIC/AuAu200_eloss_validation/` (7.7 GB, 363 files, uploaded 2 December 2026, with a
 README; reading needs no login). They are the jet files (`*_hadrons_jet_frag.h5`) only: **no bulk hadrons**
-(the stored run has none), no logs or job summaries.
+(the stored run has none), no logs or job summaries. Run 1 and PP19 converted to HepMC3, for
+Rivet, are in `RHIC/AuAu200_eloss_validation_hepmc/`
+([Rivet analysis examples](../rivet/rivet.md#the-validations-hepmc3-files-on-the-osdf)).
 
 | folder | what | size | variable |
 |---|---|---|---|

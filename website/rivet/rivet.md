@@ -37,6 +37,53 @@ rivet -a XSCAPE_HEPMC_TEST auau_pthat7-9.hepmc.gz -o auau_pthat7-9.yoda
 rivet-mkhtml merged.yoda                       # plots
 ```
 
+## The validation's HepMC3 files on the OSDF
+
+The HepMC3 files of the [Au+Au validation](../analysis/auau-rhic.md) (run 1 and its p+p
+reference PP19) and of the π⁰ example are public on the OSDF at
+`osdf:///fno4hic/RHIC/AuAu200_eloss_validation_hepmc/` (1.3 GB, 178 files, uploaded
+6 December 2026, with a README; reading needs no login). With them the examples below run in
+the `rivet` environment alone, without a production or X-SCAPE.
+
+| folder | what | size |
+|---|---|---|
+| `run1_a/`, `run1_b/`, `run1_c/` | run 1 of the Au+Au validation, one file per pT-hat window: 78,042 events, one Colorless fragmentation each, hole hadrons (status 120) | 158, 319, 84 MB |
+| `pp19/`, `pp19_ext/` | the p+p reference PP19 and its 5–9 GeV extension: 243,758 events in the parton cut | 284, 125 MB |
+| `pp_base_standard/`, `pp_base_stored/` | a base-level p+p sample decayed to `standard` (π⁰ with their photons) and as stored (π⁰ final), for `XSCAPE_PI0_TRACE` | 209, 99 MB |
+| `yoda/`, `yoda_pi0/` | the Rivet outputs of the R<sub>AA</sub> and π⁰ examples, for comparison | 1.3 MB |
+
+Download with js-contrib's OSDF tool ([Data on the OSDF](../run/osdf.md);
+`utils/remote_transfer/js_osdf.py` makes its own Python environment on its first run, so it
+does not touch the `rivet` environment; in the Mac wheel the same command is `xscape-osdf`):
+
+```bash
+git clone https://github.com/jhputschke/js-contrib.git && cd js-contrib
+./utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation_hepmc --to ~/data        # everything
+./utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation_hepmc/run1_c --to ~/data  # or one folder
+./utils/remote_transfer/js_osdf.py ls RHIC/AuAu200_eloss_validation_hepmc                           # what is there
+```
+
+The Au+Au R<sub>AA</sub> from them, in the `rivet` environment (all run-1 and PP19 files, about
+1 GB: about a minute on one core, 2&ndash;3 s per file):
+
+```bash
+conda activate rivet
+cd contribs/PyJetscape/example/rivet_ana
+H=~/data/AuAu200_eloss_validation_hepmc
+rivet-build RivetXSCAPEAuAu.so XSCAPE_AUAU_RAA.cc && export RIVET_ANALYSIS_PATH=$PWD
+mkdir -p yoda
+for f in $H/run1_*/*.hepmc.gz $H/pp19*/*.hepmc.gz; do
+  rivet -q -a XSCAPE_AUAU_RAA "$f" -o "yoda/$(basename "$(dirname "$f")")_$(basename "$f" .hepmc.gz).yoda"
+done
+python merge_pthat_windows.py auau.yoda yoda/run1_*.yoda
+python merge_pthat_windows.py pp.yoda yoda/pp19*.yoda
+python raa_from_yoda.py auau.yoda pp.yoda --compare ../analysis/AuAu-RHIC/results/auau_raa_run1.json
+```
+
+The windows of `run1_a`, `run1_b` and `run1_c` (and of `pp19`, `pp19_ext`) that overlap are
+merged as equivalent runs, then all windows as different processes
+([below](#pt-hat-windows-and-several-campaigns)). For a quick look add `-n 500` to `rivet`.
+
 ## pT-hat windows and several campaigns
 
 One Rivet run per HepMC3 file, then `merge_pthat_windows.py`, which groups the YODA files by the

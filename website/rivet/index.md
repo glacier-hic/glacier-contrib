@@ -33,6 +33,10 @@ flowchart TB
 
 ## Quick start
 
+No production at hand? The validation's HepMC3 files are public on the OSDF: download them
+with js-contrib's OSDF tool and start at step 2
+([Rivet analysis examples](rivet.md#the-validations-hepmc3-files-on-the-osdf)).
+
 ```bash
 # 1. HepMC3 files (in the environment with jetscape and pyhepmc: container or analysis venv)
 cd prod_AuAu_0_10_jet

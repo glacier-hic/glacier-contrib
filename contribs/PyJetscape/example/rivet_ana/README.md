@@ -5,6 +5,17 @@ This example shows how someone who has only the HepMC3 files analyses them with
 come from a production's hadron files through
 [`../prod_AuAu_0_10_jet/hadrons_to_hepmc3.py`](../prod_AuAu_0_10_jet/hadrons_to_hepmc3.py).
 
+To try it without a production: the Au+Au validation's run 1, its p+p reference PP19 and the
+π⁰ example are public on the OSDF as HepMC3 files (1.3 GB, no login needed), with js-contrib's
+OSDF tool (it makes its own Python environment, so the `rivet` environment stays as it is):
+
+```bash
+../../../../utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation_hepmc --to ~/data
+```
+
+The website's [Rivet analysis examples](https://jhputschke.github.io/js-contrib/rivet/rivet/#the-validations-hepmc3-files-on-the-osdf)
+list the folders and run the R<sub>AA</sub> from them.
+
 > [!WARNING]
 > `XSCAPE_HEPMC_TEST` is an example that checks the files. `XSCAPE_AUAU_RAA` is the Au+Au
 > validation's analysis in Rivet form (§7). Model results, not vetted.
