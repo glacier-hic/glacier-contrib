@@ -222,7 +222,29 @@ CHARGED_FRAC = 2.0 / 3.0
 
 def subtract_negatives(je, jeta, jphi, jx, jy, neg, R, frac=1.0):
     """pT of each jet after subtracting frac x the transverse momenta of the event's negative
-    partons (holes + partner copies) inside dR < R of the jet axis."""
+    partons (holes + partner copies) or hadrons inside dR < R of the jet axis.  neg: rows (event,
+    E, px, py, pz).  Vectorised over the (jet, negative) pairs of the same event, which is the same
+    sum as _subtract_negatives_loop (check_subtract_negatives.py) at a cost linear in the pairs."""
+    if not len(neg) or not len(je):
+        return np.hypot(jx, jy)
+    nev = neg[:, 0].astype(np.int64)
+    o = np.argsort(nev, kind="stable")
+    nev, nx, ny = nev[o], neg[o, 2], neg[o, 3]
+    _, neta, nphi = _kin(neg[o, 1:5])
+    je = np.asarray(je, dtype=np.int64)
+    first = np.searchsorted(nev, je, "left")
+    cnt = np.searchsorted(nev, je, "right") - first
+    jj = np.repeat(np.arange(len(je)), cnt)                               # jet of each pair
+    kk = np.repeat(first - np.cumsum(cnt) + cnt, cnt) + np.arange(cnt.sum())   # negative of each pair
+    inside = np.hypot(neta[kk] - jeta[jj], _dphi(nphi[kk], jphi[jj])) < R
+    sx = np.bincount(jj[inside], nx[kk[inside]], len(je))
+    sy = np.bincount(jj[inside], ny[kk[inside]], len(je))
+    return np.hypot(jx - frac * sx, jy - frac * sy)
+
+
+def _subtract_negatives_loop(je, jeta, jphi, jx, jy, neg, R, frac=1.0):
+    """The reference implementation of subtract_negatives (a loop over the jets that scans every
+    negative per jet; quadratic in the event's size), kept for check_subtract_negatives.py."""
     sx, sy = np.zeros(len(je)), np.zeros(len(je))
     if len(neg) and len(je):
         nev = neg[:, 0].astype(int)
