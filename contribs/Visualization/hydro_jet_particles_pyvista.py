@@ -179,7 +179,9 @@ def load_hadrons(pair_path, event=0, stem=None, sample=None, frag_sample=None,
 
     rng = np.random.default_rng(rng_seed)
     out = dict(bulk=None, frag=None, k=None, n_k=0, j=None, n_j=0, paths=paths)
-    files = {tag: HadronFile(p) for tag, p in paths.items() if os.path.exists(p)}
+    # the hadrons as stored, at the file's decay level (decay_to=None): a picture needs no
+    # read-time decays (a pi0 and its photons start at the same point), and so no decayer
+    files = {tag: HadronFile(p, decay_to=None) for tag, p in paths.items() if os.path.exists(p)}
     try:
         if "bulk_jet" in files:
             hf = files["bulk_jet"]
