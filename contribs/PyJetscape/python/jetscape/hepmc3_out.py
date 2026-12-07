@@ -308,6 +308,27 @@ def parton_y_keep(reader, events, ymax, mode="any"):
     return keep
 
 
+def _decay_run_info(decay_to):
+    """The run information every event of a file carries (one object per file): which decay
+    level was asked for and which decayer and Pythia version ran, as GenRunInfo attributes
+    js_decay_to, js_decay_backend, js_decay_pythia_version (decays of different Pythia
+    versions are equally good but not hadron for hadron alike)."""
+    import pyhepmc
+
+    ri = pyhepmc.GenRunInfo()
+    ri.attributes["js_decay_to"] = str(decay_to)
+    from .hadrons_h5 import AUTO, _decayer, decay_for
+
+    # a dict per file type reaches the converter only without the bulk: the jets' level counts
+    level = decay_for(decay_to, "jet_frag") if isinstance(decay_to, dict) else decay_to
+    level = "standard" if level == AUTO else level
+    if level is not None and level != "base":
+        info = _decayer(level).info()
+        ri.attributes["js_decay_backend"] = str(info.get("decay_backend"))
+        ri.attributes["js_decay_pythia_version"] = str(info.get("decay_pythia_version"))
+    return ri
+
+
 def _write_events(source, decay_to, path, evs, beam, sigma, bulk, centrality, progress):
     """Write the global events ``evs`` of ``source`` to the HepMC3 file ``path`` (its own
     reader, so it runs in a worker process) -> (path, number of events)."""
@@ -316,6 +337,7 @@ def _write_events(source, decay_to, path, evs, beam, sigma, bulk, centrality, pr
     from .hadrons_h5 import HadronFileReader
 
     reader = HadronFileReader(source, decay_to=decay_to)
+    run_info = _decay_run_info(decay_to)
     try:
         with pyhepmc.open(path, "w") as w:
             for n, e in enumerate(evs):
@@ -336,6 +358,7 @@ def _write_events(source, decay_to, path, evs, beam, sigma, bulk, centrality, pr
                 evt = event_to_hepmc(ev, number=e, beams=beam,
                                      hole_partons=_hole_partons(je, info.local_event, ev),
                                      weight=weight, cross_section=xs, heavy_ion=hi)
+                evt.run_info = run_info
                 w.write(evt)
                 if progress and (n + 1) % progress == 0:
                     print(f"  {path}: {n + 1}/{len(evs)} events", flush=True)

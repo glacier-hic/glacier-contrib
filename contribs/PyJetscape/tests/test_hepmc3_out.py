@@ -161,3 +161,31 @@ def test_convert_refuses_mixed_decay_levels(tmp_path):
     out = convert(str(stem), str(tmp_path / "y.hepmc"), decay_to=mixed, bulk=False)
     problems, _ = check_event(next(iter(pyhepmc.open(out[0]))))
     assert problems == []
+
+
+def test_convert_records_the_decayer(tmp_path):
+    """Every converted file names the decay level asked for, the decayer and its Pythia
+    version (GenRunInfo attributes): decays of different Pythia versions differ hadron for
+    hadron."""
+    from jetscape.hadrons_h5 import HadronH5Writer, _decayer
+    from jetscape.hepmc3_out import convert
+
+    stem = tmp_path / "r_seed1"
+    rng = np.random.default_rng(2)
+    for tag, seed in (("bulk_bg", 5), ("jet_frag", 6)):
+        w = HadronH5Writer(f"{stem}_hadrons_{tag}.h5", tag=tag, n_samples=1,
+                           attrs={"source": "x", "decay_level": "base", "hadrons_only": True})
+        w.append_unit([_sample(rng, 20)], unit=0, event=0, seed=seed,
+                      **({"bg_unit": 0} if tag == "jet_frag" else {}))
+        w.close(complete=True)
+    out = convert(str(stem), str(tmp_path / "d.hepmc"), decay_to="standard")
+    info = _decayer("standard").info()
+    events = list(pyhepmc.open(out[0]))
+    assert events
+    a = events[0].run_info.attributes
+    assert str(a["js_decay_to"]) == "standard"
+    assert str(a["js_decay_backend"]) == str(info["decay_backend"])
+    assert str(a["js_decay_pythia_version"]) == str(info["decay_pythia_version"])
+    stored = convert(str(stem), str(tmp_path / "s.hepmc"), decay_to="base")
+    a = next(iter(pyhepmc.open(stored[0]))).run_info.attributes
+    assert str(a["js_decay_to"]) == "base" and "js_decay_backend" not in list(a)

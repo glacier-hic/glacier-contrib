@@ -51,6 +51,7 @@ use the oversamples stay with the h5 files and the readers, which average them p
 | cross section | the event's pT-hat window, in pb (the jobs' Pythia estimates averaged by events; with `--parton-ymax` times the acceptance) |
 | heavy-ion record | impact parameter [fm] and N<sub>coll</sub> where the jobs stored them (`glauber_b`, `glauber_ncoll`, or the event record's `n_coll`), the total N<sub>part</sub> as the event attribute `js_npart`, the centrality from `--centrality`; −1 where unknown |
 | units | GeV and mm (positions converted from fm) |
+| run information | the decay level asked for and the decayer that ran, as attributes `js_decay_to`, `js_decay_backend` (`core`: the compiled decayer; `pythia8`: Pythia's Python module), `js_decay_pythia_version`: decays of different Pythia versions are equally good but differ hadron for hadron |
 
 **The decay level.** The hadrons are decayed exactly as the readers decay them (the same seeds),
 so a converted event equals the reader's event: the same final particles and mother links.
