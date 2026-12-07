@@ -129,6 +129,37 @@ def _h5_compression():
 
 _H5C = _h5_compression()
 
+_QUIET = []          # a worker: no "auto" info line (the parent printed it)
+
+
+def _hadrons_h5():
+    """jetscape.hadrons_h5 (the checkout's, else the installed one), imported only when hadrons are
+    decayed when read or --decay-to is given: reading stored files needs no jetscape import."""
+    py = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "python")
+    if os.path.isdir(os.path.join(py, "jetscape")) and py not in sys.path:
+        sys.path.insert(0, py)
+    import jetscape.hadrons_h5 as H
+    if _QUIET:
+        H.quiet_auto_info()
+    return H
+
+
+def file_decay(f, decay_to):
+    """How the open hadron file f is read (after v1.7): None (as stored) or (level, units table, tag)
+    for decaying its samples as every jetscape.hadrons_h5 reader does (decay_to "auto": base-level
+    files decayed to "standard", older files as stored)."""
+    if decay_to is None or (decay_to == "auto" and str(f.attrs.get("decay_level", "")) != "base"):
+        return None
+    level = _hadrons_h5().check_decay_to(f.filename, dict(f.attrs), decay_to)
+    if level is None:
+        return None
+    units = {k: f["units"][k][:] for k in f["units"]} if "units" in f else {}
+    return level, units, str(f.attrs.get("tag", ""))
+
+
+def _quiet_worker():
+    _QUIET.append(True)
+
 FORMAT = "js-contrib/wake_hadrons"
 VERSION = 2                 # 2: batch means for common-seed files
 SOURCES = ("jet", "bg", "frag")
@@ -172,15 +203,29 @@ QUANTITIES = {"jetframe": Q_JF, "dR": Q_DR, "spectra": Q_SP, "totals": Q_TOT}
 class Unit:
     """All samples of one unit of a hadron file, with the frame-independent kinematics."""
 
-    def __init__(self, f, u):
+    def __init__(self, f, u, dec=None):
         g = f["hadrons"]
         uo, so = g["unit_offsets"], g["sample_offsets"]
         s0, s1 = int(uo[u]), int(uo[u + 1])
         a, b = int(so[s0]), int(so[s1])
         self.K = s1 - s0
-        self.sample = np.repeat(np.arange(self.K), np.diff(so[s0:s1 + 1]))
-        self.pid = g["pid"][a:b]
-        p = g["p"][a:b].astype(np.float64)
+        counts = np.diff(so[s0:s1 + 1])
+        pid, p = g["pid"][a:b], g["p"][a:b]
+        if dec is not None:      # decayed when read (file_decay): the readers' seeds and positions
+            level, units, tag = dec
+            H = _hadrons_h5()
+            x = g["x"][a:b] if "x" in g else H._no_positions(b - a)
+            pst = g["pstat"][a:b] if "pstat" in g else np.zeros(b - a, np.int32)
+            urow = {k: v[u:u + 1] for k, v in units.items()}
+            if "seed" not in urow and "unit" not in urow:
+                urow = {"unit": np.array([u])}           # the unit's position, as the readers
+            r = H.decay_samples({"pid": pid, "pstat": pst, "p": p, "x": x},
+                                np.asarray(so[s0:s1 + 1]) - int(so[s0]),
+                                np.array([0, self.K]), urow, tag, level)
+            pid, p, counts = r["pid"], r["p"], np.diff(r["sample_offsets"])
+        self.sample = np.repeat(np.arange(self.K), counts)
+        self.pid = pid
+        p = np.asarray(p, dtype=np.float64)
         self.E, self.px, self.py, self.pz = p.T
         self.pt = np.hypot(self.px, self.py)
         pabs = np.sqrt(self.pt ** 2 + self.pz ** 2)
@@ -347,7 +392,7 @@ def wake_obs_flags(path):
 
 # ── one production file ─────────────────────────────────────────────────────────
 def process_stem(job):
-    fi, stem, eos_path, wo, max_events, keep_flagged, batches = job
+    fi, stem, eos_path, wo, max_events, keep_flagged, batches, decay_to = job
     t0 = time.time()
     part = h5py.File(f"{stem}_particlize.h5", "r")
     hf = {s: h5py.File(f"{stem}_hadrons_{TAG_OF[s]}.h5", "r") for s in SOURCES}
@@ -376,12 +421,14 @@ def process_stem(job):
         return {int(u): k for k, u in enumerate(ids)} if ids is not None else None
 
     def per_sample(f, pos):
+        # samples per unit and the stored hadrons per sample (a run check, before any decay)
         uo, so = f["hadrons/unit_offsets"][:], f["hadrons/sample_offsets"][:]
         n = np.diff(uo)
         mult = np.array([(so[uo[k + 1]] - so[uo[k]]) / max(n[k], 1) for k in range(len(n))])
         return n, mult
 
     pos = {s: unit_pos(hf[s]) for s in SOURCES}
+    dec = {s: file_decay(hf[s], decay_to) for s in SOURCES}   # None: read as stored
     nsmp, mult = {}, {}
     for s in SOURCES:
         nsmp[s], mult[s] = per_sample(hf[s], pos[s])
@@ -455,11 +502,11 @@ def process_stem(job):
                 else:
                     no_batch.append(ev)
             H = {}
-            H["jet"] = bin_unit(Unit(hf["jet"], pj), ax, nb)
+            H["jet"] = bin_unit(Unit(hf["jet"], pj, dec["jet"]), ax, nb)
             if bg_cache[0] != pb:
-                bg_cache = (pb, Unit(hf["bg"], pb))
+                bg_cache = (pb, Unit(hf["bg"], pb, dec["bg"]))
             H["bg"] = bin_unit(bg_cache[1], ax, nb)
-            H["frag"] = bin_unit(Unit(hf["frag"], pf), ax) if kf > 0 else None
+            H["frag"] = bin_unit(Unit(hf["frag"], pf, dec["frag"]), ax) if kf > 0 else None
             if nb:          # keep the jet leg's and the wake's batches, not the background's
                 H["wake"] = {k: (None, None, (H["jet"][k][2] - H["bg"][k][2]).astype(np.float32))
                              for k in SHAPES}
@@ -514,6 +561,11 @@ def main(argv=None):
     ap.add_argument("--batch-bits", type=int, default=10, dest="batch_bits",
                     help="mantissa bits kept of the batch means (default 10: relative error "
                          "< 5e-4; 23: lossless float32)")
+    ap.add_argument("--decay-to", default="auto", dest="decay_to",
+                    type=lambda t: _hadrons_h5().parse_decay_to(t),
+                    help="the hadrons' decay level (after v1.7): auto (default: base-level files decayed "
+                         "to standard, older files as stored), stored, standard, pi0_stable, pids or per "
+                         "file type (jet_frag=standard,bulk_jet=base,bulk_bg=base)")
     args = ap.parse_args(argv)
     if args.batches < 0 or args.batches == 1:
         ap.error("--batches must be 0 or >= 2")
@@ -532,11 +584,13 @@ def main(argv=None):
     attrs = h5py.File(pair, "r").attrs if os.path.exists(pair) else {}
     eos_path = find_eos(dict(attrs), args.eos) if attrs else ""
 
-    jobs = [(i, s, eos_path, wo, args.max_events, args.keep_flagged, args.batches)
+    with h5py.File(f"{stems[0]}_hadrons_{TAG_OF['jet']}.h5", "r") as f0:
+        file_decay(f0, args.decay_to)                 # the "auto" info line, once, here
+    jobs = [(i, s, eos_path, wo, args.max_events, args.keep_flagged, args.batches, args.decay_to)
             for i, s in enumerate(stems)]
     results = [None] * len(stems)
     t0 = time.time()
-    with Pool(max(1, min(args.jobs, len(stems)))) as pool:
+    with Pool(max(1, min(args.jobs, len(stems))), initializer=_quiet_worker) as pool:
         for r in pool.imap_unordered(process_stem, jobs):
             results[r[0]] = r
             n_ok = sum(x["processed"] for x in r[1])
@@ -561,7 +615,7 @@ def main(argv=None):
             eta_bands=ETA_BANDS, spec_pt_edges=SPEC_PT_EDGES, y_spectra=Y_SPECTRA,
             species=list(SPECIES), groups_dR=list(GROUPS_DR), groups_tot=list(GROUPS_TOT),
             regions=list(REGIONS), hot_factor=HOT_FACTOR, ratio_max=RATIO_MAX,
-            eta_max=eta_cut, charged_only=charged_only,
+            eta_max=eta_cut, charged_only=charged_only, decay_to=repr(args.decay_to),
             batches=args.batches if any(r["batched"] for r in rows) else 0, doc=__doc__))
         out.create_dataset("files", data=np.array(stems, dtype="S"))
         ge = out.create_group("events")

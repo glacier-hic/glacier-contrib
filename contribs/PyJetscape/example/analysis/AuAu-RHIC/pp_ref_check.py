@@ -88,8 +88,9 @@ def one_file(path):
         bins = [tuple(map(float, w)) for w in np.asarray(h.attrs["pthat_bins"]).reshape(-1, 2)]
         win = h["units/pthat_bin"][:n].astype(int)
         pthat = h["units/pthat"][:n].astype(float)
-        pa, ca, pid = B._units(h, n, charged=False, with_pid=True)
-        so, uo = h["hadrons/sample_offsets"][:], h["hadrons/unit_offsets"][: n + 1]
+        r = B.read_hadrons(h, n)                        # at the decay level of --decay-to (B.DECAY_TO)
+        pa, ca, pid = r["p"], r["counts"], r["pid"]
+        so, uo = r["sample_offsets"], r["unit_offsets"]
     # fragmentation oversamples (--n-frag): every sample is a sub-event (jets clustered per sample), and the
     # samples of an event are averaged into its row with weight 1/N (oo_analysis_rhic.samples_to_units), as
     # auau_raa.py does; one sample per event: unchanged
@@ -140,7 +141,7 @@ EDGES = {"pi_star": PI_STAR, "pi_phenix": PI_PHX, "h_star": H_STAR}
 
 
 def collect(fs, j):
-    with ProcessPoolExecutor(max_workers=j) as ex:
+    with ProcessPoolExecutor(max_workers=j, **B.pool_kwargs(fs)) as ex:
         res = list(ex.map(one_file, fs))
     wl = sorted({w for r in res for w in r[0]})
     sig_n, nacc = np.zeros(len(wl)), np.zeros(len(wl))
@@ -165,8 +166,11 @@ def collect(fs, j):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-j", type=int, default=6)
+    B.add_decay_to_option(ap)
     a = ap.parse_args(argv)
-    out = {"units": "E d3sigma/dp3 [mb GeV^-2] for pi_*, h_star; d2sigma/dpT deta [mb/GeV] for chjet_*", "samples": {}}
+    B.set_decay_to(a)
+    out = {"units": "E d3sigma/dp3 [mb GeV^-2] for pi_*, h_star; d2sigma/dpT deta [mb/GeV] for chjet_*",
+           "decay_to": repr(B.DECAY_TO), "samples": {}}
     for name, (root, pat) in SAMPLES.items():
         fs = files(root, pat) if root else []
         if not fs:

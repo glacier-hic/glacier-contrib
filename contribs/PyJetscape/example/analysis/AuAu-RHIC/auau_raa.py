@@ -161,10 +161,9 @@ def one_file(path):
             hole_partons = bool((h["partons/data"][:, 2] == -1).any())
         else:
             hole_partons = not bool(h.attrs.get("vacuum", False))
-        pa, ca, pid = B._units(h, n, charged=False, with_pid=True)
-        so, uo = h["hadrons/sample_offsets"][:], h["hadrons/unit_offsets"][: n + 1]
-        pst = (h["hadrons/pstat"][: int(so[uo[-1]])] if "hadrons/pstat" in h
-               else np.zeros(len(pa), int))
+        r = B.read_hadrons(h, n)                        # at the decay level of --decay-to (B.DECAY_TO)
+        pa, ca, pid, pst = r["p"], r["counts"], r["pid"], r["pstat"]
+        so, uo = r["sample_offsets"], r["unit_offsets"]
         # the medium an event's jet ran in: with hydro reuse (run_prod_jet_single.py --reuse, attribute
         # reuse) events share a medium, so they are one error group
         if int(h.attrs.get("reuse", 1)) > 1:
@@ -253,7 +252,7 @@ def one_file(path):
 
 
 def collect(fs, j):
-    with ProcessPoolExecutor(max_workers=j) as ex:
+    with ProcessPoolExecutor(max_workers=j, **B.pool_kwargs(fs)) as ex:
         res = list(ex.map(one_file, fs))
     wl = sorted({w for r in res for w in r[0]})
     sig_n, nacc = np.zeros(len(wl)), np.zeros(len(wl))
@@ -334,7 +333,9 @@ def main(argv=None):
     ap.add_argument("--min-entries-on", choices=("pp", "both"), default="pp", dest="min_on",
                     help="which samples' entries the rule counts: the p+p reference (default; counting the "
                          "suppressed Au+Au entries biases R_AA upward) or both")
+    B.add_decay_to_option(ap)
     a = ap.parse_args(argv)
+    B.set_decay_to(a)
     aa_env, aa_root = ("AUAU_RUN1_2D", AUAU_RUN1_2D) if a.medium == "2d" else ("AUAU_RUN1", AUAU_RUN1)
     if a.tag is None:
         a.tag = "run1_2d" if a.medium == "2d" else "run1"
@@ -358,7 +359,8 @@ def main(argv=None):
            "auau_glob": symbolic(a.auau_glob or la, a.auau_glob, aa_env),
            "pp_glob": symbolic(a.pp_glob or lp, a.pp_glob, "PP19_ROOT"),
            "hole_subtraction": "hadron level (pstat < 0 hadrons)" if hole_hadrons else "none (no negative hadrons)",
-           "min_entries": a.min_entries, "min_entries_on": a.min_on if a.min_entries > 0 else None, "raa": {}}
+           "min_entries": a.min_entries, "min_entries_on": a.min_on if a.min_entries > 0 else None,
+           "decay_to": repr(B.DECAY_TO), "raa": {}}
     # STAR's R_AA^Pythia (2006.00582 Sec. X B): the leading-track cut on the Au+Au jets only, "No p_T,lead
     # cut is imposed on this reference jet population" -> Au+Au (lead > 5) / p+p (no lead cut)
     pairs = [(k, k, k) for k in RA["rows"] if k != "_hole_mode"]
