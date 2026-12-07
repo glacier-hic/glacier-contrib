@@ -189,3 +189,40 @@ def test_convert_records_the_decayer(tmp_path):
     stored = convert(str(stem), str(tmp_path / "s.hepmc"), decay_to="base")
     a = next(iter(pyhepmc.open(stored[0]))).run_info.attributes
     assert str(a["js_decay_to"]) == "base" and "js_decay_backend" not in list(a)
+
+
+def test_convert_at_the_weak_level_passes_the_graph_checks(tmp_path):
+    """decay_to="weak" (not validated): Lambda, Xi, Omega, Sigma+-, K0S decayed with their
+    vertices; the HepMC3 graph holds the chains (Xi -> Lambda pi -> p pi pi), conserves
+    four-momentum at every decay vertex, and the decay vertices sit centimetres away."""
+    from jetscape.hadrons_h5 import HadronH5Writer
+    from jetscape.hepmc3_out import convert
+
+    rng = np.random.default_rng(4)
+    mass = {3122: 1.115683, 3312: 1.32171, 3334: 1.67245, 3222: 1.18937, 310: 0.497611,
+            311: 0.497611, 111: 0.1349768, 211: 0.13957}
+    pid = np.array([3122, -3122, 3312, 3334, 3222, 310, 311, 111, 211] * 4, np.int32)
+    p3 = rng.normal(0, 1.5, (len(pid), 3))
+    p = np.column_stack([np.sqrt((p3 ** 2).sum(1) + np.array([mass[abs(q)] for q in pid]) ** 2),
+                         p3]).astype(np.float32)
+    x = np.column_stack([rng.uniform(5, 10, len(pid)), rng.normal(0, 3, (len(pid), 3))])
+    smp = {"pid": pid, "pstat": np.zeros(len(pid), np.int32), "p": p, "x": x.astype(np.float32)}
+    stem = tmp_path / "w_seed1"
+    for tag, seed in (("bulk_bg", 5), ("jet_frag", 6)):
+        w = HadronH5Writer(f"{stem}_hadrons_{tag}.h5", tag=tag, n_samples=1,
+                           attrs={"source": "x", "decay_level": "base", "hadrons_only": True})
+        w.append_unit([smp], unit=0, event=0, seed=seed, **({"bg_unit": 0} if tag == "jet_frag" else {}))
+        w.close(complete=True)
+    out = convert(str(stem), str(tmp_path / "w.hepmc"), decay_to="weak")
+    evt = next(iter(pyhepmc.open(out[0])))
+    problems, _ = check_event(evt)
+    assert problems == []
+    final = [abs(q.pid) for q in evt.particles if q.status == 1]
+    assert not set(final) & {3122, 3312, 3334, 3222, 310, 311, 111}
+    lam = [q for q in evt.particles if abs(q.pid) == 3122 and q.status == 2]
+    assert lam and all(q.end_vertex is not None for q in lam)
+    flight = [np.linalg.norm([q.end_vertex.position.x - q.production_vertex.position.x,
+                              q.end_vertex.position.y - q.production_vertex.position.y,
+                              q.end_vertex.position.z - q.production_vertex.position.z]) for q in lam]
+    assert np.median(flight) > 1.0                       # mm: Lambda flies centimetres
+    assert str(evt.run_info.attributes["js_decay_to"]) == "weak"

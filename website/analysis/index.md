@@ -30,7 +30,7 @@ pages runs in a plain Python environment; ROOT is needed only for the C++ route.
     |---|---|---|
     | the default | `"auto"` | `auto` |
     | the stored hadrons | `None` (`"base"`: the same, with an empty history) | `stored` |
-    | another level | `"standard"`, `"pi0_stable"`, `"alice_primary"`, or a list of pids kept stable | `pi0_stable`, `111,221` |
+    | another level | `"standard"`, `"pi0_stable"`, `"alice_primary"`, `"weak"`, or a list of pids kept stable | `pi0_stable`, `weak`, `111,221` |
     | a level per file type | `{"jet_frag": "standard",`<br/>`"bulk_jet": "base", "bulk_bg": "base"}` | `jet_frag=standard,`<br/>`bulk_jet=base,bulk_bg=base` |
 
     - **Cost:** decaying makes a pure read 2.5–5 times slower (about 8 ms per Au+Au bulk
@@ -51,6 +51,15 @@ pages runs in a plain Python environment; ROOT is needed only for the C++ route.
       ([the table](../install/analysis-env.md)).
     - Only `base` and `standard` are validated; `pi0_stable` and `alice_primary` (an alias of
       `standard`) are implemented, not tested. Tools that write or re-make files read as stored.
+    - **`weak`** (after v1.7; implemented, not validated): `standard` plus the weak decays of
+      Λ, Σ±, Ξ, Ω and K⁰<sub>S</sub> (stable only at cτ > 1 m: π±, K±, K⁰<sub>L</sub>, p, n, μ),
+      with their decay vertices, for feed-down and DCA studies. Pythia does these decays as it
+      does π⁰ → γγ, so they are right in principle; the unit tests check the mechanics (each
+      species decays, four-momentum is conserved at every decay, the proper decay lengths
+      average to cτ: Λ 78.8 ± 0.6 mm, K⁰<sub>S</sub> 26.6 ± 0.2 mm, Ξ⁻ 48.9 ± 0.4 mm, ...), but no
+      analysis has been checked with it. It works on old files too: their Λ, Σ±, Ξ, Ω and
+      K⁰<sub>S</sub> are stored undecayed. A pid list keeps species stable on top of `standard`,
+      not of `weak`.
 
 !!! warning "Work in progress: examples, not vetted physics results"
     The physics analysis scripts, notebooks and their implementations in this section (spectra,

@@ -20,7 +20,7 @@ python -m jetscape.hepmc3_check test.hepmc                                      
 |---|---|---|
 | `source` | | a production stem, a directory or a glob of hadron files (one window set: campaigns with different pT-hat window sets are converted one by one) |
 | `--out FILE` | | the HepMC3 file; a name ending in `.gz` writes it gzipped (Rivet reads it as it is; Au+Au with bulk about 2.4 MB per event as text, 2.6 times less gzipped) |
-| `--decay-to LEVEL` | `standard` | the decay level, one for every file type: `standard` (cτ > 10 mm stable), `base` (as stored, no history), `pi0_stable`, `alice_primary`, or pids kept stable |
+| `--decay-to LEVEL` | `standard` | the decay level, one for every file type: `standard` (cτ > 10 mm stable), `base` (as stored, no history), `pi0_stable`, `alice_primary`, `weak` (also Λ, Σ±, Ξ, Ω, K⁰<sub>S</sub> decayed, with their decay vertices; not validated, see below), or pids kept stable |
 | `--events a:b` | all | global events |
 | `--no-bulk` | bulk on | the jet hadrons only (the hard event, as the validation analyses use it) |
 | `--centrality PERCENT` | none | a centrality written into every event's heavy-ion record, the campaign's class (5 for 0–10 %), for Rivet's `cent=RAW` |
@@ -61,6 +61,16 @@ fixed in the production would mean rerunning it on GPU nodes. One
 level applies to every file type; a per-type level, which the readers allow, is refused here,
 since a HepMC3 event is one final state. Files from releases up to v1.7 convert too; their jets
 were decayed in Pythia, so their photons have no mothers.
+
+**`--decay-to weak`** (implemented, not validated) also decays Λ, Σ±, Ξ, Ω and K⁰<sub>S</sub>: each
+is written with status 2 and its decay vertex centimetres from its production point, its
+daughters with status 1, the chains complete (Ξ⁻ → Λπ⁻ → pπ⁻π⁻). Rivet's primary-particle
+projections, which decide by ancestry, then count the daughters as secondaries, as ALICE's
+definition asks; with `standard` the weakly decaying hadrons stay final and primary. The
+conversion needs no special code for this: decays of any level are written the same way, and
+a test runs a `weak` conversion through the graph checks (statuses, chains, four-momentum at
+every vertex, flight lengths). Whether an analysis gives the right feed-down with it has not
+been checked.
 
 **pT-hat windows.** With several windows, one file per window, named by it
 (`auau_pthat7-9.hepmc.gz`), each with its window's cross section. Campaigns with different

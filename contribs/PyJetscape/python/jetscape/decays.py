@@ -87,6 +87,10 @@ LEVELS = {
     "standard": _Level(10.0, (), "stable if c*tau0 > 10 mm (LHC / Rivet convention)"),
     "pi0_stable": _Level(10.0, (111,), "standard with pi0 stable"),
     "alice_primary": _Level(10.0, (), "ALICE primaries: c*tau > 1 cm, same as standard"),
+    # standard plus the weak decays of Lambda, Sigma+-, Xi, Omega and K0S (c*tau 24-87 mm), with
+    # their decay vertices: Pythia's own default stable set (pi+-, K+-, K0L, mu, n stay)
+    "weak": _Level(1000.0, (), "stable if c*tau0 > 1 m: standard plus the weak decays of "
+                   "Lambda, Sigma+-, Xi, Omega and K0S"),
 }
 TESTED_LEVELS = ("base", "standard")
 

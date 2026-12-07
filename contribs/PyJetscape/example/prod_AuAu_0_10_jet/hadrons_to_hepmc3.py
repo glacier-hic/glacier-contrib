@@ -39,7 +39,9 @@ def parse_args(argv=None):
                         "Rivet reads as it is)")
     p.add_argument("--decay-to", default="standard", dest="decay_to",
                    help="decay level: standard (default), base (as stored), pi0_stable, "
-                        "alice_primary, or a comma-separated list of pids kept stable")
+                        "alice_primary, weak (also Lambda, Sigma+-, Xi, Omega, K0S decayed, with "
+                        "their decay vertices; not validated), or a comma-separated list of pids "
+                        "kept stable")
     p.add_argument("--events", default=None, help="global events a:b (default all)")
     p.add_argument("--no-bulk", action="store_true", dest="no_bulk",
                    help="the jet hadrons only (no bulk_jet hadrons)")

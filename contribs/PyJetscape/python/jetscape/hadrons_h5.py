@@ -315,7 +315,7 @@ def check_decay_to(path, attrs, decay_to):
     "base" with pi0, eta, Sigma0 and K0 undecayed, is decayed to "standard", with one info line
     per process; other files are read as stored), None (as stored), ``"base"`` (as stored, with
     an empty decay history), ``"standard"`` (stable at c*tau0 > 10 mm), a preset of
-    jetscape.decays.LEVELS (``"pi0_stable"``, ``"alice_primary"``), an iterable of pids kept
+    jetscape.decays.LEVELS (``"pi0_stable"``, ``"alice_primary"``, ``"weak"``: also the weak strange decays and K0S, not validated), an iterable of pids kept
     stable on top of ``"standard"``, or a dict per file type (:func:`decay_for`)."""
     from .decays import LEVELS
 
@@ -351,7 +351,7 @@ def check_decay_to(path, attrs, decay_to):
 def parse_decay_to(text):
     """A decay_to from a command line or an environment variable: "auto" (the readers'
     default), "none" or "stored" (as stored, None), a level ("base", "standard", "pi0_stable",
-    "alice_primary"), a comma-separated list of pids kept stable ("111,221"), or levels per
+    "alice_primary", "weak"), a comma-separated list of pids kept stable ("111,221"), or levels per
     file type ("jet_frag=standard,bulk_jet=base,bulk_bg=base", "default=" for the rest)."""
     t = str(text).strip()
     if t.lower() in ("", "auto"):
@@ -372,7 +372,8 @@ def parse_decay_to(text):
 
 DECAY_TO_HELP = ("decay level when reading (default auto: base-level files to standard, i.e. "
                  "stable at c*tau > 10 mm, others as stored): auto, stored, base, standard, "
-                 "pi0_stable, alice_primary, a pid list 111,221 kept stable, or per file type "
+                 "pi0_stable, alice_primary, weak (also Lambda, Sigma+-, Xi, Omega, K0S decayed; "
+                 "not validated), a pid list 111,221 kept stable, or per file type "
                  "jet_frag=standard,bulk_jet=base,bulk_bg=base")
 
 
