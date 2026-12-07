@@ -1,0 +1,79 @@
+# HepMC3 from the hadron files
+
+`prod_AuAu_0_10_jet/hadrons_to_hepmc3.py` (the module `jetscape.hepmc3_out`) writes a
+production's hadron files as HepMC3: one event per physical event, the hadrons decayed to a
+chosen level with their decay vertices and mother links, the holes, the beams, the weights,
+the cross sections and the heavy-ion record. It runs where the readers run: the production
+container, the Mac wheel or the analysis venv with `pip install pyhepmc` (2.16.1, wheels for
+Linux x86-64 and aarch64 and for macOS arm64). Requires js-contrib later than 1.7.
+
+```bash
+python hadrons_to_hepmc3.py OUT/campaign --out hepmc/auau.hepmc.gz -j 8 --centrality 5   # Au+Au 0-10 %
+python hadrons_to_hepmc3.py OUT/vacuum --out hepmc/pp.hepmc.gz --parton-ymax 1          # p+p reference
+python hadrons_to_hepmc3.py OUT/campaign --out test.hepmc --events 0:20                 # a quick look
+python -m jetscape.hepmc3_check test.hepmc                                             # the graph checks
+```
+
+## Options
+
+| option | default | |
+|---|---|---|
+| `source` | | a production stem, a directory or a glob of hadron files (one window set: campaigns with different pT-hat window sets are converted one by one) |
+| `--out FILE` | | the HepMC3 file; a name ending in `.gz` writes it gzipped (Rivet reads it as it is; Au+Au with bulk about 2.4 MB per event as text, 2.6 times less gzipped) |
+| `--decay-to LEVEL` | `standard` | the decay level, one for every file type: `standard` (cτ > 10 mm stable), `base` (as stored, no history), `pi0_stable`, `alice_primary`, or pids kept stable |
+| `--events a:b` | all | global events |
+| `--no-bulk` | bulk on | the jet hadrons only (the hard event, as the validation analyses use it) |
+| `--centrality PERCENT` | none | a centrality written into every event's heavy-ion record, the campaign's class (5 for 0–10 %), for Rivet's `cent=RAW` |
+| `--parton-ymax Y`, `--parton-y-mode any\|leading\|both` | off | write only events whose hardest partons pass the drivers' cut, each window's cross section scaled by the acceptance (for files made without the cut, e.g. the p+p reference) |
+| `--beams P,T,SQRTS` | from the files | e.g. `Au,Au,200`, if the files' `system` attribute does not say |
+| `--one-file` | one file per window | all pT-hat windows in one file (Rivet then sees one cross section) |
+| `-j N` | 1 | output files written in parallel |
+| `--parts P` | 1 | every file split into P files of consecutive events (`_partK`), to spread one window over the workers |
+
+## What an event holds
+
+**One HepMC3 event per physical event: sample 0 only.** A hadron file can hold several samples
+of one event (`--n-frag` fragmentations, `--bulk-oversample` bulk samples). The converter writes
+sample 0 of the bulk and of the fragmentations, the pair that looks like one experimental event,
+and never the other samples: Rivet would count them as events, and its errors would be too
+small. Sample 0 is by construction the `--n-frag 1` / `--bulk-oversample 1` sample. Analyses that
+use the oversamples stay with the h5 files and the readers, which average them per event.
+
+| part | in HepMC3 |
+|---|---|
+| beams | status 4: the nuclei (pid 100ZZZAAA0, their mass) or protons; √s per nucleon pair from the files' `system` |
+| vertices | beams → one collision vertex → one hadronization vertex per source (bulk, jet, extra hard scatterings, holes), each with an incoming status-0 placeholder |
+| hadrons | status 1 final, 2 decayed; a decayed hadron has a decay vertex (at its decay point when the files store positions) with its daughters |
+| holes | hole hadrons 120 final, 121 decayed, under the holes vertex; hole partons status 3, no end vertex, written when the event has no hole hadrons (iColored) |
+| `js_status` | a particle attribute: the status stored in the h5 file, where it is not 0 or the HepMC3 status |
+| bulk | the jet leg's bulk (`bulk_jet`); in a campaign without one (no medium response: `run_prod_jet_single.py`), the background the event used (`bulk_bg`) |
+| weight | the event's `units/event_weight`, else 1 |
+| cross section | the event's pT-hat window, in pb (the jobs' Pythia estimates averaged by events; with `--parton-ymax` times the acceptance) |
+| heavy-ion record | impact parameter [fm] and N<sub>coll</sub> where the jobs stored them (`glauber_b`, `glauber_ncoll`, or the event record's `n_coll`), the total N<sub>part</sub> as the event attribute `js_npart`, the centrality from `--centrality`; −1 where unknown |
+| units | GeV and mm (positions converted from fm) |
+
+**The decay level.** The hadrons are decayed exactly as the readers decay them (the same seeds),
+so a converted event equals the reader's event: the same final particles and mother links.
+Because the productions store the base level, the level of the HepMC3 files is chosen at
+conversion: converting again with another `--decay-to` takes minutes on a CPU, where a decay
+fixed in the production would mean rerunning it on GPU nodes. One
+level applies to every file type; a per-type level, which the readers allow, is refused here,
+since a HepMC3 event is one final state. Files from releases up to v1.7 convert too; their jets
+were decayed in Pythia, so their photons have no mothers.
+
+**pT-hat windows.** With several windows, one file per window, named by it
+(`auau_pthat7-9.hepmc.gz`), each with its window's cross section. Campaigns with different
+window sets give the same name to a shared window, which
+[`merge_pthat_windows.py`](rivet.md#pt-hat-windows-and-several-campaigns) uses.
+
+**The graph checks**, `python -m jetscape.hepmc3_check FILE`: allowed statuses, final particles
+without children and decayed ones with, every particle traced back to a hadronization vertex,
+four-momentum conserved in every decay, holes never status 1 or 2, massive attached beams.
+
+## Not supported
+
+- **HepMC3 ROOT files:** pyhepmc writes ASCII only (plain or compressed), and conda-forge's
+  HepMC3 has no ROOT I/O; use `.gz`.
+- **The decay history from the C++ writers:** X-SCAPE's own HepMC writers (`JetScapeWriterHepMC`,
+  switched on in a `runJetscape` XML) follow the same statuses but write no decay history yet;
+  only the files converted from the hadron files carry it.

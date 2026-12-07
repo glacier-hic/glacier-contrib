@@ -112,6 +112,7 @@ python run_prod_jet_single.py --events 1 --seed 1 --dry-run     # check the XML,
 | `--trigger Z`, `--trigger-ymax`, `--lepton-ptmin`, `--lepton-etamax` | | a Z + parton process with lepton cuts, as for the Z+jet production |
 | `--hadronize-xml FILE` | `config/hadronize.xml` | the Colorless settings |
 | `--n-frag F` | 1 | Colorless fragmentations of each event's partons (samples of the jet unit; sample 0 is the F = 1 fragmentation). Use several for hadron spectra: a bin that a few high-weight events carry scatters far more than its error with one |
+| `--decay-level base\|legacy` | `base` | the jets' decay level (after v1.7): π⁰, η, Σ⁰, K⁰ undecayed as in the bulk, decayed when read; `legacy` lets Pythia decay them as up to v1.7 ([Run](index.md), the box at the top) |
 | `--hadronize-seed S` | 1 | the base seed of the fragmentation; every event's seeds derive from it and the file identifier |
 | `--file-uuid UUID\|FILE` | a new identifier per job | take a stored file's identifier, so the fragmentation repeats (below); refuses to overwrite |
 | `--eta-max X`, `--charged`, `--no-x`, `--hadron-keep-bits-p/-x B` | all | what the jet file keeps: \|η\| < X, charged only, no positions, rounded momenta and positions |

@@ -1,5 +1,19 @@
 # Tutorials
 
+!!! info "Made with js-contrib 1.5: updates and new tutorials are in preparation"
+    The tutorials were written for js-contrib 1.5. They should run with later releases too;
+    if one does not, run it in the v1.5 setup: the containers `cu126-v1.5` (`cu130-v1.5`,
+    `cu124-v1.5`), the Mac wheel's installer with `--version 1.5`, for the analysis tutorials
+    the readers alone (`pyjetscape-1.5-py3-none-any.whl` from the
+    [v1.5 release](https://github.com/jhputschke/xscape-macos/releases/tag/v1.5)), or a
+    js-contrib checkout of the tag `v1.5`. They do not yet show what came after 1.5: among
+    others the one-stage and 2+1D productions, the decay levels (productions stored at the base
+    level, decayed when read, with the decay history) and the
+    [Rivet / HepMC](../rivet/index.md) route. Updated tutorials and tutorials
+    for the new features are being prepared; until then, the reference sections
+    ([Run](../run/index.md), [Analyse](../analysis/index.md), [Python](../python/index.md),
+    [Rivet / HepMC](../rivet/index.md)) describe the current state.
+
 The other sections of this site are a reference, organized by topic. The tutorials are a
 path through it instead: step-by-step Jupyter notebooks that start with nothing installed
 and end with your own analysis and your own modules. Each tutorial:

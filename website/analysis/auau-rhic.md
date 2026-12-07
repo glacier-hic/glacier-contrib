@@ -112,6 +112,7 @@ python auau_raa.py -j 12              # -> results/auau_raa_run1.json
 python pp_ref_check.py -j 6           # -> results/pp_ref_check.json
 ```
 
+Both take `--decay-to` (after v1.7; default `auto`: base-level files decayed to `standard` as every reader does, older files read as before; [Analyse](index.md), the box at the top) and record the level in their JSON.
 `auau_raa.py` and `pp_ref_check.py` read the files directly in each folder or one level below it (as
 `run_validation.sh` writes them), and the Pythia folders under either name (`default`, `detroit` or
 `pythia8_<tune>_icdecays`); with these files they give the tracked result files again (`auau_raa_run1.json` up to

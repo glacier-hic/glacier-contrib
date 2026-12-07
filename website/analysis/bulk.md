@@ -123,6 +123,7 @@ python bulk_obs.py out_had/ --workers 8                     # 8 processes, the s
 | `--flow-eta-max` | `--eta-max` | outer edge of the subevents |
 | `--harmonics` | 2 3 | n of vₙ{2} |
 | `--events` | all | global events, `0:100` or `3,5,9` |
+| `--decay-to LEVEL` | `auto` | the decay level of the hadrons (after v1.7): base-level files decayed to `standard`, older files as stored; `stored`, `pi0_stable`, pids or per file type ([Analyse](index.md), the box at the top) |
 | `--ncoll-min`, `--ncoll-max` | | an N_coll range |
 | `--ncoll-classes` | | N_coll percentile edges, e.g. `0 10 30 50 100` |
 | `--max-blocks` | 100 | jackknife blocks (at most) |

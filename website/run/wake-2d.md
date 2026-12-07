@@ -117,6 +117,7 @@ PROD_SCRIPT=$PWD/run_prod_wake_2d.py TAG_PREFIX=wake_2d_seed \
 | `--hard pythia\|pgun\|pgun-dijet` | the hard process: PythiaGun (default), one parton, or a back-to-back pair |
 | `--eta-c event\|ETA` | the moments' centre: the event's droplets (default) or a fixed rapidity |
 | `--no-kernel-moments` | without the kernel's own η width in leg C (only for tests) |
+| `--decay-level base\|legacy` | the jets' decay level, default `base` (after v1.7; [Run](index.md), the box at the top) |
 | `--file-uuid UUID\|FILE` | the job's file identifier, which seeds the hadronization (default: a new one per job): a stored hadron file's makes a rerun repeat that job's files bit for bit ([Reproducing a job](auau-jet.md#reproducing-a-job)) |
 | `--write-surfaces`, `--write-fields TAUS` | also store the surfaces, the droplets and the hydro fields (for the 3D comparison) |
 

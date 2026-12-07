@@ -166,7 +166,9 @@ python merge_pthat_windows.py merged.yoda a/*_pthat*.yoda b/*_pthat*.yoda
   left out, not subtracted. `XSCAPE_HEPMC_TEST` only counts them. `XSCAPE_AUAU_RAA` subtracts
   the hole hadrons (Colorless's negative pass, §7): the validated route, and the one for physics
   now. Hole partons (status 3: iColored, whose holes are not hadronized) need a parton-level
-  subtraction, which is a follow-up: the hole partons and the copies of their colour partners are
+  subtraction, JEWEL's approach for its status-3 thermal recoil partons (their four-momenta in
+  the jet subtracted from it: arXiv:1707.01539, 4MomSub and GridSub; constituent subtraction in
+  arXiv:2207.14814). An example is in progress: the hole partons and the copies of their colour partners are
   stored (`partons/`, `hadronization_input/`), and `analysis/OO-RHIC/oo_analysis_rhic.py`
   subtracts both (charged jets with a charged fraction of 2/3), but the converter writes only the
   holes as status 3 so far, not the partner copies, and `XSCAPE_AUAU_RAA` has no parton-level

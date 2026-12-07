@@ -414,7 +414,8 @@ the samples and their jobs (`oo_bias.py`), the analysis (`oo_analysis_rhic.py` a
 XMLs. It is **not vetted, experimental**; the tunes it rests on and the studies (p+p hard tune, bulk tune,
 closure and centrality-bias tests, the reading of the O+O results, the hadronization study) are on js-contrib
 branch `oo_rhic_run`, not in the main branch. Its samples of 24–25 November 2026 were made with Matter + LBT,
-the driver's default then (`--eloss matter+lbt` reproduces them).
+the driver's default then (`--eloss matter+lbt` reproduces them). `oo_analysis_rhic.py` and
+`oo_bias_jets.py` take `--decay-to` (after v1.7; default `auto`: base-level files decayed to `standard` as every reader does, older files read as before; [Analyse](index.md), the box at the top); the level is recorded in the outputs and in `--cached`'s caches.
 
 The production itself, its options and physics notes:
 [`prod_OO_isr/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md);

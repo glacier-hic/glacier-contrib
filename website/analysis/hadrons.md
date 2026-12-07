@@ -24,7 +24,17 @@ from jetscape.hadrons_h5 import HadronFileReader
 
 r = HadronFileReader("/path/to/campaign")       # or: with HadronFileReader(...) as r:
 print(r.n_files, "files,", r.n_events, "events, tags", r.tags())
+print(r.decay_levels())                         # the decay level applied per file type
 ```
+
+!!! note "The decay level: `decay_to`, default `auto`"
+    Every reader on this page takes `decay_to`. The default `"auto"` decays files stored at the
+    base level (the productions' default after v1.7: π⁰, η, Σ⁰, K⁰ undecayed) to `standard`
+    (cτ > 10 mm stable) and says so in one info line; older files are read as stored. Other
+    choices: `decay_to=None` (as stored), `"pi0_stable"`, a list of pids kept stable, or a dict
+    per file type, e.g. `{"jet_frag": "standard", "bulk_jet": "base", "bulk_bg": "base"}` for
+    wake analyses with correlated sampling. The cost and the caveats are in the
+    [box at the top of Analyse](index.md).
 
 `source` can be:
 
@@ -151,7 +161,13 @@ with HadronFileReader("/path/to/campaign") as r:
     n, m = r.n_oversamples(0), r.n_frag(0)
     for ev in r.iter_jet_events(0):  # every oversample of event 0
         ...
+    ev["parent"], ev["decayed"]      # when decayed on reading: the history (below)
 ```
+
+When the reader decays (`decay_to`, [above](#1-open-a-campaign)), every event also carries the
+decay history: `ev["parent"]` is each final hadron's mother, a row in `ev["decayed"]` (-1: the
+hadron was stored), and `ev["decayed"]` holds the hadrons that decayed (`pid`, `pstat`, `p`,
+`x`, `x_decay` and their own `parent`).
 
 `jet_event(e, k)` pairs oversample k with fragmentation k mod `n_frag(e)`; `frag_sample=` picks
 another, `fragments=False` leaves them out. These are the inputs for jet finding
@@ -240,6 +256,7 @@ For one file, one sample, or a whole small file in memory:
 ```python
 from jetscape.hadrons_h5 import HadronFile, JetEvents, Hadrons
 
+# each takes decay_to= as HadronFileReader does (default "auto")
 with HadronFile("<stem>_hadrons_bulk_jet.h5") as hf:       # random access, nothing loaded
     one = hf.sample_event(0, 17)                            # unit (event) 0, sample 17: pid, pstat, p, x
     ini = hf.initiators(0)                                  # the event's shower initiators
@@ -270,6 +287,24 @@ mid = abs(charged.eta) < 0.5
 ```
 
 It needs no X-SCAPE build and also reads file objects (e.g. a file streamed from the OSDF).
+
+**Decay levels** (after v1.7). `from_h5` takes `decay_to` as the readers above do, default
+`"auto"` ([above](#1-open-a-campaign)): a base-level file comes back at `standard`, with the
+same decays as every other reader and the HepMC3 files. A decayed array carries the history:
+`to_awkward()` adds each hadron's `parent`, and `decayed_array()` holds the hadrons that
+decayed, nested like the final ones (with `position=True` also their `decay_position`):
+
+```python
+jet = js.HadronArray.from_h5(jet_path)                 # base level: decayed to standard ("auto")
+had = jet.to_awkward()                                  # events x hadrons, with `parent`
+dec = jet.decayed_array().to_awkward()                  # the decayed hadrons, same nesting
+prod = had[had.parent >= 0]                             # the decay products
+mother = dec[prod.parent]                               # each product's mother
+gam_pi0 = prod[(prod.pid == 22) & (mother.pid == 111)]  # photons from a pi0
+```
+
+`from_h5(path, decay_to=None)` keeps the stored hadrons; `.decayed_to("pi0_stable")` decays
+such an array later, to any level, with the same seeds.
 More in [The Pythonic interface](../python/pythonic.md).
 
 ## 8. Scripts and notebooks for hadrons

@@ -22,6 +22,11 @@ HADRON_DIR=/path/to/campaign jupyter nbconvert --to notebook --execute --inplace
     contribs/PyJetscape/example/analysis/tutorials/hadron_distributions.ipynb
 ```
 
+**The decay level** (after v1.7): the tutorials `hadron_distributions.ipynb`,
+`jet_fastjet.ipynb` and `jet_fastjet_awkward.ipynb` read `DECAY_TO` (default `auto`: base-level
+files decayed to `standard`; `stored`, `pi0_stable`, pids or per file type, as `--decay-to`):
+`DECAY_TO=stored HADRON_DIR=... jupyter lab ...`. See [Analyse](index.md), the box at the top.
+
 The notebooks name the kernel they were saved with; in the venv choose `Python 3 (ipykernel)`, or
 the kernel registered with `setup_analysis_env.sh --kernel NAME` (for VS Code or another
 JupyterLab). On the Mac, the xscape environment runs them too, from your copy of the examples

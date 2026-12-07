@@ -173,6 +173,8 @@ For a campaign, [`analysis/wake_hadrons.py`](https://github.com/jhputschke/js-co
 does the same in one pass and writes `wake_hadrons.h5`, which `wake_hadrons.ipynb` turns into
 figures together with `wake_observables.h5`:
 
+`wake_hadrons.py` takes `--decay-to` (after v1.7; default `auto`: base-level files decayed to `standard` as every reader does, older files read as before; [Analyse](index.md), the box at the top).
+
 ```bash
 cd contribs/PyJetscape/example/analysis
 python wake_hadrons.py /path/to/campaign -j 10 -o /path/to/campaign/wake_hadrons.h5

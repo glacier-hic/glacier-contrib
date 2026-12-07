@@ -129,6 +129,15 @@ with HadronFileReader("/path/to/campaign") as r:            # a directory, a fil
 - `HadronFileReader` takes the directory that holds the `_particlize.h5` files with their
   hadron files next to them (or the hadron files of a `--hadrons-only` job, or of
   `pythonic/oo_workflow.py`).
+- **Decay levels (after v1.7).** Productions store the hadrons at the base level by default
+  (attribute `decay_level = "base"`: π⁰, η, Σ⁰, K⁰ undecayed, in jets and bulk). Every reader
+  (`HadronFileReader`, `JetEvents`, `HadronFile`, `Hadrons.from_h5`, `HadronArray.from_h5`)
+  takes `decay_to`, default `"auto"`: base-level files are decayed to `"standard"` (cτ > 10 mm
+  stable) with mother links, older files read as stored. Scripts take `--decay-to`
+  (`jetscape.hadrons_h5.add_decay_to_option`), notebooks `DECAY_TO`. Code that reads hadron
+  files with plain `h5py` gets the stored, undecayed hadrons: use a reader, or decay with
+  `jetscape.hadrons_h5.decay_sample`. Tools that write or re-make files read with
+  `decay_to=None`. Productions choose with `--decay-level base|legacy`.
 - The analyses need no X-SCAPE and no GPU; `hadronize.py` needs X-SCAPE, but no GPU.
 
 ## 6. Rules

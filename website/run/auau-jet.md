@@ -259,6 +259,7 @@ next to it.
 | `--keep-bits-p B`, `--keep-bits-x B` | round momenta and positions to B mantissa bits: `12` and `8` store 58 % of the bytes with no visible effect on ensemble observables |
 | `--eta-max X`, `--charged`, `--no-x` | store only \|η\| < X (2: ~60 % of the bytes), charged hadrons, no positions |
 | `--tags` | a subset of `bulk_jet,bulk_bg,jet_frag` |
+| `--decay-level base\|legacy` | the jets' decay level (after v1.7): `base` (default; π⁰, η, Σ⁰, K⁰ undecayed, as iSS stores the bulk; decayed when read) or `legacy` (Pythia decays them, as up to v1.7); [Run](index.md), the box at the top |
 | `--follow` | keep running next to a stage 1 that is still writing; stop when its campaign is finished |
 | `--dry-run` | show the plan only |
 | `--force` | redo complete files (e.g. with other settings) |

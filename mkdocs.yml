@@ -223,9 +223,13 @@ plugins:
           - python/api/index.md: the API pages in the order of the site (run, write, analyse, ROOT/bulk/FNO, C++) and how to read them
           - python/api/run.md: per_event, JobDir, run_jetscape, modules in Python (@js.module), with examples
           - python/api/write.md: HadronH5Writer for your own runs, and the production writers (particlize, hadronize, hydro pair)
-          - python/api/analyse.md: HadronFileReader (histograms, the wake, single events, pT-hat windows), FastJet, HadronArray and awkward, ParticlizeFile, the hydro pair, with examples
+          - python/api/analyse.md: HadronFileReader (histograms, the wake, single events, pT-hat windows), FastJet, HadronArray and awkward, ParticlizeFile, the hydro pair, the decay levels (decay_to, jetscape.decays) and the HepMC3 converter, with examples
           - python/api/bulk.md: the ROOT bulk reader and writer, the FNO4d HDF5 schema and compression, PyFNOHydro, numpy and torch conversions
           - python/api/core.md: pyjetscape_core, the C++ bindings with every class and method, and the methods the Pythonic layer adds
+        Rivet / HepMC:
+          - rivet/index.md: the hadron files as HepMC3 with decay history and Rivet on them, a quick start, what the decay history gives (pi0 from the record, prompt photons)
+          - rivet/hepmc.md: hadrons_to_hepmc3.py, its options, what an event holds (statuses, holes, beams, weights, cross sections, heavy-ion record), sample 0 only, the decay level, the graph checks
+          - rivet/rivet.md: Rivet in a conda environment, the rivet_ana examples, merging pT-hat windows, centrality, the Au+Au R_AA with hole subtraction against auau_raa.py, the pi0 and photon checks, limits
         Tutorials:
           - tutorials/index.md: the step-by-step path through the notebooks
           - tutorials/setup.md: setting up to run the tutorials
@@ -294,9 +298,9 @@ nav:
       - "Wake approx. in 2+1D": run/wake-2d.md
       - Au+Au jets (one stage): run/auau-one-stage.md
       - "Au+Au jets (two stages): the real wake": run/auau-jet.md
-      - O+O with ISR: run/oo-isr.md
+      - "ISR: O+O as example": run/oo-isr.md
       - Z+jet and other systems: run/zjet-other.md
-      - Extra hard scatterings, O+O and Ne+Ne: run/extra-hard.md
+      - Multiple hard scatterings and minimum bias: run/extra-hard.md
       - Clusters, GPUs and monitoring: run/clusters.md
       - Data on the OSDF: run/osdf.md
   - Analyse:
@@ -325,6 +329,10 @@ nav:
           - Analyse the files: python/api/analyse.md
           - ROOT, bulk and FNO files: python/api/bulk.md
           - C++ bindings: python/api/core.md
+  - Rivet / HepMC:
+      - rivet/index.md
+      - HepMC3 from the hadron files: rivet/hepmc.md
+      - Rivet analysis examples: rivet/rivet.md
   - Tutorials:
       - tutorials/index.md
       - Setting up: tutorials/setup.md

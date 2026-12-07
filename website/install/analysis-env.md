@@ -28,6 +28,18 @@ pyvista for the 3D visualization, and pelicanfs for `osdf://` files.
 `jetscape.HAS_CORE` is `False` in this venv. That is expected: every reader works without the
 compiled core.
 
+!!! note "Decays when reading and HepMC3 files (after v1.7)"
+    The readers decay files stored at the base level (the productions' default after v1.7)
+    when reading ([Analyse](../analysis/index.md), the box at the top). Without the compiled
+    core this needs Pythia's Python module: the setup installs the `pythia8mc` wheel where one
+    exists (Linux x86-64, Apple-silicon macOS; not with `--no-pythia`); on Linux aarch64 there is
+    none, and `pip install pythia8mc==8.312.1` builds it (about 12 minutes, needs a C++
+    compiler). Without it a base-level file stops with an ImportError: install it, or read
+    the files as stored (`decay_to=None`, `--decay-to stored`, `DECAY_TO=stored`). The
+    [HepMC3 converter](../rivet/hepmc.md) needs `pip install pyhepmc` in addition. The Mac
+    wheel and the production image carry both. Check:
+    `python -c "from jetscape.decays import Decayer; print(Decayer('standard').info())"`.
+
 ## 1. Make the venv
 
 ```bash
@@ -81,6 +93,7 @@ With a directory it opens its pair, hadron and ROOT files. Two flags:
 | `--uv` | create the venv and install with [uv](https://docs.astral.sh/uv/): much faster (uv must be on `PATH`) |
 | `--python PY` | the interpreter for the venv (default `python3`; 3.10 or later) |
 | `--no-viz` | leave out pyvista/vtk/ffmpeg (about 0.6 GB of the 1.6 GB) |
+| `--no-pythia` | leave out Pythia's Python module (`pythia8mc`); the readers then cannot decay base-level files when reading (after v1.7) |
 | `--with-fasthydro` | also install [FastHydro](../python/fasthydro.md), for FastHydro's own files and readers; **not needed for the production files**. Its solver also needs `pip install torch` |
 | `--system-site-packages` | let the venv see the packages of the Python it is made from, e.g. PyROOT of a conda env ([§4](#4-root-next-to-it)); on an existing venv it switches this on |
 | `--with-gcs` | add Google Cloud Storage (`gcsfs`, `google-cloud-storage`): `gs://` URLs for fsspec, h5py and uproot |

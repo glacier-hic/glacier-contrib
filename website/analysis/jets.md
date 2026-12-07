@@ -314,6 +314,10 @@ python mix.py --pbpb "$DATA/gpu*/*_hadrons_jet_frag.h5" --vacuum "$PP/*_hadrons_
     --pools $ANA/pools --hists '' --jobs 8 --outdir $ANA/figures --tag _c00   # all four steps
 ```
 
+`qa.py map`, `mix.py`, `wake_iso.py map` and `zjet_jets_map.py` take `--decay-to` (after
+v1.7; default `auto`, as every reader: [Analyse](index.md), the box at the top); `mix.py` and
+`wake_iso.py` record the level with their pools and maps.
+
 One `mix.py` run writes the pools (once) and computes all four steps, the checks and the
 jackknife. Two details matter in the model: every hydro background has its event plane near
 φ = 0 (the impact parameter is always along x), so `mix.py` rotates each background by its own

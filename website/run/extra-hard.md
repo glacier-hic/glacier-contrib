@@ -1,4 +1,4 @@
-# Extra hard scatterings, small systems and minimum bias
+# Multiple hard scatterings and minimum bias
 
 Without extra options, every event of the jet production has exactly one hard scattering: the
 trigger. A nucleus–nucleus collision has many more, N_coll × σ(p̂T > p₀)/σ_NN of them, and at
@@ -14,14 +14,6 @@ in the [Hadrons](../analysis/hadrons.md#the-events-other-hard-scatterings) page.
     The analysis scripts and notebooks for these files (bulk and flow, v₂(p_T) against data)
     are work in progress and need further vetting; they are meant mainly as examples of how to
     use the simulation outputs. See the [note on the analysis section](../analysis/index.md).
-
-!!! note "Needs the current code"
-    The option needs X-SCAPE with PythiaGun `<extraHard>` and the current js-contrib. Check
-    an image first: `python run_prod_jet.py --help` must list `--extra-hard`.
-    On a Mac, the [xscape wheel](../install/mac.md) has it from 0.2.0. A 0.1.0 environment
-    stops with `User XML tag <extraHard> is unrecognized`, also for the XMLs that carry the
-    block switched off (`AuAu_MCGlauber_MUSIC_0_10_jet.xml`, `PbPb_0_10_jet.xml`,
-    `PbPb_0_30_ZJet.xml`): install the current release next to it.
 
 ## How many extras
 
