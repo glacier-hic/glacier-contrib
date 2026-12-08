@@ -14,6 +14,17 @@ python hadrons_to_hepmc3.py OUT/campaign --out test.hepmc --events 0:20 --one-fi
 python -m jetscape.hepmc3_check test.hepmc                                             # the graph checks
 ```
 
+!!! warning "Two-stage campaigns: give the beams with `--beams` (until the converter is fixed)"
+    The hadron files that stage 2 writes (`hadronize.py`, `run_hadronize.py`: a two-stage
+    campaign's `_hadrons_*.h5`) do not name the collision system; the converter takes the system
+    from the hadron files only, so it writes **no beams** for them, and Rivet stops on such a
+    file with `Could not identify beam particles` and writes no `.yoda`. Until the converter also
+    reads the system from the particlize file, pass the beams yourself:
+    `--beams PROJ,TARG,SQRTS`, e.g. `--beams Au,Au,200` (Pb+Pb at the LHC: `--beams Pb,Pb,5020`).
+    Every other production names it and needs nothing: one-stage jobs, hadrons made in the job
+    (`--hadrons-only`, O+O, Z+jet), the 2+1D chain, the p+p vacuum reference.
+    `python -m jetscape.hepmc3_check FILE` shows the beams as status `4` (two per event).
+
 ## Options
 
 | option | default | |
@@ -25,7 +36,7 @@ python -m jetscape.hepmc3_check test.hepmc                                      
 | `--no-bulk` | bulk on | the jet hadrons only (the hard event, as the validation analyses use it) |
 | `--centrality PERCENT` | none | a centrality written into every event's heavy-ion record, the campaign's class (5 for 0–10 %), for Rivet's `cent=RAW` |
 | `--parton-ymax Y`, `--parton-y-mode any\|leading\|both` | off | write only events whose hardest partons pass the drivers' cut, each window's cross section scaled by the acceptance (for files made without the cut, e.g. the p+p reference) |
-| `--beams P,T,SQRTS` | from the files | e.g. `Au,Au,200`, if the files' `system` attribute does not say |
+| `--beams P,T,SQRTS` | from the files | e.g. `Au,Au,200`; needed for a two-stage campaign, whose stage-2 hadron files have no `system` attribute (above) |
 | `--one-file` | one file per window | all pT-hat windows in one file (Rivet then sees one cross section) |
 | `-j N` | 1 | output files written in parallel |
 | `--parts P` | 1 | every file split into P files of consecutive events (`_partK`), to spread one window over the workers |

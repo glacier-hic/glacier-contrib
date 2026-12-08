@@ -57,6 +57,11 @@ done
 python merge_pthat_windows.py merged.yoda yoda/*.yoda
 ```
 
+Step 1's `--beams` is needed for a two-stage campaign (its stage-2 hadron files don't name the
+collision system, and Rivet refuses files without beams) until the converter takes the system
+from the particlize file; for other productions it can be left out
+([HepMC3 files](hepmc.md), the box at the top).
+
 ## What the decay history gives
 
 Checked on the GB10 (2026-12-06), p+p at 200 GeV and the Au+Au validation:

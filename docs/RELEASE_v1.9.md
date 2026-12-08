@@ -84,6 +84,18 @@ move to js-analysis `validation/`.
   `config/PbPb_SIMS_2d_AA22.xml`, `rehadronize_colorless.py --ecm-hadronization`, the hole
   subtraction vectorised (150–320× faster, identical results) (#99).
 
+## Known issues
+
+- **HepMC3 from a two-stage campaign has no beams.** `hadrons_to_hepmc3.py` takes the collision
+  system from the hadron files only, and the stage-2 hadron files (`hadronize.py`) do not carry
+  it, so the converter writes no beam particles and Rivet stops (`Could not identify beam
+  particles`). Workaround, documented on the site: `--beams Au,Au,200` (the campaign's
+  collision). The fix, reading the system from the particlize file, changes the converter's
+  output and follows separately. One-stage, hadrons-only, O+O, Z+jet, 2+1D and p+p files are not
+  affected.
+- `analysis/tutorials/jet_fastjet_awkward.ipynb` (js-analysis) stops on a campaign with an event
+  without jets (`auau_stats` of the tutorial data); it runs on `auau_pair_mini`. Older than the split.
+
 ## Changed results
 
 - `config/pp200_isr_rhictune.xml`, the p+p twin of the O+O RHIC-tune XML, regenerated: energy

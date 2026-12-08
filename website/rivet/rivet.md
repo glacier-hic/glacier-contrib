@@ -187,6 +187,10 @@ serves both.
   progress; for iColored files it subtracts the holes plus the copies of their colour partners,
   as `analysis/OO-RHIC/oo_analysis_rhic.py` does. The information is stored, but the converter
   does not yet write the partner copies.
+- **`Could not identify beam particles`** (and no `.yoda`): the HepMC3 file has no beams, as
+  happens for a two-stage campaign converted without `--beams`. Convert it again with
+  `--beams Au,Au,200` (the collision of the campaign) until the converter reads the system from
+  the particlize file ([HepMC3 files](hepmc.md), the box at the top).
 - **Statistical errors** are Rivet's: every particle an independent entry, not the per-event
   or per-medium errors of the Python analyses. The central values are the same.
 - **p+p and jet-only files** have no heavy-ion record unless the jobs stored one; Rivet's
