@@ -65,8 +65,13 @@ lines with them (it reproduces `auau_raa.py`'s values).
 
 ## Tutorials
 
-*Pending* (step 4(e)): the twelve PyJetscape tutorials on the v1.9 API, with expected outputs,
-run by GLACIER's gate on both platforms.
+The PyJetscape tutorials are still the ones written for js-contrib 1.5; updated tutorials are
+in preparation (see the note on the [Tutorials](https://jhputschke.github.io/js-contrib/tutorials/)
+page). Tutorials 05–07 now point to the analyses in js-analysis and to *Writing an analysis*.
+Two notebooks give other numbers with v1.9 than the ones shown, and say so at their top: 03
+(the production job's droplets, their energy and the hadrons per sample; its job no longer
+matches the first events of `auau_pair_mini`) and 12 (on Linux ARM some events get another
+N<sub>part</sub>). Their final checks fail there.
 
 ## Validation studies
 
