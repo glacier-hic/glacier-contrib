@@ -63,7 +63,6 @@ from __future__ import annotations
 
 import argparse
 import copy
-import importlib.util
 import json
 import os
 import platform
@@ -268,8 +267,13 @@ def job_xml(a, stem: str):
     """The job XML: the user XML's medium, energy loss and liquefier, its first MUSIC as the
     background (surface for iSS), one 2D jet leg per moment weight -> (path, eCM, root)."""
     root = copy.deepcopy(ET.parse(a.user_xml).getroot())
-    jsxml.set_xml_paths(root, a.xml_set)
-    problems = []
+    # the first <Hydro><MUSIC> block only (the background), before --xml-set: Hydro/MUSIC/...
+    # then names it; the jet legs are made below
+    first = [h for h in root.findall("Hydro") if h.find("MUSIC") is not None][:1]
+    for h in root.findall("Hydro"):
+        if first and h is not first[0]:
+            root.remove(h)
+    problems, xml_set_applied = jsxml.apply_xml_set(root, a.xml_set)
     if (root.findtext("IS/grid_max_z") or "").strip() not in ("0", "0.0"):
         problems.append("the moment legs are 2+1D: <IS><grid_max_z> must be 0 (TRENTo + free "
                         "streaming, e.g. config/AuAu_SIMS_2d_AA22_v2.xml)")
@@ -391,6 +395,14 @@ def job_xml(a, stem: str):
     jsxml.set_value(root, "nReuseHydro", a.reuse)
     rnd = root.find("Random") if root.find("Random") is not None else ET.SubElement(root, "Random")
     jsxml.set_value(rnd, "seed", a.seed)
+    # --xml-set values the driver overwrote or removed: refused (on the job XML with the
+    # background as its only <Hydro>, the block a Hydro/... setting names)
+    view = copy.deepcopy(root)
+    for h in view.findall("Hydro")[1:]:
+        view.remove(h)
+    bad = jsxml.check_xml_set(view, xml_set_applied)
+    if bad:
+        sys.exit(f"run_prod_wake_2d.py: {a.user_xml}:\n  " + "\n  ".join(bad))
     path = stem + ".xml"
     ET.ElementTree(root).write(path)
     if ecm is None:

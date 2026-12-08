@@ -84,7 +84,6 @@ from __future__ import annotations
 
 import argparse
 import copy
-import importlib.util
 import json
 import os
 import platform
@@ -108,7 +107,7 @@ from jetscape.prod import (bulk as jsbulk, hadronization as jshad, hard as jshar
 CONFIG = os.path.join(os.path.dirname(HERE), "config")
 
 # the names of the code that moved to jetscape.prod, for this script and whatever loads it
-apply_xml_set = jsxml.set_xml_paths
+apply_xml_set = jsxml.apply_xml_set
 medium_desc = jsbulk.medium_desc
 BULK_2D_Y_MARGIN = jsbulk.BULK_2D_Y_MARGIN
 
@@ -256,8 +255,13 @@ def job_xml(a, stem: str):
     """The single-leg job XML: the user XML with --xml-set applied, its first <Hydro><MUSIC>
     only, no liquefier and no in-job hadronization -> (path, eCM, Eloss description)."""
     root = copy.deepcopy(ET.parse(a.user_xml).getroot())
-    apply_xml_set(root, a.xml_set)
-    problems = []
+    # the first <Hydro><MUSIC> block only, before --xml-set: Hydro/MUSIC/... then names it
+    hydros = root.findall("Hydro")
+    musics = [h for h in hydros if h.find("MUSIC") is not None]
+    for h in hydros:                                 # keep the first MUSIC (the background leg)
+        if musics and h is not musics[0]:
+            root.remove(h)
+    problems, xml_set_applied = jsxml.apply_xml_set(root, a.xml_set)
     fs = root.find("Preequilibrium/FreestreamMilne")
     if a.fs_gpu or a.fs_dim_phip is not None or a.fs_ntau is not None:
         if fs is None:
@@ -273,13 +277,8 @@ def job_xml(a, stem: str):
     for tag in DROP + (("Hard", "Eloss") if a.bulk_only else ()):
         for node in root.findall(tag):
             root.remove(node)
-    hydros = root.findall("Hydro")
-    musics = [h for h in hydros if h.find("MUSIC") is not None]
     if not musics:
         problems.append("need a <Hydro><MUSIC> block")
-    for h in hydros:                                 # keep the first MUSIC (the background leg)
-        if musics and h is not musics[0]:
-            root.remove(h)
     if musics:
         hy = musics[0]
         jsxml.set_value(hy, "AddLiquefier", "false")
@@ -332,6 +331,9 @@ def job_xml(a, stem: str):
             a.bulk_eta_max = a.bulk_y_window            # complete only there
         add_inline_iss(root, a.iss_xml, a.bulk_oversample if a.bulk_only else a.reuse, a.bulk_y_sampled)
     path = stem + ".xml"
+    bad = jsxml.check_xml_set(root, xml_set_applied)
+    if bad:
+        sys.exit(f"run_prod_jet_single.py: {a.user_xml}:\n  " + "\n  ".join(bad))
     ET.ElementTree(root).write(path)
     if a.bulk_only:
         return path, None, "none (--bulk-only)"

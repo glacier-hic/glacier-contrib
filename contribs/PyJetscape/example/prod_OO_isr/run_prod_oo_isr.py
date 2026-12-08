@@ -118,7 +118,6 @@ from __future__ import annotations
 
 import argparse
 import copy
-import importlib.util
 import json
 import os
 import platform
@@ -506,20 +505,13 @@ def _tags_below(root, path):
 
 
 def apply_xml_set(a, root):
-    """--xml-set PATH=VALUE on the parsed user XML -> problems.  The value is the exact
-    text (no padding: names such as a projectile 'p' are compared as written)."""
-    problems = []
-    for path, value in a.xml_set_pairs:
-        parent_path, _, tag = path.strip("/").rpartition("/")
-        parent = root.find(parent_path) if parent_path else root
-        if parent is None or not tag:
-            problems.append(f"--xml-set {path}: no <{parent_path.replace('/', '><')}> in the "
-                            "user XML")
-            continue
-        n = parent.find(tag)
-        if n is None:
-            n = ET.SubElement(parent, tag)
-        n.text = value
+    """--xml-set PATH=VALUE on the parsed user XML -> problems (jetscape.prod.xmledit, every
+    driver's checks: one element per path, not one with children).  The value is the exact
+    text (no padding: names such as a projectile 'p' are compared as written), and only a
+    missing last element is created (its parent must exist).  The applied settings are kept
+    in a.xml_set_applied for the check after the driver's own settings."""
+    problems, a.xml_set_applied = jsxml.apply_xml_set(
+        root, [f"{k}={v}" for k, v in a.xml_set_pairs], pad=False, create="leaf")
     return problems
 
 
@@ -796,6 +788,9 @@ def job_xml(a, out_h5: str):
         add_inline_iss(root, a.hadronize_xml, a.bulk_hadrons, a.keep_primaries)
 
     path = os.path.splitext(out_h5)[0] + ".xml"
+    bad = jsxml.check_xml_set(root, getattr(a, "xml_set_applied", []))
+    if bad:
+        sys.exit("run_prod_oo_isr.py: cannot start:\n  " + "\n  ".join(bad))
     tree.write(path)
     return path, root
 
