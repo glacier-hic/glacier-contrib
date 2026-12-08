@@ -101,7 +101,7 @@ they share are in the `jetscape` package ([Writing an analysis](../analysis/writ
 
 This runs one O+O event through the whole chain (3D MC-Glauber, Pythia with initial-state
 radiation, MUSIC, Matter, hadronization) with the user XML of the Pythonic example and prints
-what the jet left behind. Save it as `first.py` in `pythonic/` of your examples, next to
+what the jet left behind. Save it as `my_first.py` in `pythonic/` of your examples, next to
 `oo_workflow.xml`:
 
 ```python
@@ -124,19 +124,19 @@ Run it there:
 
     ```bash
     docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" \
-      -w /work/examples/pythonic jhputschke/xscape-prod:cu126 python first.py
+      -w /work/examples/pythonic jhputschke/xscape-prod:cu126 python my_first.py
     ```
 
 === "Mac (xscape wheel)"
 
     ```bash
-    cd ~/xscape/examples/pythonic && python first.py
+    cd ~/xscape/examples/pythonic && python my_first.py
     ```
 
 === "Source build"
 
     ```bash
-    cd X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/pythonic && python first.py
+    cd X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/pythonic && python my_first.py
     ```
 
 On a GB10 (v1.9, CUDA) it took a few seconds and printed
