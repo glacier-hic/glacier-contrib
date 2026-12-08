@@ -50,6 +50,7 @@ from __future__ import annotations
 
 import os
 import re
+import warnings
 
 import numpy as np
 
@@ -367,6 +368,22 @@ def _write_events(source, decay_to, path, evs, beam, sigma, bulk, centrality, pr
     return path, len(evs)
 
 
+def _collision_system(stem):
+    """The ``system`` attribute of a production file of ``stem`` ("Au+Au 200 GeV, ..."), or None:
+    its hadron files first; then the particlize file and the hydro pair file, which a two-stage
+    job writes in stage 1 and whose stage-2 hadron files (hadronize.py) do not name the system."""
+    import h5py
+
+    for path in ([f"{stem}_hadrons_{tag}.h5" for tag in ("jet_frag", "bulk_jet", "bulk_bg")]
+                 + [f"{stem}_particlize.h5", f"{stem}.h5"]):
+        if os.path.exists(path):
+            with h5py.File(path, "r") as f:
+                system = f.attrs.get("system")
+            if system:
+                return system.decode() if isinstance(system, bytes) else str(system)
+    return None
+
+
 def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=None,
             per_pthat_bin=True, centrality=None, parton_ymax=None, parton_y_mode="any",
             jobs=1, parts=1, progress=None):
@@ -374,7 +391,9 @@ def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=N
     a glob or a list) to HepMC3 file(s) ``out`` -> the paths written.  ``decay_to`` as for
     the readers ("standard" by default; None or "base" writes the stored hadrons);
     ``events``: global events (None: all); ``bulk``: include the jet leg's bulk hadrons;
-    ``beams``: (projectile, target, sqrt(s_NN) GeV), default from the files' ``system``;
+    ``beams``: (projectile, target, sqrt(s_NN) GeV), default from the files' ``system`` (the
+    hadron files', else the particlize or pair file's: :func:`_collision_system`; a warning
+    when none has it);
     ``per_pthat_bin``: with several pTHat windows one file per window, named by the window
     (<out>_pthat7-9.hepmc for 7 < pTHat < 9 GeV), so the files of campaigns with different
     window sets that share a window carry the same name;
@@ -388,8 +407,6 @@ def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=N
     (<out>_pthat7-9_part0.hepmc, ...), e.g. to spread one window over several workers.  Each
     part carries the window's full cross section: in Rivet they are equivalent runs of one
     window (rivet-merge -e; merge_pthat_windows.py does it by the window in the name)."""
-    import h5py
-
     from .hadrons_h5 import HadronFileReader
 
     reader = HadronFileReader(source, decay_to=decay_to)
@@ -418,14 +435,13 @@ def convert(source, out, *, decay_to="standard", events=None, bulk=True, beams=N
                 acc = n_kept / n_all if n_all else 0.0
                 sigma[k] = (sigma[k][0] * acc, sigma[k][1] * acc)
         first = reader.stems[0]
-        system = None
-        for tag in ("jet_frag", "bulk_jet", "bulk_bg"):
-            path = f"{first}_hadrons_{tag}.h5"
-            if os.path.exists(path):
-                with h5py.File(path, "r") as f:
-                    system = f.attrs.get("system")
-                break
+        system = _collision_system(first) if beams is None else None
         beam = beam_particles(system, beams)
+        if beam is None:
+            warnings.warn(f"convert: no collision system in the files of {first} (hadron, "
+                          "particlize or pair file): the HepMC3 events get no beams, and Rivet "
+                          "refuses them ('Could not identify beam particles'); pass beams "
+                          "(--beams PROJ,TARG,SQRTS, e.g. Au,Au,200)", stacklevel=2)
     finally:
         reader.close()
     stem, ext = _split_ext(out)
