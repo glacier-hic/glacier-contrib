@@ -3,7 +3,7 @@
 This guide covers the production option `--extra-hard` (each event's other hard
 scatterings), its minimum-bias mode, the O+O and Ne+Ne inputs at 5.36 TeV, the files, how
 analyses read the extras, and the bulk and flow tools in
-[`example/analysis/bulk/`](../contribs/PyJetscape/example/analysis/bulk/README.md). The
+[`example/analysis/bulk/`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/README.md). The
 design decisions and the full validation are in
 [`Plans/PLAN_multi_hard.md`](Plans/PLAN_multi_hard.md). Running productions in general is in
 [`README_2stage.md`](README_2stage.md), reading the files in
@@ -273,9 +273,9 @@ the extras out. A campaign without `extra_frag` reads exactly as before.
 
 Minimum-bias files are refused by the analyses that need a trigger (`zjet_jets_map.py`,
 `mix.py`, `qa.py`, `wake_iso.py`). Map a campaign one way: pools with and without extras
-refuse to combine. Details per analysis: [`zjet/ANA_Zjet.md`](../contribs/PyJetscape/example/analysis/zjet/ANA_Zjet.md),
-[`ANA_Zhadron.md`](../contribs/PyJetscape/example/analysis/zjet/ANA_Zhadron.md),
-[`dijet/ANA_Deta.md`](../contribs/PyJetscape/example/analysis/dijet/ANA_Deta.md).
+refuse to combine. Details per analysis: [`zjet/ANA_Zjet.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/ANA_Zjet.md),
+[`ANA_Zhadron.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/ANA_Zhadron.md),
+[`dijet/ANA_Deta.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/dijet/ANA_Deta.md).
 
 ```python
 from jetscape.hadrons_h5 import HadronFileReader
@@ -297,7 +297,7 @@ trig, err = r.jet_minus_background("pt", bins, mask="charged", fragments=True, e
 
 ## 7. The bulk and flow analysis
 
-[`example/analysis/bulk/`](../contribs/PyJetscape/example/analysis/bulk/README.md): per event
+[`example/analysis/bulk/`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/README.md): per event
 Nch, [pT] and two-particle vₙ with an η gap, for the full event, its parts and the paired
 difference to the jet-free background; class averages with jackknife errors. It works on
 every production with hadron files: Au+Au, Pb+Pb, O+O, Ne+Ne, with or without a trigger,

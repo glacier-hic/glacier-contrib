@@ -119,7 +119,7 @@ With a directory it opens its pair, hadron and ROOT files. Two flags:
 | `--kernel NAME` | register a Jupyter kernel `NAME` for the venv (for VS Code or a JupyterLab elsewhere) |
 | `--check DIR` | at the end, open the production files in `DIR` |
 
-Full description: [`utils/analysis_env/README.md`](https://github.com/jhputschke/js-contrib/blob/main/utils/analysis_env/README.md)
+Full description: [`utils/analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)
 and `./utils/analysis_env/setup_analysis_env.sh --help`.
 
 ## 4. ROOT next to it

@@ -311,8 +311,8 @@ More in [The Pythonic interface](../python/pythonic.md).
 
 | | what |
 |---|---|
-| [`analysis/tutorials/hadron_distributions.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/tutorials/hadron_distributions.ipynb) | η, φ, pT of background, background + wake, fragments and the wake, in the lab and relative to the jet; checks the correlated-sampling flags (`HADRON_DIR`, `MAX_EVENTS`, `PAIRED`) |
-| [`analysis/wake_hadrons.py`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/wake_hadrons.py) + `wake_hadrons.ipynb` | one pass over a campaign: the wake per event in the jet frame, ΔR profiles, identified spectra, totals → `wake_hadrons.h5`; then the figures. See [Hydro and hadrons together](hydro-hadrons.md#4-the-wake-at-hadron-level) |
+| [`analysis/tutorials/hadron_distributions.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/tutorials/hadron_distributions.ipynb) | η, φ, pT of background, background + wake, fragments and the wake, in the lab and relative to the jet; checks the correlated-sampling flags (`HADRON_DIR`, `MAX_EVENTS`, `PAIRED`) |
+| [`analysis/wake_hadrons.py`](https://github.com/jhputschke/js-analysis/blob/main/analysis/wake_hadrons.py) + `wake_hadrons.ipynb` | one pass over a campaign: the wake per event in the jet frame, ΔR profiles, identified spectra, totals → `wake_hadrons.h5`; then the figures. See [Hydro and hadrons together](hydro-hadrons.md#4-the-wake-at-hadron-level) |
 
 **Threads and memory.** `HadronFileReader` is one Python process, reading one production file
 at a time and only the units it needs: the four events of two seed files with 500 and 100

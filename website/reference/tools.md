@@ -149,7 +149,7 @@ wheel's environment instead. See [Data on the OSDF](../run/osdf.md).
 | Tool | What it does |
 |---|---|
 | [`container/image_check.py`](https://github.com/jhputschke/js-contrib/blob/main/utils/container/image_check.py) | the production image's check: the bindings, HDF5 filters, pelicanfs, paths; `--analysis` the analysis packages, one synthetic event and MUSIC's EoS table (`$MUSIC_EOS_TABLE`, else the build's); `xscape-selftest` on the Mac |
-| [`analysis_env/setup_analysis_env.sh`](https://github.com/jhputschke/js-contrib/blob/main/utils/analysis_env/setup_analysis_env.sh), `check_env.py` | the analysis venv, and a check that opens every file of a production ([Analysis environment](../install/analysis-env.md)) |
+| [`analysis_env/setup_analysis_env.sh`](https://github.com/jhputschke/js-analysis/blob/main/env/setup_analysis_env.sh), `check_env.py` | the analysis venv, and a check that opens every file of a production ([Analysis environment](../install/analysis-env.md)) |
 | [`conda_install/`](https://github.com/jhputschke/js-contrib/tree/main/utils/conda_install) | creates and checks the `js_fno` conda environment ([Source build](../install/source.md)) |
 | [`configure.sh`](https://github.com/jhputschke/js-contrib/blob/main/utils/configure.sh) | interactive CMake configurator for X-SCAPE + js-contrib (needs `dialog`) |
 | [`gen_pyjetscape_stubs.py`](https://github.com/jhputschke/js-contrib/blob/main/utils/gen_pyjetscape_stubs.py) | regenerates the `.pyi` type stubs of `pyjetscape_core` for editors |

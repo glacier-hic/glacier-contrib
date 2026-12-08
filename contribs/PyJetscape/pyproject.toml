@@ -33,7 +33,7 @@ dependencies = [
 fno = ["torch>=2.0"]
 # bulk_root_writer.py / fast_root_bulk.py (read ROOT bulk files without ROOT)
 root = ["uproot>=5.7"]
-# the analysis environment: the list of utils/analysis_env/requirements.txt, which the
+# the analysis environment: the list of js-analysis env/requirements.txt, which the
 # production image installs too (tests/test_install_paths.py keeps the two the same)
 analysis = [
     "numpy>=1.25",
@@ -60,7 +60,7 @@ analysis = [
     "aiowebdav2<1",
     "pyhepmc>=2.16",
 ]
-# Pythia 8 for the analysis venv (utils/analysis_env/requirements_pythia.txt; not for the production
+# Pythia 8 for the analysis venv (js-analysis env/requirements_pythia.txt; not for the production
 # image, whose X-SCAPE Pythia shares the prefix)
 pythia = ["pythia8mc==8.312.1; sys_platform != 'darwin'",
           "pythia8mc==8.318.3; sys_platform == 'darwin'"]

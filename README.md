@@ -19,7 +19,7 @@ for changing the code itself.
 |---|---|---|---|
 | **Production container** `jhputschke/xscape-prod` | productions; your own scripts, notebooks and **Python modules**; analysis; Jupyter | Linux with an NVIDIA GPU (Docker), HPC clusters (Apptainer); analysis also without a GPU | [`utils/README_Container_Usage.md`](utils/README_Container_Usage.md) |
 | **xscape wheel** (installed with uv) | the same, natively on a Mac with its GPU (Metal) | Apple Silicon Macs, macOS 26 or later | [`utils/README_Mac_Usage.md`](utils/README_Mac_Usage.md) |
-| **Analysis environment** (a Python venv) | reading and analysing production files: HDF5, ROOT files through uproot, FastJet, the notebooks, files on the OSDF | any computer with Python ≥ 3.10; no GPU, no X-SCAPE build | [`utils/analysis_env/README.md`](utils/analysis_env/README.md), [`docs/README_analysis.md`](docs/README_analysis.md) |
+| **Analysis environment** (a Python venv) | reading and analysing production files: HDF5, ROOT files through uproot, FastJet, the notebooks, files on the OSDF | any computer with Python ≥ 3.10; no GPU, no X-SCAPE build | [`utils/analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md), [`docs/README_analysis.md`](docs/README_analysis.md) |
 | **Source build** in the `js_fno` conda environment | changing C++ (X-SCAPE modules, MUSIC4GPU, iSS, 3dMCGlauber), the PyJetscape bindings or the `jetscape` package; FNO hydro with PyTorch; ROOT output | Mac (Metal; needs Xcode with its Metal toolchain), Linux; on Linux with an NVIDIA GPU also the dev container | [`contribs/README.md`](contribs/README.md), [`utils/conda_install/README.md`](utils/conda_install/README.md), [`utils/BuildContainerDev.md`](utils/BuildContainerDev.md) |
 
 The container and the wheel are precompiled: X-SCAPE and the bindings come built, so they
@@ -90,7 +90,7 @@ The container is an analysis environment too, without `--gpus`.
 The venv's options: FastHydro (`--with-fasthydro`), PyROOT from a conda environment with ROOT
 (`--system-site-packages`, or the single conda environment `environment.yml`), Google Cloud
 Storage (`--with-gcs`); pelicanfs for the OSDF is part of the base list, and it downloads
-MUSIC's hotQCD EoS table: [`utils/analysis_env/README.md`](utils/analysis_env/README.md).
+MUSIC's hotQCD EoS table: [`utils/analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
 Reading the files, FastJet, ROOT and the notebooks: [`docs/README_analysis.md`](docs/README_analysis.md);
 for O+O, [`docs/README_OO.md`](docs/README_OO.md).
 
@@ -232,7 +232,7 @@ listed in [`requirements.txt`](requirements.txt): `pip install -r requirements.t
 environment `pyjetscape_core` is built with. Leaner per-contrib installs:
 `pip install -e contribs/PyJetscape` (no torch) and `pip install -e "contribs/FastHydro[solver]"`.
 To only analyse production files, without X-SCAPE, use
-[`utils/analysis_env/setup_analysis_env.sh`](utils/analysis_env/README.md).
+[`utils/analysis_env/setup_analysis_env.sh`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
 
 ### Path A — via X-SCAPE CMake (recommended)
 

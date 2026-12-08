@@ -14,7 +14,7 @@
   command to copy is in its README, "One hydro leg"; an XML comment cannot hold the options' double dashes):
   user-xml ../config/AuAu_JS_tune_AA22_3d.xml, reuse 20, pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,
   30-40,40-55,55-80, parton-ymax 1, parton-y-mode any, eta-max 1.5, and for the validation's hadronization
-  hadronize-xml ../analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml (run 1's driver options:
+  hadronize-xml <js-analysis>/analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml (run 1's driver options:
   analysis/AuAu-RHIC/auau_run1_args.txt).  The bulk hadrons are written by default (no-bulk-hadrons for jets
   only).  Its p+p reference: config/pp19_200.xml (JETSCAPE's PP19) with
   prod_AuAu_0_10_jet/run_prod_vacuum.py.

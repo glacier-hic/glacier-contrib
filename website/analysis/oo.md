@@ -409,7 +409,7 @@ N_coll-weighted bulk dN_ch/dη on these files is
 
 **The O+O physics run of the RHIC tune** (the selection bias against quenching, with its p+p
 reference) is run and analysed with
-[`analysis/OO-RHIC`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/OO-RHIC):
+[`analysis/OO-RHIC`](https://github.com/jhputschke/js-analysis/tree/main/analysis/OO-RHIC):
 the samples and their jobs (`oo_bias.py`), the analysis (`oo_analysis_rhic.py` and its notebook) and the tune
 XMLs. It is **not vetted, experimental**; the tunes it rests on and the studies (p+p hard tune, bulk tune,
 closure and centrality-bias tests, the reading of the O+O results, the hadronization study) are on js-contrib

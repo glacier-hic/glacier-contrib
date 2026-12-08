@@ -97,7 +97,7 @@ of a pair file (`wake_pyvista.py`, `hydro_jet_particles_pyvista.py`):
 
 ## 3. The wake in the fluid, for a whole campaign
 
-[`analysis/wake_observables.py`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/wake_observables.py)
+[`analysis/wake_observables.py`](https://github.com/jhputschke/js-analysis/blob/main/analysis/wake_observables.py)
 reads each pair file once and writes a small `wake_observables.h5`; the notebook makes the
 figures from it alone, so a new figure never needs another pass over the data:
 
@@ -169,7 +169,7 @@ sampling ([Hadrons](hadrons.md#2-histograms-totals-and-the-wake)). The jet event
 the fragments (`fragments=True`). Jet-relative observables use the event's shower initiators
 (`info.initiators()`) as the jet axis.
 
-For a campaign, [`analysis/wake_hadrons.py`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/wake_hadrons.py)
+For a campaign, [`analysis/wake_hadrons.py`](https://github.com/jhputschke/js-analysis/blob/main/analysis/wake_hadrons.py)
 does the same in one pass and writes `wake_hadrons.h5`, which `wake_hadrons.ipynb` turns into
 figures together with `wake_observables.h5`:
 
@@ -200,7 +200,7 @@ wake give 1.006 of the initial partons' energy. The wake has thermal chemistry a
 spectrum than the background (⟨pT⟩ 0.85 against 0.54 GeV), peaks along both jets with no
 significant depletion behind them, and brings back 20 % of the leading leg's deposit inside
 R = 0.4 and 70 % inside 1.5. Details:
-[`analysis/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/README.md).
+[`analysis/README.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/README.md).
 
 !!! note "Beam remnants in the fragments"
     Colorless hadronization closes colour-unpaired strings with remnant quarks of

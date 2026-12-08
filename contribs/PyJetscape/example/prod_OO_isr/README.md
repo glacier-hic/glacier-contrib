@@ -194,7 +194,7 @@ apptainer exec --nv --env OMP_NUM_THREADS=3,OMP_WAIT_POLICY=passive,MUSIC_CUDA_S
   it (`xscape-jupyter`, not in the `-slim` variants:
   [`utils/README_Container_Usage.md`](../../../../utils/README_Container_Usage.md#jupyter));
   with an older image, run it on the host or in the analysis venv
-  ([`utils/analysis_env`](../../../../utils/analysis_env/README.md)) on the files in `/work`.
+  ([`utils/analysis_env`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)) on the files in `/work`.
 
 ## Hadronization: in the job or afterwards
 

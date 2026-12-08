@@ -24,7 +24,7 @@ name. `xscape-utils DEST` copies the folder to read or adapt.
 | | what | docs |
 |---|---|---|
 | [`conda_install/`](conda_install/) | creates and checks the `js_fno` conda env: the Python/ML stack, optionally with the C++ build tools for X-SCAPE and js-contrib (`install_js_fno_minimal.sh`, `install_js_fno_build_minimal.sh`), or pinned versions (`pinned/`); `test_js_fno_build_env.sh` checks every package without installing | [`contribs/README.md`](../contribs/README.md) |
-| [`analysis_env/`](analysis_env/README.md) | a Python venv for analysing the files of a production without X-SCAPE: HDF5 readers, uproot, the notebooks, the Visualization scripts; optionally PyROOT, GCS and Pelican/OSDF for Python | [`analysis_env/README.md`](analysis_env/README.md) |
+| [`analysis_env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md) | a Python venv for analysing the files of a production without X-SCAPE: HDF5 readers, uproot, the notebooks, the Visualization scripts; optionally PyROOT, GCS and Pelican/OSDF for Python | [`analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md) |
 | [`configure.sh`](configure.sh) | interactive CMake configurator for X-SCAPE + js-contrib (needs `dialog`) | the script |
 
 ## Containers and clusters
