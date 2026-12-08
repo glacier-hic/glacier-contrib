@@ -10,6 +10,7 @@ per sample.  Read back with uproot; the PyROOT writers are skipped without ROOT.
 from __future__ import annotations
 
 import importlib.util
+import os
 import sys
 from pathlib import Path
 
@@ -27,12 +28,20 @@ from jetscape.hadrons_h5 import HadronH5Writer  # noqa: E402
 EXPORT = Path(__file__).resolve().parents[1] / "example" / "prod_AuAu_0_10_jet" / "root_export"
 
 
-def _h2r():
-    spec = importlib.util.spec_from_file_location("hadrons_to_root",
-                                                  EXPORT / "hadrons_to_root.py")
+def test_the_old_script_is_the_package_converter():
+    spec = importlib.util.spec_from_file_location("hadrons_to_root", EXPORT / "hadrons_to_root.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod
+    from jetscape import root_out
+    for name in ("main", "load_columns", "write_uproot", "write_root", "have_pyroot", "export_level"):
+        assert getattr(mod, name) is getattr(root_out, name)
+    assert os.path.exists(os.path.join(root_out.HERE, "root_writers.h"))
+
+
+def _h2r():
+    """The converter: jetscape.root_out (root_export/hadrons_to_root.py is a thin script)."""
+    from jetscape import root_out
+    return root_out
 
 
 def _sample(n, rng, pid=211):

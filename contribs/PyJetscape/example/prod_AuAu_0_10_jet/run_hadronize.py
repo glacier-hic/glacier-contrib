@@ -53,7 +53,6 @@ from __future__ import annotations
 import argparse
 import collections
 import glob
-import importlib.util
 import os
 import re
 import signal
@@ -62,11 +61,10 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HADRONIZE = os.path.join(HERE, "hadronize.py")
-
-_spec = importlib.util.spec_from_file_location("_hadronize", HADRONIZE)
-hz = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(hz)                # also puts PyJetscape/python on sys.path
+HADRONIZE = os.path.join(HERE, "hadronize.py")       # run per file, in its own process
+CONFIG = os.path.join(os.path.dirname(HERE), "config")
+sys.path.insert(0, os.path.join(HERE, "..", "..", "python"))
+from jetscape import hadronize as hz  # noqa: E402  (hadronize.py's code: its options, tags, outputs)
 
 FINISHED_MARKER = "run_jobs.finished"
 # peak = max(GB_BASE, GB_HADRONS_FROM + GB_PER_OVERSAMPLE * oversamples): iSS keeps ~40 B
@@ -125,7 +123,7 @@ class Plan:
 
     def __init__(self, passthrough):
         # hadronize.py's own parser checks the options once, before anything starts
-        self.h = hz.parse_args(["CHECK_particlize.h5"] + passthrough)
+        self.h = hz.parse_args(["CHECK_particlize.h5"] + passthrough, CONFIG)
         self.tags = [t.strip() for t in self.h.tags.split(",") if t.strip()]
         bad = set(self.tags) - set(hz.TAGS)
         if bad:

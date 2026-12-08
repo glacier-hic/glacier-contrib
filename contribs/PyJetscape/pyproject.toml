@@ -31,8 +31,11 @@ dependencies = [
 [project.optional-dependencies]
 # PyFNOHydro only; torch is imported lazily, everything else works without it
 fno = ["torch>=2.0"]
-# bulk_root_writer.py / fast_root_bulk.py (read ROOT bulk files without ROOT)
-root = ["uproot>=5.7"]
+# bulk_root_writer.py / fast_root_bulk.py (read ROOT bulk files without ROOT), and
+# jetscape.root_out / h5_to_root's uproot writer (run_h5toROOT.py without PyROOT)
+root = ["uproot>=5.7", "awkward>=2"]
+# jetscape.hepmc3_out (hadrons_to_hepmc3.py)
+hepmc3 = ["pyhepmc>=2.16"]
 # The Python package lists, one place for all: js-analysis's analysis venv
 # (env/setup_analysis_env.sh: pyjetscape[analysis] plus viz/gcs/pythia on request), the
 # production image (utils/Dockerfile.prod: pelican always, analysis, viz and gcs by build
