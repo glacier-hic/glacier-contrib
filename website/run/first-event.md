@@ -232,6 +232,16 @@ The difference between the first two is the medium's response to the jet, at had
 Read the three together with [`HadronFileReader`][jetscape.hadrons_h5.HadronFileReader]:
 [Hadrons](../analysis/hadrons.md).
 
+**Analyse them** with the analyses of [js-analysis](https://github.com/jhputschke/js-analysis),
+from your clone of it (where it goes in each setup: [Choose your setup](../install/index.md)).
+The jet and wake observables of the two events, in the clone:
+
+```bash
+python analysis/wake_hadrons.py OUTDIR -o wake_hadrons.h5     # OUTDIR: /work/out, ~/xscape/prod/out, ...
+```
+
+In the container, run it as in [Production container](../install/container.md#7-the-analyses-js-analysis-and-analysis-without-a-gpu).
+
 !!! note "A first look at the hydro pair"
     `arr - arr_bg` is the jet's effect on the medium and nothing else: both legs start from the
     same initial condition and are bit-identical until the first droplet deposits. With h5py:
@@ -243,3 +253,5 @@ Read the three together with [`HadronFileReader`][jetscape.hadrons_h5.HadronFile
 - [Au+Au jets (two stages)](auau-jet.md): from these two events to a campaign.
 - [O+O with ISR](oo-isr.md): the O+O production behind `oo_workflow.py`.
 - [Notebooks](../analysis/notebooks.md): the analysis notebooks to run on these files.
+- [Writing an analysis](../analysis/writing.md): your own analysis on the readers' building
+  blocks.

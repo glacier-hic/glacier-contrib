@@ -22,7 +22,10 @@ wheel](#what-runs-with-the-wheel). Intel Macs are not supported.
 - About 3 GB of disk, 1 GB of it uv's download cache (`uv cache clean` frees it).
 - Internet access during the installation.
 
-You do **not** need Xcode, Homebrew, conda, Docker, git or an Apple developer account.
+You do **not** need Xcode, Homebrew, conda, Docker or an Apple developer account. git is
+needed only to clone the analyses ([step 6](#step-6-get-the-analyses-js-analysis)): on first
+use macOS offers to install it with the Command Line Tools, and the analyses also come as a
+download.
 
 !!! info "Releases"
     The wheels are published on the
@@ -156,8 +159,9 @@ python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
 ```
 
 `xscape-examples` copies every example into a directory of yours: the production scripts, the
-Pythonic examples (`pythonic/`), the toy Python modules (`python_modules/`), the analysis
-notebooks and their XMLs. The examples write next to themselves, so they run from this copy.
+Pythonic examples (`pythonic/`), the toy Python modules (`python_modules/`), the production
+notebooks and the user XMLs. The examples write next to themselves, so they run from this copy.
+The analyses are not among them: [step 6](#step-6-get-the-analyses-js-analysis).
 `xscape-utils` does the same for js-contrib's `utils/` (`jobmon.py`, `prodwizard.py`,
 `h5_inspect.py`, `remote_transfer/`, ...); you don't need the copy to use them, they are
 commands of the environment ([Command reference](#command-reference)). Neither ever
@@ -167,6 +171,23 @@ The event is one O+O collision through the whole chain: 3dMCGlauber, Pythia with
 radiation, MUSIC on the GPU, Matter (the O+O default), iColored + iSS. It takes under a minute (27 s on an
 M3 Max with Matter + LBT, the setting before 2026-12-02) and writes two hadron files to `~/xscape/out_oo/`. What it did:
 [Your first event](../run/first-event.md).
+
+## Step 6: get the analyses (js-analysis)
+
+The physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, the
+Rivet analyses) live in their own repository,
+[js-analysis](https://github.com/jhputschke/js-analysis). They only read production files, and
+this environment has everything they need, so a clone next to the examples is all it takes:
+
+```bash
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
+```
+
+Without git, download it instead:
+`curl -L https://github.com/jhputschke/js-analysis/archive/refs/heads/main.tar.gz | tar xz -C ~/xscape && mv ~/xscape/js-analysis-main ~/xscape/js-analysis`.
+Run its scripts and notebooks from the clone, in this environment
+([Analysis](#analysis)); `git -C ~/xscape/js-analysis pull` updates it. js-analysis needs the
+readers of v1.9 or later, so an environment from 1.9 on.
 
 ## The rules
 
@@ -189,6 +210,7 @@ M3 Max with Matter + LBT, the setting before 2026-12-02) and writes two hadron f
 | the installed X-SCAPE (data, `config/`, `BUILD_INFO.txt`) | `python -c "import xscape; print(xscape.TREE)"` |
 | X-SCAPE's default parameters | `config/jetscape_main.xml` in that tree |
 | the examples | your copy, e.g. `~/xscape/examples` (`xscape-examples`) |
+| the analyses | your clone of js-analysis, e.g. `~/xscape/js-analysis` (step 6) |
 | js-contrib's `utils/` | inside the installed tree (`utils/`); your copy with `xscape-utils` |
 | the LBT tables | `~/Library/Caches/xscape/LBT-tables-<commit>` |
 
@@ -328,17 +350,29 @@ lock) removes them again, so keep your additions in a file and run
 
 ## Analysis
 
-The same environment is an analysis environment; analysis needs no GPU. Notebooks to start
-from, in your copy of the examples:
+The same environment is an analysis environment; analysis needs no GPU. The analyses run from
+your clone of js-analysis ([step 6](#step-6-get-the-analyses-js-analysis)), for example the
+jet and wake observables of the two Au+Au events above:
 
-| notebook | reads |
-|---|---|
-| `pythonic/oo_workflow.ipynb` (sections 4–6) | the hadron files of your own run |
-| `pythonic/oo_analysis.ipynb` | the O+O hadron files streamed from the OSDF (pelicanfs is in the environment) |
-| `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | a production directory |
-| `prod_AuAu_0_10_jet/jet_wake.ipynb` | a pair file and its hadron files |
-| `prod_OO_isr/oo_isr_overview.ipynb` | an O+O production |
-| `analysis/bulk/` (`bulk_obs.py`, notebooks) | Nch, [pT] and vₙ of extras or minimum-bias files |
+```bash
+cd ~/xscape/js-analysis
+python analysis/wake_hadrons.py ~/xscape/prod/out -o wake_hadrons.h5
+python env/check_env.py ~/xscape/prod/out           # the packages, and every file of a production
+```
+
+The installed `jetscape` points them at the wheel's drivers, so the scripts that make their own
+input files run the wheel's X-SCAPE on the Mac's GPU, with no `JS_EXAMPLE` to set. An analysis
+of your own builds on the same readers: [Writing an analysis](../analysis/writing.md).
+Notebooks to start from:
+
+| notebook | where | reads |
+|---|---|---|
+| `pythonic/oo_workflow.ipynb` (sections 4–6) | your copy of the examples | the hadron files of your own run |
+| `pythonic/oo_analysis.ipynb` | your copy of the examples | the O+O hadron files streamed from the OSDF (pelicanfs is in the environment) |
+| `prod_AuAu_0_10_jet/jet_wake.ipynb` | your copy of the examples | a pair file and its hadron files |
+| `prod_OO_isr/oo_isr_overview.ipynb` | your copy of the examples | an O+O production |
+| `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | your js-analysis clone | a production directory |
+| `analysis/bulk/` (`bulk_obs.py`, notebooks) | your js-analysis clone | Nch, [pT] and vₙ of extras or minimum-bias files |
 
 `osdf://` paths work as they are (`fsspec`, `uproot`, `h5py` through pelicanfs), and
 `xscape-osdf download` fetches whole productions: [Data on the OSDF](../run/osdf.md).
@@ -350,16 +384,17 @@ package, not X-SCAPE: see [the analysis environment](analysis-env.md#without-a-c
 !!! important "3D visualization is not in the wheel"
     The wheel has neither PyVista nor the [3D visualization](../python/visualization.md)
     scripts (`wake_pyvista.py`, `hydro_jet_particles_pyvista.py`). For movies of the medium,
-    the jet wake and the hadrons, clone js-contrib and js-analysis and create the
-    [analysis environment](analysis-env.md) next to this one, with
-    `setup_analysis_env.sh --js-contrib ~/js-contrib --python /opt/homebrew/bin/python3`: its
-    visualization stack is installed by default. [How, step by step](../python/visualization.md#requirements).
+    the jet wake and the hadrons, create the [analysis environment](analysis-env.md) from your
+    js-analysis clone, next to this one:
+    `~/xscape/js-analysis/env/setup_analysis_env.sh --python /opt/homebrew/bin/python3` (a
+    Python 3.10 or later; Apple's `python3` is 3.9). Its visualization stack is installed by
+    default. [How, step by step](../python/visualization.md#requirements).
 
 ## Jupyter and VS Code
 
 ```bash
 source ~/.venvs/xscape-VER/bin/activate
-cd ~/xscape/examples
+cd ~/xscape                      # the examples and your js-analysis clone side by side
 jupyter lab
 ```
 
@@ -367,7 +402,7 @@ JupyterLab opens in your browser. Notebooks run with the environment's Python ("
 (ipykernel)"), and simulations in a notebook use the GPU as scripts do. Stop it with Ctrl-C
 twice in the Terminal.
 
-**VS Code:** open `~/xscape/examples`, then "Python: Select Interpreter" (for notebooks also
+**VS Code:** open `~/xscape`, then "Python: Select Interpreter" (for notebooks also
 "Select Kernel") and choose `~/.venvs/xscape-VER/bin/python`.
 
 ## Command reference
@@ -429,6 +464,8 @@ xscape-fetch-data lbt                    # reuses the cached tables when they ma
 xscape-examples ~/xscape/examples-$VER   # the examples of this release
 ```
 
+The analyses update on their own: `git -C ~/xscape/js-analysis pull`.
+
 **Removing:**
 
 ```bash
@@ -454,6 +491,7 @@ rm ~/.local/bin/uv ~/.local/bin/uvx      # uv itself
 | `xscape-examples: ... exists and is not empty` | it never overwrites: give another directory |
 | `python: can't open file 'run_prod_jet.py'` | run it from your copy, `~/xscape/examples/prod_AuAu_0_10_jet` |
 | MUSIC slow, no GPU | inside a virtual machine or a container there is no Metal GPU: run natively in Terminal |
+| `AttributeError: module 'jetscape.hadrons_h5' has no attribute ...` in a js-analysis script, or `analysis/common` stops on the `jetscape` it found | the environment is older than 1.9, whose readers js-analysis needs: install the current release |
 | `ModuleNotFoundError: ROOT` | ROOT is not part of this environment; uproot reads ROOT files |
 | `sh: ./Metropolis.e: No such file or directory` (3dMCGlauber), from `runJetscape` | an environment before 0.2.0, run in a directory without `tables/`: use `xscape-run -w RUN_DIR -u USER_XML` |
 | `runJetscape: ... reads files relative to the current directory` | the same, caught: use `xscape-run` |

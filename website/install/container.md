@@ -11,7 +11,12 @@ JupyterLab). Nothing is compiled on your machine. One image serves three uses:
 |---|---|---|
 | **the production scripts** (`run_prod_jet.py`, `run_prod_oo_isr.py`, `run_jobs.sh`, `run_hadronize.py`, ...) | yes; stage 2 (hadronization) no | an output directory |
 | **your own scripts and notebooks** (the O+O workflow, the examples, Python modules of your own) | yes | your scripts, notebooks and XMLs in a directory |
-| **analysis only** (hadron and pair files, FastJet, plots, notebooks) | no | the files, or OSDF paths |
+| **analysis**: the analyses of js-analysis, your own (hadron and pair files, FastJet, plots, notebooks) | no | a clone of js-analysis; the files, or OSDF paths |
+
+The physics analyses are not in the image: they live in their own repository,
+[js-analysis](https://github.com/jhputschke/js-analysis), which you clone on the host into the
+directory you mount, so the container sees it at `/work/js-analysis`
+([§7](#7-the-analyses-js-analysis-and-analysis-without-a-gpu)).
 
 !!! note "On a Mac"
     Containers on macOS can't reach the GPU: Docker runs them in a Linux VM without Metal.
@@ -106,6 +111,7 @@ Where things are inside the container:
 | examples and production scripts | `/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example` |
 | start directory | Docker: `.../example/prod_AuAu_0_10_jet`; Apptainer: the directory you start it from |
 | your files | `/work` (you mount it) |
+| the analyses | your clone of js-analysis, `/work/js-analysis` (cloned on the host into the directory you mount) |
 | X-SCAPE's default parameters | `/opt/X-SCAPE/config/jetscape_main.xml` |
 
 ## 4. Your first event
@@ -136,8 +142,9 @@ iColored + iSS. It takes under a minute on a GPU and leaves two hadron files in
     ```
 
 `work/examples/` now holds the production scripts, the Pythonic examples (`pythonic/`), the toy
-Python modules (`python_modules/`), the analysis notebooks and their XMLs, editable on the host
-with your own editor. `xscape-examples` never overwrites: for a fresh copy, give it a new
+Python modules (`python_modules/`), the production notebooks and the user XMLs, editable on the
+host with your own editor. The analyses are not among them: they are in js-analysis
+([§7](#7-the-analyses-js-analysis-and-analysis-without-a-gpu)). `xscape-examples` never overwrites: for a fresh copy, give it a new
 directory. What the event does and what the files contain:
 [Your first event](../run/first-event.md).
 
@@ -212,15 +219,20 @@ interface (`driver.events()`, `hadron_array()`, the hadron files) is described i
 
 ### Python packages that are not in the image
 
-Install them once into `/work` and put that directory on the path:
+Install them once into `/work` and put that directory in front of the image's own path:
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" jhputschke/xscape-prod:cu126 \
-  pip install --target /work/pylib seaborn
-docker run ... -e PYTHONPATH=/work/pylib:/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/python ...
+  pip install --no-deps --target /work/pylib seaborn
+P=/opt/X-SCAPE/external_packages/js-contrib/contribs
+docker run ... -e PYTHONPATH=/work/pylib:$P/PyJetscape/python:$P/FastHydro/python ...
 ```
 
-Don't upgrade numpy or h5py this way: [`pyjetscape_core`][jetscape.pyjetscape_core] is compiled against the image's numpy.
+`--no-deps` installs the package alone: the image has its dependencies (numpy, pandas,
+matplotlib), and without it pip copies its own numpy and the rest into `/work/pylib`, in
+front of the image's. Don't upgrade numpy or h5py this way:
+[`pyjetscape_core`][jetscape.pyjetscape_core] is compiled against the image's numpy. The
+`PYTHONPATH` above is the image's own with `/work/pylib` in front.
 For a group, a small Dockerfile of your own is cleaner:
 `FROM jhputschke/xscape-prod:cu126-<date>-<commit>` plus `RUN pip install --no-cache-dir seaborn`.
 
@@ -238,32 +250,65 @@ This works only if your checkout is close to the image's js-contrib commit (`BUI
 and the compiled `pyjetscape_core*.so` must come from the image (copy it from the image's
 `python/jetscape/` into your checkout's). Changes to C++ need the [source build](source.md).
 
-## 7. Analysis without a GPU
+## 7. The analyses (js-analysis), and analysis without a GPU
 
-Without `--gpus` (Docker) or `--nv` (Apptainer) the image is an analysis environment. It also
+Without `--gpus` (Docker) or `--nv` (Apptainer) the image is an analysis environment: it has
+the analysis packages (not the `-slim` tags) and the readers, the `jetscape` package. It also
 runs stage 2 (hadronization) on CPU-only nodes, unchanged.
 
-```bash
-# a script of yours on your files
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
-  jhputschke/xscape-prod:cu126 python my_analysis.py /work/data
+**The analyses** (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, the ROOT
+readers, the Rivet analyses) are in [js-analysis](https://github.com/jhputschke/js-analysis).
+Clone it once on the host into the directory you mount at `/work`, so that its scripts and
+notebooks are at `/work/js-analysis`, editable on the host, and their results land in your
+clone:
 
-# open every file of a production directory (check_env.py of your clone of js-analysis)
-docker run --rm -v "$PWD/prod:/work:ro" -v ~/js-analysis:/js-analysis:ro jhputschke/xscape-prod:cu126 \
-  python /js-analysis/env/check_env.py /work/out --no-render
+```bash
+git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # once; update: git -C work/js-analysis pull
 ```
 
-pelicanfs reads `osdf://` paths in place; public namespaces need no token, a protected one
-takes `-e BEARER_TOKEN_FILE=/work/token`. Notebooks to start from (in the `xscape-examples`
-copy):
+Then run its scripts from the clone, with the production files mounted next to it (here
+`./prod`, read-only at `/data`):
 
-| notebook | reads |
-|---|---|
-| `pythonic/oo_analysis.ipynb` | the O+O hadron files, streamed from the OSDF |
-| `pythonic/oo_workflow.ipynb` (sections 4–6) | the hadron files of your own run |
-| `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | a production directory |
-| `prod_AuAu_0_10_jet/jet_wake.ipynb` | a pair file and its hadron files |
-| `prod_OO_isr/oo_isr_overview.ipynb` | an O+O production |
+```bash
+# the jet and wake observables of a production directory -> work/js-analysis/wake_hadrons.h5
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -v "$PWD/prod:/data:ro" \
+  -w /work/js-analysis jhputschke/xscape-prod:cu126 \
+  python analysis/wake_hadrons.py /data/out -o wake_hadrons.h5
+
+# check the environment and open every file of a production directory
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -v "$PWD/prod:/data:ro" \
+  -w /work/js-analysis jhputschke/xscape-prod:cu126 \
+  python env/check_env.py /data/out --no-render
+
+# a shell in the clone, for several steps
+docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -v "$PWD/prod:/data:ro" \
+  -w /work/js-analysis jhputschke/xscape-prod:cu126 bash
+```
+
+The installed `jetscape` points the analyses at the image's js-contrib, so the scripts that
+make their own input files (`AuAu-RHIC/run_validation.sh`, the `make_data.sh` scripts,
+`OO-RHIC/oo_bias.py`, ...) run the image's drivers: give those `--gpus all`. js-analysis
+needs the readers of js-contrib v1.9 or later, so an image from v1.9 on (`cu126-v1.9`).
+
+**A script of yours** runs the same way, from `/work`:
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
+  jhputschke/xscape-prod:cu126 python my_analysis.py /work/data
+```
+
+It builds on the readers' building blocks: [Writing an analysis](../analysis/writing.md).
+pelicanfs reads `osdf://` paths in place; public namespaces need no token, a protected one
+takes `-e BEARER_TOKEN_FILE=/work/token`. Notebooks to start from:
+
+| notebook | where | reads |
+|---|---|---|
+| `pythonic/oo_analysis.ipynb` | the `xscape-examples` copy | the O+O hadron files, streamed from the OSDF |
+| `pythonic/oo_workflow.ipynb` (sections 4–6) | the `xscape-examples` copy | the hadron files of your own run |
+| `prod_AuAu_0_10_jet/jet_wake.ipynb` | the `xscape-examples` copy | a pair file and its hadron files |
+| `prod_OO_isr/oo_isr_overview.ipynb` | the `xscape-examples` copy | an O+O production |
+| `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | your js-analysis clone | a production directory |
+| `analysis/wake_hadrons.ipynb`, `analysis/wake_observables.ipynb` | your js-analysis clone | the outputs of `wake_hadrons.py` and `wake_observables.py` |
 
 How to read the files: [Analyse](../analysis/index.md). The image also has what the decays
 when reading and the [HepMC3 converter](../rivet/hepmc.md) need (after v1.7): the compiled
@@ -289,6 +334,8 @@ it with Ctrl-C twice.
 - **Keep Jupyter's settings and history:** `$HOME` is a temporary directory with `--user`;
   add `-e HOME=/work/.home`.
 - **Analysis only:** the same command without `--gpus all`.
+- **The analyses' notebooks:** with js-analysis cloned into `work/` ([§7](#7-the-analyses-js-analysis-and-analysis-without-a-gpu)),
+  they are under `js-analysis/` in Jupyter's file browser.
 
 ## 9. HPC clusters with Apptainer
 
@@ -309,7 +356,12 @@ apptainer exec --nv --pwd $EX/prod_AuAu_0_10_jet --bind $W:/work xscape_prod.sif
 apptainer exec --nv --pwd /work/examples/pythonic --bind $W:/work xscape_prod.sif \
   python oo_workflow.py --events 3 --outdir /work/out_oo
 
-# analysis, no GPU
+# the analyses: js-analysis cloned into $W, no GPU
+git clone https://github.com/jhputschke/js-analysis.git $W/js-analysis
+apptainer exec --pwd /work/js-analysis --bind $W:/work xscape_prod.sif \
+  python analysis/wake_hadrons.py /work/out -o wake_hadrons.h5
+
+# a script of your own, no GPU
 apptainer exec --pwd /work --bind $W:/work xscape_prod.sif python my_analysis.py
 ```
 
@@ -373,6 +425,8 @@ production scripts.
 | `xscape-examples: ... exists and is not empty` | it never overwrites: give another directory |
 | `JobDir: not found: .../music_input` | `JETSCAPE_BUILD` or `XSCAPE` set to something else; in the image leave them as they are |
 | `ModuleNotFoundError: awkward` (fastjet, Jupyter, ...) | a `-slim` image, or an image built before 2026-10-28 |
+| `AttributeError: module 'jetscape.hadrons_h5' has no attribute ...` in a js-analysis script, or `analysis/common` stops on the `jetscape` it found | the image is older than v1.9, whose readers js-analysis needs: take `cu126-v1.9` (or later) |
+| `can't open file '/work/js-analysis/...'` | js-analysis is not cloned into the directory mounted at `/work`: `git clone https://github.com/jhputschke/js-analysis.git work/js-analysis` |
 | Jupyter page does not load | Docker: `-p 8888:8888` missing; Apptainer: tunnel to the compute node, not the login node |
 | Matter warnings `Second instance ... el_vector` for ISR partons | harmless: an ISR parton before t = 0 outside the light cone, where there is no medium |
 

@@ -238,7 +238,7 @@ python run_prod_oo_isr.py --events 2 --seed 5 --outdir ~/xscape/prod/out_oo
   TAG_PREFIX=OO_5360_seed ./run_jobs.sh --campaign mb1 4 30 1 ~/xscape/prod/oo_mb \
       --user-xml ../config/OO_5360_jet.xml --grid ../config/grid_oo.yaml \
       --hard none --extra-hard --hadrons-only
-  python ../analysis/bulk/bulk_obs.py ~/xscape/prod/oo_mb      # Nch, [pT], v_n{2}
+  python ~/xscape/js-analysis/analysis/bulk/bulk_obs.py ~/xscape/prod/oo_mb   # Nch, [pT], v_n{2} (js-analysis, §3)
   ```
 
   These XMLs need X-SCAPE's `<extraHard>` (0.2.0 or later). In an older environment
@@ -252,8 +252,8 @@ python run_prod_oo_isr.py --events 2 --seed 5 --outdir ~/xscape/prod/out_oo
 
 `xscape-examples DEST` copies every example of PyJetscape into `DEST`: the production
 scripts, the Pythonic examples (`pythonic/`), the toy modules (`python_modules/`), the
-analysis notebooks and their XMLs. It never overwrites; for a fresh copy give a new
-directory.
+production notebooks and the user XMLs. It never overwrites; for a fresh copy give a new
+directory. The analyses are not among them: they are in js-analysis ([§3](#3-analysis)).
 
 ```bash
 xscape-examples ~/xscape/examples          # once (done in Get started)
@@ -365,10 +365,30 @@ environment runs ([rule 4](#the-rules)).
 
 ## 3 Analysis
 
-The same environment is the analysis environment; no GPU is needed.
+The same environment is the analysis environment; no GPU is needed. The physics analyses
+(R_AA, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, the Rivet analyses) live in their own
+repository, [js-analysis](https://github.com/jhputschke/js-analysis). They only read
+production files and this environment has everything they need: clone it next to the examples
+and run them from the clone.
 
 ```bash
-cd ~/xscape/examples
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # once
+cd ~/xscape/js-analysis
+python analysis/wake_hadrons.py ~/xscape/prod/out -o wake_hadrons.h5    # jet and wake observables
+python env/check_env.py ~/xscape/prod/out                               # the packages, every file
+git pull                                                                # later: update the analyses
+```
+
+Without git (macOS offers it with the Command Line Tools on first use):
+`curl -L https://github.com/jhputschke/js-analysis/archive/refs/heads/main.tar.gz | tar xz -C ~/xscape && mv ~/xscape/js-analysis-main ~/xscape/js-analysis`.
+The installed `jetscape` points the analyses at this environment's drivers, so the scripts that
+make their own input files run the wheel's X-SCAPE on the GPU, with no `JS_EXAMPLE` to set.
+js-analysis needs the readers of 1.9 or later.
+
+A script of your own reads the files with the same readers:
+
+```bash
+cd ~/xscape/mine
 python my_analysis.py ~/xscape/prod/out
 ```
 
@@ -377,16 +397,18 @@ Reading the files: `js.HadronArray.from_h5("..._hadrons_jet_frag.h5")`, `.to_awk
 ([`PYTHONIC.md`](../contribs/PyJetscape/PYTHONIC.md));
 readers for whole campaigns and the analysis notebooks:
 [`README_analysis.md`](../docs/README_analysis.md).
-Notebooks to start from, in your copy of the examples:
+The building blocks for your own analyses:
+[Writing an analysis](https://jhputschke.github.io/js-contrib/analysis/writing/).
+Notebooks to start from:
 
-| notebook | reads |
-|---|---|
-| `pythonic/oo_workflow.ipynb` (sections 4-6) | the hadron files of your own run |
-| `pythonic/oo_analysis.ipynb` | the O+O hadron files streamed from the OSDF (pelicanfs is in the environment from 0.2.0) |
-| `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | a production directory |
-| `prod_AuAu_0_10_jet/jet_wake.ipynb` | a pair file and its hadron files |
-| `prod_OO_isr/oo_isr_overview.ipynb` | an O+O production |
-| `analysis/bulk/extra_hard_bulk_jets.ipynb`, `bulk_obs.py` | a minimum-bias or extras campaign (`--extra-hard`) |
+| notebook | where | reads |
+|---|---|---|
+| `pythonic/oo_workflow.ipynb` (sections 4-6) | your copy of the examples | the hadron files of your own run |
+| `pythonic/oo_analysis.ipynb` | your copy of the examples | the O+O hadron files streamed from the OSDF (pelicanfs is in the environment from 0.2.0) |
+| `prod_AuAu_0_10_jet/jet_wake.ipynb` | your copy of the examples | a pair file and its hadron files |
+| `prod_OO_isr/oo_isr_overview.ipynb` | your copy of the examples | an O+O production |
+| `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | your js-analysis clone | a production directory |
+| `analysis/bulk/extra_hard_bulk_jets.ipynb`, `bulk_obs.py` | your js-analysis clone | a minimum-bias or extras campaign (`--extra-hard`) |
 
 **Analysis on another computer** (Linux, an Intel Mac, a cluster) needs only the Python
 package, not X-SCAPE: in any Python 3.10+ environment,
@@ -498,7 +520,7 @@ production container.
 | `python_fast_bulk_root_writer.py`, `validate_h5_vs_root.py`, `analysis_root/`, `run_h5toROOT.py` | ROOT (PyROOT) |
 | `music_cpu_gpu_hydro.py` | a CPU MUSIC build next to the GPU one |
 | `hadro_compare/run_hadro_compare.sh` | two builds |
-| the movie step of `analysis/zjet/test/make_data.sh` | js-contrib's Visualization contrib |
+| the movie step of js-analysis's `analysis/zjet/test/make_data.sh` | js-contrib's Visualization contrib |
 
 The analysis notebooks and scripts need production output: yours, or files from the OSDF.
 

@@ -23,10 +23,11 @@ flowchart TD
 |---|---|---|---|---|
 | **runs on** | Linux with an NVIDIA GPU (Docker); HPC clusters (Apptainer); without a GPU for analysis and hadronization | Apple Silicon Mac (M1 or later), macOS 26 or later | any computer with Python 3.10 or later | Linux (x86_64, aarch64), Apple Silicon Mac |
 | **hydro on** | the NVIDIA GPU (CUDA) | the Mac's GPU (Metal) | no simulation | CUDA, Metal, or MUSIC on the CPU |
-| **you need** | Docker with the NVIDIA Container Toolkit, or Apptainer | uv (one command) | a js-contrib checkout, or one `pip install` | conda, compilers (the env brings them), CUDA toolkit or Xcode with its Metal toolchain |
+| **you need** | Docker with the NVIDIA Container Toolkit, or Apptainer | uv (one command) | Python 3.10 or later; the setup script of js-analysis, or one `pip install` | conda, compilers (the env brings them), CUDA toolkit or Xcode with its Metal toolchain |
 | **productions** | yes | yes | no | yes |
 | **your own scripts, notebooks, Python modules** | yes | yes | reading files only | yes |
 | **analysis** (HDF5, uproot, FastJet, Jupyter) | yes | yes | yes | yes |
+| **the analyses** ([js-analysis](https://github.com/jhputschke/js-analysis)) | clone on the host into the mounted folder, at `/work/js-analysis` | clone next to the examples, `~/xscape/js-analysis` | the clone the venv is made from | a clone, pointed at the tree with `env/use_tree.sh` |
 | **ROOT / PyROOT** | no (uproot reads ROOT files) | no (uproot reads ROOT files) | optional, next to it | yes |
 | **change C++, bindings, `jetscape`** | no | no | no | yes |
 | **FNO hydro with PyTorch** | no PyTorch in the image | no PyTorch in the environment | no | yes |
@@ -87,5 +88,9 @@ hydro, and ROOT output. On Linux with an NVIDIA GPU, the dev container
 
 - Install one of the four setups: [container](container.md), [Mac](mac.md),
   [analysis environment](analysis-env.md), [source build](source.md).
+- Clone [js-analysis](https://github.com/jhputschke/js-analysis) for the analyses: each page
+  says where it goes in that setup ([container](container.md#7-the-analyses-js-analysis-and-analysis-without-a-gpu),
+  [Mac](mac.md#step-6-get-the-analyses-js-analysis), [analysis environment](analysis-env.md#1-make-the-venv),
+  [source build](source.md#7-the-analyses-js-analysis)).
 - Then [run your first event](../run/first-event.md).
 - Working with Claude Code or another AI assistant: [AI assistants](../reference/ai-assistants.md).

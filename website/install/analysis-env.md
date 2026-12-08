@@ -150,8 +150,8 @@ wheel). Clone js-analysis and run from the clone in that venv:
 
 ```bash
 source ~/.venvs/xscape-<version>/bin/activate
-git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
-cd ~/js-analysis && python analysis/wake_hadrons.py /path/to/out -o wake_hadrons.h5
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
+cd ~/xscape/js-analysis && python analysis/wake_hadrons.py /path/to/out -o wake_hadrons.h5
 ```
 
 The installed `jetscape` points the analyses at the wheel's drivers, so no `JS_EXAMPLE` is
@@ -163,18 +163,20 @@ analysis venv next to it.
 
 The [image](container.md) has the analysis packages (PyJetscape's `analysis` extra; not the
 `-slim` tags, which hold the production only) and its own js-contrib, but not the analyses.
-Clone js-analysis on the host and mount it, so that the results land in your clone:
+Clone js-analysis on the host into the directory you mount at `/work`, so that the results
+land in your clone, and mount the production files next to it:
 
 ```bash
-git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
-docker run --rm -it -v ~/js-analysis:/work/js-analysis -v /data:/data <image> bash
-cd /work/js-analysis && python analysis/wake_hadrons.py /data/out -o wake_hadrons.h5
+git clone https://github.com/jhputschke/js-analysis.git work/js-analysis
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -v /data:/data:ro \
+  -w /work/js-analysis jhputschke/xscape-prod:cu126-v1.9 \
+  python analysis/wake_hadrons.py /data/out -o wake_hadrons.h5
 ```
 
 Inside, the installed `jetscape` points the analyses at the image's js-contrib, so no
 `JS_EXAMPLE` is needed; the scripts that make data run the image's drivers and write into
 `--out` / `$OUT` (your clone's `runs/`, or a mounted folder). With Apptainer, `--bind` instead
-of `-v`. More: [`README_Container_Usage.md`](https://github.com/jhputschke/js-contrib/blob/main/utils/README_Container_Usage.md).
+of `-v`. More, with Jupyter and Apptainer: [Production container](container.md#7-the-analyses-js-analysis-and-analysis-without-a-gpu) and [`README_Container_Usage.md`](https://github.com/jhputschke/js-contrib/blob/main/utils/README_Container_Usage.md).
 
 ## An X-SCAPE source build
 
