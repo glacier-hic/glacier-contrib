@@ -129,7 +129,10 @@ def run_commands(commands, parallel: int = 1, *, stagger: float = 0, on_start=No
     def handler(signum, frame):
         raise Interrupted
 
-    old = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM)}
+    # a signal ignored at the start (a campaign started in the background, or with nohup)
+    # stays ignored, as bash's traps leave it
+    old = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM)
+           if signal.getsignal(s) is not signal.SIG_IGN}
     for s in old:
         signal.signal(s, handler)
 

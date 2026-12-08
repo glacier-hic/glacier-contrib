@@ -153,13 +153,22 @@ def test_run_commands_interrupt_stops_the_jobs(tmp_path):
     cmds = [jobs.Command([sys.executable, "-c", "import time; time.sleep(30)"], str(tmp_path / f"{i}.log"))
             for i in range(3)]
     noted = []
-    t0 = time.time()
-    signal.signal(signal.SIGALRM, lambda *a: os.kill(os.getpid(), signal.SIGINT))
-    signal.setitimer(signal.ITIMER_REAL, 0.5)
-    with pytest.raises(jobs.Interrupted):
-        jobs.run_commands(cmds, 2, poll=0.05, interrupted_note=noted.append)
-    assert noted == [2] and time.time() - t0 < 10                # two were running, both stopped
-    assert signal.getsignal(signal.SIGINT) is signal.default_int_handler
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)   # (the gate may ignore it)
+    try:
+        t0 = time.time()
+        signal.signal(signal.SIGALRM, lambda *a: os.kill(os.getpid(), signal.SIGINT))
+        signal.setitimer(signal.ITIMER_REAL, 0.5)
+        with pytest.raises(jobs.Interrupted):
+            jobs.run_commands(cmds, 2, poll=0.05, interrupted_note=noted.append)
+        assert noted == [2] and time.time() - t0 < 10            # two were running, both stopped
+        assert signal.getsignal(signal.SIGINT) is signal.default_int_handler   # restored
+        # ignored at the start (nohup, a background job): stays ignored, as with bash's trap
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        quick = jobs.Command([sys.executable, "-c", "pass"], str(tmp_path / "q.log"))
+        assert jobs.run_commands([quick], 1, poll=0.05) == [0]
+        assert signal.getsignal(signal.SIGINT) is signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGINT, before)
 
 
 def test_runner_is_standard_library_only():
