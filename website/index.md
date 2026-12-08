@@ -180,7 +180,7 @@ simulations in a publication, cite the papers listed in
     `<Eloss><tStart>`, 0.6 fm/c in the A+A configs; the faster iSS). From 1.5 on, the Mac wheel, the `pyjetscape` package and
     the production container images all carry js-contrib's release number: the images are
     tagged by CUDA version (`cu126`, `cu130`, `cu124`) and, per release, `cu126-v1.7` etc. See [Contribs and repositories](reference/contribs.md)
-    for the full list of components. Coming in the next release (branch `decay_hist_hepmc3`):
+    for the full list of components. In js-contrib v1.8 and later, not yet in a Mac wheel or container release:
     the decay levels, productions stored at the base level and decayed when read, with the
     decay history ([Run](run/index.md) and [Analyse](analysis/index.md), the boxes at the top),
     and the [Rivet / HepMC](rivet/index.md) route. All changes: [Changes](reference/changes.md).

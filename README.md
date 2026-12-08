@@ -32,23 +32,24 @@ or the `jetscape` package itself need the source build.
 hadron files in `./work/out_oo/`:
 
 ```bash
-docker pull jhputschke/xscape-prod:cu126
+docker pull jhputschke/xscape-prod:cu126-v1.7
 mkdir -p work
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
-  jhputschke/xscape-prod:cu126 bash -c \
+  jhputschke/xscape-prod:cu126-v1.7 bash -c \
   'xscape-examples /work/examples && cd /work/examples/pythonic &&
    python oo_workflow.py --events 1 --outdir /work/out_oo'
 ```
 
-Other CUDA versions (`cu130` for Blackwell and GH200, `cu124` for older drivers), Apptainer
-on clusters, Jupyter: the [container guide](utils/README_Container_Usage.md#get-started); all
+`cu126-v1.7` is the image of the latest release; `cu126` follows the latest build. Other CUDA
+versions (`cu130` for Blackwell and GH200, `cu124` for older drivers), Apptainer on clusters,
+Jupyter: the [container guide](utils/README_Container_Usage.md#get-started); all
 images: [Container images](#container-images).
 
 **xscape wheel** (Mac, Apple Silicon): the same event on the Mac's GPU, in under a minute:
 
 ```bash
 curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/install.sh | sh
-source ~/.venvs/xscape-0.2.0/bin/activate              # the line the script printed
+source ~/.venvs/xscape-1.7/bin/activate                # the line the script printed
 xscape-examples ~/xscape/examples
 cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
 ```
@@ -58,7 +59,7 @@ the self-test. The same by hand, step by step:
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh        # once; then open a new Terminal
-VER=0.2.0                                         # the latest: github.com/jhputschke/xscape-macos/releases
+VER=1.7                                                # latest: github.com/jhputschke/xscape-macos/releases
 mkdir -p ~/xscape && cd ~/xscape
 curl -LO https://github.com/jhputschke/xscape-macos/releases/download/v$VER/xscape-$VER-cp313.lock.txt
 uv venv --managed-python ~/.venvs/xscape-$VER --python 3.13
@@ -86,9 +87,16 @@ python env/check_env.py /path/to/out                 # opens every file of a pro
 ```
 
 Without a checkout, the same packages come with the pyjetscape wheel of a Mac release (pure
-Python, any platform): `uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v$VER/pyjetscape-$VER-py3-none-any.whl"`
-(`VER=1.9` or later).
-The container is an analysis environment too, without `--gpus`.
+Python, any platform; js-analysis needs 1.9 or later; quote the argument, zsh treats `[...]` as
+a pattern):
+
+```bash
+VER=1.9
+uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v$VER/pyjetscape-$VER-py3-none-any.whl"
+```
+
+The container is an analysis environment too, without `--gpus`. Details:
+[Analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/#without-a-checkout-the-pyjetscape-wheel).
 
 The venv's options: FastHydro (`--with-fasthydro`), PyROOT from a conda environment with ROOT
 (`--system-site-packages`, or the single conda environment `environment.yml`), Google Cloud
@@ -113,7 +121,18 @@ and build it with the contribs you need, on a Mac with `-DUSE_METAL=ON` for MUSI
 On Linux with an NVIDIA GPU, the dev container `jhputschke/xscape-fno4d-dev` holds the same
 build environment ([`utils/BuildContainerDev.md`](utils/BuildContainerDev.md)). On Linux
 `aarch64` machines without one (AWS Graviton, ARM servers) the conda environment is the way:
-several JETSCAPE C++ dependencies are missing from the usual package managers there.
+several JETSCAPE C++ dependencies are missing from the usual package managers there. The same
+first event, in the environment PyJetscape was built in (the script runs `X-SCAPE/build_gpu`,
+or the build `$JETSCAPE_BUILD` names):
+
+```bash
+cd X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/pythonic
+python oo_workflow.py --events 1 --outdir out_oo
+```
+
+All four setups, step by step, and what the event writes:
+[Choose your setup](https://jhputschke.github.io/js-contrib/install/) and
+[Your first event](https://jhputschke.github.io/js-contrib/run/first-event/).
 
 ## User guides: running the productions and analysing them
 
@@ -517,7 +536,7 @@ clusters Apptainer/Singularity pulls the same images.
 | | images | what | docs |
 |---|---|---|---|
 | **dev** | `jhputschke/xscape-fno4d-dev:cu126`, `:cu132` | the build and runtime environment (CUDA, conda env, PyTorch) **without sources**: mount your X-SCAPE / js-contrib checkouts and build in it | [`utils/BuildContainerDev.md`](utils/BuildContainerDev.md), [`docs/Plans/PlanContainerDev.md`](docs/Plans/PlanContainerDev.md) |
-| **production** | `jhputschke/xscape-prod:cu126`, `:cu124` (amd64 only), `:cu130`; `-slim` (no analysis packages), `-viz`, `-gcs` variants | X-SCAPE, MUSIC4GPU, iSS, 3dMCGlauber and PyJetscape **built in**, with the analysis packages and Jupyter: the productions, your own scripts, notebooks and Python modules ([`utils/README_Container_Usage.md`](utils/README_Container_Usage.md)); the same image hadronizes on CPU nodes | [`docs/README_2stage.md`](docs/README_2stage.md) (running a production), [`utils/BuildContainerProd.md`](utils/BuildContainerProd.md) (the images) |
+| **production** | `jhputschke/xscape-prod:cu126`, `:cu124` (amd64 only), `:cu130`, per release `:cu126-v1.7` etc.; `-slim` (no analysis packages), `-viz`, `-gcs` variants | X-SCAPE, MUSIC4GPU, iSS, 3dMCGlauber and PyJetscape **built in**, with the analysis packages and Jupyter: the productions, your own scripts, notebooks and Python modules ([`utils/README_Container_Usage.md`](utils/README_Container_Usage.md)); the same image hadronizes on CPU nodes | [`docs/README_2stage.md`](docs/README_2stage.md) (running a production), [`utils/BuildContainerProd.md`](utils/BuildContainerProd.md) (the images) |
 
 On a Mac the containers can't use the GPU (Docker runs them in a Linux VM without Metal):
 there, the xscape wheel or the source build. The arm64 images might run CPU-only on a Mac,

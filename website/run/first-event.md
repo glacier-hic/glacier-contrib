@@ -47,7 +47,7 @@ yours.
 === "Mac"
 
     ```bash
-    source ~/.venvs/xscape-0.2.0/bin/activate      # the environment of the installation
+    source ~/.venvs/xscape-1.7/bin/activate        # the environment of the installation
     xscape-examples ~/xscape/examples
     cd ~/xscape/examples/pythonic
     python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
