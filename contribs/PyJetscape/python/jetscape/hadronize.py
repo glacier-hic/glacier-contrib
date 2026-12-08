@@ -1,6 +1,6 @@
-#!/usr/bin/env python3
 """
-example/prod_AuAu_0_10_jet/hadronize.py
+jetscape.hadronize (until GLACIER step 4(b) example/prod_AuAu_0_10_jet/hadronize.py, which stays
+as a thin script with the same options; run_hadronize.py runs that script per file)
 
 Hadronize what run_prod_jet.py --write-particlize stored: iSS on each leg's freeze-out
 surface, X-SCAPE's ColorlessHadronization on the final partons (PLAN_particlize_h5.md).
@@ -143,7 +143,6 @@ which drops out of every sample average.
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import os
 import shutil
@@ -154,16 +153,30 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-PROD = os.path.join(os.path.dirname(HERE), "prod_AuAu_0_10")
-_spec = importlib.util.spec_from_file_location("_run_prod", os.path.join(PROD, "run_prod.py"))
-rp = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(rp)                 # also puts PyJetscape/python on sys.path
+# One OpenBLAS thread per process unless set otherwise, as the production scripts have it
+# (run_prod.py, which this module loaded until GLACIER step 4(b)); the colour diagnostic's
+# child processes inherit it.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
+from . import paths as _paths  # noqa: E402
 # the per-unit work, shared with run_prod_jet.py --hadrons-only
-from jetscape import hadronizer as hz                     # noqa: E402
-from jetscape.hadronizer import (HADRON_LIST, PER_UNIT_OVERSAMPLE_BG,  # noqa: E402,F401
-                                 SEED_SCHEMES, TAG_INDEX, TAGS, unit_seed)
+from . import hadronizer as hz  # noqa: E402
+from .hadronizer import (HADRON_LIST, PER_UNIT_OVERSAMPLE_BG,  # noqa: E402,F401
+                         SEED_SCHEMES, TAG_INDEX, TAGS, unit_seed)
+from .workdir import _absolute_parent_paths  # noqa: E402
+
+#: the X-SCAPE tree, the build and the main XML (jetscape.paths: $XSCAPE, $JETSCAPE_BUILD, ...),
+#: as the production scripts take them
+XSCAPE = str(_paths.xscape_root())
+BUILD = str(_paths.build_dir())
+MAIN_XML = str(_paths.main_xml())
+#: js-contrib's PyJetscape python/ (the colour diagnostic's child processes import from it)
+_PYTHON_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def default_config_dir():
+    """The examples' config/ (hadronize.xml): the hadronize.py script passes its own."""
+    return str(_paths.examples_dir() / "config")
 
 
 def _mantissa_bits(text):
@@ -180,7 +193,7 @@ def _positive_float(text):
     return v
 
 
-def parse_args(argv=None):
+def parse_args(argv=None, config_dir=None):
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("particlize", help="a <stem>_particlize.h5 from run_prod_jet.py, or the "
@@ -275,11 +288,12 @@ def parse_args(argv=None):
                         "(no hadronization; --force replaces an existing group)")
     p.add_argument("--out-dir", default=None, dest="out_dir",
                    help="output directory (default: next to the input)")
-    p.add_argument("--hadronize-xml", default=os.path.join(rp.CONFIG, "hadronize.xml"),
+    p.add_argument("--hadronize-xml",
+                   default=os.path.join(config_dir or default_config_dir(), "hadronize.xml"),
                    dest="hadronize_xml")
-    p.add_argument("--build", default=rp.BUILD,
+    p.add_argument("--build", default=BUILD,
                    help="X-SCAPE build tree (default: $JETSCAPE_BUILD, else build_gpu)")
-    p.add_argument("--main-xml", default=rp.MAIN_XML,
+    p.add_argument("--main-xml", default=MAIN_XML,
                    dest="main_xml")
     p.add_argument("--workdir", default=None,
                    help="private working directory (default: <out-dir>/work_hadronize/<stem>)")
@@ -344,7 +358,7 @@ def write_job_xml(a, path, n_exec, oversample, ecm=None):
     tree = ET.parse(a.hadronize_xml)
     root = tree.getroot()
     try:
-        hz.configure_hadronize_xml(root, xscape=rp.XSCAPE, seed=a.seed, n_events=n_exec,
+        hz.configure_hadronize_xml(root, xscape=XSCAPE, seed=a.seed, n_events=n_exec,
                                    oversample=oversample, keep_primaries=a.keep_primaries,
                                    correlated=a.correlated,
                                    correlated_block=a.correlated_block)
@@ -369,12 +383,12 @@ def check_decay_level(a):
 
 def iss_commit():
     """The iSS checkout the build uses (best effort; '' if git cannot tell)."""
-    return hz.iss_commit(rp.XSCAPE)
+    return hz.iss_commit(XSCAPE)
 
 
 def iss_decay_attrs(core, eos, xml_root):
     """Hadron-file attributes saying which hadron list iSS sampled and how it decayed it."""
-    return hz.iss_decay_attrs(core, eos, xml_root, rp.XSCAPE)
+    return hz.iss_decay_attrs(core, eos, xml_root, XSCAPE)
 
 
 def seed_scheme_of(path):
@@ -595,9 +609,9 @@ def _terminate(signum, frame):
     raise SystemExit(128 + signum)
 
 
-def main(argv=None):
+def main(argv=None, config_dir=None):
     signal.signal(signal.SIGTERM, _terminate)
-    a = parse_args(argv)
+    a = parse_args(argv, config_dir)
     tags = [t.strip() for t in a.tags.split(",") if t.strip()]
     bad = set(tags) - set(TAGS)
     if bad:
@@ -828,7 +842,7 @@ def main(argv=None):
     job_xml = os.path.join(workdir, "hadronize_job.xml")
     xml_text = write_job_xml(a, job_xml, n_exec, oversample, ecm)
     main_xml = os.path.join(workdir, "jetscape_main.xml")
-    rp._absolute_parent_paths(a.main_xml, main_xml, a.build)
+    _absolute_parent_paths(a.main_xml, main_xml, a.build)
     cwd = os.getcwd()
     os.chdir(workdir)
     print(f"hadronize.py: {a.particlize}\n  {len(events)} event(s), tags {', '.join(tags) or '-'}"
@@ -1017,7 +1031,8 @@ def diagnose_colored(a, pf, events, out_dir, stem):
     for e in events:
         st = colour_stats(pf.partons(e))
         st["event"] = int(e)
-        cmd = [sys.executable, os.path.abspath(__file__), a.particlize, "--colored-event",
+        cmd = [sys.executable, "-c", f"import sys; sys.path.insert(0, {_PYTHON_DIR!r}); "
+               "import jetscape.hadronize as m; sys.exit(m.main())", a.particlize, "--colored-event",
                str(e), "--build", a.build, "--main-xml", a.main_xml,
                "--hadronize-xml", a.hadronize_xml, "--out-dir", out_dir, "--force",
                "--workdir", os.path.join(out_dir, "work_hadronize", f"{stem}_colored_{e}")]

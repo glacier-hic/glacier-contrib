@@ -1,6 +1,6 @@
-#!/usr/bin/env python3
 """
-example/prod_AuAu_0_10_jet/run_h5toROOT.py
+jetscape.h5_to_root (until GLACIER step 4(b) example/prod_AuAu_0_10_jet/run_h5toROOT.py, which
+stays as a thin script with the same options)
 
 Convert a hadronized campaign to ROOT: every production file's hadron files (hadronize.py /
 run_hadronize.py) and the event information of its particlize file go into one ROOT file,
@@ -84,9 +84,6 @@ import time
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "root_export"))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "python"))
 
 TAGS = ("bulk_jet", "bulk_bg", "jet_frag", "extra_frag")
 #: the tags converted by default; extra_frag is added when an input has extra hard
@@ -457,7 +454,7 @@ def settings_of(a, writer):
 
 def decay_levels(stem, tags, decay_to):
     """{tag: the level load_columns applies (None: as stored)} for one production file."""
-    import hadrons_to_root as h2r
+    from jetscape import root_out as h2r
 
     return {t: h2r.export_level(f"{stem}_hadrons_{t}.h5", decay_to) for t in tags}
 
@@ -466,7 +463,7 @@ def convert_stem(stem, out, settings):
     """Write ``out`` for one production file. -> summary dict."""
     import uproot
 
-    import hadrons_to_root as h2r
+    from jetscape import root_out as h2r
 
     t0 = time.time()
     tmp = out + ".part"
@@ -615,7 +612,7 @@ def main(argv=None):
     a = parse_args(argv)
     if a.out_dir:
         a.out_dir = os.path.abspath(a.out_dir)
-    import hadrons_to_root as h2r
+    from jetscape import root_out as h2r
 
     writer = a.writer
     if writer == "auto":

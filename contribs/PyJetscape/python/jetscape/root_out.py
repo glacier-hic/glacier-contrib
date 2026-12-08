@@ -1,6 +1,6 @@
-#!/usr/bin/env python3
 """
-example/prod_AuAu_0_10_jet/root_export/hadrons_to_root.py
+jetscape.root_out (until GLACIER step 4(b) example/prod_AuAu_0_10_jet/root_export/hadrons_to_root.py,
+which stays as a thin script with the same options)
 
 One hadron file of hadronize.py (``<stem>_hadrons_<tag>.h5``) -> a ROOT file, for analyses in
 ROOT.  Prototype of the converter compared in bench_formats.py (see README.md here).
@@ -43,8 +43,7 @@ import time
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "python"))
+HERE = os.path.dirname(os.path.abspath(__file__))     # this package: root_writers.h
 
 #: TTree / RNTuple fields per hadron, in root_writers.h's order
 P_FIELDS = ("E", "px", "py", "pz")
