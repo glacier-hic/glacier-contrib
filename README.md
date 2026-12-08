@@ -110,8 +110,12 @@ VER=1.9
 uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v$VER/pyjetscape-$VER-py3-none-any.whl"
 ```
 
-The container is an analysis environment too, without `--gpus`. Details:
-[Analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/#without-a-checkout-the-pyjetscape-wheel).
+The container and the Mac wheel are analysis environments too (the container without
+`--gpus`): clone js-analysis there as well, into the folder you mount at `/work`
+(`work/js-analysis`) or next to the wheel's examples (`~/xscape/js-analysis`), and run the
+analyses from the clone. Details:
+[Analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/#without-a-checkout-the-pyjetscape-wheel),
+[the two folders](https://jhputschke.github.io/js-contrib/install/#two-folders-of-yours-the-examples-and-the-analyses).
 
 The venv's options: FastHydro (`--with-fasthydro`), PyROOT from a conda environment with ROOT
 (`--system-site-packages`, or the single conda environment `environment.yml`), Google Cloud
@@ -120,19 +124,30 @@ MUSIC's hotQCD EoS table: [js-analysis `env/README.md`](https://github.com/jhput
 Reading the files, FastJet, ROOT and the notebooks: [`docs/README_analysis.md`](docs/README_analysis.md);
 for O+O, [`docs/README_OO.md`](docs/README_OO.md).
 
-**Source build** (full development): the `js_fno` conda environment with the C++ build tools,
-then X-SCAPE (branch `contrib`) with js-contrib built from source:
+**Source build** (full development): X-SCAPE (branch `contrib`) with js-contrib inside its
+tree, the `js_fno` conda environment (made by js-contrib's scripts, which also install its
+`jetscape` package editable), the external packages, and the build in `build_gpu`, where the
+drivers and `jetscape.paths` look:
 
 ```bash
+git clone -b contrib https://github.com/JETSCAPE/X-SCAPE.git
+cd X-SCAPE/external_packages
+./get_js_contrib.sh                                           # into external_packages/js-contrib
+cd js-contrib
 bash utils/conda_install/test_js_fno_build_env.sh             # dry run: every package reachable?
-bash utils/conda_install/install_js_fno_build_minimal.sh none  # macOS Apple Silicon; Linux: no argument (CUDA auto-detected)
+bash utils/conda_install/install_js_fno_build_minimal.sh      # Linux (CUDA detected); macOS: add `none`
 conda activate js_fno
+cd ..                                                         # external_packages
+./get_music4gpu.sh && ./get_iSS.sh && ./get_3dglauber.sh && ./get_lbtTab.sh
+cd ..                                                         # X-SCAPE
+cmake -S . -B build_gpu -DCMAKE_BUILD_TYPE=Release -DUSE_MUSIC=ON -DUSE_CUDA=ON -DUSE_ISS=ON \
+  -DUSE_3DGlauber=ON -DUSE_JS_CONTRIB=ON -DUSE_JS_PYJETSCAPE=ON  # macOS: -DUSE_METAL=ON instead of CUDA
+cmake --build build_gpu -j"$(nproc)"                          # macOS: -j"$(sysctl -n hw.ncpu)"
+python -c "import jetscape as js; print(js.HAS_CORE, js.pyjetscape_core.MUSIC_BACKEND)"   # True music4gpu-...
 ```
 
-Then get X-SCAPE (branch `contrib`) and its external packages (`external_packages/get_*.sh`,
-js-contrib included: [PyJetscape README, Path A](contribs/PyJetscape/README.md#path-a--via-x-scape-cmake))
-and build it with the contribs you need, on a Mac with `-DUSE_METAL=ON` for MUSIC on the GPU
-([`contribs/README.md`](contribs/README.md), step 3).
+Every step with its options (CUDA versions, CPU only, the pinned environment):
+[Source build](https://jhputschke.github.io/js-contrib/install/source/).
 On Linux with an NVIDIA GPU, the dev container `jhputschke/xscape-fno4d-dev` holds the same
 build environment ([`utils/BuildContainerDev.md`](utils/BuildContainerDev.md)). On Linux
 `aarch64` machines without one (AWS Graviton, ARM servers) the conda environment is the way:
