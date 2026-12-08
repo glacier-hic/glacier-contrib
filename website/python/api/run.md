@@ -84,3 +84,11 @@ class ToySplitV2(core.JetEnergyLoss):
 ::: jetscape.paths
 
 ::: jetscape.copy_examples
+
+## The campaign runner
+
+What the productions' `run_jobs.sh` run (from js-contrib v1.9; also the command
+`xscape-run-jobs`), and `run_commands` for launchers of your own: P commands at a time, a CUDA
+MPS daemon, a staggered start and Ctrl-C handled as in `run_jobs.sh`.
+
+::: jetscape.jobs

@@ -48,6 +48,10 @@
 #                        look shorter than they are; use the makespan for events/h.
 #                        Au+Au default 12; 0 turns it off.
 #
+# --dry-run (before NJOBS): check the arguments and print the commands it would run (the LBT
+#                        cache job, one container per GPU), then stop: nothing is created,
+#                        checked in the image or started; docker is not needed.
+#
 # Disk guard (before NJOBS):
 #   --min-free SIZE      stop the campaign (both containers) when OUTBASE's disk has less free than
 #                        SIZE, checked every minute; also refuse to start below it (default 50G;
@@ -84,7 +88,7 @@ case $PROD in
   *)    echo "PROD must be auau or oo, got '$PROD'" >&2; exit 2 ;;
 esac
 export MUSIC_CUDA_SYNC=${MUSIC_CUDA_SYNC:-block}
-REMOTE=; upargs=(); MINFREE=50G; LBTCACHE=$DEF_LBT; STAGGER=$DEF_STAGGER
+REMOTE=; upargs=(); MINFREE=50G; LBTCACHE=$DEF_LBT; STAGGER=$DEF_STAGGER; DRY=0
 while [ $# -gt 0 ]; do
   case $1 in
     --upload)       [ $# -ge 2 ] || usage; REMOTE=$2; shift 2 ;;
@@ -93,6 +97,7 @@ while [ $# -gt 0 ]; do
     --min-free)     [ $# -ge 2 ] || usage; MINFREE=$2; shift 2 ;;
     --lbt-cache)    [ $# -ge 2 ] || usage; LBTCACHE=$2; shift 2 ;;
     --stagger)      [ $# -ge 2 ] || usage; STAGGER=$2; shift 2 ;;
+    --dry-run)      DRY=1; shift ;;
     -h|--help)      usage ;;
     --*)            echo "unknown option $1 (launcher options go before NJOBS)" >&2; usage ;;
     *)              break ;;
@@ -125,7 +130,7 @@ case $OUTBASE in
      case $OUTBASE in /|/opt|/opt/*|/usr|/usr/*|/bin*|/lib*|/etc*|/tmp|/proc*|/sys*|/dev*)
        echo "OUTBASE $OUTBASE would hide a directory of the image; choose e.g. /data/..." >&2
        exit 2 ;; esac
-     mkdir -p "$OUTBASE" && [ -w "$OUTBASE" ] ||
+     [ "$DRY" = 1 ] || { mkdir -p "$OUTBASE" && [ -w "$OUTBASE" ]; } ||
        { echo "OUTBASE $OUTBASE: cannot create or write it" >&2; exit 1; }
      mounts+=(-v "$OUTBASE:$OUTBASE") ;;
 esac
@@ -145,22 +150,29 @@ if [ -n "$LBTCACHE" ]; then
             case " ${mounts[*]} " in *" $d:$d "*) ;; *) mounts+=(-v "$d:$d") ;; esac ;;
        esac ;;
   esac
-  mkdir -p "$(dirname "$LBT_H")" && [ -w "$(dirname "$LBT_H")" ] ||
+  [ "$DRY" = 1 ] || { mkdir -p "$(dirname "$LBT_H")" && [ -w "$(dirname "$LBT_H")" ]; } ||
     { echo "--lbt-cache: cannot create or write $(dirname "$LBT_H")" >&2; exit 1; }
 fi
-case $OUTBASE in /work|/work/*) HOST_OUTBASE=$WORKDIR${OUTBASE#/work}; mkdir -p "$HOST_OUTBASE" ;; esac
+case $OUTBASE in /work|/work/*) HOST_OUTBASE=$WORKDIR${OUTBASE#/work}
+                                [ "$DRY" = 1 ] || mkdir -p "$HOST_OUTBASE" ;; esac
 
 to_bytes() { numfmt --from=si "$(echo "${1%[bB]}" | tr a-z A-Z)" 2>/dev/null; }
 free_bytes() { df -B1 --output=avail "$HOST_OUTBASE" | tail -1 | tr -d ' '; }
 MINFREE_B=$(to_bytes "$MINFREE") || { echo "--min-free: not a size: $MINFREE (e.g. 50G, 1T, 0)" >&2; exit 2; }
-if [ "$MINFREE_B" -gt 0 ] && [ "$(free_bytes)" -lt "$MINFREE_B" ]; then
+# --dry-run: the commands, nothing else (the checks below need the disk, the login, the image)
+show() { printf '%q ' "$@"; echo; }
+if [ "$DRY" = 1 ]; then
+  echo "dry run: nothing is created or started"
+  [ -n "$REMOTE" ] && echo "upload: $HERE/upload_follow.py $HOST_OUTBASE $REMOTE --follow ${upargs[*]:-}"
+fi
+if [ "$DRY" = 0 ] && [ "$MINFREE_B" -gt 0 ] && [ "$(free_bytes)" -lt "$MINFREE_B" ]; then
   echo "only $(numfmt --to=si "$(free_bytes)") free on $HOST_OUTBASE, below --min-free $MINFREE: not starting" >&2
   exit 1
 fi
-rm -f "$HOST_OUTBASE/.stopped_low_disk"
+[ "$DRY" = 1 ] || rm -f "$HOST_OUTBASE/.stopped_low_disk"
 
 UPID=; GPID=
-if [ -n "$REMOTE" ]; then              # check the upload can work before starting the campaign
+if [ "$DRY" = 0 ] && [ -n "$REMOTE" ]; then   # check the upload can work before starting the campaign
   "$HERE/remote_transfer/js_osdf.py" status > /dev/null 2>&1 ||
     { echo "--upload: no OSDF login: $HERE/remote_transfer/js_osdf.py login" >&2; exit 1; }
   "$HERE/upload_follow.py" --help > /dev/null 2>&1 ||
@@ -168,18 +180,18 @@ if [ -n "$REMOTE" ]; then              # check the upload can work before starti
   rm -f "$HOST_OUTBASE/.upload_final"
 fi
 
-if [ -n "$PROD_W" ] && ! docker run --rm --entrypoint test "$IMAGE" -f "$PROD_W/$PROD_SCRIPT"; then
+if [ "$DRY" = 0 ] && [ -n "$PROD_W" ] && ! docker run --rm --entrypoint test "$IMAGE" -f "$PROD_W/$PROD_SCRIPT"; then
   echo "$IMAGE has no $PROD_W/$PROD_SCRIPT (needs js-contrib 8765281 or later," \
        "e.g. xscape-prod:cu124-v1.6)" >&2
   exit 1
 fi
-if [ -n "$STAGGER" ] && ! docker run --rm --entrypoint grep "$IMAGE" -q -e '--stagger)' \
+if [ "$DRY" = 0 ] && [ -n "$STAGGER" ] && ! docker run --rm --entrypoint grep "$IMAGE" -q -e '--stagger)' \
        ../prod_AuAu_0_10/run_jobs.sh; then
   echo "--stagger: run_jobs.sh in $IMAGE has no --stagger (needs js-contrib 64e39ba or later);" \
        "for an older image: JOBS_PER_GPU=8 OMP_THREADS=4 ... --lbt-cache none --stagger 0" >&2
   exit 1
 fi
-if [ -n "$TAG_PREFIX" ] && ! docker run --rm --entrypoint grep "$IMAGE" -qF 'TAG_PREFIX:-' \
+if [ "$DRY" = 0 ] && [ -n "$TAG_PREFIX" ] && ! docker run --rm --entrypoint grep "$IMAGE" -qF 'TAG_PREFIX:-' \
        "${PROD_W:-.}/run_jobs.sh"; then
   echo "TAG_PREFIX: run_jobs.sh in $IMAGE replaces it with its own (needs js-contrib of" \
        "2026-10-16 or later, e.g. xscape-prod:cu124-zjet rebuilt then); unset it or use a newer image" >&2
@@ -187,10 +199,15 @@ if [ -n "$TAG_PREFIX" ] && ! docker run --rm --entrypoint grep "$IMAGE" -qF 'TAG
 fi
 if [ -n "$LBT_H" ] && [ ! -s "$LBT_H" ]; then  # make the cache once, before the jobs need it
   echo "LBT table cache $LBT_H not there yet: making it with one 1-event job on GPU0 (~1 min)"
-  docker run --rm --name "xscape_lbtcache_$$" --gpus '"device=0"' --user "$(id -u):$(id -g)" \
-      -e OMP_NUM_THREADS="$OMP" -e LBT_TABLE_CACHE="$LBT_C" "${mounts[@]}" "$IMAGE" \
-      python run_prod_jet.py --events 1 --seed 1 --outdir /tmp/lbt_cache_init \
-      --seed-registry none > "$LBT_H.init.log" 2>&1
+  lbtcmd=(docker run --rm --name "xscape_lbtcache_$$" --gpus '"device=0"' --user "$(id -u):$(id -g)"
+      -e OMP_NUM_THREADS="$OMP" -e LBT_TABLE_CACHE="$LBT_C" "${mounts[@]}" "$IMAGE"
+      python run_prod_jet.py --events 1 --seed 1 --outdir /tmp/lbt_cache_init
+      --seed-registry none)
+fi
+if [ "$DRY" = 1 ] && [ -n "$LBT_H" ] && [ ! -s "$LBT_H" ]; then
+  show "${lbtcmd[@]}"
+elif [ -n "$LBT_H" ] && [ ! -s "$LBT_H" ]; then
+  "${lbtcmd[@]}" > "$LBT_H.init.log" 2>&1
   if ! grep -q "LBT: wrote the table cache" "$LBT_H.init.log" || [ ! -s "$LBT_H" ]; then
     echo "--lbt-cache: the cache was not written (an image without LBT_TABLE_CACHE?);" \
          "see $LBT_H.init.log; --lbt-cache none runs without it" >&2
@@ -216,13 +233,18 @@ trap stop INT TERM
 for g in 0 1; do
   n=$(( g == 0 ? N0 : N1 )); [ "$n" -gt 0 ] || continue
   s=$(( SEED0 == 0 ? 0 : SEED0 + g * N0 ))
-  cids+=("$(docker run -d --name "xscape_gpu${g}_$$" --gpus "\"device=$g\"" \
-      --user "$(id -u):$(id -g)" -e OMP_NUM_THREADS="$OMP" -e OMP_WAIT_POLICY=passive \
-      -e MUSIC_CUDA_SYNC ${jobenv[@]+"${jobenv[@]}"} "${mounts[@]}" "$IMAGE" \
-      ./run_jobs.sh -j "$J" --mps ${rjopts[@]+"${rjopts[@]}"} "$n" "$EVENTS" "$s" "$OUTBASE/gpu$g" "$@")") || exit 1
+  cmd=(docker run -d --name "xscape_gpu${g}_$$" --gpus "\"device=$g\""
+      --user "$(id -u):$(id -g)" -e OMP_NUM_THREADS="$OMP" -e OMP_WAIT_POLICY=passive
+      -e MUSIC_CUDA_SYNC ${jobenv[@]+"${jobenv[@]}"} "${mounts[@]}" "$IMAGE"
+      ./run_jobs.sh -j "$J" --mps ${rjopts[@]+"${rjopts[@]}"} "$n" "$EVENTS" "$s" "$OUTBASE/gpu$g" "$@")
+  if [ "$DRY" = 1 ]; then
+    echo "GPU$g: $n jobs x $EVENTS events (MUSIC_CUDA_SYNC=$MUSIC_CUDA_SYNC):"; show "${cmd[@]}"; continue
+  fi
+  cids+=("$("${cmd[@]}")") || exit 1
   echo "GPU$g: $n jobs x $EVENTS events, container ${cids[-1]:0:12}," \
        "log: docker logs -f xscape_gpu${g}_$$"
 done
+[ "$DRY" = 0 ] || exit 0
 if [ "$MINFREE_B" -gt 0 ]; then          # the disk guard
   (
     while sleep "${GUARD_INTERVAL:-60}"; do
