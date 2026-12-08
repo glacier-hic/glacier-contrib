@@ -1,14 +1,12 @@
-#!/usr/bin/env python3
 """
-smooth_cf.py -- the wake's hadron spectra without sampling noise: a smooth Cooper-Frye integral
-over each event's jet-leg freeze-out surface minus its background's, from the particlize files
-of make_gun_data.sh (or make_data.sh).
+jetscape.cooper_frye -- hadron spectra without sampling noise: a smooth Cooper-Frye integral over a
+freeze-out surface (until GLACIER step 4(c) example/liquefier_frame_test/smooth_cf.py, which keeps
+its command line for the frame study and imports this module; the 2+1D wake's
+prod_AuAu_0_10_jet/wake_2d_smooth.py uses it too).
 
-    python smooth_cf.py DATA [-o DATA/smooth_cf.npz] [--workers N]
-
-Per frame directory of DATA, per event, per species (direct pi+, K+, p): dN/(dy pT dpT) on
-PT_GRID within |y - y_c| < Y_HALF, y_c the event's gun rapidity (0 for events without a gun),
-jet surface minus background surface.  Written: f/spec (events, species, pT) and the grids.
+spectra(cells, yc): per species (direct pi+, K+, p), dN/(dy pT dpT) on PT_GRID within
+|y - y_c| < y_half (default Y_HALF) of one surface's cells within |eta - y_c| < eta_cut (default
+ETA_CUT).
 
 The integrand is iSS's (emissionfunction.cpp, the surface fields as iSS receives them from
 X-SCAPE: particlize_h5.SURFACE_COLUMNS):
@@ -22,11 +20,6 @@ direct (thermal) hadrons only (no resonance decays), mu = 0.  Units: dN/(dy pT d
 [GeV^-2], the surface's da [fm^3] converted with hbar c.
 """
 from __future__ import annotations
-
-import argparse
-import os
-import sys
-import time
 
 import numpy as np
 
@@ -47,8 +40,11 @@ def _cuda():
         return False
 
 
-def spectra(cells, yc, chunk=None, backend="auto"):
-    """(species, pT) dN/(dy pT dpT) averaged over |y - yc| < Y_HALF, one surface (N, 32).
+def spectra(cells, yc, chunk=None, backend="auto", y_half=None, eta_cut=None, ny=None,
+            pt_grid=None):
+    """(species, pT) dN/(dy pT dpT) averaged over |y - yc| < y_half (default Y_HALF), one surface
+    (N, 32), its cells within |eta - yc| < eta_cut (default ETA_CUT); ny Gauss-Legendre points
+    in y (default NY), pt_grid the pT values (default PT_GRID).
 
     With pt = mT cosh(y - eta), pz = mT sinh(y - eta) the integrand per cell is
         tau exp(a - mT c) [mT g0 I0e(a) + pT g1 I1e(a)],   a = pT u_perp / T,
@@ -59,13 +55,17 @@ def spectra(cells, yc, chunk=None, backend="auto"):
     agree with each other and with the loop before (Bessels per species and y) to ~1e-12 in
     the wake (jet - background).  A 1e6-cell surface: ~0.5-1 s with torch on a GB10, ~4.5 s
     with numpy, ~30 s before."""
+    y_half = Y_HALF if y_half is None else y_half
+    eta_cut = ETA_CUT if eta_cut is None else eta_cut
+    ny = NY if ny is None else ny
+    pt_grid = PT_GRID if pt_grid is None else pt_grid
     c = {k: cells[:, i].astype(np.float64) for i, k in enumerate(COLS)}
-    keep = (np.abs(c["eta"] - yc) < ETA_CUT) & (c["T"] > 0)
+    keep = (np.abs(c["eta"] - yc) < eta_cut) & (c["T"] > 0)
     c = {k: v[keep] for k, v in c.items()}
     if backend == "auto":
         backend = "torch" if _cuda() else "numpy"
-    xg, wg = np.polynomial.legendre.leggauss(NY)
-    ys = yc + Y_HALF * xg
+    xg, wg = np.polynomial.legendre.leggauss(ny)
+    ys = yc + y_half * xg
     wy = wg / 2.0                                       # average over the window
     if backend == "torch":
         import torch
@@ -83,9 +83,9 @@ def spectra(cells, yc, chunk=None, backend="auto"):
         def arr(v):
             return np.asarray(v, dtype=np.float64)
         chunk = chunk or 200_000
-    pT = arr(PT_GRID)
-    mTs = [arr(np.sqrt(PT_GRID ** 2 + m * m)) for _, m, _ in SPECIES]
-    out = np.zeros((len(SPECIES), len(PT_GRID)))
+    pT = arr(pt_grid)
+    mTs = [arr(np.sqrt(pt_grid ** 2 + m * m)) for _, m, _ in SPECIES]
+    out = np.zeros((len(SPECIES), len(pt_grid)))
     n = len(c["tau"])
     for s0 in range(0, n, chunk):
         sl = slice(s0, s0 + chunk)
@@ -110,68 +110,3 @@ def spectra(cells, yc, chunk=None, backend="auto"):
             v = acc[js].cpu().numpy() if backend == "torch" else acc[js]
             out[js] += g / (2 * np.pi) ** 2 * v / HBARC ** 3   # 2 pi from phi, (2 pi)^3
     return out
-
-
-def _job(args):
-    path, group, lo, hi, yc = args
-    import h5py
-    import hdf5plugin  # noqa: F401
-    with h5py.File(path, "r") as f:
-        cells = f[f"surface/{group}/cells"][lo:hi]
-    return args, spectra(cells, yc)
-
-
-def main(argv=None):
-    import multiprocessing as mp
-    import h5py
-    import hdf5plugin  # noqa: F401
-    p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("data")
-    p.add_argument("-o", "--out", default=None)
-    p.add_argument("--frames", nargs="+", default=["lab", "bjorken", "fluid"])
-    p.add_argument("--workers", type=int, default=12)
-    p.add_argument("--events", type=int, default=None, help="only the first N events (tests)")
-    a = p.parse_args(argv)
-    out_path = a.out or os.path.join(a.data, "smooth_cf.npz")
-    jobs, meta = [], {}
-    for fr in a.frames:
-        d = os.path.join(a.data, fr)
-        path = os.path.join(d, next(n for n in os.listdir(d) if n.endswith("_particlize.h5")))
-        with h5py.File(path, "r") as f:
-            off = f["surface/jet/offsets"][:]
-            boff = f["surface/bg/offsets"][:]
-            nev = len(off) - 1 if a.events is None else min(a.events, len(off) - 1)
-            ev = f["events"]
-            yc = ev["gun_y"][:nev] if "gun_y" in ev else np.zeros(nev)
-            unit = ev["bg_unit"][:nev] if "bg_unit" in ev else np.zeros(nev, int)
-        meta[fr] = (nev, yc, unit)
-        for i in range(nev):
-            jobs.append((path, "jet", int(off[i]), int(off[i + 1]), float(yc[i]), fr, "jet", i))
-        for u in np.unique(unit):
-            for y in np.unique(yc[unit == u]):
-                jobs.append((path, "bg", int(boff[u]), int(boff[u + 1]), float(y), fr, "bg",
-                             (int(u), float(y))))
-    t0 = time.time()
-    res = {}
-    with mp.get_context("spawn").Pool(a.workers) as pool:
-        keyed = {x[:5]: x[5:] for x in jobs}            # the surface -> (frame, leg, key)
-        it = pool.imap_unordered(_job, list(keyed))
-        for n, (args, spec) in enumerate(it, 1):
-            res[keyed[args]] = spec
-            if n % 10 == 0 or n == len(jobs):
-                print(f"  {n}/{len(jobs)} surfaces, {time.time() - t0:.0f} s", flush=True)
-    S = {}
-    for fr in a.frames:
-        nev, yc, unit = meta[fr]
-        jet = np.array([res[(fr, "jet", i)] for i in range(nev)])
-        bg = np.array([res[(fr, "bg", (int(unit[i]), float(yc[i])))] for i in range(nev)])
-        S[f"{fr}/spec"] = jet - bg
-        S[f"{fr}/bg"] = bg
-    np.savez_compressed(out_path, **S, pt=PT_GRID, species=np.array([s[0] for s in SPECIES]),
-                        y_half=Y_HALF, y_center=meta[a.frames[0]][1])
-    print(f"-> {out_path} ({time.time() - t0:.0f} s)")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
