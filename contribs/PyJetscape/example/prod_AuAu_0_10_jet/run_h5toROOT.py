@@ -8,7 +8,10 @@ this script keeps its path, its options and its names (`python run_h5toROOT.py -
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "python"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+# root_export/ on sys.path as before (`import hadrons_to_root` after importing this script)
+sys.path.insert(0, os.path.join(HERE, "root_export"))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "python"))
 from jetscape import h5_to_root as _impl  # noqa: E402
 
 globals().update({k: v for k, v in vars(_impl).items() if not k.startswith("__")})

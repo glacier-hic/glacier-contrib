@@ -60,7 +60,7 @@ def campaign(tmp_path):
 def _writers():
     out = ["uproot"]
     try:
-        import hadrons_to_root as h2r
+        from jetscape import root_out as h2r     # root_export/hadrons_to_root.py's code
         if h2r.have_pyroot():
             out.append("root")
     except ImportError:
