@@ -1,7 +1,7 @@
 """jetscape.prod.hard -- the hard process of the production drivers: PythiaGun's pTHat windows
 (parse, check, open, the final cross sections), the parton rapidity cut, the triggers (Z, photon),
-the particle guns (single, dijet), and the checks a hard-process job's options pass.  Until GLACIER
-step 4(c) in example/prod_AuAu_0_10_jet/run_prod_jet.py (check_hard_job_args:
+the particle guns (single, dijet), and the checks a hard-process job's options pass.  Until js-contrib
+v1.9 in example/prod_AuAu_0_10_jet/run_prod_jet.py (check_hard_job_args:
 run_prod_vacuum.py's check_args)."""
 
 from __future__ import annotations

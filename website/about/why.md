@@ -73,7 +73,8 @@ and the `jetscape` package adds a "Pythonic" layer on top. With it you can build
 task list from Python, read the hydro, surfaces, partons and hadrons as numpy arrays, and write
 your own modules in Python (a hard process, energy loss, hadronization, an afterburner, a
 writer) without recompiling anything. The production drivers themselves are Python scripts
-built on it. See [Python](../python/index.md).
+built on it; their shared code (`jetscape.prod`) and the campaign runner (`jetscape.jobs`,
+behind `run_jobs.sh`) are part of the package. See [Python](../python/index.md).
 
 ### 5. Portable ways to run
 
@@ -81,7 +82,7 @@ built on it. See [Python](../python/index.md).
 |---|---|---|
 | Production container `jhputschke/xscape-prod` | productions, your own scripts and Python modules, analysis | Linux with an NVIDIA GPU (Docker), HPC clusters (Apptainer) |
 | xscape wheel ([jhputschke/xscape-macos](https://github.com/jhputschke/xscape-macos)) | the same, natively with the Mac's GPU | Apple Silicon Macs, macOS 26 or later |
-| Analysis environment (a Python venv) | reading and analysing production files | any computer with Python 3.10 or later; no GPU, no X-SCAPE build |
+| Analysis environment (a Python venv, made from a clone of [js-analysis](https://github.com/jhputschke/js-analysis)) | reading and analysing production files; the analyses of js-analysis | any computer with Python 3.10 or later; no GPU, no X-SCAPE build |
 | Source build (conda) | changing the C++ code, the bindings or the Python package | Mac (Metal), Linux |
 
 The container and the wheel come precompiled. Which one to choose:
@@ -138,7 +139,7 @@ flowchart TB
   H5 -->|"CPU stage"| HADR[("hadron files")]
   H5 --> OSDF[("OSDF<br/>osdf:///fno4hic")]
   HADR --> OSDF
-  OSDF --> ANA["analysis<br/>numpy · FastJet · ROOT"]
+  OSDF --> ANA["js-analysis<br/>numpy · FastJet · ROOT"]
   H5 --> TRAIN["FNO training"]
   OSDF --> TRAIN
 ```

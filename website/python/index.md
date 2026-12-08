@@ -92,13 +92,17 @@ from jetscape import pyjetscape_core as core  # the bound C++ classes: core.JetE
     [Source build (conda)](../install/source.md).
 
 With only the [analysis environment](../install/analysis-env.md) (no X-SCAPE build) you can read
-and analyse every production file, but not run events.
+and analyse every production file, but not run events. The physics analyses themselves are not
+part of the package: they are in [js-analysis](https://github.com/jhputschke/js-analysis), which
+you clone in any of these setups ([Choose your setup](../install/index.md)); the building blocks
+they share are in the `jetscape` package ([Writing an analysis](../analysis/writing.md)).
 
 ## A first event from Python
 
 This runs one O+O event through the whole chain (3D MC-Glauber, Pythia with initial-state
-radiation, MUSIC, Matter, hadronization) with the user XML of the Pythonic example,
-`pythonic/oo_workflow.xml` in the copied examples, and prints what the jet left behind:
+radiation, MUSIC, Matter, hadronization) with the user XML of the Pythonic example and prints
+what the jet left behind. Save it as `first.py` in `pythonic/` of your examples, next to
+`oo_workflow.xml`:
 
 ```python
 import numpy as np
@@ -114,8 +118,30 @@ with js.JobDir("out_first", "oo_workflow.xml") as job:          # a private work
                   f"{len(jet)} jet hadrons")
 ```
 
-On an M3 Max (Metal) this takes about 16 s and prints a line like
-`event 0: 17 final partons, leading parton pT 9.2 GeV, 116 jet hadrons`.
+Run it there:
+
+=== "Container"
+
+    ```bash
+    docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" \
+      -w /work/examples/pythonic jhputschke/xscape-prod:cu126 python first.py
+    ```
+
+=== "Mac (xscape wheel)"
+
+    ```bash
+    cd ~/xscape/examples/pythonic && python first.py
+    ```
+
+=== "Source build"
+
+    ```bash
+    cd X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/pythonic && python first.py
+    ```
+
+On a GB10 (v1.9, CUDA) it took a few seconds and printed
+`event 0: 8 final partons, leading parton pT 19.8 GeV, 87 jet hadrons`; another GPU gives
+slightly different numbers.
 
 - `js.JobDir(out_dir, user_xml)` copies the XML to `out_dir/`, points its relative paths at the
   X-SCAPE build, and runs inside `out_dir/work/<name>`, because MUSIC, 3dMCGlauber and iSS read

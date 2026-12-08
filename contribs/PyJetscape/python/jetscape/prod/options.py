@@ -1,7 +1,7 @@
 """jetscape.prod.options -- the production drivers' shared command-line options, their checks
 and how they reach the job XML: the HDF5 output, the energy loss's threads and start, MUSIC's
-active region and hydro fixes, the strings on the GPU, the environment check.  Until GLACIER
-step 4(c) in example/prod_AuAu_0_10/run_prod.py, which the drivers loaded by its path."""
+active region and hydro fixes, the strings on the GPU, the environment check.  Until js-contrib
+v1.9 in example/prod_AuAu_0_10/run_prod.py, which the drivers loaded by its path."""
 
 from __future__ import annotations
 

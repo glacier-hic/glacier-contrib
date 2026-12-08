@@ -342,6 +342,17 @@ example: [Writing an analysis](../../analysis/writing.md).
 
 ## Surfaces without sampling
 
+A smooth Cooper–Frye integral over a stored freeze-out surface, without sampling noise, and the
+surface's volume and flow summaries (in the package from js-contrib v1.9; `wake_2d_smooth.py`,
+`music_cpu_gpu_hadrons.py` and the validation studies use them).
+
 ::: jetscape.cooper_frye
 
 ::: jetscape.surface_summary
+
+## The 2+1D wake's η response
+
+The moment legs' weights and the rebuilt η<sub>s</sub> distribution of the wake on a 2+1D medium
+([The wake in 2+1D](../../analysis/wake-2d.md)).
+
+::: jetscape.wake2d

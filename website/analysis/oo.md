@@ -356,7 +356,8 @@ With the default outputs:
   container or an X-SCAPE build:
 
 ```bash
-contribs/PyJetscape/example/prod_AuAu_0_10_jet/run_hadronize.py /work/OO_c1 -j 8 --tags bulk_bg --oversample 100
+EX=$(python -c 'from jetscape import paths; print(paths.examples_dir())')   # js-contrib's examples, in any setup
+python $EX/prod_AuAu_0_10_jet/run_hadronize.py /work/OO_c1 -j 8 --tags bulk_bg --oversample 100
 ```
 
 `hadronize.py` refuses `jet_frag` on these files: the O+O jet hadrons are made in the job.
@@ -371,7 +372,8 @@ record next to it:
 import glob, subprocess, sys
 import h5py, hdf5plugin, numpy as np, uproot
 
-CONV = "contribs/PyJetscape/example/prod_AuAu_0_10_jet/root_export/hadrons_to_root.py"
+from jetscape import paths
+CONV = str(paths.examples_dir() / "prod_AuAu_0_10_jet/root_export/hadrons_to_root.py")
 for jf in sorted(glob.glob("/path/to/OO_c1/**/*_hadrons_jet_frag.h5", recursive=True)):
     stem = jf[: -len("_hadrons_jet_frag.h5")]
     for tag in ("bulk_bg", "jet_frag"):                     # one ntuple per tag, one entry per sample

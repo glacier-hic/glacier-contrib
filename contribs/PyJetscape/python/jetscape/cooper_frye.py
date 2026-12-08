@@ -1,6 +1,6 @@
 """
 jetscape.cooper_frye -- hadron spectra without sampling noise: a smooth Cooper-Frye integral over a
-freeze-out surface (until GLACIER step 4(c) example/liquefier_frame_test/smooth_cf.py, which keeps
+freeze-out surface (until js-contrib v1.9 example/liquefier_frame_test/smooth_cf.py, which keeps
 its command line for the frame study and imports this module; the 2+1D wake's
 prod_AuAu_0_10_jet/wake_2d_smooth.py uses it too).
 

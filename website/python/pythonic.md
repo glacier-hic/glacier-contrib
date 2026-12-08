@@ -14,7 +14,8 @@ output. Where to get it: [Python](index.md#where-you-get-it).
 import fastjet
 import jetscape as js
 
-with js.per_event("jetscape_main.xml", "my_user.xml") as driver:
+with js.JobDir("out_quick", "oo_workflow.xml") as job, \
+     js.per_event(job.main_xml, job.user_xml) as driver:     # a working directory of its own
     for i in driver.events():
         partons = driver.energy_loss_manager.final_parton_array()   # numpy records
         jet = driver.hadronization_manager.hadron_array()          # HadronArray
@@ -25,6 +26,9 @@ with js.per_event("jetscape_main.xml", "my_user.xml") as driver:
         print(i, len(partons), "partons;", jets.pt.tolist())
 ```
 
+Run it in `pythonic/` of your copy of the examples (`xscape-examples`), where
+`oo_workflow.xml` is, as on [Python](index.md#a-first-event-from-python); with v1.9 it prints
+`0 8 partons; [[11.9..., 15.2...]]` and two more events (the jets' pT per sample).
 The complete worked example is
 [`example/pythonic/oo_workflow.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_workflow.ipynb):
 three O+O events through the whole chain, the hadrons written to files and read back, spectra

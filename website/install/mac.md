@@ -384,10 +384,10 @@ package, not X-SCAPE: see [the analysis environment](analysis-env.md#without-a-c
 !!! important "3D visualization is not in the wheel"
     The wheel has neither PyVista nor the [3D visualization](../python/visualization.md)
     scripts (`wake_pyvista.py`, `hydro_jet_particles_pyvista.py`). For movies of the medium,
-    the jet wake and the hadrons, create the [analysis environment](analysis-env.md) from your
-    js-analysis clone, next to this one:
-    `~/xscape/js-analysis/env/setup_analysis_env.sh --python /opt/homebrew/bin/python3` (a
-    Python 3.10 or later; Apple's `python3` is 3.9). Its visualization stack is installed by
+    the jet wake and the hadrons, clone js-contrib (the scripts) and create the
+    [analysis environment](analysis-env.md) next to this one, from your js-analysis clone:
+    `~/xscape/js-analysis/env/setup_analysis_env.sh --js-contrib ~/js-contrib --python /opt/homebrew/bin/python3`
+    (a Python 3.10 or later; Apple's `python3` is 3.9). Its visualization stack is installed by
     default. [How, step by step](../python/visualization.md#requirements).
 
 ## Jupyter and VS Code

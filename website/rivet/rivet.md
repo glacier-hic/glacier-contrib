@@ -31,6 +31,7 @@ user with only the HepMC3 files has. conda-forge has ready-built Rivet packages 
 -c conda-forge rivet` for your platform); Rivet's Docker images work too.
 
 ```bash
+git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # rivet_ana is in js-analysis; Rivet needs nothing else of it
 cd ~/js-analysis/rivet_ana
 rivet-build RivetXSCAPE.so XSCAPE_HEPMC_TEST.cc && export RIVET_ANALYSIS_PATH=$PWD
 rivet -a XSCAPE_HEPMC_TEST auau_pthat7-9.hepmc.gz -o auau_pthat7-9.yoda
@@ -129,8 +130,11 @@ within ΔR < R subtracted from the jet's transverse momentum; every jet spectrum
 (`_raw`).
 
 ```bash
-python ../prod_AuAu_0_10_jet/hadrons_to_hepmc3.py RUN1/a --out hepmc/run1_a/auau.hepmc.gz --no-bulk --centrality 5
-python ../prod_AuAu_0_10_jet/hadrons_to_hepmc3.py PP19 --out hepmc/pp19/pp.hepmc.gz --parton-ymax 1
+# in the environment with jetscape (container, Mac wheel or analysis venv), in ~/js-analysis/rivet_ana:
+EX=$(python -c 'from jetscape import paths; print(paths.examples_dir())')   # js-contrib's examples, in any setup
+python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py RUN1/a --out hepmc/run1_a/auau.hepmc.gz --no-bulk --centrality 5
+python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py PP19 --out hepmc/pp19/pp.hepmc.gz --parton-ymax 1
+# then in the rivet environment (conda activate rivet), in the same folder:
 rivet-build RivetXSCAPEAuAu.so XSCAPE_AUAU_RAA.cc
 for f in hepmc/*/*.hepmc.gz; do rivet -q -a XSCAPE_AUAU_RAA "$f" -o "yoda/$(echo "$f" | tr / _ | sed 's/.hepmc.gz/.yoda/')"; done
 python merge_pthat_windows.py auau.yoda yoda/hepmc_run1_*.yoda

@@ -165,11 +165,12 @@ nuclei and energies.
 | the pT̂ windows | 10–40 GeV | your choice | `--pthat-bins` |
 
 `eCMforHadronization` follows the collision automatically, so the one `hadronize.xml` serves
-every system. From a js-contrib checkout:
+every system. From the folder that holds your copy of the examples (`work/` for the container,
+`~/xscape` on a Mac; in a source tree, `contribs/PyJetscape` with `T=example/config`):
 
 ```bash
 mkdir -p xml
-T=contribs/PyJetscape/example/config
+T=examples/config
 sed -e 's#<projectile>Au</projectile>#<projectile>Pb</projectile>#' \
     -e 's#<target>Au</target>#<target>Pb</target>#' \
     -e 's#<sqrts>200</sqrts>#<sqrts>5020</sqrts>#' \
@@ -305,6 +306,8 @@ utils/prodwizard.py --preset pbpb_zjet --machine slurm_a40 --events 19200 --gpus
 utils/prodwizard.py                        # the interactive wizard: a form, the plan beside it
 ```
 
+With the Mac wheel the command is `xscape-prodwizard` (machine `mac_wheel`).
+
 | presets (`--preset`) | |
 |---|---|
 | `auau_jet` | Au+Au jets, pair + particlize files (the campaign setting) |
@@ -313,7 +316,7 @@ utils/prodwizard.py                        # the interactive wizard: a form, the
 | `oo_hadrons`, `oo_full` | O+O with ISR: hadron files only; or the default outputs |
 | `pbpb_zjet` | Pb+Pb 5.02 TeV 0–30 % Z+jet, hadron files only |
 
-The machines (`--machine`) are `2x3090`, `gb10`, `m3max` and SLURM nodes with one
+The machines (`--machine`) are `2x3090`, `gb10`, `m3max`, `mac_wheel` and SLURM nodes with one
 `slurm_v100`, `slurm_a40`, `slurm_a100` or `slurm_l40s` per array task; further options set
 `--events-per-job`, `--image`, `--first-seed`, `--jobs-per-gpu`, `--omp`, `--upload`,
 `--delete` and `--min-free`. The command-line mode needs only the standard library; the

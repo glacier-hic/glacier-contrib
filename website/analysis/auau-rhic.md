@@ -6,10 +6,11 @@
     and compatible with the STAR and PHENIX data ([details and limits](#why-the-two-stage-xmls-now-use-aa22)). The validation at the LHC (Pb+Pb) still has to
     be done. Model results, not vetted.
 
-    **Requires js-contrib 1.6 or later** (release `v1.6`, its `cu*-v1.6` containers and the
-    xscape 1.6 Mac wheel, or `main`) and X-SCAPE `contrib` with the hadronization fixes. Version 1.5
-    and its container image and Mac wheel do not have the one-stage driver options, the configuration file or the
-    validation folder.
+    **Requires js-contrib 1.9 or later** for the analysis: it is in
+    [js-analysis](https://github.com/jhputschke/js-analysis), which needs the v1.9 readers
+    (release `v1.9`, its `cu*-v1.9` containers, the xscape 1.9 Mac wheel). The one-stage driver
+    options and the configuration file exist from v1.6 on, with X-SCAPE `contrib` and the
+    hadronization fixes; v1.5 and its images do not have them.
 
 !!! warning "Energy-loss start time: `<Eloss><tStart>` decides after v1.6"
     From the release after v1.6 on, the `<Eloss><tStart>` of the user XML is the start of the
@@ -24,9 +25,10 @@
 **Model results, not vetted.** Does X-SCAPE's jet chain, with JETSCAPE's published energy-loss
 settings and nothing tuned, give the measured R<sub>AA</sub> in central Au+Au collisions at 200 GeV on
 our 3D medium? This page shows the chain, how to run it, and its comparison with STAR, PHENIX and
-JETSCAPE's published calculation. Everything is in js-contrib's
+JETSCAPE's published calculation. Everything is in js-analysis's
 [`analysis/AuAu-RHIC`](https://github.com/jhputschke/js-analysis/tree/main/analysis/AuAu-RHIC)
-(README, scripts, the notebook with its figures and the result files).
+(README, scripts, the notebook with its figures and the result files); the driver and its XML
+are js-contrib's.
 
 ## The chain
 
@@ -41,7 +43,7 @@ JETSCAPE's published calculation. Everything is in js-contrib's
 `config/AuAu_JS_tune_AA22_3d.xml` holds all physics settings, so it can be used directly:
 
 ```bash
-cd contribs/PyJetscape/example/prod_AuAu_0_10_jet
+cd prod_AuAu_0_10_jet      # in your copy of the examples (xscape-examples; source build: contribs/PyJetscape/example)
 python run_prod_jet_single.py --events 200 --seed 1 --reuse 20 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
     --parton-ymax 1 --parton-y-mode any --eta-max 1.5 --outdir OUT
@@ -219,7 +221,7 @@ What this comparison does not show:
 
 - the **two-stage chain itself** (the liquefier and the second hydro leg) is not validated with these values;
 - it uses **Colorless as released** (close-pair shift on), not the other jet hadronizations;
-- the energy loss **starts with the hydro at 0.424 fm/c**, where AA22 has τ<sub>0</sub> = 0.6 fm/c (the paper finds
+- the energy loss of run 1 **starts with the hydro at MUSIC's τ<sub>0</sub>, 0.40 fm/c**, where AA22 has τ<sub>0</sub> = 0.6 fm/c (the paper finds
   R<sub>AA</sub> insensitive to it between 0.3 and 0.9 fm/c, which was not checked here);
 - PP19's p+p hadron spectra lie above the measured ones at high p<sub>T</sub> (above).
 

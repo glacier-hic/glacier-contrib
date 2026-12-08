@@ -1,5 +1,5 @@
 """
-jetscape.root_out (until GLACIER step 4(b) example/prod_AuAu_0_10_jet/root_export/hadrons_to_root.py,
+jetscape.root_out (until js-contrib v1.9 example/prod_AuAu_0_10_jet/root_export/hadrons_to_root.py,
 which stays as a thin script with the same options)
 
 One hadron file of hadronize.py (``<stem>_hadrons_<tag>.h5``) -> a ROOT file, for analyses in

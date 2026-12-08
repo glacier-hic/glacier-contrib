@@ -237,10 +237,11 @@ from your clone of it (where it goes in each setup: [Choose your setup](../insta
 The jet and wake observables of the two events, in the clone:
 
 ```bash
-python analysis/wake_hadrons.py OUTDIR -o wake_hadrons.h5     # OUTDIR: /work/out, ~/xscape/prod/out, ...
+python analysis/wake_hadrons.py OUTDIR -o wake_hadrons.h5     # OUTDIR: ~/xscape/prod/out on a Mac, ...
 ```
 
-In the container, run it as in [Production container](../install/container.md#7-the-analyses-js-analysis-and-analysis-without-a-gpu).
+In the container, run it as in [Production container](../install/container.md#7-the-analyses-js-analysis-and-analysis-without-a-gpu),
+with `./prod` mounted at `/data`: OUTDIR is then `/data/out`.
 
 !!! note "A first look at the hydro pair"
     `arr - arr_bg` is the jet's effect on the medium and nothing else: both legs start from the

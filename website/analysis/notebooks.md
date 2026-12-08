@@ -6,6 +6,9 @@
     [note on the analysis section](index.md).
 
 Every notebook sits next to the code or the production it belongs to; this page is the index.
+Those under `analysis/` and `analysis_root/` are in [js-analysis](https://github.com/jhputschke/js-analysis)
+(run them from your clone); those under `prod_*/`, `pythonic/` and the validation studies are
+js-contrib's examples (in the container and the Mac wheel, your `xscape-examples` copy).
 Each one reads its inputs from environment variables (the defaults are in its first code cell),
 so the same notebook runs on the shipped example files, on your own run or on a downloaded
 campaign. Most are committed with their outputs, so they can be read on GitHub before running
@@ -36,8 +39,8 @@ read from the OSDF need nothing extra.
 
 **Environments** in the tables: *venv* = the [analysis environment](../install/analysis-env.md)
 (no X-SCAPE, no ROOT); *venv + ROOT* = the same with ROOT ≥ 6.34 ([ROOT and C++](root.md#1-set-up));
-*X-SCAPE* = an environment that runs X-SCAPE: the [Mac wheel](../install/mac.md) or a
-[source build](../install/source.md).
+*X-SCAPE* = an environment that runs X-SCAPE: the [production container](../install/container.md),
+the [Mac wheel](../install/mac.md) or a [source build](../install/source.md).
 
 ## Reading the files: tutorials
 

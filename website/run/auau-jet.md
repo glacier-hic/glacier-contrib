@@ -37,7 +37,8 @@ are not combinable.
 The driver `run_prod_jet.py` runs one job: one seed, N events. Run these from the production
 folder (in the container: `/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/prod_AuAu_0_10_jet`,
 Docker's start directory; on a Mac: your `xscape-examples` copy), with the output under a
-directory you can write:
+directory you can write (in the container, `--outdir /work/out_val` with your directory mounted
+at `/work`):
 
 ```bash
 # 1. the XML and the grid, checked; the job XML written, no event
@@ -77,7 +78,7 @@ With pT̂ windows, also run the null test with the windows
 ### `run_jobs.sh`
 
 ```text
-./run_jobs.sh [-j P] [--mps] [--stagger S] [--campaign NAME] NJOBS EVENTS_PER_JOB FIRST_SEED [OUTDIR] [run_prod_jet.py options]
+./run_jobs.sh [-j P] [--mps] [--stagger S] [--campaign NAME] [--dry-run] NJOBS EVENTS_PER_JOB FIRST_SEED [OUTDIR] [run_prod_jet.py options]
 ```
 
 | argument | |
@@ -88,6 +89,7 @@ With pT̂ windows, also run the null test with the windows
 | `--campaign NAME` | names the files `AuAu_0_10_jet_NAME_0001.h5`, …; without it, the start time |
 | `OUTDIR` | the output directory: the argument after FIRST_SEED (default `./out`), **not** `--outdir`. One campaign per OUTDIR |
 | after OUTDIR | options for every job, e.g. `--write-particlize both`, `--pthat-bins …` |
+| `--dry-run` | prints every job's command and writes nothing (from v1.9) |
 
 - **Restarting:** run the same command again. Jobs whose `.json` says complete are skipped,
   unfinished ones are redone (in a seed-0 campaign with a new seed). The skip test looks only
@@ -412,7 +414,7 @@ settings (`config/AuAu_JS_tune_AA22_3d.xml`), options, outputs and costs.
 ## After the campaign
 
 - **Watch and check it:** `utils/jobmon.py OUTDIR --watch`, and the deposition check
-  `utils/check_deposition.py OUTDIR`, which flags the rare job whose jets deposited far
+  `utils/check_deposition.py OUTDIR` (Mac wheel: `xscape-jobmon`, `xscape-check-deposition`), which flags the rare job whose jets deposited far
   less than the rest: [Clusters, GPUs and monitoring](clusters.md#monitoring-a-campaign).
 - **Move the files:** `--what h5` (particlize + hadron files) for the analysis,
   `--what pair` for FNO training: [Data on the OSDF](osdf.md).

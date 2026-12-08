@@ -9,9 +9,9 @@ route needs no X-SCAPE: Rivet runs in a conda environment of its own, as for any
 only the HepMC3 files.
 
 !!! warning "Requires js-contrib later than 1.7"
-    The converter `hadrons_to_hepmc3.py`, the decay history and the Rivet examples are in the
-    releases after v1.7 (developed on branch `decay_hist_hepmc3`). Files made by earlier
-    releases convert too, without the decay history of their jets
+    The converter `hadrons_to_hepmc3.py` and the decay history are in js-contrib from v1.8 on;
+    the Rivet analyses are in [js-analysis](https://github.com/jhputschke/js-analysis)'s
+    `rivet_ana`. Files made by earlier releases convert too, without the decay history of their jets
     ([Run](../run/index.md#running-the-productions), the decay-level box).
 
 ```mermaid
@@ -38,15 +38,16 @@ with js-contrib's OSDF tool and start at step 2
 ([Rivet analysis examples](rivet.md#the-validations-hepmc3-files-on-the-osdf)).
 
 ```bash
-# 1. HepMC3 files (in the environment with jetscape and pyhepmc: container or analysis venv)
-cd prod_AuAu_0_10_jet
-python hadrons_to_hepmc3.py OUT/campaign --out ~/hepmc/auau.hepmc.gz -j 8 --centrality 5
+# 1. HepMC3 files (in the environment with jetscape and pyhepmc: container, Mac wheel or analysis venv)
+EX=$(python -c 'from jetscape import paths; print(paths.examples_dir())')   # js-contrib's examples, in any setup
+python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py OUT/campaign --out ~/hepmc/auau.hepmc.gz -j 8 --centrality 5
 
 # 2. Rivet in its own conda environment, once
 conda create -n rivet -c conda-forge --override-channels rivet yoda python=3.12
 conda activate rivet
 
-# 3. An analysis per pT-hat file, then the windows merged
+# 3. An analysis per pT-hat file, then the windows merged (rivet_ana is in js-analysis)
+git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # once, if not there yet
 cd ~/js-analysis/rivet_ana && rivet-build RivetXSCAPE.so XSCAPE_HEPMC_TEST.cc && export RIVET_ANALYSIS_PATH=$PWD
 for f in ~/hepmc/*.hepmc.gz; do
   rivet -q -a XSCAPE_HEPMC_TEST "$f" -o "yoda/$(basename "$f" .hepmc.gz).yoda"

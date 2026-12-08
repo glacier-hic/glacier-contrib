@@ -19,7 +19,7 @@ The Au+Au jet production (two hydro legs per event) writes, per job:
 
 | file | made by | holds | size per event | read with |
 |---|---|---|---|---|
-| `<stem>.h5`, the **pair file** | the production job | both hydro legs on the output grid: `arr` (jet leg), `arr_bg` (background); the droplets, the showers, diagnostics | ~170 MB with 15 jets per background, 285 MB with one | h5py, FNO4d's loader, `wake_observables.py` |
+| `<stem>.h5`, the **pair file** | the production job | both hydro legs on the output grid: `arr` (jet leg), `arr_bg` (background); the droplets, the showers, diagnostics | ~170 MB with 15 jets per background, 285 MB with one | h5py, FNO4d's loader, `wake_observables.py` (js-analysis) |
 | `<stem>_particlize.h5` | the job, with `--write-particlize` | both freeze-out surfaces (32 columns per cell), the final partons, the shower initiators, the event table | ~90 MB (15 jets per background) | [`ParticlizeFile`][jetscape.particlize_h5.ParticlizeFile] |
 | `<stem>_hadrons_bulk_jet.h5` | `hadronize.py` | iSS on the jet leg's surface: bulk + wake, N oversamples per event | ~0.2 MB per oversample at full precision | [`HadronFileReader`][jetscape.hadrons_h5.HadronFileReader] |
 | `<stem>_hadrons_bulk_bg.h5` | `hadronize.py` | iSS on the background's surface, once per background | as above | `HadronFileReader` |
@@ -245,7 +245,7 @@ data sets:
 | hadron precision and selection | `--keep-bits-*`, `--eta-max`, `--charged`, `--no-x`: one setting per campaign | `HadronFileReader.precision(i)`, `.eta_max()`, `.selection()`; the reader warns on a mix |
 | correlated sampling | the errors of jet − background must be paired | `HadronFileReader.correlated` |
 | pT̂ windows, parton rapidity cut, reuse | each window has its own cross section; events sharing a background are correlated | `pthat_bins`, `pthat_bin_sigma_gen`, `parton_ymax`, `prod_reuse`; `events/bg_unit` |
-| the liquefier normalisation and the LBT double counting | older pair files gave MUSIC_2 the wrong droplet energy (only a rerun fixes the jet leg) or counted absorbed LBT partons twice (`fix_lbt_double_counting.py` repairs the partons) | pair file: `liquefier_normalize_on_hydro_grid` = 1 for fixed files; `lbt_double_count_fix` on repaired ones |
+| the liquefier normalisation and the LBT double counting | older pair files gave MUSIC_2 the wrong droplet energy (only a rerun fixes the jet leg) or counted absorbed LBT partons twice (js-analysis's `analysis/fix_lbt_double_counting.py` repairs the partons) | pair file: `liquefier_normalize_on_hydro_grid` = 1 for fixed files; `lbt_double_count_fix` on repaired ones |
 
 The settings of every production file of a campaign:
 
@@ -278,6 +278,8 @@ and it flags inconsistencies. It needs only h5py and numpy, and reads nothing fr
 datasets unless asked:
 
 ```bash
+# from a js-contrib checkout; with the Mac wheel: xscape-h5-inspect FILE; elsewhere
+# python "$(python -c 'from jetscape import paths; print(paths.utils_dir())')/h5_inspect.py" FILE
 python utils/h5_inspect.py AuAu_0_10_jet_seed0001.h5                  # tree + summary
 python utils/h5_inspect.py AuAu_0_10_jet_seed0001.h5 --no-tree        # summary only
 python utils/h5_inspect.py AuAu_0_10_jet_seed0001.h5 --attr prod_user_xml   # one attribute in full

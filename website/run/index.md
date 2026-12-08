@@ -114,8 +114,11 @@ All productions live in
 [`contribs/PyJetscape/example/`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example),
 each in a folder with a driver script, a user XML in `example/config/`, and a `run_jobs.sh`
 for campaigns. In the container they are under
-`/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example`; on a Mac
-`xscape-examples` copies them into a directory of yours.
+`/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example` (Docker starts in its
+`prod_AuAu_0_10_jet`; the productions run from there with their output under `/work`), and
+`xscape-examples /work/examples` copies them into your mounted directory. On a Mac,
+`xscape-examples ~/xscape/examples` does the same. The analyses of the outputs are in
+[js-analysis](https://github.com/jhputschke/js-analysis) ([Analyse](../analysis/index.md)).
 
 | production | physics | writes | page |
 |---|---|---|---|

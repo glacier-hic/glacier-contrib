@@ -8,8 +8,9 @@
 
     **Requires js-contrib 1.6 or later** (release `v1.6`, its `cu*-v1.6` containers and the
     xscape 1.6 Mac wheel, or `main`) and X-SCAPE `contrib` with the hadronization fixes. Version 1.5
-    and its container image and Mac wheel do not have the one-stage driver options, the configuration file or the
-    validation folder.
+    and its container image and Mac wheel do not have the one-stage driver options or the
+    configuration file. The validation (`analysis/AuAu-RHIC` of
+    [js-analysis](https://github.com/jhputschke/js-analysis)) needs js-contrib 1.9 or later.
 
 `prod_AuAu_0_10_jet/run_prod_jet_single.py` runs central Au+Au collisions at 200 GeV with a jet in
 **one** MUSIC run per medium: the medium is made once, the jet's energy loss runs in it with recoils
@@ -61,14 +62,17 @@ choose windows, cuts, output and hadronization). It is the user XML of the Au+Au
 | energy loss | JETSCAPE's **AA22** (2204.01163, Table II, Type 3) | MATTER above Q<sub>0</sub> = Q<sub>sw</sub> = 2 GeV: `QhatParametrizationType` 5 (q̂<sub>HTL</sub> with running coupling times f(Q²)), `qhatA` 10, `qhatB` 100, α<sub>s</sub><sup>fix</sup> 0.3, `vir_factor` 0.25 (initial virtuality ≤ p<sub>T</sub>²/4), recoils on; LBT below 2 GeV, α<sub>s</sub> 0.3 (running, `run_alphas` 1); `<mutex>` arbitrates the handover |
 | | start | `<Eloss><tStart>` = 0.6 fm/c, AA22's (MATTER at each point's own proper time, `tStart_at_point` 1; LBT at t<sub>Start</sub> cosh η<sub>s</sub>); up to v1.6 MUSIC's τ<sub>0</sub> = 0.40 fm/c replaced it (`<tStartFromHydro>` 1 restores that) |
 | | stop | no medium interaction below T = 160 MeV (`hydro_Tc` 0.16); time steps of 0.1 fm/c up to 20 fm/c |
-| jet hadronization | Colorless (`--hadronize-xml`, default `config/hadronize.xml`; the validation's `analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml` has the same block) | Lund strings in Pythia 8 without colour flow, recoils included (`take_recoil` 1), `eCMforHadronization` = the PythiaGun's eCM, the close-pair shift at its default 1; decays by Pythia with `tau0Max` 10 mm: π⁰, η, Σ⁰ and resonances decay, K⁰<sub>S</sub>, K⁰<sub>L</sub>, Λ, Σ<sup>±</sup>, Ξ, Ω do not; the holes hadronized separately (below) |
+| jet hadronization | Colorless (`--hadronize-xml`, default `config/hadronize.xml`; js-analysis's `analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml` has the same block) | Lund strings in Pythia 8 without colour flow, recoils included (`take_recoil` 1), `eCMforHadronization` = the PythiaGun's eCM, the close-pair shift at its default 1; decays by Pythia with `tau0Max` 10 mm: π⁰, η, Σ⁰ and resonances decay, K⁰<sub>S</sub>, K⁰<sub>L</sub>, Λ, Σ<sup>±</sup>, Ξ, Ω do not; the holes hadronized separately (below) |
 | bulk hadrons | iSS (`--iss-xml`, default `config/hadronize.xml`) | on MUSIC's freeze-out surface, δf shear and bulk (Grad 22-moment), the SMASH list decayed by iSS (`decay_smash_list` 1) with π⁰, η, Σ⁰, K⁰ stable |
 
 Since 2026-12-02 the two-stage XMLs carry the same energy-loss values ([The physics](../about/physics.md#4-jet-energy-loss-matter-and-lbt)).
 
 ## Commands
 
-From `contribs/PyJetscape/example/prod_AuAu_0_10_jet`:
+From `prod_AuAu_0_10_jet`: your `xscape-examples` copy, the container's start directory, or a
+source tree's `contribs/PyJetscape/example/prod_AuAu_0_10_jet`. `JSA` is your clone of
+[js-analysis](../install/index.md) (`/work/js-analysis` in the container, `~/xscape/js-analysis`
+on a Mac):
 
 ```bash
 # jets and bulk (the default): 200 jet events, 10 MUSIC events, the validation's windows and cuts
@@ -76,26 +80,28 @@ python run_prod_jet_single.py --events 200 --seed 1 --reuse 20 --user-xml ../con
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
     --parton-ymax 1 --parton-y-mode any --eta-max 1.5 --outdir OUT
 
-# exactly as the validation's run 1 (its driver options in ../analysis/AuAu-RHIC/auau_run1_args.txt; no bulk file)
+# exactly as the validation's run 1 (its driver options in js-analysis's analysis/AuAu-RHIC/auau_run1_args.txt; no bulk file)
 python run_prod_jet_single.py --events 200 --seed 942001 --reuse 20 \
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
-    $(cat ../analysis/AuAu-RHIC/auau_run1_args.txt) --no-bulk-hadrons --outdir OUT
+    $(cat $JSA/analysis/AuAu-RHIC/auau_run1_args.txt) --no-bulk-hadrons --outdir OUT
 
 # the p+p reference: JETSCAPE's PP19 (Matter in vacuum to Q0 = 1 GeV), CPU only
 python run_prod_vacuum.py --events 20000 --seed 995000 --user-xml ../config/pp19_200.xml \
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
-    --hadronize-xml ../analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml --eta-max 1.5 --outdir OUT_pp
+    --hadronize-xml $JSA/analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml --eta-max 1.5 --outdir OUT_pp
 
 python run_prod_jet_single.py --events 1 --seed 1 --dry-run     # check the XML, print the plan
 ```
 
-- **Campaigns** go through `run_jobs.sh` as for the two-stage production, with
-  `PROD_SCRIPT=$PWD/run_prod_jet_single.py TAG_PREFIX=single_jet_seed`; the validation's
-  `analysis/AuAu-RHIC/run_validation.sh` does that for run 1 and PP19 (`--n-frag N`, `--bulk`).
+- **Campaigns** go through the campaign runner with this driver named:
+  `PROD_SCRIPT=$PWD/run_prod_jet_single.py TAG_PREFIX=single_jet_seed ../prod_AuAu_0_10/run_jobs.sh ...`
+  (or `xscape-run-jobs` with the same variables). This folder's own `run_jobs.sh` always runs
+  `run_prod_jet.py`. js-analysis's `analysis/AuAu-RHIC/run_validation.sh` (in your clone) does
+  that for run 1 and PP19 (`--n-frag N`, `--bulk`).
 - **The p+p reference must be PP19.** Given the Au+Au XML instead, `run_prod_vacuum.py` takes that
   file's Matter and runs it in vacuum to Q<sub>0</sub> = 2 GeV, which is not PP19.
 - **The bulk alone** (no hard process, no energy loss, no jet file):
-  `analysis/AuAu-RHIC/run_bulk.sh --out DIR quick` (two MUSIC events) or `run_bulk.sh --out DIR 300`;
+  js-analysis's `analysis/AuAu-RHIC/run_bulk.sh --out DIR quick` (two MUSIC events) or `run_bulk.sh --out DIR 300`;
   the driver's `--bulk-only`.
 
 ## Options
@@ -180,7 +186,7 @@ charged-jet R<sub>AA</sub> by 2–13 % (model results, not vetted).
 - **The hadrons** repeat only with the same file identifier: the fragmentation is seeded per event
   from the job's file identifier, a new random one per job. `--file-uuid STORED.h5` takes the stored
   file's, so a rerun repeats that file in every dataset; it refuses to overwrite an existing output and
-  records the reuse. `analysis/AuAu-RHIC/check_stored.py NEW STORED --build BUILD` then compares
+  records the reuse. js-analysis's `analysis/AuAu-RHIC/check_stored.py NEW STORED --build BUILD` then compares
   the files dataset by dataset (for files made without it, it replays the stored hadronization on
   the new partons).
 - **Another build environment** (another machine or container) does not reproduce a file: a PP19

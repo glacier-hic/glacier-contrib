@@ -48,7 +48,8 @@ kinematics, ready for `fastjet` and histogramming.
 | look at the medium and the shower in 3D | the PyVista scripts | [3D visualization](../python/visualization.md) |
 
 Python modules run in the container and with the Mac wheel as they are: no compiler is needed.
-PyTorch is needed only for `PyFNOHydro` and FastHydro.
+PyTorch is needed only for `PyFNOHydro` and FastHydro, and only a [source build](../install/source.md)
+has it (the `js_fno` environment); the container and the wheel do not.
 
 ## Next steps
 

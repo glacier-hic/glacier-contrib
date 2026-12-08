@@ -1,5 +1,5 @@
 """
-jetscape.h5_to_root (until GLACIER step 4(b) example/prod_AuAu_0_10_jet/run_h5toROOT.py, which
+jetscape.h5_to_root (until js-contrib v1.9 example/prod_AuAu_0_10_jet/run_h5toROOT.py, which
 stays as a thin script with the same options)
 
 Convert a hadronized campaign to ROOT: every production file's hadron files (hadronize.py /

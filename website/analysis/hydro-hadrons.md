@@ -73,7 +73,7 @@ with h5py.File("AuAu_0_10_jet_c1_0001.h5", "r") as f:
   ±12.2 fm in x and y, ±4.84 in η_s, every 0.1 fm/c from τ = 0.5 fm/c.
 - **The showers** that made the droplets are in `shower/`, read with [`jetscape.showers`][jetscape.showers]
   (`fates`, `segments`, `to_milne`).
-- **A campaign to one τ length:** `python contribs/PyJetscape/python/jetscape/repad_h5.py FILES`
+- **A campaign to one τ length:** `python -m jetscape.repad_h5 FILES`
   grows `arr` and `arr_bg` in place (a metadata resize), for loaders that need equal shapes.
 - **FNO training:** FNO4d's `read_3d_data_hdf5(files, h5_key="arr"/"arr_bg", unique_bg=...)`
   reads many pair files lazily; `unique_bg` drops the repeated backgrounds of a reuse campaign.
@@ -224,7 +224,8 @@ and scipy (and `jetscape` for the hadron section):
 | 11 | the energy balance: initial partons = surviving partons + deposited energy |
 
 ```bash
-cd contribs/PyJetscape/example/prod_AuAu_0_10_jet
+cd prod_AuAu_0_10_jet   # in your xscape-examples copy (container /work/examples, Mac ~/xscape/examples);
+                        # in the analysis venv: cd "$(python -c 'from jetscape import paths; print(paths.examples_dir())')/prod_AuAu_0_10_jet"
 WAKE_H5=/path/to/AuAu_0_10_jet_seed0001.h5 jupyter lab jet_wake.ipynb
 ```
 

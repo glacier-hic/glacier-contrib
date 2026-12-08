@@ -38,12 +38,12 @@ compiled macros, `conda activate root` first: without it ACLiC does not find the
 turns every hadronized production file into one ROOT file, plus one campaign file:
 
 ```bash
-cd contribs/PyJetscape/example/prod_AuAu_0_10_jet
-python run_h5toROOT.py /path/to/campaign -j 4                        # RNTuple, next to the inputs
-python run_h5toROOT.py /path/to/campaign -j 4 --format ttree         # TTree, for ROOT < 6.34
-python run_h5toROOT.py /path/to/campaign -j 4 --out-dir root --no-x --charged --eta-max 1
-python run_h5toROOT.py /path/to/campaign --dry-run                   # the plan only
-python run_h5toROOT.py /data/c00/gpu0 /data/c00/gpu1 -j 8 --out-dir /data/root/c00   # several directories into one
+P=$(python -c 'from jetscape import paths; print(paths.examples_dir())')/prod_AuAu_0_10_jet
+python $P/run_h5toROOT.py /path/to/campaign -j 4                        # RNTuple, next to the inputs
+python $P/run_h5toROOT.py /path/to/campaign -j 4 --format ttree         # TTree, for ROOT < 6.34
+python $P/run_h5toROOT.py /path/to/campaign -j 4 --out-dir root --no-x --charged --eta-max 1
+python $P/run_h5toROOT.py /path/to/campaign --dry-run                   # the plan only
+python $P/run_h5toROOT.py /data/c00/gpu0 /data/c00/gpu1 -j 8 --out-dir /data/root/c00   # several directories into one
 ```
 
 | option | |
@@ -66,7 +66,7 @@ interrupted pass and skips what is done. The 20-file test campaign took 2 min 40
 windows and the cross sections (exit 1 on a difference):
 
 ```bash
-python root_export/check_h5_vs_root.py /path/to/campaign /path/to/root --campaign /path/to/root/c1_campaign.root
+python $P/root_export/check_h5_vs_root.py /path/to/campaign /path/to/root --campaign /path/to/root/c1_campaign.root
 ```
 
 ### What is in the files
