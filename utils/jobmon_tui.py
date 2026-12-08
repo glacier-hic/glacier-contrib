@@ -1,7 +1,7 @@
 """
 utils/jobmon_tui.py -- the terminal UI of jobmon.py: `utils/jobmon.py OUTBASE --tui`.
 
-Needs textual (js-analysis env/requirements.txt).  The data are jobmon.py's: this module
+Needs textual (pyjetscape[analysis]).  The data are jobmon.py's: this module
 only draws them.  The files are read in a worker thread, so the screen stays responsive
 while a large campaign is scanned.
 

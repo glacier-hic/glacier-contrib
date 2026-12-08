@@ -33,8 +33,11 @@ dependencies = [
 fno = ["torch>=2.0"]
 # bulk_root_writer.py / fast_root_bulk.py (read ROOT bulk files without ROOT)
 root = ["uproot>=5.7"]
-# the analysis environment: the list of js-analysis env/requirements.txt, which the
-# production image installs too (tests/test_install_paths.py keeps the two the same)
+# The Python package lists, one place for all: js-analysis's analysis venv
+# (env/setup_analysis_env.sh: pyjetscape[analysis] plus viz/gcs/pythia on request), the
+# production image (utils/Dockerfile.prod: pelican always, analysis, viz and gcs by build
+# argument) and the Mac wheel (xscape requires pyjetscape[analysis]).
+# analysis: reading and analysing the production files (the analysis venv, the image)
 analysis = [
     "numpy>=1.25",
     "h5py>=3.8",
@@ -56,12 +59,19 @@ analysis = [
     "pytest>=7.0",
     "rich>=13",
     "textual>=8",
-    "pelicanfs>=1.0",
+    "pelicanfs>=1.4",
     "aiowebdav2<1",
     "pyhepmc>=2.16",
 ]
-# Pythia 8 for the analysis venv (js-analysis env/requirements_pythia.txt; not for the production
-# image, whose X-SCAPE Pythia shares the prefix)
+# pelican: the OSDF from Python (osdf://, pelican:// for fsspec, h5py, uproot), in every image,
+# also without the analysis list; aiowebdav2 1.0 breaks pelicanfs 1.5's listing (2026-11-02)
+pelican = ["pelicanfs>=1.4", "aiowebdav2<1"]
+# viz: contribs/Visualization on the stored files (pyvista brings vtk; imageio-ffmpeg: .mp4)
+viz = ["pyvista>=0.43", "imageio>=2.9", "imageio-ffmpeg"]
+# gcs: Google Cloud Storage (gcsfs: gs:// for fsspec, h5py, uproot; Google's own client)
+gcs = ["gcsfs>=2024.2", "google-cloud-storage>=2.0"]
+# pythia: Pythia 8's PyPI wheel for the analysis venv (not for the production image, whose
+# X-SCAPE Pythia shares the prefix and which this wheel would overwrite)
 pythia = ["pythia8mc==8.312.1; sys_platform != 'darwin'",
           "pythia8mc==8.318.3; sys_platform == 'darwin'"]
 
