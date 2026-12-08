@@ -51,7 +51,7 @@ info)
   ok=1
   echo "--- file names (TAG_PREFIX=$TAG_PREFIX):"
   if run_img grep -qF 'TAG_PREFIX:-' run_jobs.sh &&
-     run_img grep -qF -- '--out "$tag.h5"' ../prod_AuAu_0_10/run_jobs.sh; then
+     run_img grep -qF -e '--out "$tag.h5"' -e 'jetscape/jobs.py' ../prod_AuAu_0_10/run_jobs.sh; then
     echo "  ok: the image's run_jobs.sh keeps TAG_PREFIX and names the driver's files"
   else
     echo "  MISSING: run_jobs.sh in $IMAGE ignores TAG_PREFIX (an image before 2026-10-16)"; ok=0

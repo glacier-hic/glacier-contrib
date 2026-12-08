@@ -83,6 +83,8 @@ pythia = ["pythia8mc==8.312.1; sys_platform != 'darwin'",
 xscape-examples = "jetscape.copy_examples:main"
 # a writable copy of js-contrib's utils/ (jobmon, prodwizard, h5_inspect, remote_transfer)
 xscape-utils = "jetscape.copy_examples:utils_main"
+# the campaign runner (what the productions' run_jobs.sh run)
+xscape-run-jobs = "jetscape.jobs:main"
 
 [tool.setuptools.packages.find]
 where = ["python"]

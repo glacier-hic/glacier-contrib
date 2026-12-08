@@ -8,6 +8,7 @@
 #   C=1 sbatch zjet_slurm_campaign.sh            # ... up to C=9
 #   C=0 NJOBS=1 sbatch zjet_slurm_campaign.sh    # smoke test: ~1,000 events = one CMS Z+jet (p_T^Z > 60)
 #   C=0 sbatch zjet_slurm_campaign.sh            # resubmit the same command to resume
+#   C=0 DRY_RUN=1 bash zjet_slurm_campaign.sh    # print task 0's container command, run nothing
 #
 # Per task (one A40): one GPU's share of a gpuA40x4 node, 16 cores, 58 GiB; P=3 jobs at once
 # (14-16 GB each: a Pb+Pb Z+jet job's peak on the GB10, docs/BENCHMARK_PbPb_vs_AuAu.md),
