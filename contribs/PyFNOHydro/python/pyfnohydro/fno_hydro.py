@@ -340,7 +340,9 @@ class PyFNOHydro(FluidDynamics):
         if not out_np.flags["C_CONTIGUOUS"]:
             out_np = np.ascontiguousarray(out_np)
 
-        # ── Step 5: set grid metadata on bulk_info ────────────────────────────
+        # ── Step 5: clear the last event, then set grid metadata on bulk_info ──
+        # (the clear first: since X-SCAPE dc6181db, 2026-04, it also zeroes the grid)
+        self.clear_up_evolution_data()
         self.set_hydro_grid_info(
             tau_min  = float(tau0),
             dtau     = self._dtau,
@@ -359,7 +361,6 @@ class PyFNOHydro(FluidDynamics):
         )
 
         # ── Step 6: store fluid cells ─────────────────────────────────────────
-        self.clear_up_evolution_data()
         self.store_fluid_cells_from_numpy(out_np)
 
         # ── Step 7: mark finished ─────────────────────────────────────────────

@@ -240,12 +240,13 @@ void FnoRooIn::EvolveHydro() {
   VERBOSE(8);
   JSINFO << "Initialize density profiles in FnoHydro ...";
 
+  // the clear first: since X-SCAPE dc6181db (2026-04) it also zeroes tau_min
+  clear_up_evolution_data();
   bulk_info.tau_min = tau0; //pre_eq_ptr->GetPreequilibriumStartTime();
   JSINFO << "Use preEq evo: tau_0 (from XML) = " << bulk_info.tau_min<< " fm/c.";
 
   // ---------------------------------------------
 
-  clear_up_evolution_data();
 
   // Quick fix to get the test data part of the 10k training + test sample ... TBD ...
   //t->GetEntry(9999-GetCurrentEvent());

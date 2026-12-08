@@ -217,6 +217,9 @@ void FnoHydro::EvolveHydro() {
   JSINFO << "hydro initial time set by PreEq module tau0 = " << tau0 << " fm/c";
   //JSINFO << "initial density profile dx = " << dx_preq << " fm";
 
+  // the last event's evolution goes first: since X-SCAPE dc6181db (2026-04) the clear also
+  // zeroes the grid (tau_min, x_min, ...) that SetPreEqGridInfo() sets
+  clear_up_evolution_data();
   SetPreEqGridInfo();
 
   //cout<<dx_preq<<" "<<dy_preq<<" "<<z_max<<" "<<nz<<" "<<endl;
@@ -276,7 +279,6 @@ void FnoHydro::EvolveHydro() {
 
   fno_input_tensor = fno_input_tensor.repeat({1, 1, 1, ntau_fno});
 
-  clear_up_evolution_data();
   PassPreEqEvolutionHistoryToFramework();
 
   SetHydroGridInfo();
