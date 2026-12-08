@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -954,8 +954,6 @@
       
         
       
-        
-      
     
     
     
@@ -1160,34 +1158,6 @@
   
   
     <li class="md-nav__item">
-      <a href="oo-isr/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ISR: O+O as example
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="zjet-other/" class="md-nav__link">
         
   
@@ -1311,8 +1281,6 @@
       
         
           
-        
-      
         
       
         
@@ -1516,34 +1484,6 @@
     
   
     Hydro and hadrons together
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../analysis/oo/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    O+O
   
 
     
@@ -3168,8 +3108,6 @@ surrogates. This section shows how to run them, from the fastest to the most com
   evolutions with the causal liquefier, hadronized on GPU-free nodes afterwards;</li>
 <li><a href="#hydro-only-prod_auau_0_10">hydro only</a>: the 3D medium without a jet, for training the ML
   hydro;</li>
-<li><a href="oo-isr/">ISR: O+O as example</a>: initial-state radiation, here in O+O, also for Au+Au with
-  the same chain;</li>
 <li><a href="zjet-other/">Z+jet and other systems</a>: Pb+Pb with a Z trigger, or your own collision
   system;</li>
 <li><a href="extra-hard/">multiple hard scatterings and minimum bias</a>: the event's other hard
@@ -3349,15 +3287,15 @@ for campaigns. In the container they are under
 </tr>
 <tr>
 <td><code>prod_OO_isr</code></td>
-<td>O+O at 200 GeV with initial-state radiation (PythiaIsrGun + iMATTER), one MUSIC run per event, Matter (+ LBT with <code>--eloss matter+lbt</code>, experimental with iColored), iColored or Hybrid jet hadronization</td>
+<td>O+O at 200 GeV with initial-state radiation (PythiaIsrGun + iMATTER), one MUSIC run per event, Matter (+ LBT with <code>--eloss matter+lbt</code>, experimental with iColored), iColored or Hybrid jet hadronization; <strong>in development, not ready for physics</strong></td>
 <td>the hydro evolution, the jet hadrons, the bulk hadrons (in the job or later)</td>
-<td><a href="oo-isr/">O+O with ISR</a></td>
+<td><a href="https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md">folder README</a></td>
 </tr>
 <tr>
 <td><code>prod_OO_isr</code> for Au+Au</td>
-<td>the O+O chain with Au nuclei: ISR, one MUSIC run per event or, opt-in, one per N events (<code>--reuse N</code>), Matter (+ LBT experimental), iColored with the real beam remnants</td>
+<td>the O+O chain with Au nuclei: ISR, one MUSIC run per event or, opt-in, one per N events (<code>--reuse N</code>), Matter (+ LBT experimental), iColored with the real beam remnants; in development</td>
 <td>as O+O</td>
-<td><a href="oo-isr/#auau-with-the-same-chain">Au+Au with the same chain</a></td>
+<td><a href="https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md">folder README</a></td>
 </tr>
 <tr>
 <td>Z+jet (<code>utils/zjet/</code>)</td>
@@ -3379,10 +3317,8 @@ for campaigns. In the container they are under
 </tr>
 </tbody>
 </table>
-<p>The Pythonic example
-<a href="https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_workflow.py"><code>pythonic/oo_workflow.py</code></a>
-runs the O+O chain in about 140 lines of Python and is the quickest way to see the whole
-chain work: <a href="first-event/">Your first event</a>.</p>
+<p>The quickest way to see the whole chain work is one event of the one-stage Au+Au driver:
+<a href="first-event/">Your first event</a>.</p>
 <h2 id="the-general-shape">The general shape<a class="headerlink" href="#the-general-shape" title="Permanent link">¶</a></h2>
 <p>Every production works the same way.</p>
 <ul>
@@ -3510,8 +3446,8 @@ What the files hold: <a href="../analysis/files/">What a production writes</a>.<
 with <code>OO_isr_</code>. The formats are described in <a href="../analysis/files/">What a production writes</a>.</p>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">¶</a></h2>
 <ul>
-<li><a href="first-event/">Your first event</a>: one O+O event through the whole chain, then two Au+Au
-  jet events.</li>
+<li><a href="first-event/">Your first event</a>: one Au+Au event through the one-stage chain, then two
+  Au+Au jet events of the two-stage production.</li>
 <li><a href="auau-jet/">Au+Au jets (two stages)</a>: the main production, from the first job to a
   campaign.</li>
 <li><a href="extra-hard/">Extra hard scatterings, O+O and Ne+Ne</a>: the event's other hard

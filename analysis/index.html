@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -952,8 +952,6 @@
       
         
       
-        
-      
     
     
     
@@ -1155,34 +1153,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../run/oo-isr/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ISR: O+O as example
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../run/zjet-other/" class="md-nav__link">
         
   
@@ -1308,8 +1278,6 @@
       
         
           
-        
-      
         
       
         
@@ -1516,34 +1484,6 @@
     
   
     Hydro and hadrons together
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="oo/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    O+O
   
 
     
@@ -3152,7 +3092,7 @@
 surfaces and partons that hadronization starts from, and the hadrons themselves, plus ROOT
 copies of the hadrons if you made them. This section shows how to read each kind, how to
 combine many production files into one data set with the right statistics, and how to go from
-there to spectra, jets, the jet-induced wake and the O+O observables. Start here if you have
+there to spectra, jets and the jet-induced wake. Start here if you have
 production files in hand, your own or downloaded, and want physics out of them.</p>
 <p>None of the analysis needs X-SCAPE, a GPU or the production container. Everything on these
 pages runs in a plain Python environment; ROOT is needed only for the C++ route.</p>
@@ -3303,7 +3243,7 @@ analysis venv, it is the clone the venv was made from; for the container, cloned
 into the folder mounted at <code>/work</code> (<code>/work/js-analysis</code>); for the Mac wheel,
 <code>~/xscape/js-analysis</code>; for a source build, any clone plus <code>source env/use_tree.sh &lt;X-SCAPE tree&gt;</code>.
 <code>~/js-analysis</code> on these pages stands for it. js-analysis needs js-contrib v1.9 or later. The
-production notebooks (<code>jet_wake.ipynb</code>, <code>oo_isr_overview.ipynb</code>, <code>pythonic/</code>) and the
+production notebooks (<code>jet_wake.ipynb</code>, <code>pythonic/</code>) and the
 converters stay in js-contrib's examples: your <code>xscape-examples</code> copy, or
 <code>$(python -c 'from jetscape import paths; print(paths.examples_dir())')</code> in any setup.</p>
 <p>The venv installs PyJetscape's pure-Python readers (<a class="autorefs autorefs-internal" title="            jetscape.hadrons_h5" href="../python/api/analyse/#jetscape.hadrons_h5"><code>jetscape.hadrons_h5</code></a>,
@@ -3320,7 +3260,7 @@ for converting energy density to temperature.</p>
 <ul>
 <li><strong>Your own run:</strong> the job writes everything into its output directory, one set of files per
   job (<code>&lt;stem&gt;.h5</code>, <code>&lt;stem&gt;_particlize.h5</code>, ...); <code>hadronize.py</code> adds the hadron files next to
-  them. See <a href="../run/auau-jet/">Au+Au jets</a>, <a href="../run/oo-isr/">O+O with ISR</a> and
+  them. See <a href="../run/auau-jet/">Au+Au jets</a>, <a href="../run/auau-one-stage/">Au+Au jets in one stage</a> and
   <a href="../run/zjet-other/">Z+jet and other systems</a>.</li>
 <li><strong>Shared productions:</strong> campaigns are published on the OSDF under <code>osdf:///fno4hic</code>, public
   to read. <code>js_osdf.py</code> downloads a whole campaign or only the kind of file an analysis needs
@@ -3374,10 +3314,6 @@ the fragments of the event's other hard scatterings (productions with <code>--ex
 <tr>
 <td><a href="hydro-hadrons/">Hydro and hadrons together</a></td>
 <td>the background/jet hydro pair, the wake in the fluid and in hadrons, matching hadron files to pair events, <code>jet_wake.ipynb</code>, and hadrons from the stored hydro history</td>
-</tr>
-<tr>
-<td><a href="oo/">O+O</a></td>
-<td>the O+O event record, cross-section and Ncoll weights, multiplicity, centrality, flow from oversamples, jets</td>
 </tr>
 <tr>
 <td><a href="auau-rhic/">Au+Au R<sub>AA</sub> at RHIC</a></td>

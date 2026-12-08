@@ -25,8 +25,8 @@ Each file points to the other, so an assistant started for one task can look the
 
 Then ask in plain words, for example:
 
-- In the examples: "Run one O+O event, then two Au+Au jet events with seed 1, hadronize them with 200 oversamples, and check the logs."
-- In js-analysis: "Analyse the O+O event in `~/xscape/out_oo`", "What is in `out/AuAu_0_10_jet_seed0001_particlize.h5`?", "Write a script that reads this campaign and makes the wake in Δφ, with errors."
+- In the examples: "Run one one-stage Au+Au event, then two Au+Au jet events with seed 1, hadronize them with 200 oversamples, and check the logs."
+- In js-analysis: "Analyse the Au+Au event in `~/xscape/out_auau`", "What is in `out/AuAu_0_10_jet_seed0001_particlize.h5`?", "Write a script that reads this campaign and makes the wake in Δφ, with errors."
 
 | assistant                                                          | file it reads                                                                                               |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
@@ -54,7 +54,7 @@ curl -LO $B/AGENTS.md -LO $B/CLAUDE.md
 An assistant without access to your files can still answer from the documentation. [`llms.txt`](https://jhputschke.github.io/js-contrib/llms.txt) is the index of this site for language models ([llmstxt.org](https://llmstxt.org)): a short description and one line per page, each linking to that page as Markdown.
 
 - **With web access** (claude.ai, ChatGPT, Gemini): put the address in your question. "Using https://jhputschke.github.io/js-contrib/llms.txt, how do I run the O+O production on a SLURM cluster with Apptainer?" The assistant reads the index and then the pages it needs.
-- **A single page as Markdown:** add `index.md` to its address, e.g. `https://jhputschke.github.io/js-contrib/run/oo-isr/index.md`. This is smaller and cleaner than the HTML page.
+- **A single page as Markdown:** add `index.md` to its address, e.g. `https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md`. This is smaller and cleaner than the HTML page.
 - **The whole site in one file:** [`llms-full.txt`](https://jhputschke.github.io/js-contrib/llms-full.txt), 1.2 MB, roughly 300 000 tokens. That is more than most chat models take in one conversation. Use it where the assistant searches an uploaded file instead of reading all of it (a Claude project, a custom GPT, NotebookLM), or with a model that has a context of a million tokens.
 - **For commands,** also paste the instruction file of the task: [js-contrib's `AGENTS.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/AGENTS.md) to run X-SCAPE, [js-analysis's `AGENTS.md`](https://github.com/jhputschke/js-analysis/blob/main/AGENTS.md) to analyse. Each is short and holds the rules and the per-setup command forms.
 

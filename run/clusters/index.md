@@ -1,6 +1,6 @@
 # Clusters, GPUs and monitoring
 
-A production job keeps a GPU only partly busy: much of an event is host work (string deposition, Matter and LBT, the freeze-out search, writing). So a GPU needs several jobs at once, and **the cores and host memory per GPU, not the GPU, usually set the rate**. This page covers running at scale with the production container: the launch settings, SLURM arrays with Apptainer, several GPUs in one machine, watching a campaign with `jobmon.py`, and what to do when a run goes wrong. The single-machine commands are on the production pages ([Au+Au jets](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [O+O](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md)).
+A production job keeps a GPU only partly busy: much of an event is host work (string deposition, Matter and LBT, the freeze-out search, writing). So a GPU needs several jobs at once, and **the cores and host memory per GPU, not the GPU, usually set the rate**. This page covers running at scale with the production container: the launch settings, SLURM arrays with Apptainer, several GPUs in one machine, watching a campaign with `jobmon.py`, and what to do when a run goes wrong. The single-machine commands are on the production pages ([Au+Au jets](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [Au+Au jets in one stage](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md)).
 
 ## Sizing: jobs, cores, memory
 

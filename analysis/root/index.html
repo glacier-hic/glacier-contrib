@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -952,8 +952,6 @@
       
         
       
-        
-      
     
     
     
@@ -1155,34 +1153,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../run/oo-isr/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ISR: O+O as example
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../run/zjet-other/" class="md-nav__link">
         
   
@@ -1308,8 +1278,6 @@
       
         
           
-        
-      
         
       
         
@@ -1516,34 +1484,6 @@
     
   
     Hydro and hadrons together
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../oo/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    O+O
   
 
     
@@ -3582,7 +3522,7 @@ event. Remember that the oversamples of an event are samplings of one fluid, not
 events (<a href="../files/#what-an-event-is">What a production writes</a>).</p>
 <p><strong>One file at a time.</strong> <code>root_export/hadrons_to_root.py &lt;stem&gt;_hadrons_&lt;tag&gt;.h5 -o out.root</code>
 converts a single hadron file (the same <code>--format</code>, <code>--writer</code>, <code>--no-x</code>, <code>--eta-max</code>,
-<code>--charged</code> options); the O+O files are converted that way (<a href="../oo/#13-root">O+O</a>). The format
+<code>--charged</code> options); hadron files made in the job (O+O with ISR) are converted that way. The format
 study behind the defaults:
 <a href="https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/root_export/README.md"><code>root_export/README.md</code></a>.</p>
 <h2 id="3-reading-without-root-uproot">3. Reading without ROOT: uproot<a class="headerlink" href="#3-reading-without-root-uproot" title="Permanent link">¶</a></h2>
@@ -3920,7 +3860,7 @@ FastJet, so both routes use the same FastJet. Options and details:
 </tr>
 <tr>
 <td><code>run_h5toROOT.py</code>: <code>not ready (hadrons missing ...: bulk_jet)</code></td>
-<td>O+O hadron files made in the job: <code>--tags bulk_bg,jet_frag</code> (<a href="../oo/#13-root">O+O</a>)</td>
+<td>hadron files made in the job, as the O+O with ISR production writes them: <code>--tags bulk_bg,jet_frag</code></td>
 </tr>
 </tbody>
 </table>

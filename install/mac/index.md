@@ -47,8 +47,8 @@ It takes a few minutes (93 s on an M3 Max with a fast connection, everything dow
 source ~/.venvs/xscape-1.9/bin/activate
 git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
 xscape-examples ~/xscape/examples
-cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
-cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
+cd ~/xscape/examples/prod_AuAu_0_10_jet && python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir ~/xscape/out_auau
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau
 ```
 
 The `source` line is the one the script printed; it is needed in every new Terminal window. The clone of the analyses is needed once.
@@ -124,26 +124,27 @@ When an event runs, MUSIC prints the GPU it uses when it starts: `[MUSIC-GPU] Me
 ```bash
 xscape-examples ~/xscape/examples
 xscape-utils ~/xscape/utils
-cd ~/xscape/examples/pythonic
-python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+cd ~/xscape/examples/prod_AuAu_0_10_jet
+python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+    --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir ~/xscape/out_auau
 ```
 
 `xscape-examples` copies every example into a directory of yours: the production scripts, the Pythonic examples (`pythonic/`), the toy Python modules (`python_modules/`), the production notebooks and the user XMLs. The examples write next to themselves, so they run from this copy. `xscape-utils` (optional) copies js-contrib's `utils/`, to read or adapt. The analyses are not among them: [step 6](#step-6-get-the-analyses-js-analysis-and-analyse-the-event). `xscape-utils` does the same for js-contrib's `utils/` (`jobmon.py`, `prodwizard.py`, `h5_inspect.py`, `remote_transfer/`, ...); you don't need the copy to use them, they are commands of the environment ([Command reference](#command-reference)). Neither ever overwrites: for a fresh copy, give a new directory.
 
-The event is one O+O collision through the whole chain: 3dMCGlauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter (the O+O default), iColored + iSS. It takes under a minute (27 s on an M3 Max with Matter + LBT, the setting before 2026-12-02) and writes two hadron files to `~/xscape/out_oo/`. What it did: [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md).
+The event is one central Au+Au collision at 200 GeV with a jet through the [one-stage chain](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md): 3dMCGlauber, Pythia, 3+1D MUSIC on the GPU, MATTER + LBT with recoils and holes (the LBT tables come with the installation), Colorless + iSS. It writes two hadron files to `~/xscape/out_auau/` and records its seed in `~/xscape/seeds_used.tsv`. What it did: [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md).
 
 ## Step 6: get the analyses (js-analysis) and analyse the event
 
-The physics analyses (RAA, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, the Rivet analyses) live in their own repository, [js-analysis](https://github.com/jhputschke/js-analysis). They only read production files, and this environment has everything they need, so a clone next to the examples is all it takes. Its `analysis/tutorials/first_event.py` analyses the event of step 5:
+The physics analyses (RAA, the jet wake, Z+jet, bulk and flow, Pb+Pb, the Rivet analyses) live in their own repository, [js-analysis](https://github.com/jhputschke/js-analysis). They only read production files, and this environment has everything they need, so a clone next to the examples is all it takes. Its `analysis/tutorials/first_event.py` analyses the event of step 5:
 
 ```bash
 git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
-cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau
 ```
 
 The clone is needed once (`git pull` in it updates the analyses).
 
-It prints the event's record, the medium's dNch/dη and ⟨pT⟩ and the jets of the jet's hadrons ([the output of one event](https://jhputschke.github.io/js-contrib/#from-zero-to-an-analysed-event)).
+It prints the event's record, the medium's dNch/dη and ⟨pT⟩ and the jets of the jet's hadrons, with the holes subtracted ([the output of one event](https://jhputschke.github.io/js-contrib/#from-zero-to-an-analysed-event)).
 
 Without git, download it instead: `curl -L https://github.com/jhputschke/js-analysis/archive/refs/heads/main.tar.gz | tar xz -C ~/xscape && mv ~/xscape/js-analysis-main ~/xscape/js-analysis`. Run its scripts and notebooks from the clone, in this environment ([Analysis](#analysis)); `git -C ~/xscape/js-analysis pull` updates it. js-analysis needs the readers of v1.9 or later, so an environment from 1.9 on.
 
@@ -203,10 +204,6 @@ OMP_NUM_THREADS=5 OMP_WAIT_POLICY=passive KMP_BLOCKTIME=0 \
 
 # stage 2 (hadronization) on the CPU
 python run_hadronize.py ~/xscape/prod/out -j 4 --oversample 500 --n-frag 50
-
-# O+O with initial-state radiation
-cd ~/xscape/examples/prod_OO_isr
-python run_prod_oo_isr.py --events 2 --seed 5 --outdir ~/xscape/prod/out_oo
 ```
 
 - **Put OUTDIR one level inside a directory of yours** (`~/xscape/prod/out`): every job records its seed in `OUTDIR/../seeds_used.tsv`.
@@ -220,7 +217,6 @@ python run_prod_oo_isr.py --events 2 --seed 5 --outdir ~/xscape/prod/out_oo
 
 ```bash
 xscape-prodwizard --preset auau_jet --machine mac_wheel --events 300 --campaign test
-xscape-prodwizard --preset oo_hadrons --machine mac_wheel --events 1000 --save launch_oo.sh
 xscape-jobmon ~/xscape/prod/out_test --tui                # the campaign above, while it runs
 xscape-check-deposition ~/xscape/prod/out_test
 xscape-upload-follow ~/xscape/prod/out_test AuAu_test --follow   # its finished jobs, to the OSDF
@@ -228,7 +224,7 @@ xscape-upload-follow ~/xscape/prod/out_test AuAu_test --follow   # its finished 
 
 `mac_wheel` takes the environment from `$VIRTUAL_ENV` (default `~/.venvs/xscape`) and the examples from `$XSCAPE_EXAMPLES` (default `~/xscape/examples`); inside this environment the wizard picks it by itself. The rates are the M3 Max's. The tools and their options: [Tools](https://jhputschke.github.io/js-contrib/reference/tools/index.md); the OSDF: [Data on the OSDF](https://jhputschke.github.io/js-contrib/run/osdf/#on-a-mac-the-xscape-wheel).
 
-The productions themselves: [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md), [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md), [Extra hard scatterings](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md).
+The productions themselves: [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [Au+Au jets (one stage)](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md), [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md), [Extra hard scatterings](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md).
 
 ## Your own scripts and Python modules
 
@@ -273,7 +269,6 @@ The installed `jetscape` points them at the wheel's drivers, so the scripts that
 | `pythonic/oo_workflow.ipynb` (sections 4–6)                           | your copy of the examples | the hadron files of your own run                                              |
 | `pythonic/oo_analysis.ipynb`                                          | your copy of the examples | the O+O hadron files streamed from the OSDF (pelicanfs is in the environment) |
 | `prod_AuAu_0_10_jet/jet_wake.ipynb`                                   | your copy of the examples | a pair file and its hadron files                                              |
-| `prod_OO_isr/oo_isr_overview.ipynb`                                   | your copy of the examples | an O+O production                                                             |
 | `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | your js-analysis clone    | a production directory                                                        |
 | `analysis/bulk/` (`bulk_obs.py`, notebooks)                           | your js-analysis clone    | Nch, [pT] and vₙ of extras or minimum-bias files                              |
 

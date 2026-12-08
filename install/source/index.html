@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -1147,8 +1147,6 @@
       
         
       
-        
-      
     
     
     
@@ -1350,34 +1348,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../run/oo-isr/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ISR: O+O as example
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../run/zjet-other/" class="md-nav__link">
         
   
@@ -1501,8 +1471,6 @@
       
         
           
-        
-      
         
       
         
@@ -1706,34 +1674,6 @@
     
   
     Hydro and hadrons together
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../analysis/oo/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    O+O
   
 
     
@@ -3769,7 +3709,7 @@ the tree. Clone it once, anywhere, and point a shell at the tree with its <code>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span>~/js-analysis
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>conda<span class="w"> </span>activate<span class="w"> </span>js_fno
 <a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nb">source</span><span class="w"> </span>~/js-analysis/env/use_tree.sh<span class="w"> </span>/path/to/X-SCAPE<span class="w">      </span><span class="c1"># [BUILD_DIR], default build_gpu</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="nb">cd</span><span class="w"> </span>~/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/out_oo<span class="w">   </span><span class="c1"># the first event</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="nb">cd</span><span class="w"> </span>~/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/xscape/out_auau<span class="w">   </span><span class="c1"># the first event</span>
 <a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>python<span class="w"> </span>analysis/wake_hadrons.py<span class="w"> </span>/path/to/out<span class="w"> </span>-o<span class="w"> </span>wake_hadrons.h5<span class="w">          </span><span class="c1"># a jet production</span>
 </code></pre></div>
 <p><code>use_tree.sh</code> sets <code>PYTHONPATH</code>, <code>JS_EXAMPLE</code> (the tree's drivers, for the scripts that make

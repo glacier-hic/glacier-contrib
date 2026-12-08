@@ -4,8 +4,8 @@
 
 js-contrib is the contrib package of the X-SCAPE (JETSCAPE) heavy-ion event generator:
 MUSIC hydrodynamics on the GPU (CUDA, Apple Metal), Python bindings down to the module
-level (PyJetscape), ready-made productions (Au+Au and Pb+Pb with jets and Z+jet, O+O and
-Ne+Ne with initial-state radiation) that write HDF5 files, readers and analyses for those
+level (PyJetscape), ready-made productions (Au+Au and Pb+Pb with jets and Z+jet) that write
+HDF5 files, readers and analyses for those
 files, and PyTorch surrogates of the hydro. It runs from a production container
 (`jhputschke/xscape-prod`, Docker or Apptainer, NVIDIA GPU), a Mac wheel (`xscape`,
 Apple Silicon), or a source build; the analyses need only a Python venv.
@@ -25,7 +25,7 @@ examples, not vetted physics results.
 
 js-contrib is the contrib package of the [JETSCAPE](https://github.com/JETSCAPE/JETSCAPE) / [X-SCAPE](https://github.com/JETSCAPE/X-SCAPE) event generator, much like [fastjet-contrib](https://fastjet.hepforge.org/contrib/) is for FastJet. It takes the full multistage simulation (3+1D viscous hydrodynamics, MATTER + LBT jets with the medium response, Cooper–Frye particlization and hadronization) and makes it fast enough, scriptable enough and portable enough to produce large event samples. Those samples are used for physics analyses and as training data for machine-learned surrogates.
 
-js-contrib is the side that **produces the files**: the simulation, the productions and their campaigns, and the readers and converters for what they write. The **analyses of those files** live in their own repository, [js-analysis](https://github.com/jhputschke/js-analysis): the physics analyses (RAA, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb), their notebooks, the ROOT readers and the Rivet analyses, as worked examples of how to use the output. Both work in every setup; see [the two folders](https://jhputschke.github.io/js-contrib/install/#two-folders-of-yours-the-examples-and-the-analyses) and [Writing an analysis](https://jhputschke.github.io/js-contrib/analysis/writing/index.md).
+js-contrib is the side that **produces the files**: the simulation, the productions and their campaigns, and the readers and converters for what they write. The **analyses of those files** live in their own repository, [js-analysis](https://github.com/jhputschke/js-analysis): the physics analyses (RAA, the jet wake, Z+jet, bulk and flow, Pb+Pb), their notebooks, the ROOT readers and the Rivet analyses, as worked examples of how to use the output. Both work in every setup; see [the two folders](https://jhputschke.github.io/js-contrib/install/#two-folders-of-yours-the-examples-and-the-analyses) and [Writing an analysis](https://jhputschke.github.io/js-contrib/analysis/writing/index.md).
 
 *A Pb+Pb Z+jet event at 5.02 TeV, 3 fm/c after the collision: the medium without the jet's deposit, with it, and the difference, the jet's wake. The Z (white arrow, its muons in green) recoils against the parton shower. Drawn by `wake_pyvista.py` from the [example on the OSDF](https://jhputschke.github.io/js-contrib/python/visualization/#example-data-a-pbpb-zjet-event-on-the-osdf).*
 
@@ -63,7 +63,7 @@ js-contrib is the side that **produces the files**: the simulation, the producti
 
 ## From zero to an analysed event
 
-Each block below goes line by line from nothing to an analysed event: the software, a clone of [js-analysis](https://github.com/jhputschke/js-analysis) (where the analyses live), one O+O event through the whole chain (3D MC-Glauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter, iColored and iSS), and its analysis with js-analysis's `analysis/tutorials/first_event.py`.
+Each block below goes line by line from nothing to an analysed event: the software, a clone of [js-analysis](https://github.com/jhputschke/js-analysis) (where the analyses live), one central (0–10 %) Au+Au event at 200 GeV with a jet through the whole chain, and its analysis with js-analysis's `analysis/tutorials/first_event.py`. The chain is the [one-stage Au+Au production](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md) with JETSCAPE's AA22 settings, the one [validated against RHIC data](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/index.md): 3D MC-Glauber, Pythia, 3+1D MUSIC on the GPU, MATTER + LBT with recoils and holes in that medium, Colorless hadronization of the jet and iSS for the medium's hadrons.
 
 **Linux + NVIDIA GPU (container):**
 
@@ -71,14 +71,15 @@ Each block below goes line by line from nothing to an analysed event: the softwa
 docker pull jhputschke/xscape-prod:cu126-v1.9
 mkdir -p work
 git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
-# one O+O event on the GPU: the examples copied to work/examples, the hadron files to work/out_oo
+# one Au+Au event with a jet on the GPU: the examples copied to work/examples, the hadron files to work/out_auau
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
   jhputschke/xscape-prod:cu126-v1.9 bash -c \
-  'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
-   python oo_workflow.py --events 1 --outdir /work/out_oo'
+  'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/prod_AuAu_0_10_jet &&
+   python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+     --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir /work/out_auau'
 # its analysis, from the js-analysis clone (no GPU needed)
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
-  jhputschke/xscape-prod:cu126-v1.9 python analysis/tutorials/first_event.py /work/out_oo
+  jhputschke/xscape-prod:cu126-v1.9 python analysis/tutorials/first_event.py /work/out_auau
 ```
 
 Everything lands in `./work/`, which the container sees as `/work`: the examples, the js-analysis clone and the event's hadron files. Other CUDA versions, Apptainer and Jupyter: [Production container](https://jhputschke.github.io/js-contrib/install/container/index.md).
@@ -90,11 +91,11 @@ curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/instal
 source ~/.venvs/xscape-1.9/bin/activate
 git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
 xscape-examples ~/xscape/examples
-cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
-cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
+cd ~/xscape/examples/prod_AuAu_0_10_jet && python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir ~/xscape/out_auau
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau
 ```
 
-The script installs uv, the environment of the latest release and the LBT tables, runs the self-test and prints the `source` line; the clone of the analyses is needed once; the event runs on the Mac's GPU in under a minute. These lines have no comments on purpose: zsh, the Mac's shell, hands a pasted `# ...` on to the command ([Mac: pasting commands](https://jhputschke.github.io/js-contrib/install/mac/#pasting-commands-into-the-terminal-zsh)). `git` comes with the Command Line Tools, which macOS offers to install the first time; without them, download js-analysis instead ([Mac, step 6](https://jhputschke.github.io/js-contrib/install/mac/#step-6-get-the-analyses-js-analysis-and-analyse-the-event)).
+The script installs uv, the environment of the latest release and the LBT tables (LBT is part of the energy loss), runs the self-test and prints the `source` line; the clone of the analyses is needed once; MUSIC runs on the Mac's GPU (Metal). These lines have no comments on purpose: zsh, the Mac's shell, hands a pasted `# ...` on to the command ([Mac: pasting commands](https://jhputschke.github.io/js-contrib/install/mac/#pasting-commands-into-the-terminal-zsh)). `git` comes with the Command Line Tools, which macOS offers to install the first time; without them, download js-analysis instead ([Mac, step 6](https://jhputschke.github.io/js-contrib/install/mac/#step-6-get-the-analyses-js-analysis-and-analyse-the-event)).
 
 The installation by hand
 
@@ -123,10 +124,11 @@ Then the last four lines of the block above.
 cd X-SCAPE
 conda activate js_fno
 git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
-(cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
- python oo_workflow.py --events 1 --outdir ~/out_oo)
+(cd external_packages/js-contrib/contribs/PyJetscape/example/prod_AuAu_0_10_jet &&
+ python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+   --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir ~/xscape/out_auau)
 source ~/js-analysis/env/use_tree.sh "$PWD"
-cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
+cd ~/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau
 ```
 
 In your built X-SCAPE tree, in its conda environment; the clone is needed once, and `use_tree.sh` points js-analysis at this tree. Building the tree: [Source build](https://jhputschke.github.io/js-contrib/install/source/index.md).
@@ -138,28 +140,28 @@ git clone https://github.com/jhputschke/js-analysis.git && cd js-analysis
 env/setup_analysis_env.sh
 source ~/.venvs/js_analysis/bin/activate
 python env/check_env.py
-python analysis/tutorials/first_event.py /path/to/out_oo
+python analysis/tutorials/first_event.py /path/to/out_auau
 ```
 
-`setup_analysis_env.sh` makes the venv `~/.venvs/js_analysis`, `check_env.py` checks it, and `/path/to/out_oo` is an event run elsewhere. No GPU and no X-SCAPE build: only what reading and analysing the files needs, including files on the [OSDF](https://jhputschke.github.io/js-contrib/run/osdf/index.md). See [Analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/index.md).
+`setup_analysis_env.sh` makes the venv `~/.venvs/js_analysis`, `check_env.py` checks it, and `/path/to/out_auau` is an event run elsewhere. No GPU and no X-SCAPE build: only what reading and analysing the files needs, including files on the [OSDF](https://jhputschke.github.io/js-contrib/run/osdf/index.md). See [Analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/index.md).
 
-`first_event.py` prints the event's record, the charged-hadron multiplicity and mean pT of the medium, and the jets of the jet's hadrons. One event on a GB10 (v1.9) gave:
+The driver picks p̂T between 30 and 40 GeV and regenerates the hard process until its leading parton is at |y| < 1; `--seed 1` makes the file stem `single_jet_seed0001`. In the container on a GB10 the event took 6 s, 16 s with the start-up. `first_event.py` finds the files in the directory and prints the event's record, the charged-hadron multiplicity and mean pT of the medium, and the jets of the jet's hadrons, with the hadrons of the medium's holes subtracted inside each jet. One event on a GB10 (`cu130-v1.9`, 2026-12-08) gave:
 
 ```text
-HadronArray(7819 hadrons in 20 samples) | HadronArray(87 hadrons in 1 samples)
-event 0: pT-hat 20.6 GeV, b 1.88 fm, N_part 24, N_coll 26
-medium: dN_ch/deta at |eta| < 0.5 = 22.0 (mean over 20 oversamples; they share one fluid)
-medium: <pT> of those = 0.409 GeV
-jet hadrons, sample 0: 2 anti-kT R=0.4 jets above 5 GeV, leading pT 15.2 GeV at eta 0.24
+HadronArray(9131 hadrons in 1 samples) | HadronArray(267 hadrons in 1 samples)
+event 0: pT-hat 30.3 GeV, b 4.23 fm, N_part 284, N_coll 852
+medium: dN_ch/deta at |eta| < 0.5 = 566.0 (one sample)
+medium: <pT> of those = 0.578 GeV
+jet hadrons, sample 0: 3 anti-kT R=0.4 jets above 5 GeV, leading pT 20.5 GeV, 19.7 GeV after subtracting the holes' hadrons (76 in the event) at eta 1.10
 ```
 
-Another GPU gives slightly different numbers. The script is a short one on js-contrib's readers (`HadronArray`, `select`, `jetscape.jets`): read it, copy it, change it. An analysis of your own builds on the same blocks, the analyses of js-analysis (RAA, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, ROOT, Rivet) on productions: [Writing an analysis](https://jhputschke.github.io/js-contrib/analysis/writing/index.md), [Analyse](https://jhputschke.github.io/js-contrib/analysis/index.md). More on this event and its files: [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md); productions to analyse without running one: [Data on the OSDF](https://jhputschke.github.io/js-contrib/run/osdf/index.md).
+Another GPU gives slightly different numbers. The script is a short one on js-contrib's readers (`HadronArray`, `select`, `jetscape.jets`): read it, copy it, change it. An analysis of your own builds on the same blocks, the analyses of js-analysis (RAA, the jet wake, Z+jet, bulk and flow, Pb+Pb, ROOT, Rivet) on productions: [Writing an analysis](https://jhputschke.github.io/js-contrib/analysis/writing/index.md), [Analyse](https://jhputschke.github.io/js-contrib/analysis/index.md). More on this event and its files: [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md); productions to analyse without running one: [Data on the OSDF](https://jhputschke.github.io/js-contrib/run/osdf/index.md).
 
 From there, the site follows the order you work in:
 
 1. **[Install](https://jhputschke.github.io/js-contrib/install/index.md):** choose one of the four setups.
-1. **[Run](https://jhputschke.github.io/js-contrib/run/index.md):** start with [your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md), then run the productions: [Au+Au with jets](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [O+O with initial-state radiation](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md), [Z+jet in Pb+Pb](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md), and [at scale on clusters](https://jhputschke.github.io/js-contrib/run/clusters/index.md).
-1. **[Analyse](https://jhputschke.github.io/js-contrib/analysis/index.md)** with the analyses of [js-analysis](https://github.com/jhputschke/js-analysis) or [your own](https://jhputschke.github.io/js-contrib/analysis/writing/index.md): [hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/index.md), [jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/index.md), [hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/index.md) (the jet wake), [O+O](https://jhputschke.github.io/js-contrib/analysis/oo/index.md), and [ROOT](https://jhputschke.github.io/js-contrib/analysis/root/index.md). The physics analysis scripts are work in progress and need further vetting: examples of how to use the outputs, not validated results.
+1. **[Run](https://jhputschke.github.io/js-contrib/run/index.md):** start with [your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md), then run the productions: [Au+Au with jets in one stage](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md), the [two-stage production with the jet's wake](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [Z+jet in Pb+Pb](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md), and [at scale on clusters](https://jhputschke.github.io/js-contrib/run/clusters/index.md).
+1. **[Analyse](https://jhputschke.github.io/js-contrib/analysis/index.md)** with the analyses of [js-analysis](https://github.com/jhputschke/js-analysis) or [your own](https://jhputschke.github.io/js-contrib/analysis/writing/index.md): [hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/index.md), [jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/index.md), [hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/index.md) (the jet wake), the [Au+Au RAA validation](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/index.md), and [ROOT](https://jhputschke.github.io/js-contrib/analysis/root/index.md). The physics analysis scripts are work in progress and need further vetting: examples of how to use the outputs, not validated results.
 1. **[Extend in Python](https://jhputschke.github.io/js-contrib/python/index.md):** the [Pythonic interface](https://jhputschke.github.io/js-contrib/python/pythonic/index.md), [your own modules](https://jhputschke.github.io/js-contrib/python/modules/index.md), and the [live PyTorch FNO hydro](https://jhputschke.github.io/js-contrib/python/fno/index.md).
 1. **[Rivet / HepMC](https://jhputschke.github.io/js-contrib/rivet/index.md):** the hadron files as [HepMC3 files](https://jhputschke.github.io/js-contrib/rivet/hepmc/index.md) with the full decay history, analysed with [Rivet](https://jhputschke.github.io/js-contrib/rivet/rivet/index.md) in a conda environment of its own (from v1.8).
 
@@ -181,7 +183,7 @@ flowchart TB
     JS --> MOD["your Python modules<br/>PyFNOHydro (PyTorch)"]
   end
   engine --> CORE
-  JS --> PROD["productions<br/>Au+Au · O+O · Z+jet"]
+  JS --> PROD["productions<br/>Au+Au · Pb+Pb · Z+jet"]
   PROD --> H5[("HDF5 / ROOT files")]
   H5 --> OSDF[("OSDF<br/>osdf:///fno4hic")]
   H5 --> ANA["analysis<br/>numpy · awkward · FastJet · ROOT"]
@@ -259,18 +261,18 @@ The wheel and a source build can share a Mac, and the container and a source bui
 
 Whichever setup you pick, you work in two folders, one for running and one for analysing. The quick starts make both:
 
-|            | the examples                                                                                                                                                                                           | the analyses                                                                                                                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| comes from | js-contrib: installed with the image and the wheel, copied out with `xscape-examples`                                                                                                                  | [js-analysis](https://github.com/jhputschke/js-analysis), its own repository: `git clone`                                                                                                             |
-| where      | container `work/examples` (`/work/examples` inside), Mac `~/xscape/examples`; source build: `external_packages/js-contrib/contribs/PyJetscape/example` of the tree                                     | container `work/js-analysis` (`/work/js-analysis` inside), Mac `~/xscape/js-analysis`; analysis venv and source build: any clone                                                                      |
-| for        | **running** X-SCAPE                                                                                                                                                                                    | **analysing** the files a run writes                                                                                                                                                                  |
-| holds      | the production drivers (`prod_AuAu_0_10_jet/run_prod_jet.py`, ...) and `run_jobs.sh`, the user XMLs (`config/`), the Pythonic examples (`pythonic/oo_workflow.py`), Python modules (`python_modules/`) | the physics analyses (RAA, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb) and their notebooks, the ROOT readers, the Rivet analyses, `env/` (the analysis venv), `analysis/tutorials/first_event.py` |
-| needs      | X-SCAPE (container, wheel or source build), usually a GPU                                                                                                                                              | only the `jetscape` readers: any setup, no GPU                                                                                                                                                        |
+|            | the examples                                                                                                                                                                             | the analyses                                                                                                                                                                                     |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| comes from | js-contrib: installed with the image and the wheel, copied out with `xscape-examples`                                                                                                    | [js-analysis](https://github.com/jhputschke/js-analysis), its own repository: `git clone`                                                                                                        |
+| where      | container `work/examples` (`/work/examples` inside), Mac `~/xscape/examples`; source build: `external_packages/js-contrib/contribs/PyJetscape/example` of the tree                       | container `work/js-analysis` (`/work/js-analysis` inside), Mac `~/xscape/js-analysis`; analysis venv and source build: any clone                                                                 |
+| for        | **running** X-SCAPE                                                                                                                                                                      | **analysing** the files a run writes                                                                                                                                                             |
+| holds      | the production drivers (`prod_AuAu_0_10_jet/run_prod_jet.py`, ...) and `run_jobs.sh`, the user XMLs (`config/`), the Pythonic examples (`pythonic/`), Python modules (`python_modules/`) | the physics analyses (RAA, the jet wake, Z+jet, bulk and flow, Pb+Pb) and their notebooks, the ROOT readers, the Rivet analyses, `env/` (the analysis venv), `analysis/tutorials/first_event.py` |
+| needs      | X-SCAPE (container, wheel or source build), usually a GPU                                                                                                                                | only the `jetscape` readers: any setup, no GPU                                                                                                                                                   |
 
-What links them is the `jetscape` package, which is part of the environment, not of either folder: the examples run events with it, js-analysis reads their files with it. In the quick start, `examples/pythonic/oo_workflow.py` writes the event to `out_oo/`, and js-analysis's `analysis/tutorials/first_event.py` reads it from there.
+What links them is the `jetscape` package, which is part of the environment, not of either folder: the examples run events with it, js-analysis reads their files with it. In the quick start, `examples/prod_AuAu_0_10_jet/run_prod_jet_single.py` writes one Au+Au event to `out_auau/`, and js-analysis's `analysis/tutorials/first_event.py` reads it from there.
 
 - **Why a copy of the examples:** many of them write next to themselves (a production's `out/`, the seed registry, the notebooks' outputs), and you edit them (the XMLs, the scripts). In the image the tree is read-only; in the wheel the installed files belong to the environment, which an update replaces. Each release gets its own copy.
-- **A few notebooks among the examples read outputs too** (`pythonic/oo_workflow.ipynb`, `oo_analysis.ipynb`, `prod_AuAu_0_10_jet/jet_wake.ipynb`, `prod_OO_isr/oo_isr_overview.ipynb`): each checks the run of its own example or production; the physics analyses are js-analysis's.
+- **A few notebooks among the examples read outputs too** (`prod_AuAu_0_10_jet/jet_wake.ipynb`, `pythonic/oo_workflow.ipynb`, ...): each checks the run of its own example or production; the physics analyses are js-analysis's.
 
 ## Next steps
 
@@ -281,11 +283,11 @@ What links them is the `jetscape` package, which is part of the environment, not
 
 # Your first event
 
-Before a campaign, run one event through the whole chain and look at what comes out. This page does that twice: first one O+O event at 200 GeV with the Pythonic example `oo_workflow.py` (3D MC-Glauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter, iColored and iSS: under a minute), then two Au+Au jet events with the production driver of the [two-stage production](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md). You need the [production container](https://jhputschke.github.io/js-contrib/install/container/index.md), the [xscape wheel](https://jhputschke.github.io/js-contrib/install/mac/index.md) on a Mac, or a [source build](https://jhputschke.github.io/js-contrib/install/source/index.md).
+Before a campaign, run one event through the whole chain and look at what comes out. This page does that twice: first one central Au+Au event at 200 GeV with a jet in the [one-stage chain](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md) (3D MC-Glauber, Pythia, 3+1D MUSIC on the GPU, MATTER + LBT with recoils and holes, Colorless and iSS: seconds on a GPU), then two Au+Au jet events with the production driver of the [two-stage production](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), which adds the medium's response to the jet. You need the [production container](https://jhputschke.github.io/js-contrib/install/container/index.md), the [xscape wheel](https://jhputschke.github.io/js-contrib/install/mac/index.md) on a Mac, or a [source build](https://jhputschke.github.io/js-contrib/install/source/index.md).
 
-## 1. One O+O event
+## 1. One Au+Au event (one stage)
 
-`oo_workflow.py` reads a user XML (default: `oo_workflow.xml` next to it, made from the O+O production's template), runs the events and writes the bulk and jet hadrons of each event to two hadron files. The examples can't run inside the read-only image or the installed wheel (they write next to themselves), so `xscape-examples` first copies them into a directory of yours. Each block goes on to analyse the event with [js-analysis](https://github.com/jhputschke/js-analysis)'s `analysis/tutorials/first_event.py`, from a clone of it (the analyses are not part of the image or the wheel).
+`run_prod_jet_single.py` runs Au+Au collisions at 0–10 % with a jet in one MUSIC run per medium; with `config/AuAu_JS_tune_AA22_3d.xml` it has JETSCAPE's AA22 energy loss on the RHIC bulk tune, the settings of the [RAA validation](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/index.md). It hadronizes in the job and writes the jet's and the medium's hadrons to two hadron files. The examples can't run inside the read-only image or the installed wheel (they write next to themselves), so `xscape-examples` first copies them into a directory of yours. Each block goes on to analyse the event with [js-analysis](https://github.com/jhputschke/js-analysis)'s `analysis/tutorials/first_event.py`, from a clone of it (the analyses are not part of the image or the wheel).
 
 **Docker:**
 
@@ -294,13 +296,14 @@ mkdir -p work
 git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
   jhputschke/xscape-prod:cu126 bash -c \
-  'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
-   python oo_workflow.py --events 1 --outdir /work/out_oo'
+  'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/prod_AuAu_0_10_jet &&
+   python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+     --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir /work/out_auau'
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
-  jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_oo
+  jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_auau
 ```
 
-The hadron files land in `./work/out_oo/`, next to the js-analysis clone. `--gpus all` gives the container the GPU and `--user` makes the files yours. Other CUDA versions (`cu130` for Blackwell and GH200, `cu124` for older drivers): [Production container](https://jhputschke.github.io/js-contrib/install/container/index.md).
+The hadron files land in `./work/out_auau/`, next to the js-analysis clone. `--gpus all` gives the container the GPU and `--user` makes the files yours. Other CUDA versions (`cu130` for Blackwell and GH200, `cu124` for older drivers): [Production container](https://jhputschke.github.io/js-contrib/install/container/index.md).
 
 **Apptainer:**
 
@@ -309,10 +312,11 @@ apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu126
 W=$SCRATCH/xscape; mkdir -p $W
 git clone https://github.com/jhputschke/js-analysis.git $W/js-analysis     # the analyses (once)
 apptainer exec --bind $W:/work xscape_prod.sif xscape-examples /work/examples
-apptainer exec --nv --pwd /work/examples/pythonic --bind $W:/work xscape_prod.sif \
-  python oo_workflow.py --events 1 --outdir /work/out_oo
+apptainer exec --nv --pwd /work/examples/prod_AuAu_0_10_jet --bind $W:/work xscape_prod.sif \
+  python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+    --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir /work/out_auau
 apptainer exec --pwd /work/js-analysis --bind $W:/work xscape_prod.sif \
-  python analysis/tutorials/first_event.py /work/out_oo
+  python analysis/tutorials/first_event.py /work/out_auau
 ```
 
 Apptainer needs `--nv` for the GPU and `--pwd` for the working directory: it ignores the image's own and starts where you launched it. On a cluster run this on a GPU node (in a batch script, or after `salloc`).
@@ -323,60 +327,67 @@ Apptainer needs `--nv` for the GPU and `--pwd` for the working directory: it ign
 source ~/.venvs/xscape-1.9/bin/activate
 git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
 xscape-examples ~/xscape/examples
-cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
-cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
+cd ~/xscape/examples/prod_AuAu_0_10_jet && python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir ~/xscape/out_auau
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau
 ```
 
-The first line activates the environment of the [installation](https://jhputschke.github.io/js-contrib/install/mac/index.md); the clone is needed once. No comments in these lines: zsh, the Mac's shell, hands a pasted `# ...` on to the command ([pasting commands](https://jhputschke.github.io/js-contrib/install/mac/#pasting-commands-into-the-terminal-zsh)). MUSIC runs on the Mac's GPU (Metal) without any setting; the event takes under a minute (27 s on an M3 Max with Matter + LBT, the example's setting before 2026-12-02). The LBT tables (`xscape-fetch-data lbt`, part of the [installation](https://jhputschke.github.io/js-contrib/install/mac/index.md)) are needed for the Au+Au events below and for Matter + LBT in O+O, not for this event.
+The first line activates the environment of the [installation](https://jhputschke.github.io/js-contrib/install/mac/index.md); the clone is needed once. No comments in these lines: zsh, the Mac's shell, hands a pasted `# ...` on to the command ([pasting commands](https://jhputschke.github.io/js-contrib/install/mac/#pasting-commands-into-the-terminal-zsh)). MUSIC runs on the Mac's GPU (Metal) without any setting. LBT needs its tables (`xscape-fetch-data lbt`, part of the [installation](https://jhputschke.github.io/js-contrib/install/mac/index.md)).
 
 **Source build:**
 
 ```bash
 cd X-SCAPE
 git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
-(cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
- python oo_workflow.py --events 1 --outdir ~/out_oo)
+(cd external_packages/js-contrib/contribs/PyJetscape/example/prod_AuAu_0_10_jet &&
+ python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+   --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir ~/xscape/out_auau)
 source ~/js-analysis/env/use_tree.sh "$PWD"
-cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
+cd ~/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau
 ```
 
-In your built X-SCAPE tree; the clone is needed once, and `use_tree.sh` points js-analysis at this tree. In the environment PyJetscape was built in, with the `jetscape` package importable ([Source build](https://jhputschke.github.io/js-contrib/install/source/index.md)). The script finds the X-SCAPE tree it sits in and runs the build `X-SCAPE/build_gpu`, or the one `$JETSCAPE_BUILD` names (`--build DIR` overrides both).
+In your built X-SCAPE tree; the clone is needed once, and `use_tree.sh` points js-analysis at this tree. In the environment PyJetscape was built in, with the `jetscape` package importable ([Source build](https://jhputschke.github.io/js-contrib/install/source/index.md)). The driver finds the X-SCAPE tree it sits in and runs the build `X-SCAPE/build_gpu`, or the one `$JETSCAPE_BUILD` names (`--build DIR` overrides both).
 
-The options of `oo_workflow.py`:
+The options used here (all of them: [Au+Au jets (one stage)](https://jhputschke.github.io/js-contrib/run/auau-one-stage/#options)):
 
-| option           | default                                     |                                                                                    |
-| ---------------- | ------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `--xml FILE`     | `oo_workflow.xml`                           | the user XML: O+O 200 GeV, b < 3 fm, pT̂ 20–40 GeV, 20 iSS oversamples per event    |
-| `--events N`     | the XML's (3)                               | events                                                                             |
-| `--seed S`       | the XML's (7)                               | the framework seed                                                                 |
-| `--outdir DIR`   | `./out_oo`                                  | output directory                                                                   |
-| `--name NAME`    | the XML's file name (`oo_workflow`)         | the file stem                                                                      |
-| `--build DIR`    | `$JETSCAPE_BUILD`, else `$XSCAPE/build_gpu` | the X-SCAPE build (leave it alone in the container and the wheel)                  |
-| `--keep-workdir` | off                                         | keep the job's working directory `OUTDIR/work/<name>` with the modules' side files |
+| option                                          |                                                                                                                                                                                          |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--events 1`                                    | one jet event, one MUSIC event (`--reuse N` lets N jet events share a medium)                                                                                                            |
+| `--seed 1`                                      | the framework seed; it also names the files (`single_jet_seed0001`) and is recorded in `seeds_used.tsv` in the output directory's parent                                                 |
+| `--user-xml ../config/AuAu_JS_tune_AA22_3d.xml` | the physics: the RHIC bulk tune and JETSCAPE's AA22 energy loss ([the settings](https://jhputschke.github.io/js-contrib/run/auau-one-stage/#the-settings-configauau_js_tune_aa22_3dxml)) |
+| `--pthat-min 30 --pthat-max 40`                 | the p̂T window of Pythia's hard process                                                                                                                                                   |
+| `--parton-ymax 1`                               | the hard process is regenerated until its leading parton is at                                                                                                                           |
+| `--outdir DIR`                                  | the output directory; put it one level inside a directory of yours (`seeds_used.tsv` goes into its parent)                                                                               |
 
 ### What it prints and writes
 
-Between the modules' own log lines (MUSIC, iSS, Matter), the script prints one line per event and a summary. One event on the GB10 (source build, 2026-12-02) gave:
+Between the modules' own log lines (3dMCGlauber, MUSIC, iSS, Matter, LBT), the driver prints its plan, one line per event and a JSON summary. One event on the GB10 (container `cu130-v1.9`, 2026-12-08), 6 s for the event and 16 s in all:
 
 ```text
-oo_workflow: /…/out_oo/oo_workflow.xml
-event 0: 8 final partons, 135184 surface cells, 7819 bulk hadrons, 87 jet hadrons, 2.2 s
-oo_workflow: 1 event(s) written, skipped none
-  /…/out_oo/oo_workflow_hadrons_jet_frag.h5
-  /…/out_oo/oo_workflow_hadrons_bulk_bg.h5
+prod_single: 1 jet event(s), 1 hydro event(s) (reuse 1), seed 1, Au+Au 200 GeV, b in [0.0, 4.7] fm, PythiaGun pTHat 30.0-40.0 GeV, partons |y| < 1 (leading)
+  ...
+prod_single: event 1/1 done in 6.11 s (hydro 0), 2 showers, 156 final partons (63 holes), 195.0 particles/fragmentation, pTHat 30.3 GeV (window 0), 6836 bulk hadrons
+prod_single: {"out": "/…/out_auau/single_jet_seed0001_hadrons_jet_frag.h5", "seed": 1, ...}
 ```
 
-**The energy loss is Matter alone** (no LBT, no recoils, so no holes), the O+O default since 2026-12-02. Matter + LBT is experimental with iColored (LBT's colour tags and iColored's colour closure): set Matter's `recoil_on` to 1 and put back the `<Lbt>` block that `oo_workflow.xml` keeps as a comment in `<Eloss>`.
+In `out_auau/`:
 
-The bulk-hadron count is summed over the event's 20 oversamples. In `out_oo/`:
+| file                                      | content                                                                                                                                                                                                         |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `single_jet_seed0001.xml`, `.json`        | the job's XML as run and the summary (settings, seeds, cross section of the p̂T window, timing)                                                                                                                  |
+| `single_jet_seed0001_hadrons_jet_frag.h5` | the jet's hadrons from Colorless, recoils included; the hadrons of the medium's holes with `pstat` −1, to be subtracted; the event record (p̂T, the Glauber numbers, seeds) per unit, the partons with the holes |
+| `single_jet_seed0001_hadrons_bulk_bg.h5`  | the medium's hadrons: iSS on MUSIC's freeze-out surface, full acceptance; the medium does not respond to the jet here                                                                                           |
 
-| file                              | content                                                                                                                                 |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `oo_workflow.xml`                 | the job's XML as run, with `--events` and `--seed` applied                                                                              |
-| `oo_workflow_hadrons_bulk_bg.h5`  | the bulk: iSS on MUSIC's freeze-out surface, one sample per oversample, with the event record (pT̂, the Glauber numbers, seeds) per unit |
-| `oo_workflow_hadrons_jet_frag.h5` | the jet hadrons of iColoredHadronization, one sample per event, with the partons that started the showers (`initiators/`)               |
+`first_event.py` then prints (same event):
 
-A module that throws inside an event costs that event only: it is listed as skipped, and the run goes on.
+```text
+HadronArray(9131 hadrons in 1 samples) | HadronArray(267 hadrons in 1 samples)
+event 0: pT-hat 30.3 GeV, b 4.23 fm, N_part 284, N_coll 852
+medium: dN_ch/deta at |eta| < 0.5 = 566.0 (one sample)
+medium: <pT> of those = 0.578 GeV
+jet hadrons, sample 0: 3 anti-kT R=0.4 jets above 5 GeV, leading pT 20.5 GeV, 19.7 GeV after subtracting the holes' hadrons (76 in the event) at eta 1.10
+```
+
+The hadron counts are after the decays applied when reading (the files are stored at the base decay level: π⁰, η, Σ⁰, K⁰ undecayed); the driver's 6836 bulk hadrons are the stored ones. Another GPU gives slightly different numbers.
 
 ### A look at the hadrons
 
@@ -386,31 +397,22 @@ The files are in the jetscape.hadrons_h5 format of all productions. In the same 
 import awkward as ak
 import jetscape as js
 
-jet = js.HadronArray.from_h5("out_oo/oo_workflow_hadrons_jet_frag.h5")
-bulk = js.HadronArray.from_h5("out_oo/oo_workflow_hadrons_bulk_bg.h5")
-print(jet, "|", bulk)          # HadronArray(87 hadrons in 1 samples) | HadronArray(7819 hadrons in 20 samples)
+jet = js.HadronArray.from_h5("out_auau/single_jet_seed0001_hadrons_jet_frag.h5")
+bulk = js.HadronArray.from_h5("out_auau/single_jet_seed0001_hadrons_bulk_bg.h5")
+print(jet, "|", bulk)          # HadronArray(267 hadrons in 1 samples) | HadronArray(9131 hadrons in 1 samples)
 print(jet.info["units"]["pthat"])                 # the event record: pT-hat, Glauber numbers, seeds
+print((jet.pstat < 0).sum())                      # the holes' hadrons: count them with weight -1
 
-b = bulk.to_awkward(by_unit=True)                 # events x oversamples x hadrons
+b = bulk.to_awkward(by_unit=True)                 # events x samples x hadrons
 ch = b[js.select(b, "charged")]
-print(ak.mean(ak.num(ch[abs(ch.eta) < 0.5], axis=2)))   # dN_ch/deta at |eta| < 0.5, averaged over oversamples
+print(ak.mean(ak.num(ch[abs(ch.eta) < 0.5], axis=2)))   # dN_ch/deta at |eta| < 0.5
 ```
 
-The oversamples of one event share one fluid: average over them, they are not independent collisions. The notebook version of the run, [`pythonic/oo_workflow.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_workflow.ipynb), goes on from here: awkward views, PDG selections, spectra with errors, FastJet on every event and every oversample in one call. The interface is described in [The Pythonic interface](https://jhputschke.github.io/js-contrib/python/pythonic/index.md); the O+O analysis in [O+O](https://jhputschke.github.io/js-contrib/analysis/oo/index.md).
+Every observable of the jet's hadrons counts the holes' hadrons negative: spectra with weight −1, jets clustered from the positive hadrons with the holes' hadrons in the cone subtracted ([Writing an analysis](https://jhputschke.github.io/js-contrib/analysis/writing/#jets-with-the-holes-subtracted)). The interface is described in [The Pythonic interface](https://jhputschke.github.io/js-contrib/python/pythonic/index.md); readers for whole productions (several files, p̂T windows, errors) in [Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/index.md).
 
 Make it yours
 
-`oo_workflow.py` is also a template: change the XML (`--xml my_job.xml`) and the per-event block that decides what is stored. For a production with campaigns, seeds and restarts, use the O+O production itself: [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md).
-
-### The same XML without Python: `xscape-run`
-
-The user XML runs with X-SCAPE's own executable too, without the Python layer: then X-SCAPE's writers decide what is stored (here none are on, so set e.g. `<JetScapeWriterFinalStateHadronsAscii> on </JetScapeWriterFinalStateHadronsAscii>` in a copy). On a Mac:
-
-```bash
-xscape-run -w ~/xscape/runs/oo -u ~/xscape/examples/pythonic/oo_workflow.xml
-```
-
-`xscape-run` copies both XMLs into the run directory with their `../` paths made absolute (your file is not changed), links the tables, and checks the XML before it starts: tags the main XML lacks, inputs that aren't there, modules the wheel doesn't have. Each stops it with the reason (exit code 3). Plain `runJetscape` in a directory of yours stops and points to `xscape-run`: 3dMCGlauber and MUSIC read their tables from the working directory. Details: [Mac, One XML](https://jhputschke.github.io/js-contrib/install/mac/#one-xml-xscape-run). In a source build the script behind it is `X-SCAPE/examples/run_in_workdir.sh -d BUILD -w RUN_DIR -u USER_XML`, with the tag and input checks (the module checks are the wheel's).
+From one event to a sample: more events per medium with `--reuse`, several p̂T windows with `--pthat-bins`, several fragmentations with `--n-frag`, campaigns through `run_jobs.sh`, and the whole RAA validation as one launcher in js-analysis: [Au+Au jets (one stage)](https://jhputschke.github.io/js-contrib/run/auau-one-stage/#commands).
 
 ## 2. Two Au+Au jet events
 
@@ -488,8 +490,8 @@ A first look at the hydro pair
 
 ## Next steps
 
+- [Au+Au jets (one stage)](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md): from the first event to a sample, and the [RAA validation](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/index.md) at RHIC.
 - [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md): from these two events to a campaign.
-- [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md): the O+O production behind `oo_workflow.py`.
 - [Notebooks](https://jhputschke.github.io/js-contrib/analysis/notebooks/index.md): the analysis notebooks to run on these files.
 - [Writing an analysis](https://jhputschke.github.io/js-contrib/analysis/writing/index.md): your own analysis on the readers' building blocks.
 
@@ -520,8 +522,8 @@ Each file points to the other, so an assistant started for one task can look the
 
 Then ask in plain words, for example:
 
-- In the examples: "Run one O+O event, then two Au+Au jet events with seed 1, hadronize them with 200 oversamples, and check the logs."
-- In js-analysis: "Analyse the O+O event in `~/xscape/out_oo`", "What is in `out/AuAu_0_10_jet_seed0001_particlize.h5`?", "Write a script that reads this campaign and makes the wake in Δφ, with errors."
+- In the examples: "Run one one-stage Au+Au event, then two Au+Au jet events with seed 1, hadronize them with 200 oversamples, and check the logs."
+- In js-analysis: "Analyse the Au+Au event in `~/xscape/out_auau`", "What is in `out/AuAu_0_10_jet_seed0001_particlize.h5`?", "Write a script that reads this campaign and makes the wake in Δφ, with errors."
 
 | assistant                                                          | file it reads                                                                                               |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
@@ -549,7 +551,7 @@ curl -LO $B/AGENTS.md -LO $B/CLAUDE.md
 An assistant without access to your files can still answer from the documentation. [`llms.txt`](https://jhputschke.github.io/js-contrib/llms.txt) is the index of this site for language models ([llmstxt.org](https://llmstxt.org)): a short description and one line per page, each linking to that page as Markdown.
 
 - **With web access** (claude.ai, ChatGPT, Gemini): put the address in your question. "Using https://jhputschke.github.io/js-contrib/llms.txt, how do I run the O+O production on a SLURM cluster with Apptainer?" The assistant reads the index and then the pages it needs.
-- **A single page as Markdown:** add `index.md` to its address, e.g. `https://jhputschke.github.io/js-contrib/run/oo-isr/index.md`. This is smaller and cleaner than the HTML page.
+- **A single page as Markdown:** add `index.md` to its address, e.g. `https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md`. This is smaller and cleaner than the HTML page.
 - **The whole site in one file:** [`llms-full.txt`](https://jhputschke.github.io/js-contrib/llms-full.txt), 1.2 MB, roughly 300 000 tokens. That is more than most chat models take in one conversation. Use it where the assistant searches an uploaded file instead of reading all of it (a Claude project, a custom GPT, NotebookLM), or with a model that has a context of a million tokens.
 - **For commands,** also paste the instruction file of the task: [js-contrib's `AGENTS.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/AGENTS.md) to run X-SCAPE, [js-analysis's `AGENTS.md`](https://github.com/jhputschke/js-analysis/blob/main/AGENTS.md) to analyse. Each is short and holds the rules and the per-setup command forms.
 
@@ -652,7 +654,7 @@ Where things are inside the container:
 
 ## 4. Your first event
 
-Line by line from the image to an analysed event: a clone of [js-analysis](https://github.com/jhputschke/js-analysis) (the analyses, not in the image) into your directory, the examples copied out of the read-only image with `xscape-examples` (they write next to themselves), one O+O event through the whole chain (3dMCGlauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter, iColored + iSS; under a minute on a GPU), and its analysis from the clone.
+Line by line from the image to an analysed event: a clone of [js-analysis](https://github.com/jhputschke/js-analysis) (the analyses, not in the image) into your directory, the examples copied out of the read-only image with `xscape-examples` (they write next to themselves), one central Au+Au event at 200 GeV with a jet through the [one-stage chain](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md) (3dMCGlauber, Pythia, 3+1D MUSIC on the GPU, MATTER + LBT with recoils and holes, Colorless + iSS; seconds on a GPU), and its analysis from the clone.
 
 **Docker:**
 
@@ -661,10 +663,11 @@ mkdir -p work
 git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
   jhputschke/xscape-prod:cu126 bash -c \
-  'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
-   python oo_workflow.py --events 1 --outdir /work/out_oo'
+  'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/prod_AuAu_0_10_jet &&
+   python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+     --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir /work/out_auau'
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
-  jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_oo
+  jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_auau
 ```
 
 **Apptainer:**
@@ -673,19 +676,20 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-anal
 W=$SCRATCH/xscape; mkdir -p $W
 git clone https://github.com/jhputschke/js-analysis.git $W/js-analysis     # the analyses (once)
 apptainer exec --bind $W:/work xscape_prod.sif xscape-examples /work/examples
-apptainer exec --nv --pwd /work/examples/pythonic --bind $W:/work xscape_prod.sif \
-  python oo_workflow.py --events 1 --outdir /work/out_oo
+apptainer exec --nv --pwd /work/examples/prod_AuAu_0_10_jet --bind $W:/work xscape_prod.sif \
+  python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+    --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir /work/out_auau
 apptainer exec --pwd /work/js-analysis --bind $W:/work xscape_prod.sif \
-  python analysis/tutorials/first_event.py /work/out_oo
+  python analysis/tutorials/first_event.py /work/out_auau
 ```
 
-`first_event.py` prints the event's record, the medium's dNch/dη and ⟨pT⟩ and the jets of the jet's hadrons ([the output of one event](https://jhputschke.github.io/js-contrib/#from-zero-to-an-analysed-event)).
+`first_event.py` prints the event's record, the medium's dNch/dη and ⟨pT⟩ and the jets of the jet's hadrons, with the holes subtracted ([the output of one event](https://jhputschke.github.io/js-contrib/#from-zero-to-an-analysed-event)).
 
 `work/examples/` now holds the production scripts, the Pythonic examples (`pythonic/`), the toy Python modules (`python_modules/`), the production notebooks and the user XMLs, editable on the host with your own editor. The analyses are not among them: they are in js-analysis ([§7](#7-the-analyses-js-analysis-and-analysis-without-a-gpu)). `xscape-examples` never overwrites: for a fresh copy, give it a new directory. What the event does and what the files contain: [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md).
 
 ## 5. Running the productions
 
-The production scripts run from the image's own copy, with their outputs in `/work`. Docker starts in `prod_AuAu_0_10_jet`; for O+O, change the directory with `-w`.
+The production scripts run from the image's own copy, with their outputs in `/work`. Docker starts in `prod_AuAu_0_10_jet`; for another folder, change the directory with `-w`.
 
 ```bash
 IMG=jhputschke/xscape-prod:cu126
@@ -698,18 +702,13 @@ docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/prod:/work" $IMG 
 # stage 2 (hadronization) needs no GPU
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/prod:/work" $IMG \
   python run_hadronize.py /work/out -j 4 --oversample 500 --n-frag 50
-
-# O+O with initial-state radiation
-docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/prod:/work" \
-  -w /opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/prod_OO_isr $IMG \
-  python run_prod_oo_isr.py --events 2 --seed 5 --outdir /work/out_oo
 ```
 
 Put OUTDIR one level inside `/work`
 
 Use `/work/out`, not `/work`: every job records its seed in `OUTDIR/../seeds_used.tsv`, so the parent of OUTDIR must be writable too.
 
-Your own physics settings go in a user XML that you mount and pass: `-v "$PWD/xml:/xml:ro"` and `--user-xml /xml/PbPb_0_10.xml`. Campaigns, several jobs per GPU, SLURM arrays and the two stages are explained in [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md), [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md) and [Clusters, GPUs and monitoring](https://jhputschke.github.io/js-contrib/run/clusters/index.md).
+Your own physics settings go in a user XML that you mount and pass: `-v "$PWD/xml:/xml:ro"` and `--user-xml /xml/PbPb_0_10.xml`. Campaigns, several jobs per GPU, SLURM arrays and the two stages are explained in [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [Au+Au jets (one stage)](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md), [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md) and [Clusters, GPUs and monitoring](https://jhputschke.github.io/js-contrib/run/clusters/index.md).
 
 ## 6. Your own scripts and notebooks
 
@@ -806,7 +805,6 @@ It builds on the readers' building blocks: [Writing an analysis](https://jhputsc
 | `pythonic/oo_analysis.ipynb`                                          | the `xscape-examples` copy | the O+O hadron files, streamed from the OSDF               |
 | `pythonic/oo_workflow.ipynb` (sections 4–6)                           | the `xscape-examples` copy | the hadron files of your own run                           |
 | `prod_AuAu_0_10_jet/jet_wake.ipynb`                                   | the `xscape-examples` copy | a pair file and its hadron files                           |
-| `prod_OO_isr/oo_isr_overview.ipynb`                                   | the `xscape-examples` copy | an O+O production                                          |
 | `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | your js-analysis clone     | a production directory                                     |
 | `analysis/wake_hadrons.ipynb`, `analysis/wake_observables.ipynb`      | your js-analysis clone     | the outputs of `wake_hadrons.py` and `wake_observables.py` |
 
@@ -966,8 +964,8 @@ It takes a few minutes (93 s on an M3 Max with a fast connection, everything dow
 source ~/.venvs/xscape-1.9/bin/activate
 git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
 xscape-examples ~/xscape/examples
-cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
-cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
+cd ~/xscape/examples/prod_AuAu_0_10_jet && python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir ~/xscape/out_auau
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau
 ```
 
 The `source` line is the one the script printed; it is needed in every new Terminal window. The clone of the analyses is needed once.
@@ -1043,26 +1041,27 @@ When an event runs, MUSIC prints the GPU it uses when it starts: `[MUSIC-GPU] Me
 ```bash
 xscape-examples ~/xscape/examples
 xscape-utils ~/xscape/utils
-cd ~/xscape/examples/pythonic
-python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+cd ~/xscape/examples/prod_AuAu_0_10_jet
+python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+    --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir ~/xscape/out_auau
 ```
 
 `xscape-examples` copies every example into a directory of yours: the production scripts, the Pythonic examples (`pythonic/`), the toy Python modules (`python_modules/`), the production notebooks and the user XMLs. The examples write next to themselves, so they run from this copy. `xscape-utils` (optional) copies js-contrib's `utils/`, to read or adapt. The analyses are not among them: [step 6](#step-6-get-the-analyses-js-analysis-and-analyse-the-event). `xscape-utils` does the same for js-contrib's `utils/` (`jobmon.py`, `prodwizard.py`, `h5_inspect.py`, `remote_transfer/`, ...); you don't need the copy to use them, they are commands of the environment ([Command reference](#command-reference)). Neither ever overwrites: for a fresh copy, give a new directory.
 
-The event is one O+O collision through the whole chain: 3dMCGlauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter (the O+O default), iColored + iSS. It takes under a minute (27 s on an M3 Max with Matter + LBT, the setting before 2026-12-02) and writes two hadron files to `~/xscape/out_oo/`. What it did: [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md).
+The event is one central Au+Au collision at 200 GeV with a jet through the [one-stage chain](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md): 3dMCGlauber, Pythia, 3+1D MUSIC on the GPU, MATTER + LBT with recoils and holes (the LBT tables come with the installation), Colorless + iSS. It writes two hadron files to `~/xscape/out_auau/` and records its seed in `~/xscape/seeds_used.tsv`. What it did: [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md).
 
 ## Step 6: get the analyses (js-analysis) and analyse the event
 
-The physics analyses (RAA, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, the Rivet analyses) live in their own repository, [js-analysis](https://github.com/jhputschke/js-analysis). They only read production files, and this environment has everything they need, so a clone next to the examples is all it takes. Its `analysis/tutorials/first_event.py` analyses the event of step 5:
+The physics analyses (RAA, the jet wake, Z+jet, bulk and flow, Pb+Pb, the Rivet analyses) live in their own repository, [js-analysis](https://github.com/jhputschke/js-analysis). They only read production files, and this environment has everything they need, so a clone next to the examples is all it takes. Its `analysis/tutorials/first_event.py` analyses the event of step 5:
 
 ```bash
 git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
-cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau
 ```
 
 The clone is needed once (`git pull` in it updates the analyses).
 
-It prints the event's record, the medium's dNch/dη and ⟨pT⟩ and the jets of the jet's hadrons ([the output of one event](https://jhputschke.github.io/js-contrib/#from-zero-to-an-analysed-event)).
+It prints the event's record, the medium's dNch/dη and ⟨pT⟩ and the jets of the jet's hadrons, with the holes subtracted ([the output of one event](https://jhputschke.github.io/js-contrib/#from-zero-to-an-analysed-event)).
 
 Without git, download it instead: `curl -L https://github.com/jhputschke/js-analysis/archive/refs/heads/main.tar.gz | tar xz -C ~/xscape && mv ~/xscape/js-analysis-main ~/xscape/js-analysis`. Run its scripts and notebooks from the clone, in this environment ([Analysis](#analysis)); `git -C ~/xscape/js-analysis pull` updates it. js-analysis needs the readers of v1.9 or later, so an environment from 1.9 on.
 
@@ -1122,10 +1121,6 @@ OMP_NUM_THREADS=5 OMP_WAIT_POLICY=passive KMP_BLOCKTIME=0 \
 
 # stage 2 (hadronization) on the CPU
 python run_hadronize.py ~/xscape/prod/out -j 4 --oversample 500 --n-frag 50
-
-# O+O with initial-state radiation
-cd ~/xscape/examples/prod_OO_isr
-python run_prod_oo_isr.py --events 2 --seed 5 --outdir ~/xscape/prod/out_oo
 ```
 
 - **Put OUTDIR one level inside a directory of yours** (`~/xscape/prod/out`): every job records its seed in `OUTDIR/../seeds_used.tsv`.
@@ -1139,7 +1134,6 @@ python run_prod_oo_isr.py --events 2 --seed 5 --outdir ~/xscape/prod/out_oo
 
 ```bash
 xscape-prodwizard --preset auau_jet --machine mac_wheel --events 300 --campaign test
-xscape-prodwizard --preset oo_hadrons --machine mac_wheel --events 1000 --save launch_oo.sh
 xscape-jobmon ~/xscape/prod/out_test --tui                # the campaign above, while it runs
 xscape-check-deposition ~/xscape/prod/out_test
 xscape-upload-follow ~/xscape/prod/out_test AuAu_test --follow   # its finished jobs, to the OSDF
@@ -1147,7 +1141,7 @@ xscape-upload-follow ~/xscape/prod/out_test AuAu_test --follow   # its finished 
 
 `mac_wheel` takes the environment from `$VIRTUAL_ENV` (default `~/.venvs/xscape`) and the examples from `$XSCAPE_EXAMPLES` (default `~/xscape/examples`); inside this environment the wizard picks it by itself. The rates are the M3 Max's. The tools and their options: [Tools](https://jhputschke.github.io/js-contrib/reference/tools/index.md); the OSDF: [Data on the OSDF](https://jhputschke.github.io/js-contrib/run/osdf/#on-a-mac-the-xscape-wheel).
 
-The productions themselves: [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md), [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md), [Extra hard scatterings](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md).
+The productions themselves: [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [Au+Au jets (one stage)](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md), [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md), [Extra hard scatterings](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md).
 
 ## Your own scripts and Python modules
 
@@ -1192,7 +1186,6 @@ The installed `jetscape` points them at the wheel's drivers, so the scripts that
 | `pythonic/oo_workflow.ipynb` (sections 4–6)                           | your copy of the examples | the hadron files of your own run                                              |
 | `pythonic/oo_analysis.ipynb`                                          | your copy of the examples | the O+O hadron files streamed from the OSDF (pelicanfs is in the environment) |
 | `prod_AuAu_0_10_jet/jet_wake.ipynb`                                   | your copy of the examples | a pair file and its hadron files                                              |
-| `prod_OO_isr/oo_isr_overview.ipynb`                                   | your copy of the examples | an O+O production                                                             |
 | `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | your js-analysis clone    | a production directory                                                        |
 | `analysis/bulk/` (`bulk_obs.py`, notebooks)                           | your js-analysis clone    | Nch, [pT] and vₙ of extras or minimum-bias files                              |
 
@@ -1387,7 +1380,7 @@ Nothing outside the venv directory is written, except a Jupyter kernel spec if y
 ```bash
 source ~/.venvs/js_analysis/bin/activate
 python env/check_env.py /path/to/out          # opens every file of a production directory
-python analysis/tutorials/first_event.py /path/to/out_oo   # the first event (oo_workflow.py's files)
+python analysis/tutorials/first_event.py /path/to/out_auau # the first event (one Au+Au event)
 ```
 
 `check_env.py` checks the packages, the Blosc filter (the HDF5 files are Blosc-compressed and don't open without `hdf5plugin`), PyROOT if present, the EoS table and off-screen rendering. With a directory it opens its pair, hadron and ROOT files. Two flags:
@@ -1805,7 +1798,7 @@ The physics analyses are in [js-analysis](https://github.com/jhputschke/js-analy
 git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
 conda activate js_fno
 source ~/js-analysis/env/use_tree.sh /path/to/X-SCAPE      # [BUILD_DIR], default build_gpu
-cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo   # the first event
+cd ~/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau   # the first event
 python analysis/wake_hadrons.py /path/to/out -o wake_hadrons.h5          # a jet production
 ```
 
@@ -1865,7 +1858,6 @@ A *production* is a set of ready-made scripts that run one physics setup of X-SC
 - [Au+Au jets in one stage](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md): the 3D medium reused for many jets, recoils and holes, no liquefier: JETSCAPE's picture of jet and hadron suppression;
 - [Au+Au jets in two stages](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md): the real wake, a background/jet pair of 3D hydro evolutions with the causal liquefier, hadronized on GPU-free nodes afterwards;
 - [hydro only](#hydro-only-prod_auau_0_10): the 3D medium without a jet, for training the ML hydro;
-- [ISR: O+O as example](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md): initial-state radiation, here in O+O, also for Au+Au with the same chain;
 - [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md): Pb+Pb with a Z trigger, or your own collision system;
 - [multiple hard scatterings and minimum bias](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md): the event's other hard scatterings, minimum bias, O+O and Ne+Ne;
 - and how to scale up to [clusters with many GPUs](https://jhputschke.github.io/js-contrib/run/clusters/index.md) and share the outputs on [the OSDF](https://jhputschke.github.io/js-contrib/run/osdf/index.md).
@@ -1922,13 +1914,13 @@ All productions live in [`contribs/PyJetscape/example/`](https://github.com/jhpu
 | `prod_AuAu_0_10_jet`, one hydro leg (`run_prod_jet_single.py`)                                                        | Au+Au with a jet in one MUSIC run that stays as it is (no liquefier), reused for `--reuse N` jets; Matter + LBT with recoils and holes, Colorless in the job: JETSCAPE's recoil-and-hole picture of jet and hadron suppression                           | the jet hadrons with the holes for their subtraction and, by default, the medium's bulk hadrons (`--no-bulk-hadrons`: jets only); no hydro files | [Au+Au jets in one stage](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md)                              |
 | `prod_AuAu_0_10_jet`, one hydro leg on a 2+1D medium (`run_prod_jet_single.py --fs-gpu` with `AuAu_SIMS_2d_AA22.xml`) | the same jets on TRENTo + free streaming + 2+1D MUSIC: a seventh of the memory, 2.3–4.5 times the events per hour of the 3D chain at the same number of jobs, about 7 times on a machine filled with jobs (after v1.6)                                   | as the one-stage production                                                                                                                      | [Rapid: 2+1D hydro](https://jhputschke.github.io/js-contrib/run/rapid-2d/index.md)                                          |
 | `prod_AuAu_0_10_jet`, the 2+1D medium with an approximate wake (`run_prod_wake_2d.py --fs-gpu`)                       | the jet's medium response on the 2+1D medium from η-moment legs: η-integrated correlations to 5–10 % of 3D, Δy shapes not reliable; an exploration tool, not for physics results; 3–4 times the events per hour of the 3+1D two-stage chain (after v1.7) | background + four moment-leg hadron files + jet hadrons                                                                                          | [Wake approx. in 2+1D](https://jhputschke.github.io/js-contrib/run/wake-2d/index.md)                                        |
-| `prod_OO_isr`                                                                                                         | O+O at 200 GeV with initial-state radiation (PythiaIsrGun + iMATTER), one MUSIC run per event, Matter (+ LBT with `--eloss matter+lbt`, experimental with iColored), iColored or Hybrid jet hadronization                                                | the hydro evolution, the jet hadrons, the bulk hadrons (in the job or later)                                                                     | [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md)                                                 |
-| `prod_OO_isr` for Au+Au                                                                                               | the O+O chain with Au nuclei: ISR, one MUSIC run per event or, opt-in, one per N events (`--reuse N`), Matter (+ LBT experimental), iColored with the real beam remnants                                                                                 | as O+O                                                                                                                                           | [Au+Au with the same chain](https://jhputschke.github.io/js-contrib/run/oo-isr/#auau-with-the-same-chain)                   |
+| `prod_OO_isr`                                                                                                         | O+O at 200 GeV with initial-state radiation (PythiaIsrGun + iMATTER), one MUSIC run per event, Matter (+ LBT with `--eloss matter+lbt`, experimental with iColored), iColored or Hybrid jet hadronization; **in development, not ready for physics**     | the hydro evolution, the jet hadrons, the bulk hadrons (in the job or later)                                                                     | [folder README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md)       |
+| `prod_OO_isr` for Au+Au                                                                                               | the O+O chain with Au nuclei: ISR, one MUSIC run per event or, opt-in, one per N events (`--reuse N`), Matter (+ LBT experimental), iColored with the real beam remnants; in development                                                                 | as O+O                                                                                                                                           | [folder README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md)       |
 | Z+jet (`utils/zjet/`)                                                                                                 | Pb+Pb at 5.02 TeV, 0–30 %, with a Z → ee/μμ trigger, through the jet production's driver                                                                                                                                                                 | hadron files with the Z and its leptons recorded per event                                                                                       | [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md)                                  |
 | your own system                                                                                                       | e.g. Pb+Pb at the LHC: a copy of the jet XML with the collision changed                                                                                                                                                                                  | as `prod_AuAu_0_10_jet`                                                                                                                          | [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/#another-collision-system-pbpb-at-the-lhc) |
 | extra hard scatterings, minimum bias, O+O and Ne+Ne at 5.36 TeV                                                       | any jet production plus the event's other hard scatterings (`--extra-hard`), or the bulk and its hard scatterings alone (`--hard none`); `OO_5360_jet.xml`, `NeNe_5360_jet.xml`                                                                          | as `prod_AuAu_0_10_jet`, plus `<stem>_hadrons_extra_frag.h5`                                                                                     | [Extra hard scatterings](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md)                                   |
 
-The Pythonic example [`pythonic/oo_workflow.py`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_workflow.py) runs the O+O chain in about 140 lines of Python and is the quickest way to see the whole chain work: [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md).
+The quickest way to see the whole chain work is one event of the one-stage Au+Au driver: [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md).
 
 ## The general shape
 
@@ -1995,7 +1987,7 @@ The stem is `AuAu_0_10_jet_seedNNNN` for an explicit seed and `AuAu_0_10_jet_<ca
 
 ## Next steps
 
-- [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md): one O+O event through the whole chain, then two Au+Au jet events.
+- [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md): one Au+Au event through the one-stage chain, then two Au+Au jet events of the two-stage production.
 - [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md): the main production, from the first job to a campaign.
 - [Extra hard scatterings, O+O and Ne+Ne](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md): the event's other hard scatterings, minimum bias, the light ions at the LHC.
 - [Clusters, GPUs and monitoring](https://jhputschke.github.io/js-contrib/run/clusters/index.md): SLURM, several GPUs, `jobmon.py`.
@@ -2471,7 +2463,7 @@ With pT̂ windows, also run the null test with the windows (`--pthat-bins … --
 - **A seed is a set of collisions.** The same seed gives the same background in every campaign, whatever the jet settings. That is what paired comparisons want, and wrong for campaigns meant as more statistics: use `FIRST_SEED 0` for those.
 - `--mps` (CUDA only) lets the P jobs share the GPU through CUDA MPS; `--stagger S` starts the first P jobs S seconds apart. Both are discussed in [Clusters](https://jhputschke.github.io/js-contrib/run/clusters/#launch-settings).
 - At the end, `OUTDIR/run_jobs.finished` is written; each job leaves `<stem>.log`, `<stem>.json` and `<stem>.xml`.
-- `--eloss-threads -1` runs the showers of an event in parallel (X-SCAPE `<Eloss><nThreads>`; off by default here). It changes the showers of a seed, and gains nothing measurable here: the showers take ~0.1 s of a ~19 s event. It pays for [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/#settings), where it is the default; details in the [folder's README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/README.md#parallel-showers).
+- `--eloss-threads -1` runs the showers of an event in parallel (X-SCAPE `<Eloss><nThreads>`; off by default here). It changes the showers of a seed, and gains nothing measurable here: the showers take ~0.1 s of a ~19 s event. It pays for the O+O production with ISR (`prod_OO_isr`), where it is the default; details in the [folder's README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/README.md#parallel-showers).
 - `--active-region 1e-5` lets the GPU evolve only the region with matter and keep the vacuum frozen (MUSIC4GPU `<active_region_eps>`; **off by default**; CUDA and Metal). GPU kernel time ×0.69 with the late step, ×0.74 with `--late-dtau 0`. The medium changes at float rounding, the wake energy by ~0.8 % per event, unbiased; hadron-level checks are still open. One setting per campaign: [the active region](https://jhputschke.github.io/js-contrib/about/gpu/#the-active-region-opt-in).
 - `--no-hydro-fixes` switches off MUSIC4GPU's [conservation fixes](https://jhputschke.github.io/js-contrib/about/gpu/#the-conservation-fixes-on-by-default) (on by default since 2026-11-17): only to continue a campaign begun before them. The job's `.json` records the setting (`"hydro"`).
 
@@ -2684,210 +2676,6 @@ When the medium's response to the jet is not needed (inclusive jet and hadron RA
 - **Analyse:** [Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/index.md) (HadronFileReader, cross-section weights, jet − background), [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/index.md), [ROOT and C++](https://jhputschke.github.io/js-contrib/analysis/root/index.md) (`run_h5toROOT.py`), [Bulk and flow](https://jhputschke.github.io/js-contrib/analysis/bulk/index.md) (Nch, [pT], vₙ{2}).
 
 Full details, every option and the measurements: [`prod_AuAu_0_10_jet/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/README.md) and [`docs/README_2stage.md`](https://github.com/jhputschke/js-contrib/blob/main/docs/README_2stage.md).
-
-# ISR: O+O as example
-
-`prod_OO_isr` runs O+O collisions at 200 GeV with X-SCAPE's initial-state radiation (ISR) workflow: the hard scattering's incoming partons are showered backward in time by iMATTER, the 3D MC-Glauber strings are made from what the hard scattering left, MUSIC evolves that medium, and Matter showers the jets through it (Matter + LBT with `--eloss matter+lbt`, an experimental option for iColored). The jet hadrons come from iColoredHadronization, which follows the colour flow of the ISR and the beam remnants; the bulk hadrons from iSS. Use it for small-system studies where the hard process and the bulk come from the same nucleon–nucleon collisions: multiplicity and centrality biases of hard-triggered events, flow, jets in a small medium. The tuned O+O 3D MC-Glauber and MUSIC parameters are those of X-SCAPE's O+O example, tuned at 200 GeV.
-
-## What is different from Au+Au
-
-```text
-IS: 3dMCGlauber (O16, positions only)
- -> Hard: PythiaIsrGun at one binary collision
-          -> IsrManager / iMATTER       ISR, backward in time
-          -> MCGlauberGenString         strings, the hard partons' momentum subtracted
- -> MUSIC                              ONE hydro run per event
- -> Eloss: Matter in the medium         the final-state shower (--eloss matter+lbt: + LBT)
- -> JetHadronization: iColored          jet hadrons, in the job
- -> SoftParticlization: iSS             bulk hadrons, in the job or later
-```
-
-- **One MUSIC run per event, no pair.** The medium is made from what each event's hard scattering left (its partons' momentum is subtracted from the colliding nucleons), so a medium belongs to one hard event: there is no background leg, no jet − background, no hydro reuse (Au+Au can opt in: [below](#auau-with-the-same-chain)), and no jet deposition into the fluid.
-- **Every event is hard-triggered:** exactly one hard scattering, at a binary collision drawn uniformly. `glauber_ncoll` is recorded per event to weight the geometry ([O+O analysis](https://jhputschke.github.io/js-contrib/analysis/oo/index.md)). Centrality comes from the impact parameter: the default b < 3 fm is about 0–24 % of the O+O cross section.
-- **The jet hadrons are made in the job.** iColoredHadronization needs the event's beam remnants and ISR colour connections, which exist only while the job runs. The bulk can be made in the job or later from stored surfaces.
-- **Events without a medium:** when the hard collision is the only one, no string is made; Matter showers in vacuum and the bulk unit is empty (`has_medium` 0).
-- **The cores set the rate.** An O+O event is small (MUSIC's grid ±10.5 fm), so an O+O job needs ~1.4 GB and ~6 core-s per event; the GPU is far from full.
-
-## Running it
-
-The driver is `run_prod_oo_isr.py` (one job), with the same `run_jobs.sh` as the Au+Au productions: the same seeds, campaign names, seed registry and restarts ([Au+Au jets](https://jhputschke.github.io/js-contrib/run/auau-jet/#run_jobssh)).
-
-```bash
-python run_prod_oo_isr.py --events 1 --seed 1 --dry-run      # check the XML/grid, print the plan
-python run_prod_oo_isr.py --events 10 --seed 1               # pT-hat 20-40 GeV, b < 3 fm
-python run_prod_oo_isr.py --events 30 --seed 1 --pthat-bins 10-20,20-30,30-40 --parton-ymax 0.6
-./run_jobs.sh 20 25 0                                        # 20 jobs x 25 events, unique seeds
-./run_jobs.sh -j 2 20 25 1 out_had --bulk-hadrons 100 --no-particlize
-```
-
-The image starts in the Au+Au folder, so point it at the O+O one, or call the scripts by their full path (they find their XML and grid next to themselves):
-
-**Docker:**
-
-```bash
-OO=/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/prod_OO_isr
-docker run --rm --gpus all --user "$(id -u):$(id -g)" \
-  -e OMP_NUM_THREADS=3 -e OMP_WAIT_POLICY=passive -e MUSIC_CUDA_SYNC=block \
-  -v "$HOME/prod:/work" -w "$OO" jhputschke/xscape-prod:cu126 \
-  ./run_jobs.sh -j 8 --mps 32 60 0 /work/OO_a --bulk-hadrons 100 --no-particlize --no-hydro-file
-```
-
-**Apptainer:**
-
-```bash
-OO=/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/prod_OO_isr
-apptainer exec --nv --env OMP_NUM_THREADS=3,OMP_WAIT_POLICY=passive,MUSIC_CUDA_SYNC=block \
-  --pwd "$OO" --bind "$SCRATCH/prod:/work" xscape_prod.sif \
-  ./run_jobs.sh -j 8 32 60 0 /work/OO_a --bulk-hadrons 100 --no-particlize --no-hydro-file
-```
-
-**Mac:**
-
-```bash
-cd ~/xscape/examples/prod_OO_isr
-python run_prod_oo_isr.py --events 2 --seed 5 --outdir ~/xscape/prod/out_oo
-OMP_NUM_THREADS=5 OMP_WAIT_POLICY=passive KMP_BLOCKTIME=0 \
-  ./run_jobs.sh -j 3 --campaign oo_a 20 25 0 ~/xscape/prod/OO_a --bulk-hadrons 100 --no-particlize
-```
-
-That is 32 jobs × 60 events, 8 at a time on one GPU, with all hadrons made in the jobs and nothing else kept. Write the output under the bound `/work`: the default `./out` is inside the read-only image. Nothing needs to be set for iMATTER in the container (the image sets `PYTHIA8DATA`), and the LBT table cache and `--stagger` don't apply to these small jobs.
-
-## Hadronization: in the job or afterwards
-
-| setup                                | options                              | files                                                      | afterwards                                      |
-| ------------------------------------ | ------------------------------------ | ---------------------------------------------------------- | ----------------------------------------------- |
-| **A. everything in the job**         | `--bulk-hadrons 100 --no-particlize` | `<stem>.h5`, `_hadrons_bulk_bg.h5`, `_hadrons_jet_frag.h5` | nothing to do                                   |
-| **B. in the job, surfaces kept**     | `--bulk-hadrons 100`                 | A + `_particlize.h5`                                       | more oversamples or other iSS settings any time |
-| **C. bulk afterwards** (the default) | none                                 | `<stem>.h5`, `_particlize.h5`, `_hadrons_jet_frag.h5`      | `hadronize.py --tags bulk_bg`                   |
-
-Add `--no-hydro-file` to any of them to leave out the hydro evolution (MUSIC still runs and Matter still reads it). A + `--no-hydro-file` is a hadrons-only job: the usual production setting, at ~0.13 MB per event with 10 oversamples.
-
-For setup C, the bulk is made on CPUs with the Au+Au production's `hadronize.py`, **always with `--tags bulk_bg`** (the jet hadrons were made in the job; it refuses `jet_frag` on these files):
-
-```bash
-python ../prod_AuAu_0_10_jet/hadronize.py out/OO_isr_seed0001_particlize.h5 \
-       --tags bulk_bg --oversample 100
-python ../prod_AuAu_0_10_jet/run_hadronize.py out -j 4 --tags bulk_bg --oversample 100
-```
-
-In the container, with `-w "$OO"` (Docker) or `--pwd "$OO"` (Apptainer) and without `--gpus`/`--nv`: `../prod_AuAu_0_10_jet/run_hadronize.py /work/OO_a -j 8 --tags bulk_bg --oversample 100`. On SLURM: `PROD=oo` for `utils/slurm_hadronize.sh` ([Clusters](https://jhputschke.github.io/js-contrib/run/clusters/#stage-2-on-cpu-nodes)).
-
-The bulk made in the job and afterwards are sampled alike (both use `config/hadronize.xml`); only the seeds differ. An event at hadron level is unit *i* of the jet file plus unit *i* of the bulk file; the bulk's N oversamples share one fluid.
-
-## The p+p reference: `--vacuum`
-
-`--vacuum` runs the same chain without a medium: no pre-equilibrium, MUSIC or LBT, Matter in vacuum, no hydro or particlize file. 3D MC-Glauber still runs, because PythiaIsrGun puts the hard scattering at a binary collision and iColoredHadronization takes the beam remnants from it. p+p and O+O are thus hadronized the same way, which is what R_AA needs, and the jet file has the same per-event record and per-window cross sections as the O+O one, so the same analysis reads both.
-
-```bash
-python run_prod_oo_isr.py --vacuum --user-xml ../config/pp200_isr_vacuum.xml \
-       --events 2100 --seed 1 --pthat-bins 5-7,7-9,9-11,11-15,15-20,20-30,30-60 \
-       --pythia-line "SigmaProcess:alphaSvalue = 0.13" \
-       --pythia-line "MultipartonInteractions:alphaSvalue = 0.13" \
-       --store-hadronization-input --eloss-threads 0
-TAG_PREFIX=pp_isr_vacuum_seed ./run_jobs.sh -j 16 40 2100 0 out_pp --vacuum --user-xml ../config/pp200_isr_vacuum.xml \
-       --pthat-bins 5-7,7-9,9-11,11-15,15-20,20-30,30-60 --eloss-threads 0
-python run_prod_oo_isr.py --vacuum --events 20 --seed 1 --pthat-bins 10-20,20-40
-            # O+O (the default XML) without a medium: the vacuum reference of the same system
-```
-
-- **`config/pp200_isr_vacuum.xml`**: p+p at 200 GeV with the O+O 3D MC-Glauber settings, pT̂ 5–60 GeV, `MultipartonInteractions:pTmin = 5.0`, Matter `Q0` 2 and `vir_factor` 0.25 (iMATTER reads both there), iColored. The windows start at 5 GeV, above iMATTER's floor Q0/√vir_factor (4 GeV at 0.25): below it a hard scattering gets no initial-state radiation. Copy it to change `Q0` or `vir_factor`.
-- **Pythia settings from the command line**: `--pythia-line` goes to the hard process (α_s, the MPI cut, the PDF), `--hadronization-line` to iColored's Pythia (e.g. `"StringFlav:probStoUD = 0.25"`). Both repeat and are recorded in the files.
-- **Fragmentation settings afterwards**: with `--store-hadronization-input`, `rehadronize_jets.py --line "StringFlav:probStoUD = 0.3"` redoes the jet hadrons of the same showers with that setting; with the stored seeds the result is exactly that of a job run with it. A fragmentation parameter can be scanned without rerunning the events.
-- **Output**: only `<proj><targ>_isr_vacuum_seedNNNN_hadrons_jet_frag.h5` and the `.json`. `HadronFileReader(OUTDIR)` reads the campaign (the jet file is marked as a hadrons-only job's, like every job without a particlize file), with the windows and `pthat_bin_sigma(k)`. Weight with the per-window cross sections as for O+O ([O+O analysis](https://jhputschke.github.io/js-contrib/analysis/oo/index.md)); every event is one hard scattering, no `glauber_ncoll` weight in p+p.
-- **Speed**: about 11 ms per event on one core (GB10, seven windows 5–60 GeV, about 4.6 ms at 5–7 GeV), the same as `runJetscape` on the job's XML. Set `OMP_NUM_THREADS=1` and `--eloss-threads 0` and run one job per core; no GPU is used.
-
-## Au+Au with the same chain
-
-The O+O chain runs Au+Au too, by default with one MUSIC run per event, so jets and the medium come from the same nucleon–nucleon collisions as in O+O: ISR, strings, iColored with the real beam remnants. Use it to test an O+O setting (energy loss, hadronization) against Au+Au data; the command below is the Au+Au calibration of the RHIC tune, with Matter + LBT as it was run (the one-stage validation of JETSCAPE's released chain is js-analysis's `analysis/AuAu-RHIC`). Add to the O+O command:
-
-```bash
-python run_prod_oo_isr.py --user-xml ../config/OO_MCGlauber_MUSIC_isr_rhictune.xml \
-    --events 50 --seed 1 --pthat-bins 23-30 --b-min 0 --b-max 4.7 \
-    --xml-set=IS/MCGlauber/projectile=Au --xml-set=IS/MCGlauber/target=Au \
-    --xml-set=IS/MCGlauber/nucleon_configuration_from_file=0 \
-    --xml-set=IS/grid_max_x=13 --xml-set=IS/grid_max_y=13 \
-    --parton-ymax 1.0 --parton-y-mode any --eloss matter+lbt \
-    --no-particlize --no-hydro-file --eta-max 5.2 \
-    --store-partons --store-hadronization-input --outdir OUT
-```
-
-- `--b-max 4.7` is 0–10 % of the Au+Au cross section (geometric); the generated nucleon positions replace O+O's from file, and MUSIC's grid is ±13 fm.
-- `--store-partons --store-hadronization-input` keep the holes and the hadronization input, for the hole subtraction and for re-hadronizing the same partons later.
-- An Au+Au event is much heavier than an O+O one: about 3,000 events/h on 2 × RTX 3090 (10 jobs per GPU), against O+O's 13,700.
-
-**Hydro reuse for Au+Au (`--reuse N`, opt-in).** In Au+Au the hard-momentum subtraction changes the bulk by about 0.1 %, so a medium made for one hard event can serve others. `--reuse N` runs MUSIC once every N events; 3dMCGlauber, the ISR, the hard scattering and its strings and remnants still run every event, so each jet keeps its own nucleon configuration and production point, but the medium was made for another event. Add `--reuse 20` (and `--events` a multiple of 20) to the command above.
-
-- Needs X-SCAPE with the `<allowReuseWithISR>` opt-in (`oo_rhic_run` 3306f45c and later; images `cu124-oo_rhic_run` from 2026-11-28, `cu124-20261128-3306f45`). The driver sets it with `setReuseHydro` and `nReuseHydro`; without the opt-in X-SCAPE refuses reuse with ISR.
-- Implies `--no-particlize --no-hydro-file`; not with `--vacuum`, `--bulk-hadrons` or `--keep-primaries`: jets and jet hadrons only, no bulk observables.
-- Events that share a medium are correlated: group them for the errors. `units/` records `hydro_event` (the medium's index in the job), `reuse_index`, `hydro_ran` and the medium's Glauber values (`hydro_glauber_b`, `_npart`, `_ncoll`) next to the jet event's (`glauber_*`).
-- Not for O+O: there the hard scattering changes the medium noticeably, so every event keeps its own MUSIC run. Checked for central Au+Au against one MUSIC run per event; for other centralities check it again (the jet's production point no longer follows the medium's hot spots).
-- About 25,000 events/h of 0–10 % Au+Au with `--reuse 20` on the GB10 (10 jobs).
-
-## Settings
-
-| option                                                   | default                                                                          |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--pthat-min`, `--pthat-max`                             | 20, 40 GeV                                                                       | one pT̂ window                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `--pthat-bins A-B,C-D,…`                                 |                                                                                  | K windows in one job, one Pythia each, event *i* in window *i* mod K; no background is shared. Use a multiple of K events                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `--reuse N`                                              | 1                                                                                | Au+Au only: one MUSIC run per N events (opt-in, X-SCAPE with `<allowReuseWithISR>`): [hydro reuse](#auau-with-the-same-chain). `--events` a multiple of N; any N works with `--pthat-bins`                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `--parton-ymax Y`, `--parton-y-mode {both,any}`          | off, `both`                                                                      | regenerate the event until the two outgoing partons of the hard scattering have                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `--b-min`, `--b-max`                                     | 0, 3 fm                                                                          | the impact-parameter range (centrality)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `--sqrts`                                                | 200 GeV                                                                          | the collision energy (the parameters are tuned at 200 GeV)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `--bulk-hadrons N`                                       | 0                                                                                | iSS in the job, N oversamples per event                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `--no-particlize`, `--no-hydro-file`, `--no-jet-hadrons` |                                                                                  | leave out the particlize file, the hydro file, the jet hadrons                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `--eta-max`, `--charged`, `--no-x`, `--keep-bits-p/-x`   |                                                                                  | store less, as for `hadronize.py`, on both in-job hadron files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `--flush-every N`                                        | 100 with `--vacuum`, else 1                                                      | commit the in-job hadron files every N events (offsets, per-event record, flush) instead of every event: the same file, much faster for events of a few ms; after a crash every committed event reads back                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `--vacuum`                                               |                                                                                  | no medium: the [p+p reference](#the-pp-reference-vacuum), or O+O without a medium                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `--pythia-line LINE`, `--hadronization-line LINE`        |                                                                                  | add a Pythia setting to the hard process or to iColored's Pythia (repeatable, recorded)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `--decay-level base\|legacy`                             | `base`                                                                           | the jets' decay level (after v1.7): π⁰, η, Σ⁰, K⁰ undecayed, decayed when read; `legacy`: iColored's Pythia decays them as up to v1.7 ([Run](https://jhputschke.github.io/js-contrib/run/index.md), the box at the top)                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `--keep-primaries N`                                     |                                                                                  | with `--bulk-hadrons`: also the undecayed bulk hadrons of the first N oversamples, for SMASH later                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `--colour-closure MODE`                                  | the XML's (`reconnect`)                                                          | how iColored closes colour lines that end in the medium: `reconnect`, `reconnect_global`, `thermal`, `fake`, `none`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `--eloss matter\|matter+lbt`                             | by the jet hadronization: `matter` for iColored, `matter+lbt` for Hybrid         | the energy loss in the medium: Matter alone (no LBT, no recoils) or Matter with recoils + LBT. With iColored `matter+lbt` is experimental (LBT's colour tags and the colour closure); it was the default until 2026-12-02                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `--matter-only`                                          |                                                                                  | the same as `--eloss matter`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `--lbt-colour-tags 0\|1`                                 | by the jet hadronization: 1 for iColored with `--eloss matter+lbt`, 0 for Hybrid | LBT's colour tags (X-SCAPE's `<Eloss><Lbt><colour_tags>`, default 0 since 2026-12-02, as in JETSCAPE); iColored with LBT needs them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `--jet-hadronization hybrid`                             | `icolored`                                                                       | X-SCAPE's HybridHadronization in the job, with Matter + LBT, LBT's colour tags off, `<eCMforHadronization>` 0 with a nucleus (the collision energy in p+p) and no thermal partons with `--vacuum`; its options `--hybrid-remnants` (default 0), `--hybrid-surface hydro\|finder` (MUSIC's surface, or the original SurfaceFinder, about 20 times slower), `--hybrid-original` (every fix with a switch at its original value; X-SCAPE's [`docs/README_HadronizationFixes.md`](https://github.com/JETSCAPE/X-SCAPE/blob/contrib/docs/README_HadronizationFixes.md)); details in `prod_OO_isr/README.md`, "Energy loss and hadronization defaults" |
-| `--store-hadronization-input`                            |                                                                                  | keep what was handed to Pythia, so `rehadronize_jets.py` can redo the jet hadrons later: decays off, new seeds, other Pythia settings (`--line`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `--no-subtraction`                                       |                                                                                  | the reference without the hard-momentum subtraction (counts the hard pair's energy twice, on purpose); keep it in its own OUTDIR                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `--late-dtau 0`                                          | late step on                                                                     | MUSIC at a constant 0.02 fm/c; keep one setting per campaign                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `--eloss-threads 0`                                      | -1: in parallel                                                                  | the final-state showers of an event run in parallel on `OMP_NUM_THREADS` threads (set it: unset means all cores per job): events ~13 % faster (GB10, 4 threads). 0 runs them serially, N on N threads. Serial and parallel give other showers for a seed, the thread count does not: one setting per campaign                                                                                                                                                                                                                                                                                                                                    |
-| `--active-region 1e-5`                                   | off (0)                                                                          | the GPU evolves only the region with matter and keeps the vacuum frozen (CUDA and Metal): GPU kernel time ×0.47, job −19 % alone (GB10). The wake energy changes by ~0.8 % per event in Au+Au, unbiased; hadron-level checks are still open. One setting per campaign: [the active region](https://jhputschke.github.io/js-contrib/about/gpu/#the-active-region-opt-in)                                                                                                                                                                                                                                                                          |
-| `--no-hydro-fixes`                                       | fixes on                                                                         | MUSIC4GPU's [conservation fixes](https://jhputschke.github.io/js-contrib/about/gpu/#the-conservation-fixes-on-by-default) off (the old rules, the default before 2026-11-17): only to continue a campaign begun before them                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `--max-skipped N`                                        | 3                                                                                | stop the job when more events fail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-
-Choices that change the jets of a seed
-
-X-SCAPE seeds each module from the order it was made. `--bulk-hadrons` and `--no-hydro-file` change that order, so the same seed gives other, equally valid jet showers (the hydro is identical). So do parallel showers, this driver's default, against `--eloss-threads 0`: every shower gets streams of its own (the thread count does not matter). Keep one choice per campaign if jets of different jobs are to be compared event by event; the files record it as `prod_eloss_threads`.
-
-Before combining files, check the settings every file records (subtraction, b range, late time step, energy loss, colour closure): [O+O analysis](https://jhputschke.github.io/js-contrib/analysis/oo/index.md). Every option and the physics notes: the folder's [README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md).
-
-## Output and throughput
-
-Each job writes (stem `OO_isr_seedNNNN`, or `OO_isr_<campaign>_NNNN`):
-
-| file                          | content                                                                                                                                             | size per event        |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `<stem>_hadrons_jet_frag.h5`  | the jet hadrons (dijet, ISR emissions, Pythia's MPI partons, the hard pair's remnants), one unit per event, with the whole event record in `units/` | small                 |
-| `<stem>_hadrons_bulk_bg.h5`   | the bulk, N oversamples per event                                                                                                                   | ~13 kB per oversample |
-| `<stem>_particlize.h5`        | MUSIC's freeze-out surface, the final partons, the initiators                                                                                       | ~10 MB                |
-| `<stem>.h5`                   | MUSIC's evolution (e, vx, vy, vz) on `config/grid_oo.yaml` (64 × 64 × 32, x, y ±9.84 fm), with `diag/` per event                                    | ~17 MB                |
-| `<stem>.xml`, `.json`, `.log` | the job XML, the summary (cross sections, skipped events), the log                                                                                  |                       |
-
-A module that throws inside an event costs that event only; the `.json` lists it under `events_skipped`.
-
-Measured on 2 × RTX 3090 (24 cores), 8 jobs per GPU with 3 threads, MPS, `MUSIC_CUDA_SYNC=block`, 60 events per job:
-
-| output                                                                  | events/h   | per job | disk per event |
-| ----------------------------------------------------------------------- | ---------- | ------- | -------------- |
-| hadron files only (`--bulk-hadrons 10 --no-particlize --no-hydro-file`) | **13,728** | 1.43 GB | 0.13 MB        |
-| full outputs (hydro, particlize, jet hadrons)                           | 12,700     | 1.40 GB | 28 MB          |
-
-The cores set the rate (~570 events/h per core). Full outputs write ~360 GB/h, more than an OSDF upload takes: use hadron files only, or a large local disk. On two GPUs, `utils/launch_2gpu_oo.sh` runs one container per GPU with these settings, and on SLURM `PROD=oo` selects this production in `slurm_prod_array.sh`: [Clusters](https://jhputschke.github.io/js-contrib/run/clusters/index.md).
-
-## Next steps
-
-- [O+O analysis](https://jhputschke.github.io/js-contrib/analysis/oo/index.md): the per-event record, cross-section and N_coll weights, multiplicity, centrality, flow from the oversamples, jets.
-- [`prod_OO_isr/oo_isr_overview.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/oo_isr_overview.ipynb): one job's medium and hadrons (in your `xscape-examples` copy; needs Jupyter: the container's `xscape-jupyter`, `jupyter lab` in the Mac wheel's environment, or the analysis venv).
-- [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md): the same chain from Python with `oo_workflow.py`.
 
 # Z+jet and other collision systems
 
@@ -3287,7 +3075,7 @@ TAG_PREFIX=NeNe_5360_seed ./run_jobs.sh --campaign mb1 20 30 1 out_nene_mb1 \
     --hard none --extra-hard --hadrons-only --oversample 10 --correlated
 ```
 
-These run through the jet production's driver, so they are not the [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md) production at 200 GeV: no initial-state shower module, the two-leg pair, and the Au+Au jet production's files.
+These run through the jet production's driver, so they are not the O+O production with initial-state radiation at 200 GeV (`prod_OO_isr`, in development): no initial-state shower module, the two-leg pair, and the Au+Au jet production's files.
 
 Name the files
 
@@ -3311,7 +3099,7 @@ Files without extras have none of these; their layout is unchanged. Full layout:
 
 # Clusters, GPUs and monitoring
 
-A production job keeps a GPU only partly busy: much of an event is host work (string deposition, Matter and LBT, the freeze-out search, writing). So a GPU needs several jobs at once, and **the cores and host memory per GPU, not the GPU, usually set the rate**. This page covers running at scale with the production container: the launch settings, SLURM arrays with Apptainer, several GPUs in one machine, watching a campaign with `jobmon.py`, and what to do when a run goes wrong. The single-machine commands are on the production pages ([Au+Au jets](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [O+O](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md)).
+A production job keeps a GPU only partly busy: much of an event is host work (string deposition, Matter and LBT, the freeze-out search, writing). So a GPU needs several jobs at once, and **the cores and host memory per GPU, not the GPU, usually set the rate**. This page covers running at scale with the production container: the launch settings, SLURM arrays with Apptainer, several GPUs in one machine, watching a campaign with `jobmon.py`, and what to do when a run goes wrong. The single-machine commands are on the production pages ([Au+Au jets](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [Au+Au jets in one stage](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md)).
 
 ## Sizing: jobs, cores, memory
 
@@ -3714,7 +3502,7 @@ All options, credentials and the tests: [`utils/remote_transfer/README.md`](http
 
 # Analyse
 
-A production leaves behind HDF5 files: the hydro evolution of every event, the freeze-out surfaces and partons that hadronization starts from, and the hadrons themselves, plus ROOT copies of the hadrons if you made them. This section shows how to read each kind, how to combine many production files into one data set with the right statistics, and how to go from there to spectra, jets, the jet-induced wake and the O+O observables. Start here if you have production files in hand, your own or downloaded, and want physics out of them.
+A production leaves behind HDF5 files: the hydro evolution of every event, the freeze-out surfaces and partons that hadronization starts from, and the hadrons themselves, plus ROOT copies of the hadrons if you made them. This section shows how to read each kind, how to combine many production files into one data set with the right statistics, and how to go from there to spectra, jets and the jet-induced wake. Start here if you have production files in hand, your own or downloaded, and want physics out of them.
 
 None of the analysis needs X-SCAPE, a GPU or the production container. Everything on these pages runs in a plain Python environment; ROOT is needed only for the C++ route.
 
@@ -3773,7 +3561,7 @@ flowchart TB
 | **the production container**         | re-hadronizing stored surfaces (`hadronize.py`: more oversamples, other iSS settings), which needs X-SCAPE                    | [Production container](https://jhputschke.github.io/js-contrib/install/container/index.md)                                                                                        |
 | **an X-SCAPE source build**          | developers: the analyses with the tree's own readers and build                                                                | [Analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/#an-x-scape-source-build)                                                                     |
 
-**The analyses are in [js-analysis](https://github.com/jhputschke/js-analysis).** The analysis scripts and notebooks (everything under `analysis/`, `analysis_root/` and `rivet_ana/` on these pages) are in that repository: run them from a clone of it. Where the clone goes: for the analysis venv, it is the clone the venv was made from; for the container, cloned on the host into the folder mounted at `/work` (`/work/js-analysis`); for the Mac wheel, `~/xscape/js-analysis`; for a source build, any clone plus `source env/use_tree.sh <X-SCAPE tree>`. `~/js-analysis` on these pages stands for it. js-analysis needs js-contrib v1.9 or later. The production notebooks (`jet_wake.ipynb`, `oo_isr_overview.ipynb`, `pythonic/`) and the converters stay in js-contrib's examples: your `xscape-examples` copy, or `$(python -c 'from jetscape import paths; print(paths.examples_dir())')` in any setup.
+**The analyses are in [js-analysis](https://github.com/jhputschke/js-analysis).** The analysis scripts and notebooks (everything under `analysis/`, `analysis_root/` and `rivet_ana/` on these pages) are in that repository: run them from a clone of it. Where the clone goes: for the analysis venv, it is the clone the venv was made from; for the container, cloned on the host into the folder mounted at `/work` (`/work/js-analysis`); for the Mac wheel, `~/xscape/js-analysis`; for a source build, any clone plus `source env/use_tree.sh <X-SCAPE tree>`. `~/js-analysis` on these pages stands for it. js-analysis needs js-contrib v1.9 or later. The production notebooks (`jet_wake.ipynb`, `pythonic/`) and the converters stay in js-contrib's examples: your `xscape-examples` copy, or `$(python -c 'from jetscape import paths; print(paths.examples_dir())')` in any setup.
 
 The venv installs PyJetscape's pure-Python readers (jetscape.hadrons_h5, jetscape.particlize_h5, ...), h5py with `hdf5plugin` (the files are Blosc-compressed), uproot, awkward, scikit-hep `fastjet`, matplotlib and Jupyter, and it sets `MUSIC_EOS_TABLE` for converting energy density to temperature.
 
@@ -3783,7 +3571,7 @@ The production files are compressed with Blosc-zstd. h5py reads them only after 
 
 ## 2. Get the files
 
-- **Your own run:** the job writes everything into its output directory, one set of files per job (`<stem>.h5`, `<stem>_particlize.h5`, ...); `hadronize.py` adds the hadron files next to them. See [Au+Au jets](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md) and [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md).
+- **Your own run:** the job writes everything into its output directory, one set of files per job (`<stem>.h5`, `<stem>_particlize.h5`, ...); `hadronize.py` adds the hadron files next to them. See [Au+Au jets](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [Au+Au jets in one stage](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md) and [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md).
 - **Shared productions:** campaigns are published on the OSDF under `osdf:///fno4hic`, public to read. `js_osdf.py` downloads a whole campaign or only the kind of file an analysis needs (`--what h5` for the hadron analyses, `--what root`, `--what pair`), and small files can be read in place without downloading. See [Data on the OSDF](https://jhputschke.github.io/js-contrib/run/osdf/index.md).
 
 ## 3. A first analysis
@@ -3817,7 +3605,6 @@ plt.savefig("pt_spectrum.png")
 | [Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/index.md)                          | HadronFileReader for a campaign, single events, cross sections of pT̂ windows, the lower-level readers, bad runs, HadronArray                                                    |
 | [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/index.md)                   | the jet conventions, the classic and the awkward interface, areas and ρ subtraction, embedding, and the Z+jet, Z+hadron and dijet Δη analyses as worked examples                |
 | [Hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/index.md) | the background/jet hydro pair, the wake in the fluid and in hadrons, matching hadron files to pair events, `jet_wake.ipynb`, and hadrons from the stored hydro history          |
-| [O+O](https://jhputschke.github.io/js-contrib/analysis/oo/index.md)                                   | the O+O event record, cross-section and Ncoll weights, multiplicity, centrality, flow from oversamples, jets                                                                    |
 | [Au+Au RAA at RHIC](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/index.md)              | the one-stage validation of the jet chain with JETSCAPE's AA22 settings against STAR, PHENIX and JETSCAPE's published curve: the samples, the notebook and its figures          |
 | [Bulk and flow](https://jhputschke.github.io/js-contrib/analysis/bulk/index.md)                       | Nch, [pT] and its fluctuation, vₙ{2} with an η gap, per N_coll class, and the paired difference to the background: what the extra hard scatterings and the wakes do to the bulk |
 | [ROOT and C++](https://jhputschke.github.io/js-contrib/analysis/root/index.md)                        | `run_h5toROOT.py`, uproot, RDataFrame, `HadronFileReader.h`, FastJet in C++, the ROOT Z+jet map steps                                                                           |
@@ -3857,13 +3644,13 @@ The sizes are for the Au+Au campaign setting (three pT̂ windows, five jets per 
 
 Other productions write a subset or a variant:
 
-| production                                                | files                                                                                                                                                                                                                                                                     |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Au+Au hydro only (`prod_AuAu_0_10`)                       | `AuAu_0_10_*.h5` with `arr` only (~140 MB per event)                                                                                                                                                                                                                      |
-| Au+Au **hadrons only** (`run_prod_jet.py --hadrons-only`) | the three hadron files and the undecayed `_primary` bulk files, written in the job; no pair and no particlize file; the event record sits in the jet files' `units/`                                                                                                      |
-| O+O with ISR (`prod_OO_isr`)                              | one hydro per event (`OO_isr_*.h5`, ~17 MB), a particlize file (~10 MB), the jet hadrons and optionally the bulk hadrons made in the job; see [O+O](https://jhputschke.github.io/js-contrib/analysis/oo/index.md)                                                         |
-| Z+jet (Pb+Pb)                                             | hadrons-only jobs, as above, with the Z and its leptons in the event record; see [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md)                                                                                               |
-| any jet production with `--extra-hard`                    | the same files plus `<stem>_hadrons_extra_frag.h5` and the extras' records; minimum bias (`--hard none`) has no `jet_frag`; see [below](#the-events-other-hard-scatterings) and [Extra hard scatterings](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md) |
+| production                                                | files                                                                                                                                                                                                                                                                                                            |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Au+Au hydro only (`prod_AuAu_0_10`)                       | `AuAu_0_10_*.h5` with `arr` only (~140 MB per event)                                                                                                                                                                                                                                                             |
+| Au+Au **hadrons only** (`run_prod_jet.py --hadrons-only`) | the three hadron files and the undecayed `_primary` bulk files, written in the job; no pair and no particlize file; the event record sits in the jet files' `units/`                                                                                                                                             |
+| O+O with ISR (`prod_OO_isr`)                              | one hydro per event (`OO_isr_*.h5`, ~17 MB), a particlize file (~10 MB), the jet hadrons and optionally the bulk hadrons made in the job; in development, not ready for physics, see the [folder's README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md) |
+| Z+jet (Pb+Pb)                                             | hadrons-only jobs, as above, with the Z and its leptons in the event record; see [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md)                                                                                                                                      |
+| any jet production with `--extra-hard`                    | the same files plus `<stem>_hadrons_extra_frag.h5` and the extras' records; minimum bias (`--hard none`) has no `jet_frag`; see [below](#the-events-other-hard-scatterings) and [Extra hard scatterings](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md)                                        |
 
 ### Which files an analysis needs
 
@@ -4067,7 +3854,7 @@ Work in progress
 
 The analysis scripts and notebooks on this page are work in progress and need further vetting; they are meant mainly as examples of how to use the simulation outputs. See the [note on the analysis section](https://jhputschke.github.io/js-contrib/analysis/index.md).
 
-This page shows how to read the hadron files of a whole campaign as one data set, fill histograms with the right per-event statistics, pull out single events, weight pT̂ windows by their cross sections, and spot bad runs. The tool for almost all of it is HadronFileReader from jetscape.hadrons_h5; lower-level readers and the Pythonic HadronArray are at the end, for when you need one file, one sample or awkward arrays. It applies to the Au+Au jet productions (two stages or hadrons-only jobs), the Z+jet productions and the productions with extra hard scatterings or minimum bias; O+O hadron files made in the job by the O+O with ISR production are read differently ([O+O](https://jhputschke.github.io/js-contrib/analysis/oo/index.md)).
+This page shows how to read the hadron files of a whole campaign as one data set, fill histograms with the right per-event statistics, pull out single events, weight pT̂ windows by their cross sections, and spot bad runs. The tool for almost all of it is HadronFileReader from jetscape.hadrons_h5; lower-level readers and the Pythonic HadronArray are at the end, for when you need one file, one sample or awkward arrays. It applies to the Au+Au jet productions (two stages or hadrons-only jobs), the Z+jet productions and the productions with extra hard scatterings or minimum bias; O+O hadron files made in the job by the O+O with ISR production (in development) are read differently ([its README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md)).
 
 The file layout and what an event is: [What a production writes](https://jhputschke.github.io/js-contrib/analysis/files/#4-hadron-files).
 
@@ -4598,7 +4385,6 @@ The Z+jet and dijet results are not public: write their outputs (`--outdir`, `ru
 
 - FastJet in C++ on the ROOT files, and the C++ map steps: [ROOT and C++](https://jhputschke.github.io/js-contrib/analysis/root/index.md).
 - The wake behind these jets in the fluid: [Hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/index.md).
-- Jets in O+O, where there is no background twin: [O+O](https://jhputschke.github.io/js-contrib/analysis/oo/#11-jets).
 - Every reader class and method, with examples: [Python API → Analyse the files](https://jhputschke.github.io/js-contrib/python/api/analyse/index.md).
 
 # Writing an analysis
@@ -4812,7 +4598,7 @@ if __name__ == "__main__":                                   # the workers impor
 
 - The functions' arguments and return values: the [Python API](https://jhputschke.github.io/js-contrib/python/api/analyse/#the-analyses-building-blocks).
 - Event-level reading, histograms with per-event statistics and pT̂ windows with `HadronFileReader`: [Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/index.md).
-- The full analyses, their inputs and results: [Au+Au RAA](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/index.md), [O+O](https://jhputschke.github.io/js-contrib/analysis/oo/index.md), [Bulk and flow](https://jhputschke.github.io/js-contrib/analysis/bulk/index.md), the [notebooks](https://jhputschke.github.io/js-contrib/analysis/notebooks/index.md), and js-analysis's [README](https://github.com/jhputschke/js-analysis#readme).
+- The full analyses, their inputs and results: [Au+Au RAA](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/index.md), [Bulk and flow](https://jhputschke.github.io/js-contrib/analysis/bulk/index.md), the [notebooks](https://jhputschke.github.io/js-contrib/analysis/notebooks/index.md), and js-analysis's [README](https://github.com/jhputschke/js-analysis#readme).
 
 # Hydro and hadrons together
 
@@ -5041,347 +4827,6 @@ The study also lists its limits (the output grid ends at `$|\eta_s|$` = 5, where
 - The live FNO hydro these files train: [Live PyTorch FNO hydro](https://jhputschke.github.io/js-contrib/python/fno/index.md).
 - Making pair files: [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md).
 - Every reader class and method, with examples: [Python API → Analyse the files](https://jhputschke.github.io/js-contrib/python/api/analyse/index.md).
-
-# O+O
-
-Work in progress
-
-The analysis scripts and notebooks on this page are work in progress and need further vetting; they are meant mainly as examples of how to use the simulation outputs. See the [note on the analysis section](https://jhputschke.github.io/js-contrib/analysis/index.md).
-
-This page is for the analysis of O+O collisions at 200 GeV with initial-state radiation, from the `prod_OO_isr` production: what one event is, what its per-event record holds, how to load a campaign, how to weight it (pT̂-window cross sections, N_coll), the checks to run, and recipes for multiplicity, centrality, flow from the oversamples and jets. O+O differs from the Au+Au jet production in ways that change the analysis: there is no background twin, every event is hard-triggered, and the hadrons are usually made in the job. Running the production: [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md).
-
-## 1. What an O+O event is
-
-```mermaid
-flowchart LR
-  IS["3dMCGlauber<br/>O16 positions"] --> H["PythiaIsrGun<br/>hard scattering at one binary collision"]
-  H --> ISR["ISR (iMATTER),<br/>backward in time"]
-  ISR --> S["strings from what<br/>the hard pair left"]
-  S --> M["MUSIC<br/>one hydro per event"]
-  M --> E["Matter (+ LBT with --eloss matter+lbt)<br/>in MUSIC's medium"]
-  E --> JH["iColored:<br/>jet hadrons"]
-  M --> SP["iSS:<br/>bulk hadrons"]
-```
-
-What matters for an analysis:
-
-- **One MUSIC run per event, no background leg.** The medium response to the jet is part of the bulk and cannot be separated from it: there is no jet − background.
-- **Every event is hard-triggered:** exactly one hard scattering, at a binary collision drawn uniformly. The geometry is sampled as in minimum-bias collisions within the b range, but in nature the hard-process rate grows with N_coll: weight with N_coll for the geometry of hard events (§6).
-- **The hard partons' momentum is taken from the strings** (the default): the bulk loses what the hard pair and its remnants carry. That biases a multiplicity-based centrality towards peripheral, more so at small N_part.
-- **The jet hadrons are the whole hard nucleon pair:** the dijet showered by Matter (+ LBT), the ISR emissions, Pythia's MPI partons and the pair's beam remnants, hadronized together by iColored. Their pstat is mostly 1000 (the gun's mark, which the shower's daughters keep); that does not mean "unshowered".
-- **Events without a medium:** when the hard collision is the only one, no string is made: no evolution, Matter showers in vacuum, the bulk unit is empty (`has_medium` 0). In 0–80 % (b < 5.6 fm) that is ~5 % of the events, mostly with N_coll = 1.
-- **Centrality comes from b.** For O+O at 200 GeV with this Glauber setup, the b percentiles are 10 % 1.91, 20 % 2.71, 40 % 3.84, 60 % 4.71, 80 % 5.59 fm; the production's default b < 3 fm is about 0–24 %.
-
-## 2. The files
-
-Each job writes, next to each other (stem `OO_isr_<campaign>_NNNN` or `OO_isr_seedNNNN`):
-
-| file                          | holds                                                                                           | when                                                                  | size per event        |
-| ----------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------- |
-| `<stem>_hadrons_jet_frag.h5`  | the jet hadrons, one sample per event; `units/` with the whole event record (§3); `initiators/` | always (unless `--no-jet-hadrons`)                                    | small                 |
-| `<stem>_hadrons_bulk_bg.h5`   | the bulk (iSS), N oversamples per event                                                         | `--bulk-hadrons N` in the job, or later `hadronize.py --tags bulk_bg` | ~13 kB per oversample |
-| `<stem>_particlize.h5`        | MUSIC's freeze-out surface (one unit per event), the final partons, the initiators              | default; not with `--no-particlize`                                   | ~10 MB                |
-| `<stem>.h5`                   | MUSIC's evolution (e, vx, vy, vz) on `grid_oo.yaml`, `diag/`                                    | default; not with `--no-hydro-file`                                   | ~17 MB                |
-| `<stem>.json`, `.xml`, `.log` | the job summary (cross sections, skipped events), the job XML, the log                          | always                                                                |                       |
-
-The usual production setting is **hadron files only** (`--bulk-hadrons 10 --no-particlize --no-hydro-file`), 0.13 MB per event; the bulk can then not be resampled later. Download a campaign with `js_osdf.py download <campaign> --what h5` ([Data on the OSDF](https://jhputschke.github.io/js-contrib/run/osdf/index.md)).
-
-Unit i is event i; HadronFileReader for hadron-file jobs
-
-Unit i of the jet file and unit i of the bulk file are the same event. A job without a particlize file (`--no-particlize`, `--vacuum`) marks its jet file as a `--hadrons-only` job's (attribute `hadrons_only`, `units/bg_unit` = the event's own unit, as `pythonic/oo_workflow.py` does), so `HadronFileReader(OUTDIR)` reads the campaign, with the pT̂ windows and `pthat_bin_sigma(k)`. Jobs written before 2026-11-22 lack the marker; add it once (the folder's `docs/README_OO.md`, §2), or read them as in §5 (or with Hadrons / HadronFile / HadronArray). `run_h5toROOT.py` converts them with `--tags bulk_bg,jet_frag` (they have no `bulk_jet`): §13.
-
-## 3. The per-event record
-
-`units/` of the jet file (and of an in-job bulk file), `diag/` of the hydro file and `events/` of the particlize file carry the same columns:
-
-| column                                                             | meaning                                                                                                     |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `unit`, `event`                                                    | the unit (row), the event's number in the job (skipped events leave gaps in `event`)                        |
-| `pthat`, `pthat_bin`                                               | the hard scattering's pT̂ and its window                                                                     |
-| `sigma_gen`, `sigma_err`                                           | Pythia's running cross-section estimate at that event [mb]; use the per-window file attributes instead (§6) |
-| `glauber_b`, `glauber_npart`, `glauber_ncoll`, `glauber_nstrings`  | the geometry                                                                                                |
-| `has_medium`, `hydro_row`                                          | 1 if the event has a medium; its row in `<stem>.h5` (−1: none)                                              |
-| `isr_sub_{E,px,py,pz}_{proj,targ}`, `isr_sub_E_total`              | what the ISR handed over for subtraction from the projectile (+z) and target (−z) nucleon                   |
-| `remnant_E_{proj,targ}`, `remnant_pz_{proj,targ}`                  | the hard pair's remnants, which go to the jet hadronization                                                 |
-| `strings_E_total`, `strings_pz_net`                                | what MUSIC's strings carry (NaN without a medium)                                                           |
-| `parton_y_lead`, `parton_pt_lead`, `parton_y_sub`, `parton_pt_sub` | the two hardest partons of the hard process after the ISR                                                   |
-| `tau0_music`                                                       | MUSIC's start time                                                                                          |
-| `n_samples`, `seed`, `n_cells`                                     | per file: the unit's samples, its seed, the surface cells (bulk file)                                       |
-
-Per event, exactly: `strings_E_total + isr_sub_E_total + remnant_E_proj + remnant_E_targ = Npart √s_NN / 2`.
-
-## 4. Settings to check before combining files
-
-| setting                            | why                                                                                                                                                                 | where                                                                                             |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `subtract_hard_momentum`           | 1 (default) or 0 (`--no-subtraction`, a reference that counts the hard pair's energy twice)                                                                         | attribute of every file; `.json`                                                                  |
-| the b range, √s                    | e.g. `O+O 200 GeV, b in [0.0, 3.0] fm`                                                                                                                              | the `system` attribute                                                                            |
-| MUSIC's late time step             | the freeze-out surface is 0.20 % larger and the bulk +0.05 % against a constant step: one setting per campaign                                                      | `<late_delta_tau>` in the job XML (`<stem>.xml`, or `prod_user_xml` of the hydro/particlize file) |
-| energy loss                        | Matter alone (iColored's default before 2026-10-21 and since 2026-12-02) or Matter + LBT (`--eloss matter+lbt`, the default in between; experimental with iColored) | the `eloss` attribute (absent: Matter alone), `eloss_mode` since 2026-12-02                       |
-| jet colour handling                | the jet hadrons differ between campaigns with and without colour tags in the energy loss; `<colour_closure>` must be the same across a campaign                     | `units/colour_partons` present or not; the `jet_hadronization_xml` attribute                      |
-| pT̂ windows, parton rapidity cut    | the cross section per window                                                                                                                                        | `pthat_bins`, `pthat_bin_sigma_gen`, `pthat_bin_acceptance`, `parton_ymax`                        |
-| bulk oversamples, hadron selection | `--eta-max`, `--charged`, `--no-x`, `--keep-bits-*`                                                                                                                 | `n_samples`, `eta_max`, `charged_only`, `positions`                                               |
-| skipped events                     | a few per campaign in older builds                                                                                                                                  | `events_skipped` in the attributes and the `.json`                                                |
-
-```python
-# the settings of every job of a campaign
-import glob, h5py, hdf5plugin
-for p in sorted(glob.glob("/path/to/OO_c1/**/*_hadrons_jet_frag.h5", recursive=True)):
-    with h5py.File(p, "r") as f:
-        A = f.attrs
-        windows = A["pthat_bins"].tolist() if "pthat_bins" in A else "none"
-        print(p.rsplit("/", 1)[-1], "|", A["system"], "| subtraction", A["subtract_hard_momentum"],
-              "| skipped", A.get("events_skipped"), "| windows", windows)
-```
-
-The late step is recorded only in the job XML, which hadron-only jobs keep next to the files: `grep late_delta_tau OO_c1/*.xml`.
-
-## 5. Reading a campaign
-
-The hadron files are small, so a whole campaign fits in memory as flat arrays: one event table, and one array per hadron quantity with the global event index and the sample of each hadron:
-
-```python
-import glob
-import h5py, hdf5plugin, numpy as np
-from jetscape.hadrons_h5 import CHARGED, pseudorapidity
-
-def read(path):
-    """units/ and the hadrons of one file; 'event' = the unit's position, 'sample' within it."""
-    with h5py.File(path, "r") as f:
-        units = {k: f["units"][k][:] for k in f["units"]}
-        attrs = dict(f.attrs)
-        so, uo = f["hadrons/sample_offsets"][:], f["hadrons/unit_offsets"][:]
-        p, pid = f["hadrons/p"][:].astype(np.float64), f["hadrons/pid"][:]
-    n_had = np.diff(so)
-    unit_of_sample = np.repeat(np.arange(len(uo) - 1), np.diff(uo))
-    h = {"event": np.repeat(unit_of_sample, n_had),
-         "sample": np.repeat(np.arange(len(n_had)) - uo[:-1][unit_of_sample], n_had),
-         "pid": pid, "E": p[:, 0], "px": p[:, 1], "py": p[:, 2], "pz": p[:, 3]}
-    return units, attrs, h
-
-def load(campaign):
-    """Every finished job (its .json) of a campaign: one event table, bulk and jet hadrons."""
-    stems = sorted(p[:-5] for p in glob.glob(f"{campaign}/**/*.json", recursive=True))
-    ev, bulk, jet, n0 = [], [], [], 0
-    for i, stem in enumerate(stems):
-        u, attrs, hj = read(f"{stem}_hadrons_jet_frag.h5")      # the event record: always here
-        ub, _, hb = read(f"{stem}_hadrons_bulk_bg.h5")          # in the job or hadronize.py
-        assert len(ub["unit"]) == len(u["unit"])                # unit i = event i in both
-        u["n_samples_jet"] = u.pop("n_samples")
-        u["n_samples_bg"] = ub["n_samples"]                     # 0: no medium
-        u["file"] = np.full(len(u["unit"]), i)
-        for k in ("pthat_bin_sigma_gen", "pthat_bin_n_accepted"):   # per window, this file
-            u[k] = np.tile(np.atleast_1d(attrs.get(k, np.nan)), (len(u["unit"]), 1))
-        hj["event"] += n0
-        hb["event"] += n0
-        ev.append(u), jet.append(hj), bulk.append(hb)
-        n0 += len(u["unit"])
-    cat = lambda parts: {k: np.concatenate([x[k] for x in parts]) for k in parts[0]}
-    ev, bulk, jet = cat(ev), cat(bulk), cat(jet)
-    for h in (bulk, jet):
-        h["pt"] = np.hypot(h["px"], h["py"])
-        h["eta"] = pseudorapidity(np.stack([h["E"], h["px"], h["py"], h["pz"]], axis=1))
-        h["phi"] = np.arctan2(h["py"], h["px"])
-        h["charged"] = np.isin(np.abs(h["pid"]), CHARGED)
-    return ev, bulk, jet
-
-ev, bulk, jet = load("/path/to/OO_c1")
-n_ev = len(ev["unit"])
-```
-
-On a test campaign (2,991 events, 10 bulk oversamples) this loads 5.5 M bulk and 0.35 M jet hadrons in ~1 s. Only finished jobs (with a `.json`) are read, so it also works while a campaign runs.
-
-**The Pythonic alternative:** `jetscape.HadronArray.from_h5(path).to_awkward(by_unit=True)` gives events × oversamples × hadrons as awkward arrays; the notebook `pythonic/oo_analysis.ipynb` does an O+O analysis that way, streaming the files of a public test run from the OSDF ([The Pythonic interface](https://jhputschke.github.io/js-contrib/python/pythonic/index.md)).
-
-## 6. Weights and statistics
-
-**Cross sections.** Each pT̂ window is its own Pythia; each file records per window `pthat_bin_sigma_gen` [mb] (after the parton-rapidity cut) and `pthat_bin_n_accepted`. Combine the files weighted by their accepted events:
-
-```python
-first = np.unique(ev["file"], return_index=True)[1]          # one row per file
-sig, n_acc = ev["pthat_bin_sigma_gen"][first], ev["pthat_bin_n_accepted"][first]
-sigma_k = (n_acc * sig).sum(0) / n_acc.sum(0)                 # mb per window
-k = ev["pthat_bin"]
-N_k = np.bincount(k, minlength=len(sigma_k))                  # events per window
-
-w_hard = sigma_k[k] / N_k[k]             # sum over events = sigma of the hard process [mb]
-SIGMA_NN = 42.0                          # mb, inelastic NN at 200 GeV
-w_coll = ev["glauber_ncoll"] * sigma_k[k] / SIGMA_NN / N_k[k]   # per O+O collision in the b range
-```
-
-| weight                       | normalises to                                                                        | use                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| none (per event, per window) | per hard event of that window                                                        | shapes and ratios within a window                                     |
-| `w_hard`                     | dσ/dX of the hard process [mb], summed over windows                                  | spectra stitched over windows                                         |
-| `w_coll`                     | the yield per O+O collision in the b range, assuming the hard rate ∝ N_coll σ_k/σ_NN | comparisons with measured per-event yields; ratios to a p+p reference |
-| `ev["glauber_ncoll"]` alone  | the geometry of hard events                                                          | ⟨N_part⟩, multiplicities "for events with a jet"                      |
-
-The N_coll weight matters because the events are hard-triggered with one hard scattering whatever the geometry: unweighted, peripheral events are over-represented. In the 0–80 % test campaign it moves the bulk's dN_ch/dη at `$|\eta| < 0.5$` from 28.3 (unweighted) to 36.7 (N_coll-weighted).
-
-**Statistics.**
-
-- **Events are independent:** there is no shared background. Different windows are independent samples.
-- **The bulk oversamples of one event sample one fluid:** average each event over its samples (`n_samples_bg`), then over events, and take errors from the spread of the per-event values.
-- **The jet hadrons are one sample per event.** Combining them with each bulk oversample makes N correlated copies of the event: weight each by 1/N.
-- **`n_samples_bg` is 0 for events without a medium:** their bulk is empty, not missing. Keep them unless the analysis needs a medium.
-
-## 7. Checks
-
-```python
-E_beam = ev["glauber_npart"] * 200.0 / 2                     # Npart sqrt(s_NN) / 2
-E_sum = (ev["strings_E_total"] + ev["isr_sub_E_total"]
-         + ev["remnant_E_proj"] + ev["remnant_E_targ"])
-med = ev["has_medium"] == 1                                  # no medium: strings_E_total is NaN
-print(np.max(np.abs(E_sum[med] - E_beam[med]) / E_beam[med]))   # test campaign: 3e-9
-print("without a medium:", 1 - med.mean())                   # 4.9 % in 0-80 %
-```
-
-- **Skipped events:** `events_skipped` in every file's attributes and the `.json` (with the error).
-- **The b range:** `glauber_b` must stay inside the `system` attribute's range.
-- **Windows:** `np.bincount(ev["pthat_bin"])` should be about equal (event i uses window i mod K).
-
-## 8. Multiplicity and spectra
-
-Per event: the bulk's sample mean plus the event's jet hadrons:
-
-```python
-n_samp = ev["n_samples_bg"]
-mid_b = bulk["charged"] & (np.abs(bulk["eta"]) < 0.5)
-mid_j = jet["charged"] & (np.abs(jet["eta"]) < 0.5)
-dn_bulk = np.bincount(bulk["event"][mid_b], minlength=n_ev) / np.maximum(n_samp, 1)
-dn_jet = np.bincount(jet["event"][mid_j], minlength=n_ev)
-dndeta = dn_bulk + dn_jet                                    # |eta| < 0.5: width 1
-w = ev["glauber_ncoll"]
-mean = np.average(dndeta, weights=w)                         # test campaign: 36.7
-err = np.sqrt(np.sum(w**2 * (dndeta - mean)**2)) / w.sum()
-```
-
-A pT spectrum is the same with `np.histogram(..., weights=1/n_samp[event])` per hadron and the event weights on top; `hard_sub_compare.ipynb` has a complete, weighted version with errors from the per-event spread.
-
-## 9. Centrality
-
-An experiment classifies events by a multiplicity, not by b. `hard_sub_compare.ipynb` §2 shows how: an estimator from charged hadrons at `$3.1 < |\eta| < 3.9$` (like RHIC's beam-beam counters), from **one** bulk sample (one collision's fluctuations) plus the jet hadrons; class boundaries from a reference without a hard scattering's effect; then each event classified by what an experiment would count. The hard-momentum subtraction makes events with a hard scattering look more peripheral, the more so at small N_part: compare classes defined this way, not by b, with data.
-
-## 10. Flow from the oversamples
-
-Pairs of hadrons from **different** oversamples of one event correlate only through the fluid (its flow and geometry): no resonance-decay or momentum-conservation pairs within one sample. That gives v_n{2} of the events' own fluids, without that non-flow:
-
-```python
-def vn2(h, n, n_samples, mask):
-    """v_n{2} from pairs of hadrons in different oversamples of the same event."""
-    m = mask & (n_samples[h["event"]] >= 2)
-    e, s, q = h["event"][m], h["sample"][m], np.exp(1j * n * h["phi"][m])
-    key = e * 100000 + s                                     # (event, sample)
-    uk, inv = np.unique(key, return_inverse=True)
-    Qs = np.bincount(inv, weights=q.real) + 1j * np.bincount(inv, weights=q.imag)
-    Ms = np.bincount(inv).astype(float)
-    ev_of = uk // 100000
-    Q = np.bincount(ev_of, weights=Qs.real) + 1j * np.bincount(ev_of, weights=Qs.imag)
-    M = np.bincount(ev_of, weights=Ms)
-    num = np.abs(Q)**2 - np.bincount(ev_of, weights=np.abs(Qs)**2)   # sum over a != b of Q_a Q_b*
-    den = M**2 - np.bincount(ev_of, weights=Ms**2)                    # number of such pairs
-    ok = den > 0
-    return np.sqrt(num[ok].sum() / den[ok].sum())
-
-sel = bulk["charged"] & (np.abs(bulk["eta"]) < 1) & (bulk["pt"] > 0.2) & (bulk["pt"] < 3)
-v2 = vn2(bulk, 2, ev["n_samples_bg"], sel)       # test campaign (0-80 %, unweighted): 0.031
-```
-
-- The pairs are weighted by their number; for an N_coll-weighted average, weight `num` and `den` per event.
-- Ten oversamples give ~45 sample pairs per event, enough for v₂; v₃ needs more oversamples.
-- A pseudorapidity gap between the two hadrons (as in data) is a mask on each sample's Q.
-
-## 11. Jets
-
-The full event at hadron level is one bulk oversample plus the jet hadrons. Clustering bulk sample 0 with them:
-
-```python
-import fastjet as fj
-JET_DEF = fj.JetDefinition(fj.antikt_algorithm, 0.4)
-
-def pseudojets(h, idx):        # massless, as on the FastJet page
-    return [fj.PseudoJet(px, py, pz, np.hypot(pt, pz))
-            for px, py, pz, pt in zip(h["px"][idx], h["py"][idx], h["pz"][idx], h["pt"][idx])]
-
-acc_b = bulk["charged"] & (np.abs(bulk["eta"]) < 1.5) & (bulk["pt"] > 0.15) & (bulk["sample"] == 0)
-acc_j = jet["charged"] & (np.abs(jet["eta"]) < 1.5) & (jet["pt"] > 0.15)
-by_b = np.split(np.flatnonzero(acc_b), np.searchsorted(bulk["event"][acc_b], np.arange(1, n_ev)))
-by_j = np.split(np.flatnonzero(acc_j), np.searchsorted(jet["event"][acc_j], np.arange(1, n_ev)))
-lead_pt = np.zeros(n_ev)
-for e in range(n_ev):
-    parts = pseudojets(bulk, by_b[e]) + pseudojets(jet, by_j[e])
-    jets = fj.sorted_by_pt(fj.SelectorAbsRapMax(1.1)(
-        fj.ClusterSequence(parts, JET_DEF).inclusive_jets(5.0)))
-    lead_pt[e] = jets[0].pt() if jets else 0.0
-```
-
-- **Background:** the O+O bulk is small; ρA subtraction works as in [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/#3-the-classic-interface-with-a-subtraction) (areas with explicit ghosts, ρ from kT jets).
-- **All oversamples:** cluster bulk sample k plus the jet hadrons for every k and weight each by 1/N: the jet hadrons are the same in all of them.
-- **Relative to the hard partons:** the initiators of event (file i, unit u) are in the jet file, `HadronFile(path).initiators(u)` → `(K, 11)`, columns `shower, pid, pstat, px, py, pz, E, x, y, z, t`; the two hardest partons after the ISR are also in `parton_{y,pt}_{lead,sub}`.
-- **A p+p reference** with the same chain (ISR, Matter in vacuum, iColored): `run_prod_oo_isr.py --vacuum --user-xml ../config/pp200_isr_vacuum.xml` ([the p+p reference](https://jhputschke.github.io/js-contrib/run/oo-isr/#the-pp-reference-vacuum)). Its jet file has this page's layout and per-window cross sections: read and weight it as here, without `glauber_ncoll`. `--vacuum` with the O+O XML gives O+O without a medium.
-
-## 12. The hydro and particlize files
-
-With the default outputs:
-
-- **`<stem>.h5`:** `arr` `(nevents, 4, 64, 64, 32, ntau)` on `grid_oo.yaml` (x, y ±9.84 fm and η_s ±4.84 in steps of 0.3125), τ = 0.5 + k · 0.1 fm/c, `diag/` with the record of §3. Only events with a medium have a row: an event's row is its `hydro_row`. Read it as the Au+Au pair files ([Hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/#2-reading-a-pair)), without `arr_bg`.
-- **`<stem>_particlize.h5`:** `surface/bg` (one unit per event), the final partons and the initiators; ParticlizeFile reads it. It is the input for more bulk hadrons later, in the container or an X-SCAPE build:
-
-```bash
-EX=$(python -c 'from jetscape import paths; print(paths.examples_dir())')   # js-contrib's examples, in any setup
-python $EX/prod_AuAu_0_10_jet/run_hadronize.py /work/OO_c1 -j 8 --tags bulk_bg --oversample 100
-```
-
-`hadronize.py` refuses `jet_frag` on these files: the O+O jet hadrons are made in the job.
-
-## 13. ROOT
-
-`run_h5toROOT.py` converts an O+O campaign with `--tags bulk_bg,jet_frag` (the jobs make no `bulk_jet`; without the option it reports them "not ready"), and `check_h5_vs_root.py` checks the result; the C++ `HadronFileReader.h` expects the Au+Au layout. Or convert each tag with the single-file converter and write the event record next to it:
-
-```python
-import glob, subprocess, sys
-import h5py, hdf5plugin, numpy as np, uproot
-
-from jetscape import paths
-CONV = str(paths.examples_dir() / "prod_AuAu_0_10_jet/root_export/hadrons_to_root.py")
-for jf in sorted(glob.glob("/path/to/OO_c1/**/*_hadrons_jet_frag.h5", recursive=True)):
-    stem = jf[: -len("_hadrons_jet_frag.h5")]
-    for tag in ("bulk_bg", "jet_frag"):                     # one ntuple per tag, one entry per sample
-        subprocess.run([sys.executable, CONV, f"{stem}_hadrons_{tag}.h5",
-                        "-o", f"{stem}_{tag}.root", "--no-x"], check=True)
-    with h5py.File(jf, "r") as f:                           # the event record (jet file)
-        ev = {k: f["units"][k][:] for k in f["units"]}
-        win = {k: np.atleast_1d(f.attrs[k]) for k in ("pthat_bin_sigma_gen", "pthat_bin_n_accepted")
-               if k in f.attrs}
-    with h5py.File(f"{stem}_hadrons_bulk_bg.h5", "r") as f:  # unit i = event i in both files
-        ev["n_samples_bg"] = f["units/n_samples"][:]
-    ev["n_samples_jet"] = ev.pop("n_samples")
-    with uproot.recreate(f"{stem}_events.root") as out:
-        out["events"] = {k: v.astype(np.float64 if v.dtype.kind == "f" else np.int64)
-                         for k, v in ev.items()}
-        if win:
-            out["windows"] = {k: v.astype(np.float64) for k, v in win.items()}
-```
-
-It writes, per job, `<stem>_bulk_bg.root` and `<stem>_jet_frag.root` (one entry per sample: `event`, `unit`, `sample`, `pid[n]`, `pstat[n]`, `E/px/py/pz[n]`) next to the inputs, and `<stem>_events.root` (`events`, one entry per unit; `windows`). An RDataFrame macro for the N_coll-weighted bulk dN_ch/dη on these files is [`docs/analysis_snippets/oo_dndeta.C`](https://github.com/jhputschke/js-contrib/blob/main/docs/analysis_snippets/oo_dndeta.C): `root -l -b -q 'oo_dndeta.C+("/path/OO_c1/OO_isr_c1_0001")'`. More on ROOT: [ROOT and C++](https://jhputschke.github.io/js-contrib/analysis/root/index.md).
-
-## 14. Notebooks
-
-| notebook                                                                                                                                                                                    | what                                                                                                                                                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`prod_OO_isr/oo_isr_overview.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/oo_isr_overview.ipynb)                                     | one job: the medium at three τ with the freeze-out contour and the dijet; η, φ, pT and Δφ to the leading parton of bulk and jet hadrons (`OO_STEM`, `XSCAPE_BUILD` for the EoS)                |
-| [`prod_OO_isr/hard_sub_compare/hard_sub_compare.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/hard_sub_compare/hard_sub_compare.ipynb) | two campaigns with and without the hard-momentum subtraction: the centrality bias, dN/dη, dE/dη and spectra of bulk and jet hadrons, energy against the parton pT; N_coll-weighted (`HSC_DIR`) |
-| [`pythonic/oo_analysis.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_analysis.ipynb)                                                   | the O+O hadron files of a public test run, streamed from the OSDF: event record, awkward views, spectra, jets with FastJet (`OO_DIR` for local copies)                                         |
-
-**The O+O physics run of the RHIC tune** (the selection bias against quenching, with its p+p reference) is run and analysed with [`analysis/OO-RHIC`](https://github.com/jhputschke/js-analysis/tree/main/analysis/OO-RHIC): the samples and their jobs (`oo_bias.py`), the analysis (`oo_analysis_rhic.py` and its notebook) and the tune XMLs. It is **not vetted, experimental**; the tunes it rests on and the studies (p+p hard tune, bulk tune, closure and centrality-bias tests, the reading of the O+O results, the hadronization study) are on js-contrib branch `oo_rhic_run`, not in the main branch. Its samples of 24–25 November 2026 were made with Matter + LBT, the driver's default then (`--eloss matter+lbt` reproduces them). `oo_analysis_rhic.py` and `oo_bias_jets.py` take `--decay-to` (after v1.7; default `auto`: base-level files decayed to `standard` as every reader does, older files read as before; [Analyse](https://jhputschke.github.io/js-contrib/analysis/index.md), the box at the top); the level is recorded in the outputs and in `--cached`'s caches.
-
-The production itself, its options and physics notes: [`prod_OO_isr/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md); the full analysis guide: [`docs/README_OO.md`](https://github.com/jhputschke/js-contrib/blob/main/docs/README_OO.md).
-
-## Next steps
-
-- Run your own O+O events: [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md).
-- Work with awkward arrays and `HadronArray`: [The Pythonic interface](https://jhputschke.github.io/js-contrib/python/pythonic/index.md).
-- All notebooks: [Notebooks](https://jhputschke.github.io/js-contrib/analysis/notebooks/index.md).
 
 # Au+Au RAA at RHIC: the one-stage validation
 
@@ -5820,7 +5265,6 @@ vₙ{4} and higher cumulants, ρ(v₂², [pT]), symmetry planes, multiplicity-ba
 
 - Make the files: [Extra hard scatterings](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md).
 - The extras in HadronFileReader: [Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/#the-events-other-hard-scatterings).
-- Flow in the O+O with ISR production, from the oversamples: [O+O](https://jhputschke.github.io/js-contrib/analysis/oo/#10-flow-from-the-oversamples).
 - Full reference: [`bulk/README.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/README.md) and [`docs/README_extra_hard.md`](https://github.com/jhputschke/js-contrib/blob/main/docs/README_extra_hard.md).
 
 # ROOT and C++
@@ -5899,7 +5343,7 @@ python $P/root_export/check_h5_vs_root.py /path/to/campaign /path/to/root --camp
 
 **Why one entry per oversample:** one entry per event would hold ~2.8 M hadrons at 400 oversamples, and one entry per hadron loses the event. One entry per oversample reads like an MC event. Remember that the oversamples of an event are samplings of one fluid, not independent events ([What a production writes](https://jhputschke.github.io/js-contrib/analysis/files/#what-an-event-is)).
 
-**One file at a time.** `root_export/hadrons_to_root.py <stem>_hadrons_<tag>.h5 -o out.root` converts a single hadron file (the same `--format`, `--writer`, `--no-x`, `--eta-max`, `--charged` options); the O+O files are converted that way ([O+O](https://jhputschke.github.io/js-contrib/analysis/oo/#13-root)). The format study behind the defaults: [`root_export/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/root_export/README.md).
+**One file at a time.** `root_export/hadrons_to_root.py <stem>_hadrons_<tag>.h5 -o out.root` converts a single hadron file (the same `--format`, `--writer`, `--no-x`, `--eta-max`, `--charged` options); hadron files made in the job (O+O with ISR) are converted that way. The format study behind the defaults: [`root_export/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/root_export/README.md).
 
 ## 3. Reading without ROOT: uproot
 
@@ -6119,16 +5563,16 @@ With extra hard scatterings all three take them into the full event by default a
 
 ## 7. Troubleshooting
 
-| symptom                                                               | cause and fix                                                                                                                     |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| ROOT can't open an RNTuple                                            | ROOT < 6.34: convert with `--format ttree`                                                                                        |
-| `ValueError: cannot convert <RecordArray …> into np.ndarray` (uproot) | `events` read with `library="np"`; read it as awkward                                                                             |
-| `UnboundLocalError: … 'low'` (uproot)                                 | a TTree with truncated floats written by ROOT ≥ 6.38: write those with ROOT < 6.38, or without `--bits-*`                         |
-| `'assert.h' file not found` (ACLiC)                                   | `conda activate` the ROOT env before compiling                                                                                    |
-| `fastjet/ClusterSequenceArea.hh: No such file` (ACLiC)                | `gSystem->AddIncludePath("-I$CONDA_PREFIX/include")`, or install `fastjet-cxx`                                                    |
-| `Error: You can only make one query at a time`                        | `fastjet-config --cxxflags --libs`: call it twice                                                                                 |
-| ROOT's C++ notebook kernel dies at start                              | `pip install metakernel` in the env; deactivate other venvs first                                                                 |
-| `run_h5toROOT.py`: `not ready (hadrons missing ...: bulk_jet)`        | O+O hadron files made in the job: `--tags bulk_bg,jet_frag` ([O+O](https://jhputschke.github.io/js-contrib/analysis/oo/#13-root)) |
+| symptom                                                               | cause and fix                                                                                             |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| ROOT can't open an RNTuple                                            | ROOT < 6.34: convert with `--format ttree`                                                                |
+| `ValueError: cannot convert <RecordArray …> into np.ndarray` (uproot) | `events` read with `library="np"`; read it as awkward                                                     |
+| `UnboundLocalError: … 'low'` (uproot)                                 | a TTree with truncated floats written by ROOT ≥ 6.38: write those with ROOT < 6.38, or without `--bits-*` |
+| `'assert.h' file not found` (ACLiC)                                   | `conda activate` the ROOT env before compiling                                                            |
+| `fastjet/ClusterSequenceArea.hh: No such file` (ACLiC)                | `gSystem->AddIncludePath("-I$CONDA_PREFIX/include")`, or install `fastjet-cxx`                            |
+| `Error: You can only make one query at a time`                        | `fastjet-config --cxxflags --libs`: call it twice                                                         |
+| ROOT's C++ notebook kernel dies at start                              | `pip install metakernel` in the env; deactivate other venvs first                                         |
+| `run_h5toROOT.py`: `not ready (hadrons missing ...: bulk_jet)`        | hadron files made in the job, as the O+O with ISR production writes them: `--tags bulk_bg,jet_frag`       |
 
 ## Next steps
 
@@ -6196,14 +5640,14 @@ The campaign analyses themselves are scripts, not notebooks: [Jets with FastJet]
 
 Nch, [pT] and vₙ2 per class are a script, `bulk_obs.py`: [Bulk and flow](https://jhputschke.github.io/js-contrib/analysis/bulk/index.md).
 
-## O+O
+## The Pythonic interface
 
-| notebook                                                                                                                                                                                    | what it shows                                                                                                                                                                                   | input                                                                       | environment                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [`prod_OO_isr/oo_isr_overview.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/oo_isr_overview.ipynb)                                     | one job: the medium at three τ with the freeze-out contour and the hard scattering; η, φ, pT and Δφ to the leading parton of bulk and jet hadrons                                               | `OO_STEM`; `XSCAPE_BUILD` for the EoS                                       | venv                                                                |
-| [`prod_OO_isr/hard_sub_compare/hard_sub_compare.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/hard_sub_compare/hard_sub_compare.ipynb) | two campaigns with and without the hard-momentum subtraction: the centrality bias of a multiplicity estimator, dN/dη, dE/dη and spectra, per window; N_coll-weighted                            | `HSC_DIR` (the output of `run_compare.sh`)                                  | venv                                                                |
-| [`pythonic/oo_analysis.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_analysis.ipynb)                                                   | the O+O hadron files of a public test run, streamed from the OSDF: the job, the event record, nested awkward views, spectra, jets with FastJet                                                  | the OSDF (`osdf:///fno4hic/test/OO_test`), or `OO_DIR` for downloaded files | venv (with `pelicanfs`), or the Mac wheel: nothing extra from 0.2.0 |
-| [`pythonic/oo_workflow.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_workflow.ipynb)                                                   | three O+O events through the full chain with the Pythonic interface, the hadron files written and read back, awkward views, FastJet on every oversample in one call, a jet embedded in the bulk | runs X-SCAPE; writes `OO_OUT` (default `out_oo`)                            | X-SCAPE                                                             |
+The two notebooks use O+O events as example data; the O+O production is in development and not ready for physics.
+
+| notebook                                                                                                                                  | what it shows                                                                                                                                                                                   | input                                                                       | environment                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [`pythonic/oo_analysis.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_analysis.ipynb) | the O+O hadron files of a public test run, streamed from the OSDF: the job, the event record, nested awkward views, spectra, jets with FastJet                                                  | the OSDF (`osdf:///fno4hic/test/OO_test`), or `OO_DIR` for downloaded files | venv (with `pelicanfs`), or the Mac wheel: nothing extra from 0.2.0 |
+| [`pythonic/oo_workflow.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_workflow.ipynb) | three O+O events through the full chain with the Pythonic interface, the hadron files written and read back, awkward views, FastJet on every oversample in one call, a jet embedded in the bulk | runs X-SCAPE; writes `OO_OUT` (default `out_oo`)                            | X-SCAPE                                                             |
 
 More on the Pythonic notebooks: [The Pythonic interface](https://jhputschke.github.io/js-contrib/python/pythonic/index.md).
 
@@ -22082,7 +21526,7 @@ IS: 3dMCGlauber (O-16, positions only)
 - **Energy loss:** MATTER alone (no recoils) since 2026-12-02; MATTER with recoils + LBT (`--eloss matter+lbt`, the default before) is experimental with iColored (section [10](#10-jet-hadronization)) and the default with Hybrid. There is no medium, and no `$\hat q$`, before `$t = 0$`.
 - **Hard-triggered events.** Every event has exactly one hard scattering; weight with `$N_{\rm coll}$` for the geometry of hard events. When the hard collision is the event's only one, no string forms and there is no medium (about 5 % of the events at `$b < 5.6$` fm).
 
-What this means for an analysis is in [O+O analysis](https://jhputschke.github.io/js-contrib/analysis/oo/index.md).
+The O+O production is in development and not ready for physics.
 
 ## 13. Z+jet in Pb+Pb
 
@@ -22136,7 +21580,7 @@ Keep these in mind when interpreting the output
 ## Next steps
 
 - Full details: the production READMEs for [Au+Au with a jet](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/README.md) and [O+O with ISR](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md), and the [Z+jet campaigns](https://github.com/jhputschke/js-contrib/blob/main/utils/zjet/README.md).
-- Run them: [Au+Au jets](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md), [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md), [Extra hard scatterings](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md).
+- Run them: [Au+Au jets](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [Au+Au jets in one stage](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md), [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md), [Extra hard scatterings](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md).
 - What the files contain: [What a production writes](https://jhputschke.github.io/js-contrib/analysis/files/index.md).
 - Cite the modules you use: [Publications and citing](https://jhputschke.github.io/js-contrib/about/references/index.md).
 
@@ -23079,7 +22523,7 @@ The [Python API](https://jhputschke.github.io/js-contrib/python/api/index.md) pa
 
 ## llms.txt
 
-The plugin `mkdocs-llmstxt` writes the site a second time for language models ([AI assistants](https://jhputschke.github.io/js-contrib/reference/ai-assistants/index.md)): `/llms.txt` (one line per page), every page as Markdown next to its HTML (`run/oo-isr/index.md`), and `/llms-full.txt` (all pages in one file).
+The plugin `mkdocs-llmstxt` writes the site a second time for language models ([AI assistants](https://jhputschke.github.io/js-contrib/reference/ai-assistants/index.md)): `/llms.txt` (one line per page), every page as Markdown next to its HTML (`run/auau-jet/index.md`), and `/llms-full.txt` (all pages in one file).
 
 - **A new page needs a line** in the plugin's `sections` in `mkdocs.yml`, with a short description. The hook `website/_tools/llms_nav_check.py` warns when a page of the nav is missing there, and `mkdocs build --strict` then fails.
 - **The conversion** from HTML is prepared in `website/_tools/llms_preprocess.py`: it keeps the labels of content tabs ("Docker", "Apptainer", ...) as bold lines, removes the notebooks' prompts and copy buttons, and keeps math as TeX.

@@ -214,7 +214,7 @@ The physics analyses are in [js-analysis](https://github.com/jhputschke/js-analy
 git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
 conda activate js_fno
 source ~/js-analysis/env/use_tree.sh /path/to/X-SCAPE      # [BUILD_DIR], default build_gpu
-cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo   # the first event
+cd ~/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau   # the first event
 python analysis/wake_hadrons.py /path/to/out -o wake_hadrons.h5          # a jet production
 ```
 

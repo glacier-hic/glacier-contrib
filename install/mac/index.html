@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -1230,8 +1230,6 @@
       
         
       
-        
-      
     
     
     
@@ -1433,34 +1431,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../run/oo-isr/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ISR: O+O as example
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../run/zjet-other/" class="md-nav__link">
         
   
@@ -1584,8 +1554,6 @@
       
         
           
-        
-      
         
       
         
@@ -1789,34 +1757,6 @@
     
   
     Hydro and hadrons together
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../analysis/oo/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    O+O
   
 
     
@@ -3658,8 +3598,8 @@ and its analysis (steps 5 and 6):</p>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/xscape-1.9/bin/activate
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span>~/xscape/js-analysis
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>xscape-examples<span class="w"> </span>~/xscape/examples
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/examples/pythonic<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>oo_workflow.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/xscape/out_oo
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/xscape/out_oo
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/examples/prod_AuAu_0_10_jet<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>run_prod_jet_single.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">1</span><span class="w"> </span>--user-xml<span class="w"> </span>../config/AuAu_JS_tune_AA22_3d.xml<span class="w"> </span>--pthat-min<span class="w"> </span><span class="m">30</span><span class="w"> </span>--pthat-max<span class="w"> </span><span class="m">40</span><span class="w"> </span>--parton-ymax<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/xscape/out_auau
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/xscape/out_auau
 </code></pre></div>
 <p>The <code>source</code> line is the one the script printed; it is needed in every new Terminal window. The
 clone of the analyses is needed once.</p>
@@ -3751,8 +3691,9 @@ inside a virtual machine or a container, so run natively in Terminal.</p>
 <h2 id="step-5-copy-the-examples-and-run-one-event">Step 5: copy the examples and run one event<a class="headerlink" href="#step-5-copy-the-examples-and-run-one-event" title="Permanent link">¶</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>xscape-examples<span class="w"> </span>~/xscape/examples
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>xscape-utils<span class="w"> </span>~/xscape/utils
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/examples/pythonic
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>python<span class="w"> </span>oo_workflow.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/xscape/out_oo
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/examples/prod_AuAu_0_10_jet
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>python<span class="w"> </span>run_prod_jet_single.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">1</span><span class="w"> </span>--user-xml<span class="w"> </span>../config/AuAu_JS_tune_AA22_3d.xml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span>--pthat-min<span class="w"> </span><span class="m">30</span><span class="w"> </span>--pthat-max<span class="w"> </span><span class="m">40</span><span class="w"> </span>--parton-ymax<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/xscape/out_auau
 </code></pre></div>
 <p><code>xscape-examples</code> copies every example into a directory of yours: the production scripts, the
 Pythonic examples (<code>pythonic/</code>), the toy Python modules (<code>python_modules/</code>), the production
@@ -3763,22 +3704,23 @@ The analyses are not among them: <a href="#step-6-get-the-analyses-js-analysis-a
 <code>h5_inspect.py</code>, <code>remote_transfer/</code>, ...); you don't need the copy to use them, they are
 commands of the environment (<a href="#command-reference">Command reference</a>). Neither ever
 overwrites: for a fresh copy, give a new directory.</p>
-<p>The event is one O+O collision through the whole chain: 3dMCGlauber, Pythia with initial-state
-radiation, MUSIC on the GPU, Matter (the O+O default), iColored + iSS. It takes under a minute (27 s on an
-M3 Max with Matter + LBT, the setting before 2026-12-02) and writes two hadron files to <code>~/xscape/out_oo/</code>. What it did:
-<a href="../../run/first-event/">Your first event</a>.</p>
+<p>The event is one central Au+Au collision at 200 GeV with a jet through the
+<a href="../../run/auau-one-stage/">one-stage chain</a>: 3dMCGlauber, Pythia, 3+1D MUSIC on the GPU, MATTER +
+LBT with recoils and holes (the LBT tables come with the installation), Colorless + iSS. It
+writes two hadron files to <code>~/xscape/out_auau/</code> and records its seed in
+<code>~/xscape/seeds_used.tsv</code>. What it did: <a href="../../run/first-event/">Your first event</a>.</p>
 <h2 id="step-6-get-the-analyses-js-analysis-and-analyse-the-event">Step 6: get the analyses (js-analysis) and analyse the event<a class="headerlink" href="#step-6-get-the-analyses-js-analysis-and-analyse-the-event" title="Permanent link">¶</a></h2>
-<p>The physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, the
+<p>The physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, Pb+Pb, the
 Rivet analyses) live in their own repository,
 <a href="https://github.com/jhputschke/js-analysis">js-analysis</a>. They only read production files, and
 this environment has everything they need, so a clone next to the examples is all it takes.
 Its <code>analysis/tutorials/first_event.py</code> analyses the event of step 5:</p>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span>~/xscape/js-analysis
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/xscape/out_oo
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/xscape/out_auau
 </code></pre></div>
 <p>The clone is needed once (<code>git pull</code> in it updates the analyses).</p>
 <p>It prints the event's record, the medium's dN<sub>ch</sub>/dη and ⟨p<sub>T</sub>⟩ and the jets
-of the jet's hadrons (<a href="../../#from-zero-to-an-analysed-event">the output of one event</a>).</p>
+of the jet's hadrons, with the holes subtracted (<a href="../../#from-zero-to-an-analysed-event">the output of one event</a>).</p>
 <p>Without git, download it instead:
 <code>curl -L https://github.com/jhputschke/js-analysis/archive/refs/heads/main.tar.gz | tar xz -C ~/xscape &amp;&amp; mv ~/xscape/js-analysis-main ~/xscape/js-analysis</code>.
 Run its scripts and notebooks from the clone, in this environment
@@ -3884,10 +3826,6 @@ or in the container.</p>
 <a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>
 <a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="c1"># stage 2 (hadronization) on the CPU</span>
 <a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>python<span class="w"> </span>run_hadronize.py<span class="w"> </span>~/xscape/prod/out<span class="w"> </span>-j<span class="w"> </span><span class="m">4</span><span class="w"> </span>--oversample<span class="w"> </span><span class="m">500</span><span class="w"> </span>--n-frag<span class="w"> </span><span class="m">50</span>
-<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>
-<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="c1"># O+O with initial-state radiation</span>
-<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/examples/prod_OO_isr
-<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>python<span class="w"> </span>run_prod_oo_isr.py<span class="w"> </span>--events<span class="w"> </span><span class="m">2</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">5</span><span class="w"> </span>--outdir<span class="w"> </span>~/xscape/prod/out_oo
 </code></pre></div>
 <ul>
 <li><strong>Put OUTDIR one level inside a directory of yours</strong> (<code>~/xscape/prod/out</code>): every job records
@@ -3915,17 +3853,16 @@ this Mac with the measured settings (machine <code>mac_wheel</code>: this enviro
 examples, <code>run_jobs.sh</code>) and estimates the duration, disk and memory; it never starts jobs.
 <code>xscape-jobmon</code> watches the campaign.</p>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>xscape-prodwizard<span class="w"> </span>--preset<span class="w"> </span>auau_jet<span class="w"> </span>--machine<span class="w"> </span>mac_wheel<span class="w"> </span>--events<span class="w"> </span><span class="m">300</span><span class="w"> </span>--campaign<span class="w"> </span><span class="nb">test</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>xscape-prodwizard<span class="w"> </span>--preset<span class="w"> </span>oo_hadrons<span class="w"> </span>--machine<span class="w"> </span>mac_wheel<span class="w"> </span>--events<span class="w"> </span><span class="m">1000</span><span class="w"> </span>--save<span class="w"> </span>launch_oo.sh
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>xscape-jobmon<span class="w"> </span>~/xscape/prod/out_test<span class="w"> </span>--tui<span class="w">                </span><span class="c1"># the campaign above, while it runs</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>xscape-check-deposition<span class="w"> </span>~/xscape/prod/out_test
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>xscape-upload-follow<span class="w"> </span>~/xscape/prod/out_test<span class="w"> </span>AuAu_test<span class="w"> </span>--follow<span class="w">   </span><span class="c1"># its finished jobs, to the OSDF</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>xscape-jobmon<span class="w"> </span>~/xscape/prod/out_test<span class="w"> </span>--tui<span class="w">                </span><span class="c1"># the campaign above, while it runs</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>xscape-check-deposition<span class="w"> </span>~/xscape/prod/out_test
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>xscape-upload-follow<span class="w"> </span>~/xscape/prod/out_test<span class="w"> </span>AuAu_test<span class="w"> </span>--follow<span class="w">   </span><span class="c1"># its finished jobs, to the OSDF</span>
 </code></pre></div>
 <p><code>mac_wheel</code> takes the environment from <code>$VIRTUAL_ENV</code> (default <code>~/.venvs/xscape</code>) and the
 examples from <code>$XSCAPE_EXAMPLES</code> (default <code>~/xscape/examples</code>); inside this environment the
 wizard picks it by itself. The rates are the M3 Max's. The tools and their options:
 <a href="../../reference/tools/">Tools</a>; the OSDF: <a href="../../run/osdf/#on-a-mac-the-xscape-wheel">Data on the OSDF</a>.</p>
 <p>The productions themselves: <a href="../../run/auau-jet/">Au+Au jets (two stages)</a>,
-<a href="../../run/oo-isr/">O+O with ISR</a>, <a href="../../run/zjet-other/">Z+jet and other systems</a>,
+<a href="../../run/auau-one-stage/">Au+Au jets (one stage)</a>, <a href="../../run/zjet-other/">Z+jet and other systems</a>,
 <a href="../../run/extra-hard/">Extra hard scatterings</a>.</p>
 <h2 id="your-own-scripts-and-python-modules">Your own scripts and Python modules<a class="headerlink" href="#your-own-scripts-and-python-modules" title="Permanent link">¶</a></h2>
 <p>Put your script and its user XML in a directory of yours, starting from a copy of
@@ -3991,11 +3928,6 @@ Notebooks to start from:</p>
 <td><code>prod_AuAu_0_10_jet/jet_wake.ipynb</code></td>
 <td>your copy of the examples</td>
 <td>a pair file and its hadron files</td>
-</tr>
-<tr>
-<td><code>prod_OO_isr/oo_isr_overview.ipynb</code></td>
-<td>your copy of the examples</td>
-<td>an O+O production</td>
 </tr>
 <tr>
 <td><code>analysis/tutorials/hadron_distributions.ipynb</code>, <code>jet_fastjet*.ipynb</code></td>

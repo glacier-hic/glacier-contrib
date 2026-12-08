@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -1169,8 +1169,6 @@
       
         
       
-        
-      
     
     
     
@@ -1372,34 +1370,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../run/oo-isr/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ISR: O+O as example
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../run/zjet-other/" class="md-nav__link">
         
   
@@ -1523,8 +1493,6 @@
       
         
           
-        
-      
         
       
         
@@ -1728,34 +1696,6 @@
     
   
     Hydro and hadrons together
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../analysis/oo/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    O+O
   
 
     
@@ -3628,7 +3568,7 @@ Check the decayer and its version, and run the decay tests of the js-contrib the
 <h2 id="2-activate-and-check">2. Activate and check<a class="headerlink" href="#2-activate-and-check" title="Permanent link">¶</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/js_analysis/bin/activate
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python<span class="w"> </span>env/check_env.py<span class="w"> </span>/path/to/out<span class="w">          </span><span class="c1"># opens every file of a production directory</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>/path/to/out_oo<span class="w">   </span><span class="c1"># the first event (oo_workflow.py's files)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>/path/to/out_auau<span class="w"> </span><span class="c1"># the first event (one Au+Au event)</span>
 </code></pre></div>
 <p><code>check_env.py</code> checks the packages, the Blosc filter (the HDF5 files are Blosc-compressed and
 don't open without <code>hdf5plugin</code>), PyROOT if present, the EoS table and off-screen rendering.

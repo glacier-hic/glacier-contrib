@@ -212,7 +212,7 @@ IS: 3dMCGlauber (O-16, positions only)
 - **Energy loss:** MATTER alone (no recoils) since 2026-12-02; MATTER with recoils + LBT (`--eloss matter+lbt`, the default before) is experimental with iColored (section [10](#10-jet-hadronization)) and the default with Hybrid. There is no medium, and no `$\hat q$`, before `$t = 0$`.
 - **Hard-triggered events.** Every event has exactly one hard scattering; weight with `$N_{\rm coll}$` for the geometry of hard events. When the hard collision is the event's only one, no string forms and there is no medium (about 5 % of the events at `$b < 5.6$` fm).
 
-What this means for an analysis is in [O+O analysis](https://jhputschke.github.io/js-contrib/analysis/oo/index.md).
+The O+O production is in development and not ready for physics.
 
 ## 13. Z+jet in Pb+Pb
 
@@ -266,6 +266,6 @@ Keep these in mind when interpreting the output
 ## Next steps
 
 - Full details: the production READMEs for [Au+Au with a jet](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/README.md) and [O+O with ISR](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md), and the [Z+jet campaigns](https://github.com/jhputschke/js-contrib/blob/main/utils/zjet/README.md).
-- Run them: [Au+Au jets](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md), [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md), [Extra hard scatterings](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md).
+- Run them: [Au+Au jets](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [Au+Au jets in one stage](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md), [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md), [Extra hard scatterings](https://jhputschke.github.io/js-contrib/run/extra-hard/index.md).
 - What the files contain: [What a production writes](https://jhputschke.github.io/js-contrib/analysis/files/index.md).
 - Cite the modules you use: [Publications and citing](https://jhputschke.github.io/js-contrib/about/references/index.md).

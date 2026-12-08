@@ -87,7 +87,7 @@ Where things are inside the container:
 
 ## 4. Your first event
 
-Line by line from the image to an analysed event: a clone of [js-analysis](https://github.com/jhputschke/js-analysis) (the analyses, not in the image) into your directory, the examples copied out of the read-only image with `xscape-examples` (they write next to themselves), one O+O event through the whole chain (3dMCGlauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter, iColored + iSS; under a minute on a GPU), and its analysis from the clone.
+Line by line from the image to an analysed event: a clone of [js-analysis](https://github.com/jhputschke/js-analysis) (the analyses, not in the image) into your directory, the examples copied out of the read-only image with `xscape-examples` (they write next to themselves), one central Au+Au event at 200 GeV with a jet through the [one-stage chain](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md) (3dMCGlauber, Pythia, 3+1D MUSIC on the GPU, MATTER + LBT with recoils and holes, Colorless + iSS; seconds on a GPU), and its analysis from the clone.
 
 **Docker:**
 
@@ -96,10 +96,11 @@ mkdir -p work
 git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
   jhputschke/xscape-prod:cu126 bash -c \
-  'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
-   python oo_workflow.py --events 1 --outdir /work/out_oo'
+  'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/prod_AuAu_0_10_jet &&
+   python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+     --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir /work/out_auau'
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
-  jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_oo
+  jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_auau
 ```
 
 **Apptainer:**
@@ -108,19 +109,20 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-anal
 W=$SCRATCH/xscape; mkdir -p $W
 git clone https://github.com/jhputschke/js-analysis.git $W/js-analysis     # the analyses (once)
 apptainer exec --bind $W:/work xscape_prod.sif xscape-examples /work/examples
-apptainer exec --nv --pwd /work/examples/pythonic --bind $W:/work xscape_prod.sif \
-  python oo_workflow.py --events 1 --outdir /work/out_oo
+apptainer exec --nv --pwd /work/examples/prod_AuAu_0_10_jet --bind $W:/work xscape_prod.sif \
+  python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+    --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir /work/out_auau
 apptainer exec --pwd /work/js-analysis --bind $W:/work xscape_prod.sif \
-  python analysis/tutorials/first_event.py /work/out_oo
+  python analysis/tutorials/first_event.py /work/out_auau
 ```
 
-`first_event.py` prints the event's record, the medium's dNch/dη and ⟨pT⟩ and the jets of the jet's hadrons ([the output of one event](https://jhputschke.github.io/js-contrib/#from-zero-to-an-analysed-event)).
+`first_event.py` prints the event's record, the medium's dNch/dη and ⟨pT⟩ and the jets of the jet's hadrons, with the holes subtracted ([the output of one event](https://jhputschke.github.io/js-contrib/#from-zero-to-an-analysed-event)).
 
 `work/examples/` now holds the production scripts, the Pythonic examples (`pythonic/`), the toy Python modules (`python_modules/`), the production notebooks and the user XMLs, editable on the host with your own editor. The analyses are not among them: they are in js-analysis ([§7](#7-the-analyses-js-analysis-and-analysis-without-a-gpu)). `xscape-examples` never overwrites: for a fresh copy, give it a new directory. What the event does and what the files contain: [Your first event](https://jhputschke.github.io/js-contrib/run/first-event/index.md).
 
 ## 5. Running the productions
 
-The production scripts run from the image's own copy, with their outputs in `/work`. Docker starts in `prod_AuAu_0_10_jet`; for O+O, change the directory with `-w`.
+The production scripts run from the image's own copy, with their outputs in `/work`. Docker starts in `prod_AuAu_0_10_jet`; for another folder, change the directory with `-w`.
 
 ```bash
 IMG=jhputschke/xscape-prod:cu126
@@ -133,18 +135,13 @@ docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/prod:/work" $IMG 
 # stage 2 (hadronization) needs no GPU
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/prod:/work" $IMG \
   python run_hadronize.py /work/out -j 4 --oversample 500 --n-frag 50
-
-# O+O with initial-state radiation
-docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/prod:/work" \
-  -w /opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/prod_OO_isr $IMG \
-  python run_prod_oo_isr.py --events 2 --seed 5 --outdir /work/out_oo
 ```
 
 Put OUTDIR one level inside `/work`
 
 Use `/work/out`, not `/work`: every job records its seed in `OUTDIR/../seeds_used.tsv`, so the parent of OUTDIR must be writable too.
 
-Your own physics settings go in a user XML that you mount and pass: `-v "$PWD/xml:/xml:ro"` and `--user-xml /xml/PbPb_0_10.xml`. Campaigns, several jobs per GPU, SLURM arrays and the two stages are explained in [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [O+O with ISR](https://jhputschke.github.io/js-contrib/run/oo-isr/index.md), [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md) and [Clusters, GPUs and monitoring](https://jhputschke.github.io/js-contrib/run/clusters/index.md).
+Your own physics settings go in a user XML that you mount and pass: `-v "$PWD/xml:/xml:ro"` and `--user-xml /xml/PbPb_0_10.xml`. Campaigns, several jobs per GPU, SLURM arrays and the two stages are explained in [Au+Au jets (two stages)](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md), [Au+Au jets (one stage)](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md), [Z+jet and other systems](https://jhputschke.github.io/js-contrib/run/zjet-other/index.md) and [Clusters, GPUs and monitoring](https://jhputschke.github.io/js-contrib/run/clusters/index.md).
 
 ## 6. Your own scripts and notebooks
 
@@ -241,7 +238,6 @@ It builds on the readers' building blocks: [Writing an analysis](https://jhputsc
 | `pythonic/oo_analysis.ipynb`                                          | the `xscape-examples` copy | the O+O hadron files, streamed from the OSDF               |
 | `pythonic/oo_workflow.ipynb` (sections 4–6)                           | the `xscape-examples` copy | the hadron files of your own run                           |
 | `prod_AuAu_0_10_jet/jet_wake.ipynb`                                   | the `xscape-examples` copy | a pair file and its hadron files                           |
-| `prod_OO_isr/oo_isr_overview.ipynb`                                   | the `xscape-examples` copy | an O+O production                                          |
 | `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | your js-analysis clone     | a production directory                                     |
 | `analysis/wake_hadrons.ipynb`, `analysis/wake_observables.ipynb`      | your js-analysis clone     | the outputs of `wake_hadrons.py` and `wake_observables.py` |
 

@@ -74,7 +74,7 @@ python $P/root_export/check_h5_vs_root.py /path/to/campaign /path/to/root --camp
 
 **Why one entry per oversample:** one entry per event would hold ~2.8 M hadrons at 400 oversamples, and one entry per hadron loses the event. One entry per oversample reads like an MC event. Remember that the oversamples of an event are samplings of one fluid, not independent events ([What a production writes](https://jhputschke.github.io/js-contrib/analysis/files/#what-an-event-is)).
 
-**One file at a time.** `root_export/hadrons_to_root.py <stem>_hadrons_<tag>.h5 -o out.root` converts a single hadron file (the same `--format`, `--writer`, `--no-x`, `--eta-max`, `--charged` options); the O+O files are converted that way ([O+O](https://jhputschke.github.io/js-contrib/analysis/oo/#13-root)). The format study behind the defaults: [`root_export/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/root_export/README.md).
+**One file at a time.** `root_export/hadrons_to_root.py <stem>_hadrons_<tag>.h5 -o out.root` converts a single hadron file (the same `--format`, `--writer`, `--no-x`, `--eta-max`, `--charged` options); hadron files made in the job (O+O with ISR) are converted that way. The format study behind the defaults: [`root_export/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/root_export/README.md).
 
 ## 3. Reading without ROOT: uproot
 
@@ -294,16 +294,16 @@ With extra hard scatterings all three take them into the full event by default a
 
 ## 7. Troubleshooting
 
-| symptom                                                               | cause and fix                                                                                                                     |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| ROOT can't open an RNTuple                                            | ROOT < 6.34: convert with `--format ttree`                                                                                        |
-| `ValueError: cannot convert <RecordArray …> into np.ndarray` (uproot) | `events` read with `library="np"`; read it as awkward                                                                             |
-| `UnboundLocalError: … 'low'` (uproot)                                 | a TTree with truncated floats written by ROOT ≥ 6.38: write those with ROOT < 6.38, or without `--bits-*`                         |
-| `'assert.h' file not found` (ACLiC)                                   | `conda activate` the ROOT env before compiling                                                                                    |
-| `fastjet/ClusterSequenceArea.hh: No such file` (ACLiC)                | `gSystem->AddIncludePath("-I$CONDA_PREFIX/include")`, or install `fastjet-cxx`                                                    |
-| `Error: You can only make one query at a time`                        | `fastjet-config --cxxflags --libs`: call it twice                                                                                 |
-| ROOT's C++ notebook kernel dies at start                              | `pip install metakernel` in the env; deactivate other venvs first                                                                 |
-| `run_h5toROOT.py`: `not ready (hadrons missing ...: bulk_jet)`        | O+O hadron files made in the job: `--tags bulk_bg,jet_frag` ([O+O](https://jhputschke.github.io/js-contrib/analysis/oo/#13-root)) |
+| symptom                                                               | cause and fix                                                                                             |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| ROOT can't open an RNTuple                                            | ROOT < 6.34: convert with `--format ttree`                                                                |
+| `ValueError: cannot convert <RecordArray …> into np.ndarray` (uproot) | `events` read with `library="np"`; read it as awkward                                                     |
+| `UnboundLocalError: … 'low'` (uproot)                                 | a TTree with truncated floats written by ROOT ≥ 6.38: write those with ROOT < 6.38, or without `--bits-*` |
+| `'assert.h' file not found` (ACLiC)                                   | `conda activate` the ROOT env before compiling                                                            |
+| `fastjet/ClusterSequenceArea.hh: No such file` (ACLiC)                | `gSystem->AddIncludePath("-I$CONDA_PREFIX/include")`, or install `fastjet-cxx`                            |
+| `Error: You can only make one query at a time`                        | `fastjet-config --cxxflags --libs`: call it twice                                                         |
+| ROOT's C++ notebook kernel dies at start                              | `pip install metakernel` in the env; deactivate other venvs first                                         |
+| `run_h5toROOT.py`: `not ready (hadrons missing ...: bulk_jet)`        | hadron files made in the job, as the O+O with ISR production writes them: `--tags bulk_bg,jet_frag`       |
 
 ## Next steps
 

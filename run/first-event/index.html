@@ -22,7 +22,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -954,8 +954,6 @@
       
         
       
-        
-      
     
     
     
@@ -1080,15 +1078,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#1-one-oo-event" class="md-nav__link">
+  <a href="#1-one-auau-event-one-stage" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. One O+O event
+        1. One Au+Au event (one stage)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="1. One O+O event">
+    <nav class="md-nav" aria-label="1. One Au+Au event (one stage)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1107,17 +1105,6 @@
     <span class="md-ellipsis">
       
         A look at the hadrons
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#the-same-xml-without-python-xscape-run" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The same XML without Python: xscape-run
       
     </span>
   </a>
@@ -1279,34 +1266,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../oo-isr/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ISR: O+O as example
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../zjet-other/" class="md-nav__link">
         
   
@@ -1430,8 +1389,6 @@
       
         
           
-        
-      
         
       
         
@@ -1635,34 +1592,6 @@
     
   
     Hydro and hadrons together
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../analysis/oo/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    O+O
   
 
     
@@ -3187,15 +3116,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#1-one-oo-event" class="md-nav__link">
+  <a href="#1-one-auau-event-one-stage" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. One O+O event
+        1. One Au+Au event (one stage)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="1. One O+O event">
+    <nav class="md-nav" aria-label="1. One Au+Au event (one stage)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -3214,17 +3143,6 @@
     <span class="md-ellipsis">
       
         A look at the hadrons
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#the-same-xml-without-python-xscape-run" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The same XML without Python: xscape-run
       
     </span>
   </a>
@@ -3285,20 +3203,22 @@
 
 <h1 id="your-first-event">Your first event<a class="headerlink" href="#your-first-event" title="Permanent link">¶</a></h1>
 <p>Before a campaign, run one event through the whole chain and look at what comes out. This
-page does that twice: first one O+O event at 200 GeV with the Pythonic example
-<code>oo_workflow.py</code> (3D MC-Glauber, Pythia with initial-state radiation, MUSIC on the GPU,
-Matter, iColored and iSS: under a minute), then two Au+Au jet events with the
-production driver of the <a href="../auau-jet/">two-stage production</a>. You need the
-<a href="../../install/container/">production container</a>, the <a href="../../install/mac/">xscape wheel</a> on
-a Mac, or a <a href="../../install/source/">source build</a>.</p>
-<h2 id="1-one-oo-event">1. One O+O event<a class="headerlink" href="#1-one-oo-event" title="Permanent link">¶</a></h2>
-<p><code>oo_workflow.py</code> reads a user XML (default: <code>oo_workflow.xml</code> next to it, made from the O+O
-production's template), runs the events and writes the bulk and jet hadrons of each event to
-two hadron files. The examples can't run inside the read-only image or the installed wheel
-(they write next to themselves), so <code>xscape-examples</code> first copies them into a directory of
-yours. Each block goes on to analyse the event with
-<a href="https://github.com/jhputschke/js-analysis">js-analysis</a>'s <code>analysis/tutorials/first_event.py</code>,
-from a clone of it (the analyses are not part of the image or the wheel).</p>
+page does that twice: first one central Au+Au event at 200 GeV with a jet in the
+<a href="../auau-one-stage/">one-stage chain</a> (3D MC-Glauber, Pythia, 3+1D MUSIC on the GPU, MATTER +
+LBT with recoils and holes, Colorless and iSS: seconds on a GPU), then two Au+Au jet events with
+the production driver of the <a href="../auau-jet/">two-stage production</a>, which adds the medium's
+response to the jet. You need the <a href="../../install/container/">production container</a>, the
+<a href="../../install/mac/">xscape wheel</a> on a Mac, or a <a href="../../install/source/">source build</a>.</p>
+<h2 id="1-one-auau-event-one-stage">1. One Au+Au event (one stage)<a class="headerlink" href="#1-one-auau-event-one-stage" title="Permanent link">¶</a></h2>
+<p><code>run_prod_jet_single.py</code> runs Au+Au collisions at 0–10 % with a jet in one MUSIC run per
+medium; with <code>config/AuAu_JS_tune_AA22_3d.xml</code> it has JETSCAPE's AA22 energy loss on the RHIC
+bulk tune, the settings of the <a href="../../analysis/auau-rhic/">R<sub>AA</sub> validation</a>. It
+hadronizes in the job and writes the jet's and the medium's hadrons to two hadron files. The
+examples can't run inside the read-only image or the installed wheel (they write next to
+themselves), so <code>xscape-examples</code> first copies them into a directory of yours. Each block goes
+on to analyse the event with <a href="https://github.com/jhputschke/js-analysis">js-analysis</a>'s
+<code>analysis/tutorials/first_event.py</code>, from a clone of it (the analyses are not part of the image
+or the wheel).</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><input id="__tabbed_1_3" name="__tabbed_1" type="radio"><input id="__tabbed_1_4" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">Docker</label><label for="__tabbed_1_2">Apptainer</label><label for="__tabbed_1_3">Mac</label><label for="__tabbed_1_4">Source build</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -3306,12 +3226,13 @@ from a clone of it (the analyses are not part of the image or the wheel).</p>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span>work/js-analysis<span class="w">   </span><span class="c1"># the analyses (once)</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>--user<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>id<span class="w"> </span>-u<span class="k">)</span><span class="s2">:</span><span class="k">$(</span>id<span class="w"> </span>-g<span class="k">)</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/work:/work"</span><span class="w"> </span>-w<span class="w"> </span>/work<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>jhputschke/xscape-prod:cu126<span class="w"> </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="s1">'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &amp;&amp;</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="s1">   python oo_workflow.py --events 1 --outdir /work/out_oo'</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--user<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>id<span class="w"> </span>-u<span class="k">)</span><span class="s2">:</span><span class="k">$(</span>id<span class="w"> </span>-g<span class="k">)</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/work:/work"</span><span class="w"> </span>-w<span class="w"> </span>/work/js-analysis<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span>jhputschke/xscape-prod:cu126<span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>/work/out_oo
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="s1">'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/prod_AuAu_0_10_jet &amp;&amp;</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="s1">   python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="s1">     --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir /work/out_auau'</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--user<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>id<span class="w"> </span>-u<span class="k">)</span><span class="s2">:</span><span class="k">$(</span>id<span class="w"> </span>-g<span class="k">)</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/work:/work"</span><span class="w"> </span>-w<span class="w"> </span>/work/js-analysis<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span>jhputschke/xscape-prod:cu126<span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>/work/out_auau
 </code></pre></div>
-<p>The hadron files land in <code>./work/out_oo/</code>, next to the js-analysis clone. <code>--gpus all</code> gives the container the GPU and
+<p>The hadron files land in <code>./work/out_auau/</code>, next to the js-analysis clone. <code>--gpus all</code> gives the container the GPU and
 <code>--user</code> makes the files yours. Other CUDA versions (<code>cu130</code> for Blackwell and GH200,
 <code>cu124</code> for older drivers): <a href="../../install/container/">Production container</a>.</p>
 </div>
@@ -3320,10 +3241,11 @@ from a clone of it (the analyses are not part of the image or the wheel).</p>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">W</span><span class="o">=</span><span class="nv">$SCRATCH</span>/xscape<span class="p">;</span><span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span><span class="nv">$W</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span><span class="nv">$W</span>/js-analysis<span class="w">     </span><span class="c1"># the analyses (once)</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>apptainer<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>--bind<span class="w"> </span><span class="nv">$W</span>:/work<span class="w"> </span>xscape_prod.sif<span class="w"> </span>xscape-examples<span class="w"> </span>/work/examples
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>apptainer<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>--nv<span class="w"> </span>--pwd<span class="w"> </span>/work/examples/pythonic<span class="w"> </span>--bind<span class="w"> </span><span class="nv">$W</span>:/work<span class="w"> </span>xscape_prod.sif<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>python<span class="w"> </span>oo_workflow.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>/work/out_oo
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>apptainer<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>--pwd<span class="w"> </span>/work/js-analysis<span class="w"> </span>--bind<span class="w"> </span><span class="nv">$W</span>:/work<span class="w"> </span>xscape_prod.sif<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>/work/out_oo
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>apptainer<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>--nv<span class="w"> </span>--pwd<span class="w"> </span>/work/examples/prod_AuAu_0_10_jet<span class="w"> </span>--bind<span class="w"> </span><span class="nv">$W</span>:/work<span class="w"> </span>xscape_prod.sif<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>python<span class="w"> </span>run_prod_jet_single.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">1</span><span class="w"> </span>--user-xml<span class="w"> </span>../config/AuAu_JS_tune_AA22_3d.xml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span>--pthat-min<span class="w"> </span><span class="m">30</span><span class="w"> </span>--pthat-max<span class="w"> </span><span class="m">40</span><span class="w"> </span>--parton-ymax<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>/work/out_auau
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>apptainer<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>--pwd<span class="w"> </span>/work/js-analysis<span class="w"> </span>--bind<span class="w"> </span><span class="nv">$W</span>:/work<span class="w"> </span>xscape_prod.sif<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>/work/out_auau
 </code></pre></div>
 <p>Apptainer needs <code>--nv</code> for the GPU and <code>--pwd</code> for the working directory: it ignores the
 image's own and starts where you launched it. On a cluster run this on a GPU node (in a
@@ -3333,93 +3255,77 @@ batch script, or after <code>salloc</code>).</p>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/xscape-1.9/bin/activate
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span>~/xscape/js-analysis
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>xscape-examples<span class="w"> </span>~/xscape/examples
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/examples/pythonic<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>oo_workflow.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/xscape/out_oo
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/xscape/out_oo
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/examples/prod_AuAu_0_10_jet<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>run_prod_jet_single.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">1</span><span class="w"> </span>--user-xml<span class="w"> </span>../config/AuAu_JS_tune_AA22_3d.xml<span class="w"> </span>--pthat-min<span class="w"> </span><span class="m">30</span><span class="w"> </span>--pthat-max<span class="w"> </span><span class="m">40</span><span class="w"> </span>--parton-ymax<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/xscape/out_auau
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/xscape/out_auau
 </code></pre></div>
 <p>The first line activates the environment of the <a href="../../install/mac/">installation</a>; the clone
 is needed once. No comments in these lines: zsh, the Mac's shell, hands a pasted <code># ...</code> on to
 the command (<a href="../../install/mac/#pasting-commands-into-the-terminal-zsh">pasting commands</a>).
-MUSIC runs on the Mac's GPU (Metal) without any setting; the event takes under a minute
-(27 s on an M3 Max with Matter + LBT, the example's setting before 2026-12-02). The LBT tables
-(<code>xscape-fetch-data lbt</code>, part of the <a href="../../install/mac/">installation</a>) are needed for the Au+Au
-events below and for Matter + LBT in O+O, not for this event.</p>
+MUSIC runs on the Mac's GPU (Metal) without any setting. LBT needs its tables
+(<code>xscape-fetch-data lbt</code>, part of the <a href="../../install/mac/">installation</a>).</p>
 </div>
 <div class="tabbed-block">
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>X-SCAPE
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span>~/js-analysis
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>external_packages/js-contrib/contribs/PyJetscape/example/pythonic<span class="w"> </span><span class="o">&amp;&amp;</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w"> </span>python<span class="w"> </span>oo_workflow.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/out_oo<span class="o">)</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nb">source</span><span class="w"> </span>~/js-analysis/env/use_tree.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nb">cd</span><span class="w"> </span>~/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/out_oo
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>external_packages/js-contrib/contribs/PyJetscape/example/prod_AuAu_0_10_jet<span class="w"> </span><span class="o">&amp;&amp;</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w"> </span>python<span class="w"> </span>run_prod_jet_single.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">1</span><span class="w"> </span>--user-xml<span class="w"> </span>../config/AuAu_JS_tune_AA22_3d.xml<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">   </span>--pthat-min<span class="w"> </span><span class="m">30</span><span class="w"> </span>--pthat-max<span class="w"> </span><span class="m">40</span><span class="w"> </span>--parton-ymax<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/xscape/out_auau<span class="o">)</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nb">source</span><span class="w"> </span>~/js-analysis/env/use_tree.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="nb">cd</span><span class="w"> </span>~/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/xscape/out_auau
 </code></pre></div>
 <p>In your built X-SCAPE tree; the clone is needed once, and <code>use_tree.sh</code> points js-analysis at
 this tree. In the environment PyJetscape was built in, with the <code>jetscape</code> package importable
-(<a href="../../install/source/">Source build</a>). The script finds the X-SCAPE tree it sits in and
+(<a href="../../install/source/">Source build</a>). The driver finds the X-SCAPE tree it sits in and
 runs the build <code>X-SCAPE/build_gpu</code>, or the one <code>$JETSCAPE_BUILD</code> names (<code>--build DIR</code>
 overrides both).</p>
 </div>
 </div>
 </div>
-<p>The options of <code>oo_workflow.py</code>:</p>
+<p>The options used here (all of them: <a href="../auau-one-stage/#options">Au+Au jets (one stage)</a>):</p>
 <table>
 <thead>
 <tr>
 <th>option</th>
-<th>default</th>
 <th></th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>--xml FILE</code></td>
-<td><code>oo_workflow.xml</code></td>
-<td>the user XML: O+O 200 GeV, b &lt; 3 fm, pT̂ 20–40 GeV, 20 iSS oversamples per event</td>
+<td><code>--events 1</code></td>
+<td>one jet event, one MUSIC event (<code>--reuse N</code> lets N jet events share a medium)</td>
 </tr>
 <tr>
-<td><code>--events N</code></td>
-<td>the XML's (3)</td>
-<td>events</td>
+<td><code>--seed 1</code></td>
+<td>the framework seed; it also names the files (<code>single_jet_seed0001</code>) and is recorded in <code>seeds_used.tsv</code> in the output directory's parent</td>
 </tr>
 <tr>
-<td><code>--seed S</code></td>
-<td>the XML's (7)</td>
-<td>the framework seed</td>
+<td><code>--user-xml ../config/AuAu_JS_tune_AA22_3d.xml</code></td>
+<td>the physics: the RHIC bulk tune and JETSCAPE's AA22 energy loss (<a href="../auau-one-stage/#the-settings-configauau_js_tune_aa22_3dxml">the settings</a>)</td>
+</tr>
+<tr>
+<td><code>--pthat-min 30 --pthat-max 40</code></td>
+<td>the p̂<sub>T</sub> window of Pythia's hard process</td>
+</tr>
+<tr>
+<td><code>--parton-ymax 1</code></td>
+<td>the hard process is regenerated until its leading parton is at |y| &lt; 1 (before any shower or hydro)</td>
 </tr>
 <tr>
 <td><code>--outdir DIR</code></td>
-<td><code>./out_oo</code></td>
-<td>output directory</td>
-</tr>
-<tr>
-<td><code>--name NAME</code></td>
-<td>the XML's file name (<code>oo_workflow</code>)</td>
-<td>the file stem</td>
-</tr>
-<tr>
-<td><code>--build DIR</code></td>
-<td><code>$JETSCAPE_BUILD</code>, else <code>$XSCAPE/build_gpu</code></td>
-<td>the X-SCAPE build (leave it alone in the container and the wheel)</td>
-</tr>
-<tr>
-<td><code>--keep-workdir</code></td>
-<td>off</td>
-<td>keep the job's working directory <code>OUTDIR/work/&lt;name&gt;</code> with the modules' side files</td>
+<td>the output directory; put it one level inside a directory of yours (<code>seeds_used.tsv</code> goes into its parent)</td>
 </tr>
 </tbody>
 </table>
 <h3 id="what-it-prints-and-writes">What it prints and writes<a class="headerlink" href="#what-it-prints-and-writes" title="Permanent link">¶</a></h3>
-<p>Between the modules' own log lines (MUSIC, iSS, Matter), the script prints one line per
-event and a summary. One event on the GB10 (source build, 2026-12-02) gave:</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>oo_workflow: /…/out_oo/oo_workflow.xml
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>event 0: 8 final partons, 135184 surface cells, 7819 bulk hadrons, 87 jet hadrons, 2.2 s
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>oo_workflow: 1 event(s) written, skipped none
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  /…/out_oo/oo_workflow_hadrons_jet_frag.h5
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>  /…/out_oo/oo_workflow_hadrons_bulk_bg.h5
+<p>Between the modules' own log lines (3dMCGlauber, MUSIC, iSS, Matter, LBT), the driver prints
+its plan, one line per event and a JSON summary. One event on the GB10 (container <code>cu130-v1.9</code>,
+2026-12-08), 6 s for the event and 16 s in all:</p>
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>prod_single: 1 jet event(s), 1 hydro event(s) (reuse 1), seed 1, Au+Au 200 GeV, b in [0.0, 4.7] fm, PythiaGun pTHat 30.0-40.0 GeV, partons |y| &lt; 1 (leading)
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>  ...
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>prod_single: event 1/1 done in 6.11 s (hydro 0), 2 showers, 156 final partons (63 holes), 195.0 particles/fragmentation, pTHat 30.3 GeV (window 0), 6836 bulk hadrons
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>prod_single: {"out": "/…/out_auau/single_jet_seed0001_hadrons_jet_frag.h5", "seed": 1, ...}
 </code></pre></div>
-<p><strong>The energy loss is Matter alone</strong> (no LBT, no recoils, so no holes), the O+O default since 2026-12-02.
-Matter + LBT is experimental with iColored (LBT's colour tags and iColored's colour closure): set Matter's
-<code>recoil_on</code> to 1 and put back the <code>&lt;Lbt&gt;</code> block that <code>oo_workflow.xml</code> keeps as a comment in <code>&lt;Eloss&gt;</code>.</p>
-<p>The bulk-hadron count is summed over the event's 20 oversamples. In <code>out_oo/</code>:</p>
+<p>In <code>out_auau/</code>:</p>
 <table>
 <thead>
 <tr>
@@ -3429,63 +3335,57 @@ Matter + LBT is experimental with iColored (LBT's colour tags and iColored's col
 </thead>
 <tbody>
 <tr>
-<td><code>oo_workflow.xml</code></td>
-<td>the job's XML as run, with <code>--events</code> and <code>--seed</code> applied</td>
+<td><code>single_jet_seed0001.xml</code>, <code>.json</code></td>
+<td>the job's XML as run and the summary (settings, seeds, cross section of the p̂<sub>T</sub> window, timing)</td>
 </tr>
 <tr>
-<td><code>oo_workflow_hadrons_bulk_bg.h5</code></td>
-<td>the bulk: iSS on MUSIC's freeze-out surface, one sample per oversample, with the event record (pT̂, the Glauber numbers, seeds) per unit</td>
+<td><code>single_jet_seed0001_hadrons_jet_frag.h5</code></td>
+<td>the jet's hadrons from Colorless, recoils included; the hadrons of the medium's holes with <code>pstat</code> −1, to be subtracted; the event record (p̂<sub>T</sub>, the Glauber numbers, seeds) per unit, the partons with the holes</td>
 </tr>
 <tr>
-<td><code>oo_workflow_hadrons_jet_frag.h5</code></td>
-<td>the jet hadrons of iColoredHadronization, one sample per event, with the partons that started the showers (<code>initiators/</code>)</td>
+<td><code>single_jet_seed0001_hadrons_bulk_bg.h5</code></td>
+<td>the medium's hadrons: iSS on MUSIC's freeze-out surface, full acceptance; the medium does not respond to the jet here</td>
 </tr>
 </tbody>
 </table>
-<p>A module that throws inside an event costs that event only: it is listed as skipped, and the
-run goes on.</p>
+<p><code>first_event.py</code> then prints (same event):</p>
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>HadronArray(9131 hadrons in 1 samples) | HadronArray(267 hadrons in 1 samples)
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>event 0: pT-hat 30.3 GeV, b 4.23 fm, N_part 284, N_coll 852
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>medium: dN_ch/deta at |eta| &lt; 0.5 = 566.0 (one sample)
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>medium: &lt;pT&gt; of those = 0.578 GeV
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>jet hadrons, sample 0: 3 anti-kT R=0.4 jets above 5 GeV, leading pT 20.5 GeV, 19.7 GeV after subtracting the holes' hadrons (76 in the event) at eta 1.10
+</code></pre></div>
+<p>The hadron counts are after the decays applied when reading (the files are stored at the base
+decay level: π⁰, η, Σ⁰, K⁰ undecayed); the driver's 6836 bulk hadrons are the stored ones.
+Another GPU gives slightly different numbers.</p>
 <h3 id="a-look-at-the-hadrons">A look at the hadrons<a class="headerlink" href="#a-look-at-the-hadrons" title="Permanent link">¶</a></h3>
 <p>The files are in the <a class="autorefs autorefs-internal" title="            jetscape.hadrons_h5" href="../../python/api/analyse/#jetscape.hadrons_h5"><code>jetscape.hadrons_h5</code></a> format of all productions. In the same environment
 (or the <a href="../../install/analysis-env/">analysis environment</a>, which needs no X-SCAPE):</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">awkward</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ak</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">jetscape</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">js</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">jet</span> <span class="o">=</span> <span class="n">js</span><span class="o">.</span><span class="n">HadronArray</span><span class="o">.</span><span class="n">from_h5</span><span class="p">(</span><span class="s2">"out_oo/oo_workflow_hadrons_jet_frag.h5"</span><span class="p">)</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">bulk</span> <span class="o">=</span> <span class="n">js</span><span class="o">.</span><span class="n">HadronArray</span><span class="o">.</span><span class="n">from_h5</span><span class="p">(</span><span class="s2">"out_oo/oo_workflow_hadrons_bulk_bg.h5"</span><span class="p">)</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">jet</span><span class="p">,</span> <span class="s2">"|"</span><span class="p">,</span> <span class="n">bulk</span><span class="p">)</span>          <span class="c1"># HadronArray(87 hadrons in 1 samples) | HadronArray(7819 hadrons in 20 samples)</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">jet</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"units"</span><span class="p">][</span><span class="s2">"pthat"</span><span class="p">])</span>                 <span class="c1"># the event record: pT-hat, Glauber numbers, seeds</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">b</span> <span class="o">=</span> <span class="n">bulk</span><span class="o">.</span><span class="n">to_awkward</span><span class="p">(</span><span class="n">by_unit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>                 <span class="c1"># events x oversamples x hadrons</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">ch</span> <span class="o">=</span> <span class="n">b</span><span class="p">[</span><span class="n">js</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="s2">"charged"</span><span class="p">)]</span>
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">ak</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">ak</span><span class="o">.</span><span class="n">num</span><span class="p">(</span><span class="n">ch</span><span class="p">[</span><span class="nb">abs</span><span class="p">(</span><span class="n">ch</span><span class="o">.</span><span class="n">eta</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.5</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">2</span><span class="p">)))</span>   <span class="c1"># dN_ch/deta at |eta| &lt; 0.5, averaged over oversamples</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">awkward</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ak</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">jetscape</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">js</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">jet</span> <span class="o">=</span> <span class="n">js</span><span class="o">.</span><span class="n">HadronArray</span><span class="o">.</span><span class="n">from_h5</span><span class="p">(</span><span class="s2">"out_auau/single_jet_seed0001_hadrons_jet_frag.h5"</span><span class="p">)</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">bulk</span> <span class="o">=</span> <span class="n">js</span><span class="o">.</span><span class="n">HadronArray</span><span class="o">.</span><span class="n">from_h5</span><span class="p">(</span><span class="s2">"out_auau/single_jet_seed0001_hadrons_bulk_bg.h5"</span><span class="p">)</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">jet</span><span class="p">,</span> <span class="s2">"|"</span><span class="p">,</span> <span class="n">bulk</span><span class="p">)</span>          <span class="c1"># HadronArray(267 hadrons in 1 samples) | HadronArray(9131 hadrons in 1 samples)</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">jet</span><span class="o">.</span><span class="n">info</span><span class="p">[</span><span class="s2">"units"</span><span class="p">][</span><span class="s2">"pthat"</span><span class="p">])</span>                 <span class="c1"># the event record: pT-hat, Glauber numbers, seeds</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="nb">print</span><span class="p">((</span><span class="n">jet</span><span class="o">.</span><span class="n">pstat</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>                      <span class="c1"># the holes' hadrons: count them with weight -1</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">b</span> <span class="o">=</span> <span class="n">bulk</span><span class="o">.</span><span class="n">to_awkward</span><span class="p">(</span><span class="n">by_unit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>                 <span class="c1"># events x samples x hadrons</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="n">ch</span> <span class="o">=</span> <span class="n">b</span><span class="p">[</span><span class="n">js</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="s2">"charged"</span><span class="p">)]</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">ak</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">ak</span><span class="o">.</span><span class="n">num</span><span class="p">(</span><span class="n">ch</span><span class="p">[</span><span class="nb">abs</span><span class="p">(</span><span class="n">ch</span><span class="o">.</span><span class="n">eta</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.5</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">2</span><span class="p">)))</span>   <span class="c1"># dN_ch/deta at |eta| &lt; 0.5</span>
 </code></pre></div>
-<p>The oversamples of one event share one fluid: average over them, they are not independent
-collisions. The notebook version of the run,
-<a href="https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_workflow.ipynb"><code>pythonic/oo_workflow.ipynb</code></a>,
-goes on from here: awkward views, PDG selections, spectra with errors, FastJet on every event
-and every oversample in one call. The interface is described in
-<a href="../../python/pythonic/">The Pythonic interface</a>; the O+O analysis in <a href="../../analysis/oo/">O+O</a>.</p>
+<p>Every observable of the jet's hadrons counts the holes' hadrons negative: spectra with weight −1,
+jets clustered from the positive hadrons with the holes' hadrons in the cone subtracted
+(<a href="../../analysis/writing/#jets-with-the-holes-subtracted">Writing an analysis</a>). The interface is
+described in <a href="../../python/pythonic/">The Pythonic interface</a>; readers for whole productions
+(several files, p̂<sub>T</sub> windows, errors) in <a href="../../analysis/hadrons/">Hadrons</a>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Make it yours</p>
-<p><code>oo_workflow.py</code> is also a template: change the XML (<code>--xml my_job.xml</code>) and the per-event
-block that decides what is stored. For a production with campaigns, seeds and restarts,
-use the O+O production itself: <a href="../oo-isr/">O+O with ISR</a>.</p>
+<p>From one event to a sample: more events per medium with <code>--reuse</code>, several p̂<sub>T</sub>
+windows with <code>--pthat-bins</code>, several fragmentations with <code>--n-frag</code>, campaigns through
+<code>run_jobs.sh</code>, and the whole R<sub>AA</sub> validation as one launcher in js-analysis:
+<a href="../auau-one-stage/#commands">Au+Au jets (one stage)</a>.</p>
 </div>
-<h3 id="the-same-xml-without-python-xscape-run">The same XML without Python: <code>xscape-run</code><a class="headerlink" href="#the-same-xml-without-python-xscape-run" title="Permanent link">¶</a></h3>
-<p>The user XML runs with X-SCAPE's own executable too, without the Python layer: then X-SCAPE's
-writers decide what is stored (here none are on, so set e.g.
-<code>&lt;JetScapeWriterFinalStateHadronsAscii&gt; on &lt;/JetScapeWriterFinalStateHadronsAscii&gt;</code> in a copy).
-On a Mac:</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>xscape-run<span class="w"> </span>-w<span class="w"> </span>~/xscape/runs/oo<span class="w"> </span>-u<span class="w"> </span>~/xscape/examples/pythonic/oo_workflow.xml
-</code></pre></div>
-<p><code>xscape-run</code> copies both XMLs into the run directory with their <code>../</code> paths made absolute
-(your file is not changed), links the tables, and checks the XML before it starts: tags the
-main XML lacks, inputs that aren't there, modules the wheel doesn't have. Each stops it with
-the reason (exit code 3). Plain <code>runJetscape</code> in a directory of yours stops and points to
-<code>xscape-run</code>: 3dMCGlauber and MUSIC read their tables from the working directory. Details:
-<a href="../../install/mac/#one-xml-xscape-run">Mac, One XML</a>. In a
-source build the script behind it is <code>X-SCAPE/examples/run_in_workdir.sh -d BUILD -w RUN_DIR
--u USER_XML</code>, with the tag and input checks (the module checks are the wheel's).</p>
 <h2 id="2-two-auau-jet-events">2. Two Au+Au jet events<a class="headerlink" href="#2-two-auau-jet-events" title="Permanent link">¶</a></h2>
 <p>Now the main production's driver, <code>run_prod_jet.py</code>: two 0–10 % Au+Au events at 200 GeV,
 each a background and a jet leg (two MUSIC runs), with the freeze-out surfaces and the
@@ -3582,8 +3482,9 @@ same initial condition and are bit-identical until the first droplet deposits. W
 </div>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">¶</a></h2>
 <ul>
+<li><a href="../auau-one-stage/">Au+Au jets (one stage)</a>: from the first event to a sample, and the
+  <a href="../../analysis/auau-rhic/">R<sub>AA</sub> validation</a> at RHIC.</li>
 <li><a href="../auau-jet/">Au+Au jets (two stages)</a>: from these two events to a campaign.</li>
-<li><a href="../oo-isr/">O+O with ISR</a>: the O+O production behind <code>oo_workflow.py</code>.</li>
 <li><a href="../../analysis/notebooks/">Notebooks</a>: the analysis notebooks to run on these files.</li>
 <li><a href="../../analysis/writing/">Writing an analysis</a>: your own analysis on the readers' building
   blocks.</li>
