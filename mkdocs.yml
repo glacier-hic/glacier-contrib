@@ -156,7 +156,7 @@ plugins:
             signature_crossrefs: true
             line_length: 88
   # llms.txt for language models (https://llmstxt.org): /llms.txt lists every page below with
-  # one line, each page is also written as Markdown next to its HTML (run/oo-isr/index.md), and
+  # one line, each page is also written as Markdown next to its HTML (run/auau-jet/index.md), and
   # /llms-full.txt holds all of them in one file. A page added to the nav needs a line here
   # too; website/hooks/llms_nav_check.py warns (an error with --strict) when one is missing.
   - llmstxt:
@@ -167,8 +167,8 @@ plugins:
       markdown_description: |
         js-contrib is the contrib package of the X-SCAPE (JETSCAPE) heavy-ion event generator:
         MUSIC hydrodynamics on the GPU (CUDA, Apple Metal), Python bindings down to the module
-        level (PyJetscape), ready-made productions (Au+Au and Pb+Pb with jets and Z+jet, O+O and
-        Ne+Ne with initial-state radiation) that write HDF5 files, readers and analyses for those
+        level (PyJetscape), ready-made productions (Au+Au and Pb+Pb with jets and Z+jet) that write
+        HDF5 files, readers and analyses for those
         files, and PyTorch surrogates of the hydro. It runs from a production container
         (`jhputschke/xscape-prod`, Docker or Apptainer, NVIDIA GPU), a Mac wheel (`xscape`,
         Apple Silicon), or a source build; the analyses need only a Python venv.
@@ -182,7 +182,7 @@ plugins:
         Start here:
           - index.md: what js-contrib is and where to go next
           - install/index.md: the four setups (container, Mac wheel, analysis venv, source build) and which to choose
-          - run/first-event.md: one O+O event and two Au+Au jet events through the whole chain, per setup
+          - run/first-event.md: one Au+Au event of the one-stage chain and two Au+Au jet events of the two-stage production through the whole chain, per setup
           - reference/ai-assistants.md: using Claude Code, other coding agents and chat assistants with js-contrib
         Install:
           - install/container.md: the production image, its rules (/work, --user, GPU flags), running examples and productions in it
@@ -195,7 +195,6 @@ plugins:
           - run/wake-2d.md: the jet's medium response (wake) approximated on the 2+1D medium with eta-moment legs, a quick exploration tool for eta-integrated correlations, not for physics results; run_prod_wake_2d.py, its options and outputs, events per hour against the 3+1D two-stage chain
           - run/auau-one-stage.md: Au+Au 0-10 % with a jet in one hydro leg reused for many jets (no liquefier); run_prod_jet_single.py, config/AuAu_JS_tune_AA22_3d.xml with all settings, options, outputs, costs, the p+p reference
           - run/auau-jet.md: the main production, Au+Au 0-10 % with a jet in two hydro legs; run_prod_jet.py, run_jobs.sh, hadronize.py
-          - run/oo-isr.md: O+O at 200 GeV with initial-state radiation; run_prod_oo_isr.py; Au+Au with the same chain
           - run/zjet-other.md: Z+jet, Pb+Pb and other systems by changing the user XML
           - run/extra-hard.md: extra hard scatterings per event, O+O and Ne+Ne, minimum bias
           - run/clusters.md: jobs per GPU, SLURM, several GPUs, jobmon, checking a run, troubleshooting
@@ -207,7 +206,6 @@ plugins:
           - analysis/jets.md: jets with FastJet from Python, areas and background subtraction
           - analysis/writing.md: an analysis script of your own from the readers' building blocks (read_units, jetscape.kinematics, jets with the holes subtracted, stitching of pT-hat windows with errors, js-analysis common); a charged-hadron R_AA in 60 lines
           - analysis/hydro-hadrons.md: the hydro pair and the hadron pair together, the jet wake
-          - analysis/oo.md: analysing the O+O production
           - analysis/auau-rhic.md: the one-stage Au+Au 200 GeV validation of the jet chain with JETSCAPE's AA22 settings against STAR, PHENIX and JETSCAPE's curve; run_validation.sh, the notebook, check_stored.py, run_bulk.sh
           - analysis/wake-2d.md: the 2+1D wake approximation against the same events in 3+1D hydro (RHIC, 12 cases); what it gets right (eta-integrated correlations, 5-10 %) and not (Delta-y shapes), figures, limitations, reading the files with jetscape.wake2d.Wake2D
           - analysis/bulk.md: bulk observables and flow
@@ -299,7 +297,6 @@ nav:
       - "Wake approx. in 2+1D": run/wake-2d.md
       - Au+Au jets (one stage): run/auau-one-stage.md
       - "Au+Au jets (two stages): the real wake": run/auau-jet.md
-      - "ISR: O+O as example": run/oo-isr.md
       - Z+jet and other systems: run/zjet-other.md
       - Multiple hard scatterings and minimum bias: run/extra-hard.md
       - Clusters, GPUs and monitoring: run/clusters.md
@@ -311,7 +308,6 @@ nav:
       - Jets with FastJet: analysis/jets.md
       - Writing an analysis: analysis/writing.md
       - Hydro and hadrons together: analysis/hydro-hadrons.md
-      - O+O: analysis/oo.md
       - "Au+Au R_AA at RHIC: the validation": analysis/auau-rhic.md
       - "Wake approx. in 2+1D": analysis/wake-2d.md
       - Bulk and flow: analysis/bulk.md

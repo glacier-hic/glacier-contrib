@@ -266,5 +266,5 @@ modules.
 - Event-level reading, histograms with per-event statistics and pT&#770; windows with
   `HadronFileReader`: [Hadrons](hadrons.md).
 - The full analyses, their inputs and results: [Au+Au R<sub>AA</sub>](auau-rhic.md),
-  [O+O](oo.md), [Bulk and flow](bulk.md), the [notebooks](notebooks.md), and js-analysis's
+  [Bulk and flow](bulk.md), the [notebooks](notebooks.md), and js-analysis's
   [README](https://github.com/jhputschke/js-analysis#readme).

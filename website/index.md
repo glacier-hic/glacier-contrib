@@ -18,7 +18,7 @@ analyses and as training data for machine-learned surrogates.
 js-contrib is the side that **produces the files**: the simulation, the productions and their
 campaigns, and the readers and converters for what they write. The **analyses of those files**
 live in their own repository, [js-analysis](https://github.com/jhputschke/js-analysis): the
-physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb), their
+physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, Pb+Pb), their
 notebooks, the ROOT readers and the Rivet analyses, as worked examples of how to use the output.
 Both work in every setup; see [the two folders](install/index.md#two-folders-of-yours-the-examples-and-the-analyses)
 and [Writing an analysis](analysis/writing.md).
@@ -74,10 +74,13 @@ recoils against the parton shower. Drawn by `wake_pyvista.py` from the
 ## From zero to an analysed event
 
 Each block below goes line by line from nothing to an analysed event: the software, a clone of
-[js-analysis](https://github.com/jhputschke/js-analysis) (where the analyses live), one O+O
-event through the whole chain (3D MC-Glauber, Pythia with initial-state radiation, MUSIC on the
-GPU, Matter, iColored and iSS), and its analysis with js-analysis's
-`analysis/tutorials/first_event.py`.
+[js-analysis](https://github.com/jhputschke/js-analysis) (where the analyses live), one central
+(0–10 %) Au+Au event at 200 GeV with a jet through the whole chain, and its analysis with
+js-analysis's `analysis/tutorials/first_event.py`. The chain is the
+[one-stage Au+Au production](run/auau-one-stage.md) with JETSCAPE's AA22 settings, the one
+[validated against RHIC data](analysis/auau-rhic.md): 3D MC-Glauber, Pythia, 3+1D MUSIC on the
+GPU, MATTER + LBT with recoils and holes in that medium, Colorless hadronization of the jet and
+iSS for the medium's hadrons.
 
 === "Linux + NVIDIA GPU (container)"
 
@@ -85,14 +88,15 @@ GPU, Matter, iColored and iSS), and its analysis with js-analysis's
     docker pull jhputschke/xscape-prod:cu126-v1.9
     mkdir -p work
     git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
-    # one O+O event on the GPU: the examples copied to work/examples, the hadron files to work/out_oo
+    # one Au+Au event with a jet on the GPU: the examples copied to work/examples, the hadron files to work/out_auau
     docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
       jhputschke/xscape-prod:cu126-v1.9 bash -c \
-      'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
-       python oo_workflow.py --events 1 --outdir /work/out_oo'
+      'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/prod_AuAu_0_10_jet &&
+       python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+         --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir /work/out_auau'
     # its analysis, from the js-analysis clone (no GPU needed)
     docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
-      jhputschke/xscape-prod:cu126-v1.9 python analysis/tutorials/first_event.py /work/out_oo
+      jhputschke/xscape-prod:cu126-v1.9 python analysis/tutorials/first_event.py /work/out_auau
     ```
 
     Everything lands in `./work/`, which the container sees as `/work`: the examples, the
@@ -106,13 +110,13 @@ GPU, Matter, iColored and iSS), and its analysis with js-analysis's
     source ~/.venvs/xscape-1.9/bin/activate
     git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
     xscape-examples ~/xscape/examples
-    cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
-    cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
+    cd ~/xscape/examples/prod_AuAu_0_10_jet && python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir ~/xscape/out_auau
+    cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau
     ```
 
-    The script installs uv, the environment of the latest release and the LBT tables, runs the
-    self-test and prints the `source` line; the clone of the analyses is needed once; the event
-    runs on the Mac's GPU in under a minute. These lines have no comments on purpose: zsh, the Mac's shell, hands a pasted `# ...` on to the command ([Mac: pasting commands](install/mac.md#pasting-commands-into-the-terminal-zsh)). `git` comes with the
+    The script installs uv, the environment of the latest release and the LBT tables (LBT is part
+    of the energy loss), runs the self-test and prints the `source` line; the clone of the analyses
+    is needed once; MUSIC runs on the Mac's GPU (Metal). These lines have no comments on purpose: zsh, the Mac's shell, hands a pasted `# ...` on to the command ([Mac: pasting commands](install/mac.md#pasting-commands-into-the-terminal-zsh)). `git` comes with the
     Command Line Tools, which macOS offers to install the first time; without them, download
     js-analysis instead ([Mac, step 6](install/mac.md#step-6-get-the-analyses-js-analysis-and-analyse-the-event)).
 
@@ -145,10 +149,11 @@ GPU, Matter, iColored and iSS), and its analysis with js-analysis's
     cd X-SCAPE
     conda activate js_fno
     git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
-    (cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
-     python oo_workflow.py --events 1 --outdir ~/out_oo)
+    (cd external_packages/js-contrib/contribs/PyJetscape/example/prod_AuAu_0_10_jet &&
+     python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+       --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir ~/xscape/out_auau)
     source ~/js-analysis/env/use_tree.sh "$PWD"
-    cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
+    cd ~/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau
     ```
 
     In your built X-SCAPE tree, in its conda environment; the clone is needed once, and
@@ -161,28 +166,32 @@ GPU, Matter, iColored and iSS), and its analysis with js-analysis's
     env/setup_analysis_env.sh
     source ~/.venvs/js_analysis/bin/activate
     python env/check_env.py
-    python analysis/tutorials/first_event.py /path/to/out_oo
+    python analysis/tutorials/first_event.py /path/to/out_auau
     ```
 
     `setup_analysis_env.sh` makes the venv `~/.venvs/js_analysis`, `check_env.py` checks it, and
-    `/path/to/out_oo` is an event run elsewhere. No GPU and no X-SCAPE build: only what reading and analysing the files needs, including
+    `/path/to/out_auau` is an event run elsewhere. No GPU and no X-SCAPE build: only what reading and analysing the files needs, including
     files on the [OSDF](run/osdf.md). See [Analysis environment](install/analysis-env.md).
 
-`first_event.py` prints the event's record, the charged-hadron multiplicity and mean p<sub>T</sub>
-of the medium, and the jets of the jet's hadrons. One event on a GB10 (v1.9) gave:
+The driver picks p̂<sub>T</sub> between 30 and 40 GeV and regenerates the hard process until its
+leading parton is at |y| < 1; `--seed 1` makes the file stem `single_jet_seed0001`. In the
+container on a GB10 the event took 6 s, 16 s with the start-up. `first_event.py` finds the files in the directory and
+prints the event's record, the charged-hadron multiplicity and mean p<sub>T</sub> of the medium,
+and the jets of the jet's hadrons, with the hadrons of the medium's holes subtracted inside each
+jet. One event on a GB10 (`cu130-v1.9`, 2026-12-08) gave:
 
 ```text
-HadronArray(7819 hadrons in 20 samples) | HadronArray(87 hadrons in 1 samples)
-event 0: pT-hat 20.6 GeV, b 1.88 fm, N_part 24, N_coll 26
-medium: dN_ch/deta at |eta| < 0.5 = 22.0 (mean over 20 oversamples; they share one fluid)
-medium: <pT> of those = 0.409 GeV
-jet hadrons, sample 0: 2 anti-kT R=0.4 jets above 5 GeV, leading pT 15.2 GeV at eta 0.24
+HadronArray(9131 hadrons in 1 samples) | HadronArray(267 hadrons in 1 samples)
+event 0: pT-hat 30.3 GeV, b 4.23 fm, N_part 284, N_coll 852
+medium: dN_ch/deta at |eta| < 0.5 = 566.0 (one sample)
+medium: <pT> of those = 0.578 GeV
+jet hadrons, sample 0: 3 anti-kT R=0.4 jets above 5 GeV, leading pT 20.5 GeV, 19.7 GeV after subtracting the holes' hadrons (76 in the event) at eta 1.10
 ```
 
 Another GPU gives slightly different numbers. The script is a short one on js-contrib's readers
 (`HadronArray`, `select`, `jetscape.jets`): read it, copy it, change it. An analysis of your
 own builds on the same blocks, the analyses of js-analysis (R<sub>AA</sub>, the jet wake, Z+jet,
-bulk and flow, O+O, Pb+Pb, ROOT, Rivet) on productions: [Writing an analysis](analysis/writing.md),
+bulk and flow, Pb+Pb, ROOT, Rivet) on productions: [Writing an analysis](analysis/writing.md),
 [Analyse](analysis/index.md). More on this event and its files:
 [Your first event](run/first-event.md); productions to analyse without running one:
 [Data on the OSDF](run/osdf.md).
@@ -191,13 +200,15 @@ From there, the site follows the order you work in:
 
 1. **[Install](install/index.md):** choose one of the four setups.
 2. **[Run](run/index.md):** start with [your first event](run/first-event.md), then run the
-   productions: [Au+Au with jets](run/auau-jet.md), [O+O with initial-state radiation](run/oo-isr.md),
+   productions: [Au+Au with jets in one stage](run/auau-one-stage.md), the
+   [two-stage production with the jet's wake](run/auau-jet.md),
    [Z+jet in Pb+Pb](run/zjet-other.md), and [at scale on clusters](run/clusters.md).
 3. **[Analyse](analysis/index.md)** with the analyses of
    [js-analysis](https://github.com/jhputschke/js-analysis) or [your own](analysis/writing.md):
    [hadrons](analysis/hadrons.md),
    [jets with FastJet](analysis/jets.md), [hydro and hadrons together](analysis/hydro-hadrons.md)
-   (the jet wake), [O+O](analysis/oo.md), and [ROOT](analysis/root.md). The physics analysis
+   (the jet wake), the [Au+Au R<sub>AA</sub> validation](analysis/auau-rhic.md), and
+   [ROOT](analysis/root.md). The physics analysis
    scripts are work in progress and need further vetting: examples of how to use the outputs,
    not validated results.
 4. **[Extend in Python](python/index.md):** the [Pythonic interface](python/pythonic.md),
@@ -224,7 +235,7 @@ flowchart TB
     JS --> MOD["your Python modules<br/>PyFNOHydro (PyTorch)"]
   end
   engine --> CORE
-  JS --> PROD["productions<br/>Au+Au · O+O · Z+jet"]
+  JS --> PROD["productions<br/>Au+Au · Pb+Pb · Z+jet"]
   PROD --> H5[("HDF5 / ROOT files")]
   H5 --> OSDF[("OSDF<br/>osdf:///fno4hic")]
   H5 --> ANA["analysis<br/>numpy · awkward · FastJet · ROOT"]

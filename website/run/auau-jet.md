@@ -105,7 +105,7 @@ With pT̂ windows, also run the null test with the windows
   `<stem>.json` and `<stem>.xml`.
 - `--eloss-threads -1` runs the showers of an event in parallel (X-SCAPE `<Eloss><nThreads>`;
   off by default here). It changes the showers of a seed, and gains nothing measurable here:
-  the showers take ~0.1 s of a ~19 s event. It pays for [O+O with ISR](oo-isr.md#settings),
+  the showers take ~0.1 s of a ~19 s event. It pays for the O+O production with ISR (`prod_OO_isr`),
   where it is the default; details in the
   [folder's README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/README.md#parallel-showers).
 - `--active-region 1e-5` lets the GPU evolve only the region with matter and keep the vacuum

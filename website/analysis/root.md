@@ -93,7 +93,7 @@ events ([What a production writes](files.md#what-an-event-is)).
 
 **One file at a time.** `root_export/hadrons_to_root.py <stem>_hadrons_<tag>.h5 -o out.root`
 converts a single hadron file (the same `--format`, `--writer`, `--no-x`, `--eta-max`,
-`--charged` options); the O+O files are converted that way ([O+O](oo.md#13-root)). The format
+`--charged` options); hadron files made in the job (O+O with ISR) are converted that way. The format
 study behind the defaults:
 [`root_export/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/root_export/README.md).
 
@@ -369,7 +369,7 @@ FastJet, so both routes use the same FastJet. Options and details:
 | `fastjet/ClusterSequenceArea.hh: No such file` (ACLiC) | `gSystem->AddIncludePath("-I$CONDA_PREFIX/include")`, or install `fastjet-cxx` |
 | `Error: You can only make one query at a time` | `fastjet-config --cxxflags --libs`: call it twice |
 | ROOT's C++ notebook kernel dies at start | `pip install metakernel` in the env; deactivate other venvs first |
-| `run_h5toROOT.py`: `not ready (hadrons missing ...: bulk_jet)` | O+O hadron files made in the job: `--tags bulk_bg,jet_frag` ([O+O](oo.md#13-root)) |
+| `run_h5toROOT.py`: `not ready (hadrons missing ...: bulk_jet)` | hadron files made in the job, as the O+O with ISR production writes them: `--tags bulk_bg,jet_frag` |
 
 ## Next steps
 

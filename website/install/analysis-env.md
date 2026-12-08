@@ -106,7 +106,7 @@ Nothing outside the venv directory is written, except a Jupyter kernel spec if y
 ```bash
 source ~/.venvs/js_analysis/bin/activate
 python env/check_env.py /path/to/out          # opens every file of a production directory
-python analysis/tutorials/first_event.py /path/to/out_oo   # the first event (oo_workflow.py's files)
+python analysis/tutorials/first_event.py /path/to/out_auau # the first event (one Au+Au event)
 ```
 
 `check_env.py` checks the packages, the Blosc filter (the HDF5 files are Blosc-compressed and

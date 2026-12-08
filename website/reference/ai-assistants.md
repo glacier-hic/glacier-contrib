@@ -40,9 +40,9 @@ of guessing.
 
 Then ask in plain words, for example:
 
-- In the examples: "Run one O+O event, then two Au+Au jet events with seed 1, hadronize them
+- In the examples: "Run one one-stage Au+Au event, then two Au+Au jet events with seed 1, hadronize them
   with 200 oversamples, and check the logs."
-- In js-analysis: "Analyse the O+O event in `~/xscape/out_oo`", "What is in
+- In js-analysis: "Analyse the Au+Au event in `~/xscape/out_auau`", "What is in
   `out/AuAu_0_10_jet_seed0001_particlize.h5`?", "Write a script that reads this campaign and
   makes the wake in Δφ, with errors."
 
@@ -88,7 +88,7 @@ page, each linking to that page as Markdown.
   on a SLURM cluster with Apptainer?" The assistant reads the index and then the pages it
   needs.
 - **A single page as Markdown:** add `index.md` to its address, e.g.
-  `https://jhputschke.github.io/js-contrib/run/oo-isr/index.md`. This is smaller and cleaner
+  `https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md`. This is smaller and cleaner
   than the HTML page.
 - **The whole site in one file:**
   [`llms-full.txt`](https://jhputschke.github.io/js-contrib/llms-full.txt), 1.2 MB, roughly

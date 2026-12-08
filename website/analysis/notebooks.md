@@ -77,12 +77,13 @@ The campaign analyses themselves are scripts, not notebooks: [Jets with FastJet]
 
 Nch, [pT] and vₙ2 per class are a script, `bulk_obs.py`: [Bulk and flow](bulk.md).
 
-## O+O
+## The Pythonic interface
+
+The two notebooks use O+O events as example data; the O+O production is in development and not
+ready for physics.
 
 | notebook | what it shows | input | environment |
 |---|---|---|---|
-| [`prod_OO_isr/oo_isr_overview.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/oo_isr_overview.ipynb) | one job: the medium at three τ with the freeze-out contour and the hard scattering; η, φ, pT and Δφ to the leading parton of bulk and jet hadrons | `OO_STEM`; `XSCAPE_BUILD` for the EoS | venv |
-| [`prod_OO_isr/hard_sub_compare/hard_sub_compare.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/hard_sub_compare/hard_sub_compare.ipynb) | two campaigns with and without the hard-momentum subtraction: the centrality bias of a multiplicity estimator, dN/dη, dE/dη and spectra, per window; N_coll-weighted | `HSC_DIR` (the output of `run_compare.sh`) | venv |
 | [`pythonic/oo_analysis.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_analysis.ipynb) | the O+O hadron files of a public test run, streamed from the OSDF: the job, the event record, nested awkward views, spectra, jets with FastJet | the OSDF (`osdf:///fno4hic/test/OO_test`), or `OO_DIR` for downloaded files | venv (with `pelicanfs`), or the Mac wheel: nothing extra from 0.2.0 |
 | [`pythonic/oo_workflow.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_workflow.ipynb) | three O+O events through the full chain with the Pythonic interface, the hadron files written and read back, awkward views, FastJet on every oversample in one call, a jet embedded in the bulk | runs X-SCAPE; writes `OO_OUT` (default `out_oo`) | X-SCAPE |
 

@@ -94,20 +94,20 @@ quick starts make both:
 | comes from | js-contrib: installed with the image and the wheel, copied out with `xscape-examples` | [js-analysis](https://github.com/jhputschke/js-analysis), its own repository: `git clone` |
 | where | container `work/examples` (`/work/examples` inside), Mac `~/xscape/examples`; source build: `external_packages/js-contrib/contribs/PyJetscape/example` of the tree | container `work/js-analysis` (`/work/js-analysis` inside), Mac `~/xscape/js-analysis`; analysis venv and source build: any clone |
 | for | **running** X-SCAPE | **analysing** the files a run writes |
-| holds | the production drivers (`prod_AuAu_0_10_jet/run_prod_jet.py`, ...) and `run_jobs.sh`, the user XMLs (`config/`), the Pythonic examples (`pythonic/oo_workflow.py`), Python modules (`python_modules/`) | the physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb) and their notebooks, the ROOT readers, the Rivet analyses, `env/` (the analysis venv), `analysis/tutorials/first_event.py` |
+| holds | the production drivers (`prod_AuAu_0_10_jet/run_prod_jet.py`, ...) and `run_jobs.sh`, the user XMLs (`config/`), the Pythonic examples (`pythonic/`), Python modules (`python_modules/`) | the physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, Pb+Pb) and their notebooks, the ROOT readers, the Rivet analyses, `env/` (the analysis venv), `analysis/tutorials/first_event.py` |
 | needs | X-SCAPE (container, wheel or source build), usually a GPU | only the `jetscape` readers: any setup, no GPU |
 
 What links them is the `jetscape` package, which is part of the environment, not of either
 folder: the examples run events with it, js-analysis reads their files with it. In the quick
-start, `examples/pythonic/oo_workflow.py` writes the event to `out_oo/`, and
+start, `examples/prod_AuAu_0_10_jet/run_prod_jet_single.py` writes one Au+Au event to `out_auau/`, and
 js-analysis's `analysis/tutorials/first_event.py` reads it from there.
 
 - **Why a copy of the examples:** many of them write next to themselves (a production's
   `out/`, the seed registry, the notebooks' outputs), and you edit them (the XMLs, the scripts).
   In the image the tree is read-only; in the wheel the installed files belong to the
   environment, which an update replaces. Each release gets its own copy.
-- **A few notebooks among the examples read outputs too** (`pythonic/oo_workflow.ipynb`,
-  `oo_analysis.ipynb`, `prod_AuAu_0_10_jet/jet_wake.ipynb`, `prod_OO_isr/oo_isr_overview.ipynb`):
+- **A few notebooks among the examples read outputs too** (`prod_AuAu_0_10_jet/jet_wake.ipynb`,
+  `pythonic/oo_workflow.ipynb`, ...):
   each checks the run of its own example or production; the physics analyses are js-analysis's.
 
 ## Next steps

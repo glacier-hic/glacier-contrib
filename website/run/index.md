@@ -20,8 +20,6 @@ surrogates. This section shows how to run them, from the fastest to the most com
   evolutions with the causal liquefier, hadronized on GPU-free nodes afterwards;
 - [hydro only](#hydro-only-prod_auau_0_10): the 3D medium without a jet, for training the ML
   hydro;
-- [ISR: O+O as example](oo-isr.md): initial-state radiation, here in O+O, also for Au+Au with
-  the same chain;
 - [Z+jet and other systems](zjet-other.md): Pb+Pb with a Z trigger, or your own collision
   system;
 - [multiple hard scatterings and minimum bias](extra-hard.md): the event's other hard
@@ -127,16 +125,14 @@ for campaigns. In the container they are under
 | `prod_AuAu_0_10_jet`, one hydro leg (`run_prod_jet_single.py`) | Au+Au with a jet in one MUSIC run that stays as it is (no liquefier), reused for `--reuse N` jets; Matter + LBT with recoils and holes, Colorless in the job: JETSCAPE's recoil-and-hole picture of jet and hadron suppression | the jet hadrons with the holes for their subtraction and, by default, the medium's bulk hadrons (`--no-bulk-hadrons`: jets only); no hydro files | [Au+Au jets in one stage](auau-one-stage.md) |
 | `prod_AuAu_0_10_jet`, one hydro leg on a 2+1D medium (`run_prod_jet_single.py --fs-gpu` with `AuAu_SIMS_2d_AA22.xml`) | the same jets on TRENTo + free streaming + 2+1D MUSIC: a seventh of the memory, 2.3–4.5 times the events per hour of the 3D chain at the same number of jobs, about 7 times on a machine filled with jobs (after v1.6) | as the one-stage production | [Rapid: 2+1D hydro](rapid-2d.md) |
 | `prod_AuAu_0_10_jet`, the 2+1D medium with an approximate wake (`run_prod_wake_2d.py --fs-gpu`) | the jet's medium response on the 2+1D medium from η-moment legs: η-integrated correlations to 5–10 % of 3D, Δy shapes not reliable; an exploration tool, not for physics results; 3–4 times the events per hour of the 3+1D two-stage chain (after v1.7) | background + four moment-leg hadron files + jet hadrons | [Wake approx. in 2+1D](wake-2d.md) |
-| `prod_OO_isr` | O+O at 200 GeV with initial-state radiation (PythiaIsrGun + iMATTER), one MUSIC run per event, Matter (+ LBT with `--eloss matter+lbt`, experimental with iColored), iColored or Hybrid jet hadronization | the hydro evolution, the jet hadrons, the bulk hadrons (in the job or later) | [O+O with ISR](oo-isr.md) |
-| `prod_OO_isr` for Au+Au | the O+O chain with Au nuclei: ISR, one MUSIC run per event or, opt-in, one per N events (`--reuse N`), Matter (+ LBT experimental), iColored with the real beam remnants | as O+O | [Au+Au with the same chain](oo-isr.md#auau-with-the-same-chain) |
+| `prod_OO_isr` | O+O at 200 GeV with initial-state radiation (PythiaIsrGun + iMATTER), one MUSIC run per event, Matter (+ LBT with `--eloss matter+lbt`, experimental with iColored), iColored or Hybrid jet hadronization; **in development, not ready for physics** | the hydro evolution, the jet hadrons, the bulk hadrons (in the job or later) | [folder README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md) |
+| `prod_OO_isr` for Au+Au | the O+O chain with Au nuclei: ISR, one MUSIC run per event or, opt-in, one per N events (`--reuse N`), Matter (+ LBT experimental), iColored with the real beam remnants; in development | as O+O | [folder README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md) |
 | Z+jet (`utils/zjet/`) | Pb+Pb at 5.02 TeV, 0–30 %, with a Z → ee/μμ trigger, through the jet production's driver | hadron files with the Z and its leptons recorded per event | [Z+jet and other systems](zjet-other.md) |
 | your own system | e.g. Pb+Pb at the LHC: a copy of the jet XML with the collision changed | as `prod_AuAu_0_10_jet` | [Z+jet and other systems](zjet-other.md#another-collision-system-pbpb-at-the-lhc) |
 | extra hard scatterings, minimum bias, O+O and Ne+Ne at 5.36 TeV | any jet production plus the event's other hard scatterings (`--extra-hard`), or the bulk and its hard scatterings alone (`--hard none`); `OO_5360_jet.xml`, `NeNe_5360_jet.xml` | as `prod_AuAu_0_10_jet`, plus `<stem>_hadrons_extra_frag.h5` | [Extra hard scatterings](extra-hard.md) |
 
-The Pythonic example
-[`pythonic/oo_workflow.py`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_workflow.py)
-runs the O+O chain in about 140 lines of Python and is the quickest way to see the whole
-chain work: [Your first event](first-event.md).
+The quickest way to see the whole chain work is one event of the one-stage Au+Au driver:
+[Your first event](first-event.md).
 
 ## The general shape
 
@@ -252,8 +248,8 @@ with `OO_isr_`. The formats are described in [What a production writes](../analy
 
 ## Next steps
 
-- [Your first event](first-event.md): one O+O event through the whole chain, then two Au+Au
-  jet events.
+- [Your first event](first-event.md): one Au+Au event through the one-stage chain, then two
+  Au+Au jet events of the two-stage production.
 - [Au+Au jets (two stages)](auau-jet.md): the main production, from the first job to a
   campaign.
 - [Extra hard scatterings, O+O and Ne+Ne](extra-hard.md): the event's other hard

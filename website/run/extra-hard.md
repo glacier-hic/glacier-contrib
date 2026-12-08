@@ -200,9 +200,9 @@ TAG_PREFIX=NeNe_5360_seed ./run_jobs.sh --campaign mb1 20 30 1 out_nene_mb1 \
     --hard none --extra-hard --hadrons-only --oversample 10 --correlated
 ```
 
-These run through the jet production's driver, so they are not the
-[O+O with ISR](oo-isr.md) production at 200 GeV: no initial-state shower module, the
-two-leg pair, and the Au+Au jet production's files.
+These run through the jet production's driver, so they are not the O+O production with
+initial-state radiation at 200 GeV (`prod_OO_isr`, in development): no initial-state shower
+module, the two-leg pair, and the Au+Au jet production's files.
 
 !!! tip "Name the files"
     The driver's default name is `AuAu_0_10_jet[_<campaign>]_seed<NNNN>`, whatever the XML, so

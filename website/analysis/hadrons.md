@@ -12,7 +12,7 @@ from [`jetscape.hadrons_h5`][jetscape.hadrons_h5]; lower-level readers and the P
 for when you need one file, one sample or awkward arrays. It applies to the Au+Au jet
 productions (two stages or hadrons-only jobs), the Z+jet productions and the productions with
 extra hard scatterings or minimum bias; O+O hadron files made in the job by the O+O with ISR
-production are read differently ([O+O](oo.md)).
+production (in development) are read differently ([its README](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md)).
 
 The file layout and what an event is: [What a production writes](files.md#4-hadron-files).
 

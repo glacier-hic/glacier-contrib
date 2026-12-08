@@ -6,7 +6,7 @@ once, and **the cores and host memory per GPU, not the GPU, usually set the rate
 covers running at scale with the production container: the launch settings, SLURM arrays
 with Apptainer, several GPUs in one machine, watching a campaign with `jobmon.py`, and what to
 do when a run goes wrong. The single-machine commands are on the production pages
-([Au+Au jets](auau-jet.md), [O+O](oo-isr.md)).
+([Au+Au jets](auau-jet.md), [Au+Au jets in one stage](auau-one-stage.md)).
 
 ## Sizing: jobs, cores, memory
 

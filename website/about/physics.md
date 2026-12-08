@@ -491,7 +491,7 @@ IS: 3dMCGlauber (O-16, positions only)
   \(N_{\rm coll}\) for the geometry of hard events. When the hard collision is the event's only
   one, no string forms and there is no medium (about 5 % of the events at \(b < 5.6\) fm).
 
-What this means for an analysis is in [O+O analysis](../analysis/oo.md).
+The O+O production is in development and not ready for physics.
 
 ## 13. Z+jet in Pb+Pb
 
@@ -604,7 +604,7 @@ trigger windows (10–30 GeV) it is an approximation.
   [Au+Au with a jet](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/README.md)
   and [O+O with ISR](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md),
   and the [Z+jet campaigns](https://github.com/jhputschke/js-contrib/blob/main/utils/zjet/README.md).
-- Run them: [Au+Au jets](../run/auau-jet.md), [O+O with ISR](../run/oo-isr.md),
+- Run them: [Au+Au jets](../run/auau-jet.md), [Au+Au jets in one stage](../run/auau-one-stage.md),
   [Z+jet and other systems](../run/zjet-other.md),
   [Extra hard scatterings](../run/extra-hard.md).
 - What the files contain: [What a production writes](../analysis/files.md).

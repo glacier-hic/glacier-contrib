@@ -84,7 +84,7 @@ functions:
 
 The plugin `mkdocs-llmstxt` writes the site a second time for language models
 ([AI assistants](ai-assistants.md)): `/llms.txt` (one line per page), every page as Markdown
-next to its HTML (`run/oo-isr/index.md`), and `/llms-full.txt` (all pages in one file).
+next to its HTML (`run/auau-jet/index.md`), and `/llms-full.txt` (all pages in one file).
 
 - **A new page needs a line** in the plugin's `sections` in `mkdocs.yml`, with a short
   description. The hook `website/_tools/llms_nav_check.py` warns when a page of the nav is

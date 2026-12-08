@@ -1,22 +1,24 @@
 # Your first event
 
 Before a campaign, run one event through the whole chain and look at what comes out. This
-page does that twice: first one O+O event at 200 GeV with the Pythonic example
-`oo_workflow.py` (3D MC-Glauber, Pythia with initial-state radiation, MUSIC on the GPU,
-Matter, iColored and iSS: under a minute), then two Au+Au jet events with the
-production driver of the [two-stage production](auau-jet.md). You need the
-[production container](../install/container.md), the [xscape wheel](../install/mac.md) on
-a Mac, or a [source build](../install/source.md).
+page does that twice: first one central Au+Au event at 200 GeV with a jet in the
+[one-stage chain](auau-one-stage.md) (3D MC-Glauber, Pythia, 3+1D MUSIC on the GPU, MATTER +
+LBT with recoils and holes, Colorless and iSS: seconds on a GPU), then two Au+Au jet events with
+the production driver of the [two-stage production](auau-jet.md), which adds the medium's
+response to the jet. You need the [production container](../install/container.md), the
+[xscape wheel](../install/mac.md) on a Mac, or a [source build](../install/source.md).
 
-## 1. One O+O event
+## 1. One Au+Au event (one stage)
 
-`oo_workflow.py` reads a user XML (default: `oo_workflow.xml` next to it, made from the O+O
-production's template), runs the events and writes the bulk and jet hadrons of each event to
-two hadron files. The examples can't run inside the read-only image or the installed wheel
-(they write next to themselves), so `xscape-examples` first copies them into a directory of
-yours. Each block goes on to analyse the event with
-[js-analysis](https://github.com/jhputschke/js-analysis)'s `analysis/tutorials/first_event.py`,
-from a clone of it (the analyses are not part of the image or the wheel).
+`run_prod_jet_single.py` runs Au+Au collisions at 0–10 % with a jet in one MUSIC run per
+medium; with `config/AuAu_JS_tune_AA22_3d.xml` it has JETSCAPE's AA22 energy loss on the RHIC
+bulk tune, the settings of the [R<sub>AA</sub> validation](../analysis/auau-rhic.md). It
+hadronizes in the job and writes the jet's and the medium's hadrons to two hadron files. The
+examples can't run inside the read-only image or the installed wheel (they write next to
+themselves), so `xscape-examples` first copies them into a directory of yours. Each block goes
+on to analyse the event with [js-analysis](https://github.com/jhputschke/js-analysis)'s
+`analysis/tutorials/first_event.py`, from a clone of it (the analyses are not part of the image
+or the wheel).
 
 === "Docker"
 
@@ -25,13 +27,14 @@ from a clone of it (the analyses are not part of the image or the wheel).
     git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
     docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
       jhputschke/xscape-prod:cu126 bash -c \
-      'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
-       python oo_workflow.py --events 1 --outdir /work/out_oo'
+      'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/prod_AuAu_0_10_jet &&
+       python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+         --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir /work/out_auau'
     docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
-      jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_oo
+      jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_auau
     ```
 
-    The hadron files land in `./work/out_oo/`, next to the js-analysis clone. `--gpus all` gives the container the GPU and
+    The hadron files land in `./work/out_auau/`, next to the js-analysis clone. `--gpus all` gives the container the GPU and
     `--user` makes the files yours. Other CUDA versions (`cu130` for Blackwell and GH200,
     `cu124` for older drivers): [Production container](../install/container.md).
 
@@ -42,10 +45,11 @@ from a clone of it (the analyses are not part of the image or the wheel).
     W=$SCRATCH/xscape; mkdir -p $W
     git clone https://github.com/jhputschke/js-analysis.git $W/js-analysis     # the analyses (once)
     apptainer exec --bind $W:/work xscape_prod.sif xscape-examples /work/examples
-    apptainer exec --nv --pwd /work/examples/pythonic --bind $W:/work xscape_prod.sif \
-      python oo_workflow.py --events 1 --outdir /work/out_oo
+    apptainer exec --nv --pwd /work/examples/prod_AuAu_0_10_jet --bind $W:/work xscape_prod.sif \
+      python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+        --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir /work/out_auau
     apptainer exec --pwd /work/js-analysis --bind $W:/work xscape_prod.sif \
-      python analysis/tutorials/first_event.py /work/out_oo
+      python analysis/tutorials/first_event.py /work/out_auau
     ```
 
     Apptainer needs `--nv` for the GPU and `--pwd` for the working directory: it ignores the
@@ -58,74 +62,79 @@ from a clone of it (the analyses are not part of the image or the wheel).
     source ~/.venvs/xscape-1.9/bin/activate
     git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
     xscape-examples ~/xscape/examples
-    cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
-    cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
+    cd ~/xscape/examples/prod_AuAu_0_10_jet && python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir ~/xscape/out_auau
+    cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau
     ```
 
     The first line activates the environment of the [installation](../install/mac.md); the clone
     is needed once. No comments in these lines: zsh, the Mac's shell, hands a pasted `# ...` on to
     the command ([pasting commands](../install/mac.md#pasting-commands-into-the-terminal-zsh)).
-    MUSIC runs on the Mac's GPU (Metal) without any setting; the event takes under a minute
-    (27 s on an M3 Max with Matter + LBT, the example's setting before 2026-12-02). The LBT tables
-    (`xscape-fetch-data lbt`, part of the [installation](../install/mac.md)) are needed for the Au+Au
-    events below and for Matter + LBT in O+O, not for this event.
+    MUSIC runs on the Mac's GPU (Metal) without any setting. LBT needs its tables
+    (`xscape-fetch-data lbt`, part of the [installation](../install/mac.md)).
 
 === "Source build"
 
     ```bash
     cd X-SCAPE
     git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
-    (cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
-     python oo_workflow.py --events 1 --outdir ~/out_oo)
+    (cd external_packages/js-contrib/contribs/PyJetscape/example/prod_AuAu_0_10_jet &&
+     python run_prod_jet_single.py --events 1 --seed 1 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
+       --pthat-min 30 --pthat-max 40 --parton-ymax 1 --outdir ~/xscape/out_auau)
     source ~/js-analysis/env/use_tree.sh "$PWD"
-    cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
+    cd ~/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_auau
     ```
 
     In your built X-SCAPE tree; the clone is needed once, and `use_tree.sh` points js-analysis at
     this tree. In the environment PyJetscape was built in, with the `jetscape` package importable
-    ([Source build](../install/source.md)). The script finds the X-SCAPE tree it sits in and
+    ([Source build](../install/source.md)). The driver finds the X-SCAPE tree it sits in and
     runs the build `X-SCAPE/build_gpu`, or the one `$JETSCAPE_BUILD` names (`--build DIR`
     overrides both).
 
-The options of `oo_workflow.py`:
+The options used here (all of them: [Au+Au jets (one stage)](auau-one-stage.md#options)):
 
-| option | default | |
-|---|---|---|
-| `--xml FILE` | `oo_workflow.xml` | the user XML: O+O 200 GeV, b < 3 fm, pT̂ 20–40 GeV, 20 iSS oversamples per event |
-| `--events N` | the XML's (3) | events |
-| `--seed S` | the XML's (7) | the framework seed |
-| `--outdir DIR` | `./out_oo` | output directory |
-| `--name NAME` | the XML's file name (`oo_workflow`) | the file stem |
-| `--build DIR` | `$JETSCAPE_BUILD`, else `$XSCAPE/build_gpu` | the X-SCAPE build (leave it alone in the container and the wheel) |
-| `--keep-workdir` | off | keep the job's working directory `OUTDIR/work/<name>` with the modules' side files |
+| option | |
+|---|---|
+| `--events 1` | one jet event, one MUSIC event (`--reuse N` lets N jet events share a medium) |
+| `--seed 1` | the framework seed; it also names the files (`single_jet_seed0001`) and is recorded in `seeds_used.tsv` in the output directory's parent |
+| `--user-xml ../config/AuAu_JS_tune_AA22_3d.xml` | the physics: the RHIC bulk tune and JETSCAPE's AA22 energy loss ([the settings](auau-one-stage.md#the-settings-configauau_js_tune_aa22_3dxml)) |
+| `--pthat-min 30 --pthat-max 40` | the p̂<sub>T</sub> window of Pythia's hard process |
+| `--parton-ymax 1` | the hard process is regenerated until its leading parton is at \|y\| < 1 (before any shower or hydro) |
+| `--outdir DIR` | the output directory; put it one level inside a directory of yours (`seeds_used.tsv` goes into its parent) |
 
 ### What it prints and writes
 
-Between the modules' own log lines (MUSIC, iSS, Matter), the script prints one line per
-event and a summary. One event on the GB10 (source build, 2026-12-02) gave:
+Between the modules' own log lines (3dMCGlauber, MUSIC, iSS, Matter, LBT), the driver prints
+its plan, one line per event and a JSON summary. One event on the GB10 (container `cu130-v1.9`,
+2026-12-08), 6 s for the event and 16 s in all:
 
 ```text
-oo_workflow: /…/out_oo/oo_workflow.xml
-event 0: 8 final partons, 135184 surface cells, 7819 bulk hadrons, 87 jet hadrons, 2.2 s
-oo_workflow: 1 event(s) written, skipped none
-  /…/out_oo/oo_workflow_hadrons_jet_frag.h5
-  /…/out_oo/oo_workflow_hadrons_bulk_bg.h5
+prod_single: 1 jet event(s), 1 hydro event(s) (reuse 1), seed 1, Au+Au 200 GeV, b in [0.0, 4.7] fm, PythiaGun pTHat 30.0-40.0 GeV, partons |y| < 1 (leading)
+  ...
+prod_single: event 1/1 done in 6.11 s (hydro 0), 2 showers, 156 final partons (63 holes), 195.0 particles/fragmentation, pTHat 30.3 GeV (window 0), 6836 bulk hadrons
+prod_single: {"out": "/…/out_auau/single_jet_seed0001_hadrons_jet_frag.h5", "seed": 1, ...}
 ```
 
-**The energy loss is Matter alone** (no LBT, no recoils, so no holes), the O+O default since 2026-12-02.
-Matter + LBT is experimental with iColored (LBT's colour tags and iColored's colour closure): set Matter's
-`recoil_on` to 1 and put back the `<Lbt>` block that `oo_workflow.xml` keeps as a comment in `<Eloss>`.
-
-The bulk-hadron count is summed over the event's 20 oversamples. In `out_oo/`:
+In `out_auau/`:
 
 | file | content |
 |---|---|
-| `oo_workflow.xml` | the job's XML as run, with `--events` and `--seed` applied |
-| `oo_workflow_hadrons_bulk_bg.h5` | the bulk: iSS on MUSIC's freeze-out surface, one sample per oversample, with the event record (pT̂, the Glauber numbers, seeds) per unit |
-| `oo_workflow_hadrons_jet_frag.h5` | the jet hadrons of iColoredHadronization, one sample per event, with the partons that started the showers (`initiators/`) |
+| `single_jet_seed0001.xml`, `.json` | the job's XML as run and the summary (settings, seeds, cross section of the p̂<sub>T</sub> window, timing) |
+| `single_jet_seed0001_hadrons_jet_frag.h5` | the jet's hadrons from Colorless, recoils included; the hadrons of the medium's holes with `pstat` −1, to be subtracted; the event record (p̂<sub>T</sub>, the Glauber numbers, seeds) per unit, the partons with the holes |
+| `single_jet_seed0001_hadrons_bulk_bg.h5` | the medium's hadrons: iSS on MUSIC's freeze-out surface, full acceptance; the medium does not respond to the jet here |
 
-A module that throws inside an event costs that event only: it is listed as skipped, and the
-run goes on.
+`first_event.py` then prints (same event):
+
+```text
+HadronArray(9131 hadrons in 1 samples) | HadronArray(267 hadrons in 1 samples)
+event 0: pT-hat 30.3 GeV, b 4.23 fm, N_part 284, N_coll 852
+medium: dN_ch/deta at |eta| < 0.5 = 566.0 (one sample)
+medium: <pT> of those = 0.578 GeV
+jet hadrons, sample 0: 3 anti-kT R=0.4 jets above 5 GeV, leading pT 20.5 GeV, 19.7 GeV after subtracting the holes' hadrons (76 in the event) at eta 1.10
+```
+
+The hadron counts are after the decays applied when reading (the files are stored at the base
+decay level: π⁰, η, Σ⁰, K⁰ undecayed); the driver's 6836 bulk hadrons are the stored ones.
+Another GPU gives slightly different numbers.
 
 ### A look at the hadrons
 
@@ -136,47 +145,28 @@ The files are in the [`jetscape.hadrons_h5`][jetscape.hadrons_h5] format of all 
 import awkward as ak
 import jetscape as js
 
-jet = js.HadronArray.from_h5("out_oo/oo_workflow_hadrons_jet_frag.h5")
-bulk = js.HadronArray.from_h5("out_oo/oo_workflow_hadrons_bulk_bg.h5")
-print(jet, "|", bulk)          # HadronArray(87 hadrons in 1 samples) | HadronArray(7819 hadrons in 20 samples)
+jet = js.HadronArray.from_h5("out_auau/single_jet_seed0001_hadrons_jet_frag.h5")
+bulk = js.HadronArray.from_h5("out_auau/single_jet_seed0001_hadrons_bulk_bg.h5")
+print(jet, "|", bulk)          # HadronArray(267 hadrons in 1 samples) | HadronArray(9131 hadrons in 1 samples)
 print(jet.info["units"]["pthat"])                 # the event record: pT-hat, Glauber numbers, seeds
+print((jet.pstat < 0).sum())                      # the holes' hadrons: count them with weight -1
 
-b = bulk.to_awkward(by_unit=True)                 # events x oversamples x hadrons
+b = bulk.to_awkward(by_unit=True)                 # events x samples x hadrons
 ch = b[js.select(b, "charged")]
-print(ak.mean(ak.num(ch[abs(ch.eta) < 0.5], axis=2)))   # dN_ch/deta at |eta| < 0.5, averaged over oversamples
+print(ak.mean(ak.num(ch[abs(ch.eta) < 0.5], axis=2)))   # dN_ch/deta at |eta| < 0.5
 ```
 
-The oversamples of one event share one fluid: average over them, they are not independent
-collisions. The notebook version of the run,
-[`pythonic/oo_workflow.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_workflow.ipynb),
-goes on from here: awkward views, PDG selections, spectra with errors, FastJet on every event
-and every oversample in one call. The interface is described in
-[The Pythonic interface](../python/pythonic.md); the O+O analysis in [O+O](../analysis/oo.md).
+Every observable of the jet's hadrons counts the holes' hadrons negative: spectra with weight −1,
+jets clustered from the positive hadrons with the holes' hadrons in the cone subtracted
+([Writing an analysis](../analysis/writing.md#jets-with-the-holes-subtracted)). The interface is
+described in [The Pythonic interface](../python/pythonic.md); readers for whole productions
+(several files, p̂<sub>T</sub> windows, errors) in [Hadrons](../analysis/hadrons.md).
 
 !!! tip "Make it yours"
-    `oo_workflow.py` is also a template: change the XML (`--xml my_job.xml`) and the per-event
-    block that decides what is stored. For a production with campaigns, seeds and restarts,
-    use the O+O production itself: [O+O with ISR](oo-isr.md).
-
-### The same XML without Python: `xscape-run`
-
-The user XML runs with X-SCAPE's own executable too, without the Python layer: then X-SCAPE's
-writers decide what is stored (here none are on, so set e.g.
-`<JetScapeWriterFinalStateHadronsAscii> on </JetScapeWriterFinalStateHadronsAscii>` in a copy).
-On a Mac:
-
-```bash
-xscape-run -w ~/xscape/runs/oo -u ~/xscape/examples/pythonic/oo_workflow.xml
-```
-
-`xscape-run` copies both XMLs into the run directory with their `../` paths made absolute
-(your file is not changed), links the tables, and checks the XML before it starts: tags the
-main XML lacks, inputs that aren't there, modules the wheel doesn't have. Each stops it with
-the reason (exit code 3). Plain `runJetscape` in a directory of yours stops and points to
-`xscape-run`: 3dMCGlauber and MUSIC read their tables from the working directory. Details:
-[Mac, One XML](../install/mac.md#one-xml-xscape-run). In a
-source build the script behind it is `X-SCAPE/examples/run_in_workdir.sh -d BUILD -w RUN_DIR
--u USER_XML`, with the tag and input checks (the module checks are the wheel's).
+    From one event to a sample: more events per medium with `--reuse`, several p̂<sub>T</sub>
+    windows with `--pthat-bins`, several fragmentations with `--n-frag`, campaigns through
+    `run_jobs.sh`, and the whole R<sub>AA</sub> validation as one launcher in js-analysis:
+    [Au+Au jets (one stage)](auau-one-stage.md#commands).
 
 ## 2. Two Au+Au jet events
 
@@ -268,8 +258,9 @@ with `./prod` mounted at `/data`: OUTDIR is then `/data/out`.
 
 ## Next steps
 
+- [Au+Au jets (one stage)](auau-one-stage.md): from the first event to a sample, and the
+  [R<sub>AA</sub> validation](../analysis/auau-rhic.md) at RHIC.
 - [Au+Au jets (two stages)](auau-jet.md): from these two events to a campaign.
-- [O+O with ISR](oo-isr.md): the O+O production behind `oo_workflow.py`.
 - [Notebooks](../analysis/notebooks.md): the analysis notebooks to run on these files.
 - [Writing an analysis](../analysis/writing.md): your own analysis on the readers' building
   blocks.

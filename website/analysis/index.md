@@ -4,7 +4,7 @@ A production leaves behind HDF5 files: the hydro evolution of every event, the f
 surfaces and partons that hadronization starts from, and the hadrons themselves, plus ROOT
 copies of the hadrons if you made them. This section shows how to read each kind, how to
 combine many production files into one data set with the right statistics, and how to go from
-there to spectra, jets, the jet-induced wake and the O+O observables. Start here if you have
+there to spectra, jets and the jet-induced wake. Start here if you have
 production files in hand, your own or downloaded, and want physics out of them.
 
 None of the analysis needs X-SCAPE, a GPU or the production container. Everything on these
@@ -107,7 +107,7 @@ analysis venv, it is the clone the venv was made from; for the container, cloned
 into the folder mounted at `/work` (`/work/js-analysis`); for the Mac wheel,
 `~/xscape/js-analysis`; for a source build, any clone plus `source env/use_tree.sh <X-SCAPE tree>`.
 `~/js-analysis` on these pages stands for it. js-analysis needs js-contrib v1.9 or later. The
-production notebooks (`jet_wake.ipynb`, `oo_isr_overview.ipynb`, `pythonic/`) and the
+production notebooks (`jet_wake.ipynb`, `pythonic/`) and the
 converters stay in js-contrib's examples: your `xscape-examples` copy, or
 `$(python -c 'from jetscape import paths; print(paths.examples_dir())')` in any setup.
 
@@ -125,7 +125,7 @@ for converting energy density to temperature.
 
 - **Your own run:** the job writes everything into its output directory, one set of files per
   job (`<stem>.h5`, `<stem>_particlize.h5`, ...); `hadronize.py` adds the hadron files next to
-  them. See [Au+Au jets](../run/auau-jet.md), [O+O with ISR](../run/oo-isr.md) and
+  them. See [Au+Au jets](../run/auau-jet.md), [Au+Au jets in one stage](../run/auau-one-stage.md) and
   [Z+jet and other systems](../run/zjet-other.md).
 - **Shared productions:** campaigns are published on the OSDF under `osdf:///fno4hic`, public
   to read. `js_osdf.py` downloads a whole campaign or only the kind of file an analysis needs
@@ -168,7 +168,6 @@ the fragments of the event's other hard scatterings (productions with `--extra-h
 | [Hadrons](hadrons.md) | [`HadronFileReader`][jetscape.hadrons_h5.HadronFileReader] for a campaign, single events, cross sections of pT̂ windows, the lower-level readers, bad runs, [`HadronArray`][jetscape.hadron_array.HadronArray] |
 | [Jets with FastJet](jets.md) | the jet conventions, the classic and the awkward interface, areas and ρ subtraction, embedding, and the Z+jet, Z+hadron and dijet Δη analyses as worked examples |
 | [Hydro and hadrons together](hydro-hadrons.md) | the background/jet hydro pair, the wake in the fluid and in hadrons, matching hadron files to pair events, `jet_wake.ipynb`, and hadrons from the stored hydro history |
-| [O+O](oo.md) | the O+O event record, cross-section and Ncoll weights, multiplicity, centrality, flow from oversamples, jets |
 | [Au+Au R<sub>AA</sub> at RHIC](auau-rhic.md) | the one-stage validation of the jet chain with JETSCAPE's AA22 settings against STAR, PHENIX and JETSCAPE's published curve: the samples, the notebook and its figures |
 | [Bulk and flow](bulk.md) | Nch, [pT] and its fluctuation, vₙ{2} with an η gap, per N_coll class, and the paired difference to the background: what the extra hard scatterings and the wakes do to the bulk |
 | [ROOT and C++](root.md) | `run_h5toROOT.py`, uproot, RDataFrame, `HadronFileReader.h`, FastJet in C++, the ROOT Z+jet map steps |
