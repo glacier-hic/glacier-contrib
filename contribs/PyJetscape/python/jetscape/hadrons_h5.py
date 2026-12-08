@@ -187,6 +187,8 @@ PARTON_COLUMNS = ("shower", "pid", "pstat", "E", "px", "py", "pz",
 
 #: |pid| of the charged hadrons that survive iSS's decays (plus leptons from them)
 CHARGED = (211, 321, 2212, 3222, 3112, 3312, 3334, 11, 13)
+#: the same |pid|, sorted, as an array (for numpy.isin(numpy.abs(pid), CHARGED_ABS))
+CHARGED_ABS = np.asarray(sorted({abs(int(x)) for x in CHARGED}))
 
 #: PythiaGun's trigger Z (run_prod_jet.py): the per-event Z record in the jet files'
 #: ``units/`` and the particlize file's ``events/``: the Z (the lepton pair) and its two
@@ -599,6 +601,93 @@ def pseudorapidity(p):
     pz = p[:, 3]
     pabs = np.sqrt(p[:, 1] ** 2 + p[:, 2] ** 2 + pz ** 2)
     return 0.5 * np.log(np.clip(pabs + pz, 1e-300, None) / np.clip(pabs - pz, 1e-300, None))
+
+
+# ── units at a decay level, for analyses that read the hadron arrays directly ────────────────
+def decay_level_for(f, decay_to=AUTO):
+    """The level :func:`read_units` applies to the open hadron file ``f`` (h5py.File) -> None
+    (as stored) or a level, as :func:`check_decay_to` decides (``"auto"`` on a file not stored
+    at the base level, and None, answer without reading the attributes)."""
+    if decay_to is None or (decay_to == AUTO and str(f.attrs.get("decay_level", "")) != "base"):
+        return None
+    return check_decay_to(f.filename, dict(f.attrs), decay_to)
+
+
+def read_units(f, n, decay_to=AUTO):
+    """The hadrons of the first ``n`` units (events) of an open hadron file ``f``, at a decay
+    level (``decay_to`` as :class:`HadronFileReader`'s) -> dict: ``p`` (float64, E px py pz),
+    ``pid``, ``pstat``, ``sample_offsets`` (n_samples + 1, from 0), ``unit_offsets`` (n + 1,
+    from 0), ``counts`` (hadrons per unit) and ``level`` (None: as stored).  Decayed with
+    :func:`decay_samples`, the seeds and positions of every reader and of the HepMC3 converter,
+    so the same hadrons."""
+    g = f["hadrons"]
+    so = g["sample_offsets"][:]
+    uo = np.asarray(g["unit_offsets"][: n + 1], dtype=np.int64)
+    ns = int(uo[-1])
+    stop = int(so[ns])
+    so = np.asarray(so[: ns + 1], dtype=np.int64)
+    pid = g["pid"][:stop]
+    pst = g["pstat"][:stop] if "pstat" in g else np.zeros(stop, np.int32)
+    p = g["p"][:stop]
+    level = decay_level_for(f, decay_to)
+    if level is not None:
+        x = g["x"][:stop] if "x" in g else _no_positions(stop)   # the decays need them
+        units = {k: f["units"][k][:n] for k in f["units"]} if "units" in f else {}
+        r = decay_samples({"pid": pid, "pstat": pst, "p": p, "x": x}, so, uo, units,
+                          str(f.attrs.get("tag", "")), level)
+        pid, pst, p, so = r["pid"], r["pstat"], r["p"], r["sample_offsets"]
+    return {"p": np.asarray(p, dtype=np.float64), "pid": pid, "pstat": pst, "sample_offsets": so,
+            "unit_offsets": uo, "counts": np.diff(so[uo]), "level": level}
+
+
+def unit_momenta(f, n, charged=True, with_pid=False, decay_to=AUTO):
+    """Momenta (E, px, py, pz) and particles per unit of the first ``n`` units, at the decay
+    level of :func:`read_units` -> (p, counts) or (p, counts, pid).  ``charged``: the charged
+    particles only (a file written with --charged holds nothing else; one with all hadrons is
+    filtered by species), so that counts mean the same for both kinds of file."""
+    r = read_units(f, n, decay_to)
+    p, pid, counts = r["p"], r["pid"], r["counts"]
+    if charged and not bool(f.attrs.get("charged_only", False)):
+        keep = np.isin(np.abs(pid), CHARGED_ABS)
+        ev = np.repeat(np.arange(n), counts)
+        p, pid, counts = p[keep], pid[keep], np.bincount(ev[keep], minlength=n)
+    return (p, counts, pid) if with_pid else (p, counts)
+
+
+def samples_of(so, uo, n):
+    """The oversamples (fragmentations, --n-frag) of the first ``n`` units, from the files'
+    ``sample_offsets`` ``so`` and ``unit_offsets`` ``uo`` -> samples per unit, number of
+    samples, the unit of each sample, particles per sample, and per particle its sample and
+    whether that is its unit's first."""
+    nsu = np.diff(uo[: n + 1]).astype(int)
+    ns = int(uo[n])
+    unit_of = np.repeat(np.arange(n), nsu)
+    cs = np.diff(so[: ns + 1]).astype(int)
+    samp = np.repeat(np.arange(ns), cs)
+    return nsu, ns, unit_of, cs, samp, samp == np.asarray(uo)[unit_of[samp]]
+
+
+def rows_to_samples(unit, nsu, uo):
+    """Rows tagged with a unit index, copied to every sample of that unit -> (row index,
+    sample index)."""
+    unit = np.asarray(unit, int)
+    reps = nsu[unit]
+    idx = np.repeat(np.arange(len(unit)), reps)
+    k_in = np.arange(len(idx)) - np.repeat(np.cumsum(reps) - reps, reps)
+    return idx, np.asarray(uo)[unit[idx]] + k_in
+
+
+def mean_over_samples(v, unit_of, cs, n):
+    """Per-sample observable rows ``v`` averaged into their unit's row (``unit_of``,
+    ``cs``: :func:`samples_of`'s).  Samples without any hadron (Pythia could not hadronize
+    them with any seed) are left out of the average; a unit with no hadronized sample
+    contributes zero."""
+    good = cs > 0
+    ng = np.bincount(unit_of[good], minlength=n).astype(float)
+    w = np.where(good, 1.0 / np.maximum(ng[unit_of], 1.0), 0.0)
+    r = np.zeros((n,) + v.shape[1:])
+    np.add.at(r, unit_of, v * w.reshape((-1,) + (1,) * (v.ndim - 1)))
+    return r
 
 
 class _UnitBuffer:
