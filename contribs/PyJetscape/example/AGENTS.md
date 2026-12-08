@@ -19,7 +19,12 @@ Ask the user if it is not clear; the commands differ.
 | **production container** (Linux, NVIDIA GPU) | `docker` or `apptainer` on the host, an image `jhputschke/xscape-prod:cuNNN` or a `.sif` file; `import jetscape` fails on the host | inside the container only, see below |
 | **Mac wheel** (Apple Silicon) | `~/.venvs/xscape-VER`, commands `xscape-selftest`, `xscape-run` | `source ~/.venvs/xscape-VER/bin/activate`, then `python script.py` or `xscape-*` |
 | **source build** | this directory is inside `X-SCAPE/external_packages/js-contrib` | in the environment X-SCAPE was built in (often conda `js_fno`), build in `X-SCAPE/build_gpu` |
-| **analysis only** | no X-SCAPE; a venv with `pyjetscape[analysis]` | reads files; cannot run events or `hadronize.py` |
+| **analysis only** | no X-SCAPE; the analysis venv of a js-analysis clone (`~/.venvs/js_analysis`) | reads files; cannot run events or `hadronize.py` |
+
+The **analyses** of the production files are not here: they are in
+[js-analysis](https://github.com/jhputschke/js-analysis), a separate repository the user clones
+(section 6). This file is about running X-SCAPE; js-analysis has its own `AGENTS.md` for the
+analyses.
 
 **Container.** You run on the host, X-SCAPE runs in the image. Wrap every command. `WORK` is
 the host directory that is `/work` inside: if this copy was made with
@@ -63,6 +68,9 @@ python run_prod_jet.py --events 2 --seed 1 --write-particlize both --outdir OUT/
 python run_hadronize.py OUT/out -j 4 --oversample 500 --n-frag 50                      # CPU
 ```
 
+The first event's analysis, from the user's js-analysis clone (section 6):
+`python analysis/tutorials/first_event.py OUT` prints its record, dN_ch/deta and the jets.
+
 On the Mac wheel, `xscape-selftest` checks the installation itself.
 
 ## 3. What is here
@@ -87,10 +95,20 @@ before you change a command line.
   `--dry-run` checks the XML and the grid and prints the plan without running.
 - **A campaign** is `./run_jobs.sh [-j P] NJOBS EVENTS_PER_JOB FIRST_SEED [OUTDIR] [driver options]`.
   `FIRST_SEED 0` gives every job a new seed that is never repeated (the usual choice).
-  OUTDIR is the argument after FIRST_SEED, not `--outdir`. One campaign per OUTDIR. Put OUTDIR
-  one level inside a writable directory (`/work/out`, not `/work`): the seed registry
-  `seeds_used.tsv` is written to its parent. Finished jobs are skipped when the same command
-  runs again.
+  OUTDIR is the argument after FIRST_SEED, not `--outdir`. One campaign per OUTDIR, never the
+  test's. Put OUTDIR one level inside a writable directory (`/work/out`, not `/work`): the seed
+  registry `seeds_used.tsv` is written to its parent. Finished jobs are skipped when the same
+  command runs again. `--dry-run` prints every job's command and runs nothing: show it to the
+  user before a campaign. `run_jobs.sh` is a thin wrapper of the package's runner
+  `jetscape.jobs` (also the command `xscape-run-jobs`), which runs the driver in `$PROD_SCRIPT`.
+- **Which files a campaign needs** depends on the analysis: the hadron-level analyses (the wake
+  in hadrons, R<sub>AA</sub>, jets) need `--write-particlize both` and then stage 2, or
+  `--hadrons-only` (hadrons made in the job); without either, a jet job writes only the hydro
+  pair file.
+- **The one-stage driver** `run_prod_jet_single.py` has no `run_jobs.sh` of its own: its
+  campaigns run as `PROD_SCRIPT=$PWD/run_prod_jet_single.py TAG_PREFIX=single_jet_seed
+  ../prod_AuAu_0_10/run_jobs.sh ...` from `prod_AuAu_0_10_jet` (that folder's own `run_jobs.sh`
+  always runs `run_prod_jet.py`).
 - **The physics is in the user XML** the driver names (`--help`, the folder's README). Copy it
   and pass the copy; do not edit `jetscape_main.xml` or files of the installed tree.
 - **Centrality comes from the impact parameter.** Inside X-SCAPE, 3dMCGlauber ignores
@@ -100,7 +118,9 @@ before you change a command line.
   hadron files on CPUs and can be repeated with other settings.
 - **Planning and watching:** `prodwizard.py` writes the launch commands for a machine,
   `jobmon.py OUTDIR` shows jobs, events per hour and failures, `check_deposition.py OUTDIR`
-  flags jobs that lost almost no jet energy. A failed job's reason is in `OUTDIR/<stem>.log`.
+  flags jobs that lost almost no jet energy (js-contrib's `utils/`; on the Mac wheel
+  `xscape-prodwizard`, `xscape-jobmon`, `xscape-check-deposition`). A failed job's reason is in
+  `OUTDIR/<stem>.log`.
 
 ## 5. The files and how to read them
 
@@ -138,9 +158,33 @@ with HadronFileReader("/path/to/campaign") as r:            # a directory, a fil
   files with plain `h5py` gets the stored, undecayed hadrons: use a reader, or decay with
   `jetscape.hadrons_h5.decay_sample`. Tools that write or re-make files read with
   `decay_to=None`. Productions choose with `--decay-level base|legacy`.
+- **HepMC3 for Rivet:** `prod_AuAu_0_10_jet/hadrons_to_hepmc3.py OUTDIR --out FILE.hepmc.gz`.
+  For a two-stage campaign (hadrons from `hadronize.py` / `run_hadronize.py`) add
+  `--beams Au,Au,200` (the campaign's collision): those hadron files don't name the system,
+  and without beams Rivet stops with `Could not identify beam particles`. Other productions
+  name it. `python -m jetscape.hepmc3_check FILE` shows the beams as status 4.
 - The analyses need no X-SCAPE and no GPU; `hadronize.py` needs X-SCAPE, but no GPU.
 
-## 6. Rules
+## 6. Analysing: js-analysis
+
+The physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, the ROOT
+readers, the Rivet analyses) and their notebooks are in
+[js-analysis](https://github.com/jhputschke/js-analysis). The user clones it; it runs in the
+same environment as this directory:
+
+| installation | where the clone usually is | how its scripts run |
+|---|---|---|
+| production container | `$WORK/js-analysis` on the host, `/work/js-analysis` inside | `docker run --rm --user "$(id -u):$(id -g)" -v "$WORK:/work" -w /work/js-analysis IMAGE python ...` (no `--gpus` for analyses) |
+| Mac wheel | `~/xscape/js-analysis`, next to this copy | in the activated wheel environment |
+| source build | anywhere, e.g. `~/js-analysis` | in the build's environment, after `source <clone>/env/use_tree.sh <X-SCAPE tree>` |
+
+If there is no clone, ask before cloning it:
+`git clone https://github.com/jhputschke/js-analysis.git` into the place above. For analysis
+work, read its `AGENTS.md` (at the clone's top) before anything else. It needs js-contrib v1.9
+or later; an older installation fails there with `AttributeError: ... parse_decay_to` or a
+message from `analysis/common`.
+
+## 7. Rules
 
 1. **Test small first.** One or two events with a fixed `--seed` and a new output directory
    before any campaign. Do not start a campaign, a long job or a large download without the
@@ -166,13 +210,15 @@ with HadronFileReader("/path/to/campaign") as r:            # a directory, a fil
    show success or failure (`... done in ... s` per event; `No CUDA device found` means the
    run was on the CPU).
 
-## 7. Where to look things up
+## 8. Where to look things up
 
 | topic | page |
 |---|---|
 | install: container, Mac wheel, analysis venv, source build | <https://jhputschke.github.io/js-contrib/install/> |
 | first event, the productions, clusters, the OSDF data | <https://jhputschke.github.io/js-contrib/run/> |
 | file layouts, hadrons, jets, the wake, ROOT | <https://jhputschke.github.io/js-contrib/analysis/> |
+| an analysis of your own on the readers' building blocks | <https://jhputschke.github.io/js-contrib/analysis/writing/> |
+| HepMC3 and Rivet | <https://jhputschke.github.io/js-contrib/rivet/> |
 | the Pythonic interface, modules in Python | <https://jhputschke.github.io/js-contrib/python/> |
 | tools (`prodwizard`, `jobmon`, `h5_inspect`, `h5_compare`, `js_osdf`) | <https://jhputschke.github.io/js-contrib/reference/tools/> |
 | the whole site in one file | <https://jhputschke.github.io/js-contrib/llms-full.txt> |
