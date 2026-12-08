@@ -23,10 +23,14 @@ _PY = os.path.join(_HERE, "..", "python")
 if _PY not in sys.path:
     sys.path.insert(0, _PY)
 
-# PyJetscape, if this is a js-contrib checkout
-_PYJS = os.path.join(_HERE, "..", "..", "PyJetscape", "python")
-if os.path.isdir(_PYJS) and _PYJS not in sys.path:
-    sys.path.insert(0, _PYJS)
+# GLACIER's PyGlacier when js-contrib sits in a glacier tree (glacier/external/xscape/
+# external_packages/js-contrib; the package in glacier/python/python), else js-contrib's own
+# PyJetscape (up to v1.9)
+for _PYJS in (os.path.join(_HERE, "..", "..", "..", "..", "..", "..", "..", "python", "python"),
+              os.path.join(_HERE, "..", "..", "PyJetscape", "python")):
+    if os.path.isdir(_PYJS) and _PYJS not in sys.path:
+        sys.path.insert(0, _PYJS)
+        break
 
 
 def _have_xscape():

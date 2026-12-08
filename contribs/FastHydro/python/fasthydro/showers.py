@@ -15,11 +15,17 @@ import sys as _sys
 
 
 def _load():
-    if "jetscape.showers" in _sys.modules:           # one module object per process
-        return _sys.modules["jetscape.showers"]
+    for name in ("pyglacier.showers", "jetscape.showers"):   # one module object per process
+        if name in _sys.modules:
+            return _sys.modules[name]
     # contribs/FastHydro/python/fasthydro/showers.py -> contribs/PyJetscape/python/jetscape/
-    src = (_pl.Path(__file__).resolve().parents[3]
-           / "PyJetscape" / "python" / "jetscape" / "showers.py")
+    # (js-contrib up to v1.9), or GLACIER's glacier/python/python/pyglacier/ (js-contrib in
+    # glacier/external/xscape/external_packages/js-contrib)
+    # (GLACIER's first: in a glacier tree js-contrib's own copy is not the one in use)
+    contribs = _pl.Path(__file__).resolve().parents[3]
+    src = contribs.parents[4] / "python" / "python" / "pyglacier" / "showers.py"
+    if not src.is_file():
+        src = contribs / "PyJetscape" / "python" / "jetscape" / "showers.py"
     if not src.is_file():
         import jetscape.showers as mod
         return mod

@@ -8,9 +8,13 @@ import sys
 
 _here = os.path.dirname(os.path.abspath(__file__))
 _contribs = os.path.dirname(os.path.dirname(_here))          # .../contribs
+# GLACIER: js-contrib in glacier/external/xscape/external_packages/js-contrib, PyGlacier (the
+# jetscape package) in glacier/python/python
+_glacier = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(_contribs)))))
 
 for _p in (os.path.join(_contribs, "FastHydro", "python"),
-           os.path.join(_contribs, "PyJetscape", "python")):
+           os.path.join(_contribs, "PyJetscape", "python"),          # js-contrib up to v1.9
+           os.path.join(_glacier, "python", "python")):              # inserted last: wins
     if os.path.isdir(_p) and _p not in sys.path:
         sys.path.insert(0, _p)
 
