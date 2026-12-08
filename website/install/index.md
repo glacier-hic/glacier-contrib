@@ -100,7 +100,7 @@ quick starts make both:
 What links them is the `jetscape` package, which is part of the environment, not of either
 folder: the examples run events with it, js-analysis reads their files with it. In the quick
 start, `examples/pythonic/oo_workflow.py` writes the event to `out_oo/`, and
-`js-analysis/analysis/tutorials/first_event.py` reads it from there.
+js-analysis's `analysis/tutorials/first_event.py` reads it from there.
 
 - **Why a copy of the examples:** many of them write next to themselves (a production's
   `out/`, the seed registry, the notebooks' outputs), and you edit them (the XMLs, the scripts).
