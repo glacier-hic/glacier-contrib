@@ -437,7 +437,7 @@ same options; `--help` shows them under the command's name.
 
 ## What runs with the wheel
 
-The wheel is built without ROOT, HepMC, SMASH, FreestreamMilne, CLVisc, IPGlasma and the FNO
+The wheel is built without ROOT, HepMC, SMASH, CLVisc, IPGlasma and the FNO
 hydro (PyTorch); its Pythia has no LHAPDF6, and Martini's data and X-SCAPE's test hydro files
 are not installed. `xscape-run` names what an XML needs of these and stops. For them use the
 [production container](container.md) or a [source build](source.md).
@@ -446,7 +446,7 @@ are not installed. `xscape-run` names what an XML needs of these and stops. For 
 |---|---|---|
 | **productions** | `prod_AuAu_0_10/run_prod.py`, `prod_AuAu_0_10_jet/run_prod_jet.py` (also `--extra-hard`, `--hard none`, the 5.36 TeV O+O and Ne+Ne XMLs), `run_prod_vacuum.py`, `hadronize.py`, `run_hadronize.py`, `prod_OO_isr/run_prod_oo_isr.py`, `run_jobs.sh` | `run_h5toROOT.py` with ROOT (PyROOT) |
 | **examples** | `pythonic/` (scripts and both notebooks), `python_modules/`, `per_event_loop.py`, `python_bulk_h5_writer.py`, `inspect_bulk_info.py`, `python_bulk_root_writer.py` (uproot); the analyses of [js-analysis](analysis-env.md#the-mac-wheel), cloned next to the examples | `python_fno_test.py` (PyTorch), `python_fast_bulk_root_writer.py`, `validate_h5_vs_root.py`, `prod_AuAu_0_10_jet/music_cpu_gpu_hydro.py` (a CPU MUSIC), `prod_OO_isr/hadro_compare/run_hadro_compare.sh` (two builds); of js-analysis: `analysis_root/` (ROOT), the movie step of `analysis/zjet/test/make_data.sh` (Visualization) |
-| **X-SCAPE's test XMLs** (installed `config/`) | `jetscape_user.xml`, `_MUSIC`, `_DIS`, `_photoproduction`, `_twostagehydro`, `_brick_hybrid_hadronization`, `_OO_ISR_MatterLBT_iColored` | the rest: the HepMC writer (`_rMatterLbt`, `_root_test`; `-f` runs them without it), ROOT writers (`BulkFastTest/`, `_dAu3d`), SMASH, FreestreamMilne (`_AA_dukeTune*`, `_FSFileTest`, `_sims`), CLVisc, IPGlasma, test hydro files (`_HydroFile`, `_PbPb_hard_nPDF`), LHAPDF6 (`_nPDF_test`), automatic module setup off (`FVvsMUSIC/`, `_iMATTERMCGlauber*`, `_MUSICMainClockTest`, `_SMASH*`, `_test`); `_MCGlauberMUSIC` and `3D/` use a tag no main XML has (`<nEvents_MCGla>`) |
+| **X-SCAPE's test XMLs** (installed `config/`) | `jetscape_user.xml`, `_MUSIC`, `_DIS`, `_photoproduction`, `_twostagehydro`, `_brick_hybrid_hadronization`, `_OO_ISR_MatterLBT_iColored`, `_FSFileTest` (TRENTo + free streaming + MUSIC) | the rest: the HepMC writer (`_rMatterLbt`, `_root_test`; `-f` runs them without it), ROOT writers (`BulkFastTest/`, `_dAu3d`), SMASH (`_AA_dukeTune`, `_sims` too), CLVisc, IPGlasma, test hydro files (`_HydroFile`, `_PbPb_hard_nPDF`; `_AA_dukeTune_InitialFromFile` reads `/data`), LHAPDF6 (`_nPDF_test`), automatic module setup off (`FVvsMUSIC/`, `_iMATTERMCGlauber*`, `_MUSICMainClockTest`, `_SMASH*`, `_test`); `_MCGlauberMUSIC` and `3D/` use a tag no main XML has (`<nEvents_MCGla>`) |
 
 ## Updating and removing
 
@@ -503,7 +503,7 @@ rm ~/.local/bin/uv ~/.local/bin/uvx      # uv itself
 | `sh: ./Metropolis.e: No such file or directory` (3dMCGlauber), from `runJetscape` | an environment before 0.2.0, run in a directory without `tables/`: use `xscape-run -w RUN_DIR -u USER_XML` |
 | `runJetscape: ... reads files relative to the current directory` | the same, caught: use `xscape-run` |
 | `User XML tag <extraHard> is unrecognized`, or `xscape-run: tags of ... that the main XML lacks` | the XML is newer than the environment (the extra hard scatterings need 0.2.0), or a tag is misspelled: install the current release |
-| `xscape-run: ... needs modules this xscape wheel does not have` | the XML uses ROOT, SMASH, FreestreamMilne, CLVisc, IPGlasma or HepMC: [What runs with the wheel](#what-runs-with-the-wheel) |
+| `xscape-run: ... needs modules this xscape wheel does not have` | the XML uses ROOT, SMASH, CLVisc, IPGlasma or HepMC: [What runs with the wheel](#what-runs-with-the-wheel) |
 | `xscape-run: ... turns automatic module setup off` | an XML of an X-SCAPE C++ test program: run it with its program in a source build |
 | [`JobDir`][jetscape.workdir.JobDir] / `enter_workdir` raise `XMLProblem` | the same checks from Python, before X-SCAPE starts: the message names the tags or inputs |
 | `ValueError: Protocol not known: osdf` | an environment before 0.2.0 has no pelicanfs: install the current release (or `uv pip install pelicanfs`) |
