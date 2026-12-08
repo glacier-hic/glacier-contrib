@@ -9,6 +9,14 @@ Community contributions for the [JETSCAPE](https://github.com/JETSCAPE/JETSCAPE)
 [X-SCAPE](https://github.com/JETSCAPE/X-SCAPE) and C-SCAPE (in development) heavy-ion simulation framework,
 analogous to [fastjet-contrib](https://fastjet.hepforge.org/contrib/) for FastJet.
 
+**This repository produces the files:** the GPU simulation, the productions and their
+campaigns, and the readers and converters (the `jetscape` package) for what they write. **The
+analyses of those files** are in their own repository,
+[js-analysis](https://github.com/jhputschke/js-analysis): the physics analyses (R_AA, the jet
+wake, Z+jet, bulk and flow, O+O, Pb+Pb), their notebooks, the ROOT readers and the Rivet
+analyses, as worked examples of how to use the output. Both run in every setup below; the quick
+starts end with an event analysed from a js-analysis clone.
+
 ## Getting started: pick your setup
 
 Four ways in. The first two run everything ready-made: productions, your own scripts,

@@ -15,6 +15,14 @@ response, Cooper–Frye particlization and hadronization) and makes it fast enou
 enough and portable enough to produce large event samples. Those samples are used for physics
 analyses and as training data for machine-learned surrogates.
 
+js-contrib is the side that **produces the files**: the simulation, the productions and their
+campaigns, and the readers and converters for what they write. The **analyses of those files**
+live in their own repository, [js-analysis](https://github.com/jhputschke/js-analysis): the
+physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb), their
+notebooks, the ROOT readers and the Rivet analyses, as worked examples of how to use the output.
+Both work in every setup; see [the two folders](install/index.md#two-folders-of-yours-the-examples-and-the-analyses)
+and [Writing an analysis](analysis/writing.md).
+
 ![A Pb+Pb Z+jet event at t = 3 fm/c: the medium without the jet's deposit, with it, and the wake](assets/img/zjet_wake_event1_t3.jpg)
 
 *A Pb+Pb Z+jet event at 5.02 TeV, 3 fm/c after the collision: the medium without the jet's
