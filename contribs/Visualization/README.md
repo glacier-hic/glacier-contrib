@@ -47,7 +47,7 @@ another env: `pip install pyvista imageio imageio-ffmpeg`.
 
 For `wake_pyvista.py` and `hydro_jet_particles_pyvista.py` on stored files, no X-SCAPE
 build is needed: the venv of
-[`utils/analysis_env`](../../utils/analysis_env/README.md)
+[`utils/analysis_env`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)
 has everything, including MUSIC's EoS tables (EOS 9 and 91). Its visualization stack
 (`requirements_viz.txt`) is installed by default; `--no-viz` leaves it out. Live runs need
 the build.

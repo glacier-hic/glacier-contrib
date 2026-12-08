@@ -270,7 +270,7 @@ the JETSCAPE build dependencies.
 ## Analysis-only install (no X-SCAPE)
 
 To analyse and visualize the files of a `prod_AuAu_0_10_jet` production without running
-X-SCAPE, use [`utils/analysis_env/`](../utils/analysis_env/README.md) instead. It makes a
+X-SCAPE, use [`utils/analysis_env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md) instead. It makes a
 plain Python venv (≥ 3.10) with no conda, ROOT, compiler or `pyjetscape_core`. It covers the
 pair, particlize and hadron HDF5 files, `run_h5toROOT.py` (uproot), the analysis notebooks,
 and `wake_pyvista.py` / `hydro_jet_particles_pyvista.py` on the stored files. It also
@@ -285,10 +285,10 @@ python utils/analysis_env/check_env.py /path/to/out  # opens every file of a pro
 FastHydro is optional (`--with-fasthydro`). For PyROOT and the ROOT macros, make the venv
 from a conda env with ROOT and add `--system-site-packages`, or use the conda env in
 `utils/analysis_env/environment.yml`. See
-[With ROOT](../utils/analysis_env/README.md#with-root). For files in Google Cloud Storage or
+[With ROOT](https://github.com/jhputschke/js-analysis/blob/main/env/README.md#with-root). For files in Google Cloud Storage or
 a Pelican federation (OSDF), pelicanfs is installed by default (`--no-pelican` skips it)
 and `--with-gcs` adds the GCS interfaces; see
-[Remote files](../utils/analysis_env/README.md#remote-files-google-cloud-storage-and-pelicanosdf).
+[Remote files](https://github.com/jhputschke/js-analysis/blob/main/env/README.md#remote-files-google-cloud-storage-and-pelicanosdf).
 
 ---
 
@@ -329,7 +329,7 @@ cmake --build <build-dir> --target pyjetscape_core   # e.g. build_gpu
 ```
 
 Its Python packages are part of `js_fno` (all four install scripts). For another env, e.g.
-the analysis venv ([`utils/analysis_env`](../utils/analysis_env/README.md),
+the analysis venv ([`utils/analysis_env`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md),
 `requirements_viz.txt`) or a dedicated one:
 
 | Package | Use |

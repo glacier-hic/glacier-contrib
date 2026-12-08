@@ -71,7 +71,7 @@ HADRON_LIST = {"9": "UrQMD", "91": "SMASH"}
 #: How far the stored hadrons are decayed (hadronize.py / run_prod_jet.py --decay-level,
 #: default "base" since 2026-12): "legacy" as before (Colorless decays everything with c*tau0 < 10 mm: pi0, eta, Sigma0
 #: decayed, K0 -> K0S/K0L; files without a decay_level attribute), "base" the decay-history
-#: plan's storage level (docs: utils/analysis_env/README.md, jetscape.decays): strong
+#: plan's storage level (docs: js-analysis env/README.md, jetscape.decays): strong
 #: resonances decayed, pi0, eta, Sigma0, K0 and the weak decays kept, as iSS with the SMASH
 #: list (EOS 91) stores the bulk; decayed further when read (jetscape.decays)
 DECAY_LEVELS = ("legacy", "base")

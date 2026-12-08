@@ -116,6 +116,6 @@ It replaces PyPI `neuraloperator` with FNO4d's 4D fork (needed for `H1Loss(d=4)`
 
 ## Related
 
-- [`utils/analysis_env/`](../analysis_env/README.md): a plain venv to analyse production
+- [`utils/analysis_env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md): a plain venv to analyse production
   files without X-SCAPE, conda or ROOT.
 - [Troubleshooting](../../contribs/README.md#troubleshooting) in `contribs/README.md`.

@@ -22,7 +22,7 @@ wake on the same medium see [Wake approx. in 2+1D](wake-2d.md) (an exploration t
 physics results).
 It has no longitudinal structure: the medium is the same at every η<sub>s</sub>, and iSS samples one
 unit of η<sub>s</sub> around mid-rapidity (the bulk hadrons are a slice, see
-[`bulk_2d_vs_3d`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/AuAu-RHIC/bulk_2d_vs_3d)
+[`bulk_2d_vs_3d`](https://github.com/jhputschke/js-analysis/tree/main/analysis/AuAu-RHIC/bulk_2d_vs_3d)
 for dN/dη from it).
 
 ## The chain
@@ -98,7 +98,7 @@ python run_prod_jet_single.py --user-xml ../config/AuAu_SIMS_2d_AA22.xml --fs-gp
   \|η\| < 1.) `--bulk-2d-ymax 0` gives the earlier files: the yield of one unit of
   η<sub>s</sub>, emitted at η<sub>s</sub> = 0, whose dN/dη at η = 0 is Σ p<sub>T</sub>/m<sub>T</sub> over a
   sample's hadrons (as in
-  [`bulk_2d_vs_3d`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/AuAu-RHIC/bulk_2d_vs_3d)).
+  [`bulk_2d_vs_3d`](https://github.com/jhputschke/js-analysis/tree/main/analysis/AuAu-RHIC/bulk_2d_vs_3d)).
 
 #### Which rapidities iSS samples
 

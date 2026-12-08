@@ -691,7 +691,7 @@ reads the same logs and `.json` files and shows jobs done / running / failed, ev
 the ETA, disk per event, the failed jobs with their last log lines, the deposition check, edge
 hits, skipped events and the most frequent warnings. Standard library only; `--watch` uses
 `rich` if installed, `--tui` needs `textual` (both in the analysis venv,
-[`utils/analysis_env`](../utils/analysis_env/README.md)). For a workshop the TUI also runs in a
+[`utils/analysis_env`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)). For a workshop the TUI also runs in a
 browser: `textual serve "utils/jobmon.py /data/c1 --tui"` (package `textual-dev`).
 
 ```bash
@@ -1023,7 +1023,7 @@ container, or in the venv.
 
 The analysis doesn't need X-SCAPE, the container, a GPU, conda or ROOT: a Python ≥ 3.10 venv
 with this checkout reads every file
-([`utils/analysis_env/README.md`](../utils/analysis_env/README.md)):
+([`utils/analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)):
 
 ```bash
 git clone https://github.com/jhputschke/js-contrib.git && cd js-contrib
@@ -1050,7 +1050,7 @@ with HadronFileReader("/path/to/AuAu_a") as r:            # every particlize fil
 `r.jet_minus_background(...)` gives the wake (jet leg − background) with its error; more in
 [`prod_AuAu_0_10_jet/README.md`](../contribs/PyJetscape/example/prod_AuAu_0_10_jet/README.md), *C. Analysing a campaign: `HadronFileReader`*. Ready-made analyses:
 [`jet_wake.ipynb`](../contribs/PyJetscape/example/prod_AuAu_0_10_jet/jet_wake.ipynb) (a pair file and its hadrons), and
-[`analysis/`](../contribs/PyJetscape/example/analysis/README.md) (`wake_hadrons.py`, `jet_edep_balance_check.py`,
+[`analysis/`](https://github.com/jhputschke/js-analysis/blob/main/analysis/README.md) (`wake_hadrons.py`, `jet_edep_balance_check.py`,
 `hadron_distributions.ipynb`, FastJet notebooks). The hydro pair's layout: [`prod_AuAu_0_10_jet/README.md`](../contribs/PyJetscape/example/prod_AuAu_0_10_jet/README.md),
 *What is written* and *Reading it*.
 
@@ -1082,7 +1082,7 @@ oversample entry like an event: the hadrons of `bulk_jet` (the event with the je
 `bulk_bg` (its background) and of `jet_frag` (the jet's own hadrons). Reading in C++ or
 with uproot (`uproot.open(f)["bulk_jet"].arrays()`) and the format choices are in
 [`root_export/README.md`](../contribs/PyJetscape/example/prod_AuAu_0_10_jet/root_export/README.md).
-In C++, [`analysis_root/HadronFileReader.h`](../contribs/PyJetscape/example/analysis_root/README.md)
+In C++, [`analysis_root/HadronFileReader.h`](https://github.com/jhputschke/js-analysis/blob/main/analysis_root/README.md)
 returns an event's oversample as vectors of hadrons (`r.bkg(e, k)`, `r.bkg_dep(e, k)`,
 `r.bkg_dep_frag(e, k)`), and `hadron_distributions.C` there histograms every source and the
 wake.

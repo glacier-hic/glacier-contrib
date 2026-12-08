@@ -291,7 +291,7 @@ the readers for whole campaigns, ROOT files with uproot, the analysis notebooks:
 
 Remote files: pelicanfs reads `osdf://` paths in place (public namespaces need no token; a
 protected one: `-e BEARER_TOKEN_FILE=/work/token`); the `-gcs` images read `gs://`.
-Without a container, the same packages come as a venv: [`analysis_env/`](analysis_env/README.md).
+Without a container, the same packages come as a venv: [`analysis_env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
 
 ---
 

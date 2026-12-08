@@ -10,7 +10,7 @@ the top each show one feature of the bindings.
   PyJetscape (`pyjetscape_core`), usually in the `js_fno` conda env, or the production
   container.
 - **Python venv:** the analyses only read files, in the venv of
-  [`utils/analysis_env`](../../../utils/analysis_env/README.md). No X-SCAPE build is needed.
+  [`utils/analysis_env`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md). No X-SCAPE build is needed.
 - **ROOT:** `analysis_root` needs ROOT itself.
 - **macOS xscape wheel** ([`utils/README_Mac_Usage.md`](../../../utils/README_Mac_Usage.md)):
   X-SCAPE precompiled, without ROOT, PyTorch, SMASH and a few other modules. The examples run
@@ -52,8 +52,8 @@ ROOT export, the notebooks) is [`docs/README_analysis.md`](../../../docs/README_
 
 | folder | what | needs | Mac wheel |
 |---|---|---|---|
-| [`analysis/`](analysis/README.md) | Python analyses of a jet production: the jet energy balance and the fix for the LBT/liquefier double counting; wake observables at parton/hydro and at hadron level (`wake_observables.py`, `wake_hadrons.py` + notebooks); hadron η, φ, pT distributions; jets with FastJet. The Z+jet campaigns, step by step: [`ANA_Zhadron.md`](analysis/zjet/ANA_Zhadron.md) (Z–hadron wake, CMS 2507.09307, event mixing) and [`ANA_Zjet.md`](analysis/zjet/ANA_Zjet.md) (Z+jet, CMS 1702.01060), each in Python and in ROOT. [`bulk/`](analysis/bulk/README.md): Nch, [pT] and vₙ{2} of the extra hard scatterings and minimum-bias files (`bulk_obs.py`, notebooks) | the venv | runs (the ROOT halves of the Z analyses: no) |
-| [`analysis_root/`](analysis_root/README.md) | ROOT analyses of the files of `run_h5toROOT.py`: `HadronFileReader.h` (an event's background, background + deposition and whole jet event as `std::vector<Hadron>`), `read_hadrons.C`, `hadron_distributions.C` | ROOT ≥ 6.34 | no: ROOT |
+| [`analysis/`](https://github.com/jhputschke/js-analysis/blob/main/analysis/README.md) | Python analyses of a jet production: the jet energy balance and the fix for the LBT/liquefier double counting; wake observables at parton/hydro and at hadron level (`wake_observables.py`, `wake_hadrons.py` + notebooks); hadron η, φ, pT distributions; jets with FastJet. The Z+jet campaigns, step by step: [`ANA_Zhadron.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/ANA_Zhadron.md) (Z–hadron wake, CMS 2507.09307, event mixing) and [`ANA_Zjet.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/ANA_Zjet.md) (Z+jet, CMS 1702.01060), each in Python and in ROOT. [`bulk/`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/README.md): Nch, [pT] and vₙ{2} of the extra hard scatterings and minimum-bias files (`bulk_obs.py`, notebooks) | the venv | runs (the ROOT halves of the Z analyses: no) |
+| [`analysis_root/`](https://github.com/jhputschke/js-analysis/blob/main/analysis_root/README.md) | ROOT analyses of the files of `run_h5toROOT.py`: `HadronFileReader.h` (an event's background, background + deposition and whole jet event as `std::vector<Hadron>`), `read_hadrons.C`, `hadron_distributions.C` | ROOT ≥ 6.34 | no: ROOT |
 | [`hydro_hist_vs_surface/`](hydro_hist_vs_surface/README.md) | a study: hadrons from a freeze-out surface found in the saved hydro history (what an FNO prediction can be hadronized with), against iSS on MUSIC's own surface with viscous corrections | X-SCAPE build with iSS | not checked |
 
 **Multi-GPU output (`OUTBASE/gpu0/`, `OUTBASE/gpu1/`, …; `utils/launch_2gpu.sh`).** The readers
@@ -66,7 +66,7 @@ path (`gpu0/` first), the C++ reader a flat directory by file name. With the lau
 seeds (GPU0 the first block, GPU1 the next; zero-padded in the names) the orders agree; with
 `FIRST_SEED 0` (random seeds) they can differ, which changes no physics but the global event
 numbers, and with them the jackknife blocks and the strict-mixing draws of the Z analyses. More
-in [`analysis/README.md`](analysis/README.md) and [`analysis_root/README.md`](analysis_root/README.md).
+in [`analysis/README.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/README.md) and [`analysis_root/README.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis_root/README.md).
 
 ## Notebooks
 
@@ -85,15 +85,15 @@ says whether the notebook is committed with its outputs.
 | [`pythonic/oo_analysis.ipynb`](pythonic/oo_analysis.ipynb) | the O+O hadron files of a public test run streamed from the OSDF: the job, the event record, awkward views, spectra, jets with FastJet | `osdf:///fno4hic/test/OO_test`, or `OO_DIR` | pelicanfs (in the Mac wheel from 0.2.0), awkward, fastjet | yes |
 | [`pythonic/oo_workflow.ipynb`](pythonic/oo_workflow.ipynb) | 3 O+O events through the full chain (3dMCGlauber, ISR, MUSIC, Matter, iColored, iSS) with `js.per_event`; the hadron files written from `HadronArray`s and read back; awkward views, PDG selections; FastJet on every event and every oversample in one call, a jet embedded in the bulk | the user XML `pythonic/oo_workflow.xml`; runs X-SCAPE (`JETSCAPE_BUILD`, default `build_gpu`); writes `pythonic/out_oo/` (git-ignored) | X-SCAPE build with 3dMCGlauber, music4gpu, iSS, iColored closure; awkward, vector, fastjet, particle, hist, mplhep, pandas | yes (the modules' log removed) |
 | **Analyses** | | | | |
-| [`analysis/wake_observables.ipynb`](analysis/wake_observables.ipynb) | jet energy loss and the wake at parton and hydro level | `WAKE_OBS`: `wake_observables.h5` of `wake_observables.py` | pandas | yes |
-| [`analysis/wake_hadrons.ipynb`](analysis/wake_hadrons.ipynb) | the same at hadron level | `WAKE_HAD`: `wake_hadrons.h5` of `wake_hadrons.py` (+ `WAKE_OBS`) | pandas | yes |
-| [`analysis/zjet/zjet_wake.ipynb`](analysis/zjet/zjet_wake.ipynb) | the Z–hadron wake (paired truth) in Δφ and Δη, Pb+Pb − pp, one event's hydro wake and movie frame | `ZJET_HADRONS`, `ZJET_VACUUM`, `ZJET_PAIR`, `ZJET_MOVIE`; test data in `analysis/runs/zjet_test/` ([`zjet/test/README.md`](analysis/zjet/test/README.md)) | `jetscape`, `zjet_wake.py` | no |
-| [`analysis_root/read_hadrons.ipynb`](analysis_root/read_hadrons.ipynb) | `read_hadrons.C` one step per cell: the C++ reader by example, with the histograms drawn | a campaign converted by `run_h5toROOT.py` | the ROOT C++ kernel, `HadronFileReader.h` | yes |
+| [`analysis/wake_observables.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/wake_observables.ipynb) | jet energy loss and the wake at parton and hydro level | `WAKE_OBS`: `wake_observables.h5` of `wake_observables.py` | pandas | yes |
+| [`analysis/wake_hadrons.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/wake_hadrons.ipynb) | the same at hadron level | `WAKE_HAD`: `wake_hadrons.h5` of `wake_hadrons.py` (+ `WAKE_OBS`) | pandas | yes |
+| [`analysis/zjet/zjet_wake.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/zjet_wake.ipynb) | the Z–hadron wake (paired truth) in Δφ and Δη, Pb+Pb − pp, one event's hydro wake and movie frame | `ZJET_HADRONS`, `ZJET_VACUUM`, `ZJET_PAIR`, `ZJET_MOVIE`; test data in `analysis/runs/zjet_test/` ([`zjet/test/README.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/test/README.md)) | `jetscape`, `zjet_wake.py` | no |
+| [`analysis_root/read_hadrons.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis_root/read_hadrons.ipynb) | `read_hadrons.C` one step per cell: the C++ reader by example, with the histograms drawn | a campaign converted by `run_h5toROOT.py` | the ROOT C++ kernel, `HadronFileReader.h` | yes |
 | [`hydro_hist_vs_surface/hydro_hist_vs_surface.ipynb`](hydro_hist_vs_surface/hydro_hist_vs_surface.ipynb) | hadrons from a surface found in the saved hydro history (what an FNO prediction can give) against MUSIC's full surface | the study's outputs ([README](hydro_hist_vs_surface/README.md)) | numpy, matplotlib | yes |
 | **Tutorials** (reading the hadron files) | | | | |
-| [`analysis/tutorials/hadron_distributions.ipynb`](analysis/tutorials/hadron_distributions.ipynb) | η, φ, p_T of background, background + wake and jet hadrons; the correlated-sampling flags checked | `HADRON_DIR`: hadron files of `hadronize.py` or `--hadrons-only` | `jetscape` | yes |
-| [`analysis/tutorials/jet_fastjet.ipynb`](analysis/tutorials/jet_fastjet.ipynb) | FastJet's classic interface: jet spectrum, fragmentation function, jet areas, ρ subtraction | `HADRON_DIR` | `fastjet` | yes |
-| [`analysis/tutorials/jet_fastjet_awkward.ipynb`](analysis/tutorials/jet_fastjet_awkward.ipynb) | the same with the array interface (awkward), every event clustered in one call; §6 substructure | `HADRON_DIR` | `fastjet`, awkward, vector | yes |
+| [`analysis/tutorials/hadron_distributions.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/tutorials/hadron_distributions.ipynb) | η, φ, p_T of background, background + wake and jet hadrons; the correlated-sampling flags checked | `HADRON_DIR`: hadron files of `hadronize.py` or `--hadrons-only` | `jetscape` | yes |
+| [`analysis/tutorials/jet_fastjet.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/tutorials/jet_fastjet.ipynb) | FastJet's classic interface: jet spectrum, fragmentation function, jet areas, ρ subtraction | `HADRON_DIR` | `fastjet` | yes |
+| [`analysis/tutorials/jet_fastjet_awkward.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/tutorials/jet_fastjet_awkward.ipynb) | the same with the array interface (awkward), every event clustered in one call; §6 substructure | `HADRON_DIR` | `fastjet`, awkward, vector | yes |
 
 FastHydro's notebooks (`jet_wake`, `hadron_wake`, `bulk_vs_music`) are in
 [`../../FastHydro/notebooks/`](../../FastHydro/notebooks/).

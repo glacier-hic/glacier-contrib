@@ -148,7 +148,7 @@ TTree and RNTuple read the same way. `ROOT::EnableImplicitMT(n)` runs it on n th
 
 ### `HadronFileReader.h`
 
-[`analysis_root/HadronFileReader.h`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis_root/HadronFileReader.h)
+[`analysis_root/HadronFileReader.h`](https://github.com/jhputschke/js-analysis/blob/main/analysis_root/HadronFileReader.h)
 is the header-only C++ counterpart of the Python reader. It finds an event's entries in the three
 ntuples and returns their hadrons as `std::vector<Hadron>`:
 
@@ -220,7 +220,7 @@ root -l -b -q 'hadron_distributions.C+("/path/to/campaign", -1, false, true, 1.0
 files bin for bin: a 285-event campaign takes 21 s with 8 threads, against ~6 min in Python. Its
 errors are those of independent sampling; for the paired error of correlated files use the
 Python `jet_minus_background`. Full reference:
-[`analysis_root/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis_root/README.md).
+[`analysis_root/README.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis_root/README.md).
 
 ## 5. FastJet in C++
 
@@ -321,7 +321,7 @@ with `jets_main.cxx`, a `main` that calls it.
 
 ## 6. The Z+jet analyses in C++
 
-[`analysis_root/zjet/`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis_root/zjet)
+[`analysis_root/zjet/`](https://github.com/jhputschke/js-analysis/tree/main/analysis_root/zjet)
 holds the C++ map steps of the Z+jet analyses ([Jets with FastJet](jets.md#7-worked-examples-the-zjet-campaign-analyses)).
 Each has a Python twin and agrees with it value for value; the final stage is the same Python
 for both:
@@ -355,7 +355,7 @@ event's extras), `zhadron_pools` the extras' density (`R_extra`), `zqa` their hi
 `zjets` took 0.12 s per Pb+Pb oversample on the test set, at ~0.35 GB per process. `make FASTJET_PY=<the
 fastjet wheel's package directory>` builds against the pip `fastjet` wheel instead of a system
 FastJet, so both routes use the same FastJet. Options and details:
-[`analysis_root/zjet/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis_root/zjet/README.md).
+[`analysis_root/zjet/README.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis_root/zjet/README.md).
 
 ## 7. Troubleshooting
 

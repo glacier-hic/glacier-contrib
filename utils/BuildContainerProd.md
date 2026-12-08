@@ -765,7 +765,7 @@ Copy `OUTDIR` to Google Cloud Storage or a Pelican/OSDF namespace.
 - **From the host,** where `OUTDIR` is bind-mounted: with the command-line tools
   (`gcloud storage cp -r`, `pelican object put`) or the Python interfaces of the analysis
   environment
-  ([`analysis_env/README.md`](analysis_env/README.md#remote-files-google-cloud-storage-and-pelicanosdf)).
+  ([`analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md#remote-files-google-cloud-storage-and-pelicanosdf)).
 - **From inside the container,** where the host has no tools, e.g. an OSPool job. On the
   OSPool, HTCondor can also do the transfer itself, with `osdf://` URLs in the submit file.
 

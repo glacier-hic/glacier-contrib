@@ -77,4 +77,4 @@ decay history.
 | [Rivet analysis examples](rivet.md) | Rivet in a conda environment, the examples in `rivet_ana`, merging windows, centrality, the Au+Au R<sub>AA</sub> with hole subtraction, the π⁰ and photon checks, limits |
 
 The examples, with a README covering everything here, are in
-[`example/rivet_ana`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/rivet_ana).
+[`example/rivet_ana`](https://github.com/jhputschke/js-analysis/tree/main/rivet_ana).

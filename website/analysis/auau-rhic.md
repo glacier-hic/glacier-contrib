@@ -25,7 +25,7 @@
 settings and nothing tuned, give the measured R<sub>AA</sub> in central Au+Au collisions at 200 GeV on
 our 3D medium? This page shows the chain, how to run it, and its comparison with STAR, PHENIX and
 JETSCAPE's published calculation. Everything is in js-contrib's
-[`analysis/AuAu-RHIC`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/AuAu-RHIC)
+[`analysis/AuAu-RHIC`](https://github.com/jhputschke/js-analysis/tree/main/analysis/AuAu-RHIC)
 (README, scripts, the notebook with its figures and the result files).
 
 ## The chain
@@ -76,7 +76,7 @@ jupyter nbconvert --to notebook --execute auau_validation.ipynb --output-dir res
   `osdf:///fno4hic/RHIC/AuAu-RHIC_0_10_1M_2d/` (140.9 GB: per Au+Au job a jet file with one fragmentation and a bulk
   file; the 10-fragmentation jet files in `rehad_nfrag10/`). `auau_raa.py --medium 2d --tag 1m_2d` and
   `--tag 1m_2d_nf10` with `--auau-glob` and `--pp-glob` read it (the commands are in the analysis
-  [README](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/AuAu-RHIC)).
+  [README](https://github.com/jhputschke/js-analysis/tree/main/analysis/AuAu-RHIC)).
 - **Several fragmentations per event** (`--n-frag 10`): the hadron spectra of bins that a few high-weight
   events carry scatter far more than their quoted errors with one fragmentation; the tracked results use ten,
   averaged per event before any sum.

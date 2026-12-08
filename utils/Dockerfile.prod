@@ -25,7 +25,7 @@
 # Three uses (README_Container_Usage.md): the production scripts, scripts and notebooks of
 # one's own (the helpers in container/: xscape-examples, xscape-jupyter), analysis only.
 # For the last two the image carries the analysis environment's packages
-# (analysis_env/requirements.txt: awkward, vector, fastjet, particle, hist, mplhep,
+# (js-analysis env/requirements.txt: awkward, vector, fastjet, particle, hist, mplhep,
 # matplotlib, scipy, pandas, uproot, Jupyter) -- --build-arg WITH_ANALYSIS=0 leaves them out
 # (the -slim tags, production only) -- and with --build-arg WITH_VIZ=1 pyvista/vtk for
 # contribs/Visualization.
@@ -222,18 +222,29 @@ RUN /opt/miniforge3/bin/conda create -n xscape -y --file /tmp/conda-runtime.txt 
        pyhepmc==2.16.1 \
   && /opt/miniforge3/bin/conda clean -afy
 
+# ── js-analysis ──────────────────────────────────────────────────────────────────────
+# The analyses (jhputschke/js-analysis, split from js-contrib in 1.9) at JS_ANALYSIS_REF, a
+# branch, tag or full commit: their requirement lists (env/) set the Python packages below,
+# so the image and the analysis venv get the same ones, and /opt/js-analysis holds the
+# analyses for the image's users.
+ARG JS_ANALYSIS_REF=main
+RUN mkdir -p /opt/js-analysis \
+  && wget -qO- "https://github.com/jhputschke/js-analysis/archive/${JS_ANALYSIS_REF}.tar.gz" \
+     | tar xz --strip-components=1 -C /opt/js-analysis \
+  && test -s /opt/js-analysis/env/requirements.txt
+
 # ── Remote storage ───────────────────────────────────────────────────────────────────
 # For jobs that fetch inputs or ship outputs themselves (e.g. on the OSPool) instead of the
 # host doing it.  Pelican/OSDF always: pelicanfs (fsspec's osdf:// and pelican://) and the
 # pelican CLI (`pelican object get/put`), a static binary checked against the release's
 # checksums.  WITH_GCS=1: gcsfs (gs://) and google-cloud-storage; no gcloud CLI (~1 GB).
-# The requirement files are the analysis environment's (analysis_env/, in this build
-# context), so both environments get the same packages.  Before the X-SCAPE copy, so a new
+# The requirement files are the analysis environment's (js-analysis env/, above), so both
+# environments get the same packages.  Before the X-SCAPE copy, so a new
 # X-SCAPE build reuses this layer.
 ARG PELICAN_VERSION=7.26.2
 ARG WITH_GCS=0
-COPY analysis_env/requirements_pelican.txt analysis_env/requirements_gcs.txt /tmp/
-RUN PARCH=$([ "$TARGETARCH" = "arm64" ] && echo "arm64" || echo "x86_64") \
+RUN cp /opt/js-analysis/env/requirements_pelican.txt /opt/js-analysis/env/requirements_gcs.txt /tmp/ \
+  && PARCH=$([ "$TARGETARCH" = "arm64" ] && echo "arm64" || echo "x86_64") \
   && url="https://github.com/PelicanPlatform/pelican/releases/download/v${PELICAN_VERSION}" \
   && cd /tmp && wget -q "$url/pelican_Linux_${PARCH}.tar.gz" "$url/checksums.txt" \
   && grep " pelican_Linux_${PARCH}.tar.gz\$" checksums.txt | sha256sum -c - \
@@ -247,15 +258,15 @@ RUN PARCH=$([ "$TARGETARCH" = "arm64" ] && echo "arm64" || echo "x86_64") \
 
 # ── Analysis and notebooks ───────────────────────────────────────────────────────────
 # WITH_ANALYSIS=1 (default): the analysis environment's packages, from its requirement file,
-# so the image and the venv (analysis_env/) cannot drift apart.  numpy, h5py, hdf5plugin,
+# so the image and the venv (js-analysis env/) cannot drift apart.  numpy, h5py, hdf5plugin,
 # pyyaml and pelicanfs stay at the versions installed above (a constraints file):
 # pyjetscape_core is compiled against this numpy.  WITH_VIZ=1: pyvista/vtk, imageio for
 # contribs/Visualization, and the OpenGL/OSMesa/EGL libraries for off-screen rendering.
 # Before the X-SCAPE copy, so a new X-SCAPE build reuses this layer.
 ARG WITH_ANALYSIS=1
 ARG WITH_VIZ=0
-COPY analysis_env/requirements.txt analysis_env/requirements_viz.txt /tmp/
-RUN if [ "$WITH_VIZ" = 1 ]; then \
+RUN cp /opt/js-analysis/env/requirements.txt /opt/js-analysis/env/requirements_viz.txt /tmp/ \
+  && if [ "$WITH_VIZ" = 1 ]; then \
        apt-get -o Acquire::Retries=5 update \
        && apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
             libgl1 libegl1 libosmesa6 libxrender1 libxt6 \
@@ -281,7 +292,7 @@ RUN for s in xscape-entry xscape-examples xscape-jupyter; do \
 
 # PYTHONPATH: `import jetscape` (and FastHydro's packages) from anywhere; the production
 # scripts put the same directory first on sys.path themselves.  MUSIC_EOS_TABLE: e -> T for
-# the analysis of pair files (as analysis_env sets it).
+# the analysis of pair files (as js-analysis's env sets it).
 ENV CONDA_ENV=/opt/miniforge3/envs/xscape \
     PATH=/opt/miniforge3/envs/xscape/bin:/opt/miniforge3/bin:$PATH \
     LD_LIBRARY_PATH=/opt/miniforge3/envs/xscape/lib:$LD_LIBRARY_PATH \

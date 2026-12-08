@@ -141,7 +141,7 @@ PP19's Matter, so for the PP19 reference pass `--user-xml $D/pp19_5020_ZJet.xml`
   background rotated by a random angle, which the Z-analysis scripts do by default.
 
 The Z–hadron and Z+jet analyses, step by step:
-[`analysis/zjet/`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/zjet)
+[`analysis/zjet/`](https://github.com/jhputschke/js-analysis/tree/main/analysis/zjet)
 and [Hadrons](../analysis/hadrons.md). The campaign design (windows, cuts, expected
 statistics): [`utils/zjet/README.md`](https://github.com/jhputschke/js-contrib/blob/main/utils/zjet/README.md).
 

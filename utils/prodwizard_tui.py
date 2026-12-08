@@ -1,6 +1,6 @@
 """
 utils/prodwizard_tui.py -- the wizard screen of prodwizard.py (run prodwizard.py without
-arguments).  Needs textual (utils/analysis_env/requirements.txt).
+arguments).  Needs textual (js-analysis env/requirements.txt).
 
 The form on the left; on the right the plan, rebuilt on every change: the commands, the
 estimates (measured or estimated, with their sources), the checks and notes.  Save writes

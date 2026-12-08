@@ -9,7 +9,7 @@ also runnable in a running container or any environment with the X-SCAPE build:
 
 Production part: pyjetscape_core imports (no GPU needed), the HDF5 filters, pyyaml,
 pelicanfs, jetscape.paths finds the build and the main XML.  --analysis: the packages of
-utils/analysis_env/requirements.txt, then one synthetic event through HadronArray ->
+js-analysis env/requirements.txt, then one synthetic event through HadronArray ->
 to_awkward -> select -> FastJet -> hist -> an mplhep plot (Agg), and MUSIC's EoS table
 ($MUSIC_EOS_TABLE, else the build's EOS/hotQCD).  In the macOS wheel it is xscape-selftest.
 --viz: pyvista renders off screen.  Exits 1 on the first failure.

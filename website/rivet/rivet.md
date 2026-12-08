@@ -1,6 +1,6 @@
 # Rivet analysis examples
 
-[`example/rivet_ana`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/rivet_ana)
+[`example/rivet_ana`](https://github.com/jhputschke/js-analysis/tree/main/rivet_ana)
 holds Rivet analyses for the converted files, the helpers to combine pT-hat windows and to form
 R<sub>AA</sub>, and a README with every detail. Requires js-contrib later than 1.7.
 

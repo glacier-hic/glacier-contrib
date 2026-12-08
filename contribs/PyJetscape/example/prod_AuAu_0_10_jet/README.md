@@ -145,7 +145,7 @@ python run_prod_jet_single.py --events 1 --seed 1 --dry-run      # check, print 
 ```
 
 The whole validation (run 1's three parts, the PP19 p+p reference, the comparison with STAR, PHENIX and
-JETSCAPE's published curves) is in [`../analysis/AuAu-RHIC/`](../analysis/AuAu-RHIC/README.md)
+JETSCAPE's published curves) is in [`../analysis/AuAu-RHIC/`](https://github.com/jhputschke/js-analysis/blob/main/analysis/AuAu-RHIC/README.md)
 (`run_validation.sh`). Colorless writes the medium's holes as negative hadrons (pstat −1); the analysis there
 subtracts them at hadron level.
 
@@ -161,7 +161,7 @@ the same YAML have the same spatial grid.
 
 ## Run
 
-> **Only analysing the files?** No X-SCAPE is needed: [`utils/analysis_env/setup_analysis_env.sh`](../../../../utils/analysis_env/README.md)
+> **Only analysing the files?** No X-SCAPE is needed: [`utils/analysis_env/setup_analysis_env.sh`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)
 > makes a Python venv for the HDF5 and ROOT files, `run_h5toROOT.py`, the notebooks and the
 > Visualization scripts.
 

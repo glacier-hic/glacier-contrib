@@ -58,7 +58,7 @@ Colours
 
 Usage
 -----
-    conda activate fno_pyvista_env            # or the analysis venv (utils/analysis_env)
+    conda activate fno_pyvista_env            # or the analysis venv (js-analysis env/)
     cd external_packages/js-contrib/contribs/Visualization
 
     P=../PyJetscape/example/prod_AuAu_0_10_jet/out_viz/AuAu_0_10_jet_seed0003.h5

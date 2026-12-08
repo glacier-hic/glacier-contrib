@@ -9,7 +9,7 @@ hadronization_input/.  With both, the same partons can be hadronized either way:
 own effect on R_AA, at fixed energy loss.
 
     python rehadronize_colorless.py IN_hadrons_jet_frag.h5 --out OUT_hadrons_jet_frag.h5
-    python rehadronize_colorless.py IN.h5 --out OUT.h5 --hadronize-xml ../analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml
+    python rehadronize_colorless.py IN.h5 --out OUT.h5 --hadronize-xml <js-analysis>/analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml
     python rehadronize_colorless.py IN.h5 --out OUT.h5 --n-frag 10 --eta-max 1.5     # 10 fragmentations, |eta| < 1.5
 
 Colorless (X-SCAPE ColorlessHadronization) takes the <JetHadronization> block of --hadronize-xml
