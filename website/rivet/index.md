@@ -40,7 +40,8 @@ with js-contrib's OSDF tool and start at step 2
 ```bash
 # 1. HepMC3 files (in the environment with jetscape and pyhepmc: container, Mac wheel or analysis venv)
 EX=$(python -c 'from jetscape import paths; print(paths.examples_dir())')   # js-contrib's examples, in any setup
-python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py OUT/campaign --out ~/hepmc/auau.hepmc.gz -j 8 --centrality 5
+python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py OUT/campaign --out ~/hepmc/auau.hepmc.gz -j 8 --centrality 5 \
+    --beams Au,Au,200          # the campaign's collision (best practice)
 
 # 2. Rivet in its own conda environment, once
 conda create -n rivet -c conda-forge --override-channels rivet yoda python=3.12
@@ -56,8 +57,8 @@ done
 python merge_pthat_windows.py merged.yoda yoda/*.yoda
 ```
 
-Step 1 writes the beams from the campaign's collision system (Rivet refuses files without
-them). When it warns that it found none, add `--beams Au,Au,200`
+Step 1 names the collision with `--beams`: Rivet refuses files without beams. Without it the
+converter takes the collision from the production's files and warns when it finds none
 ([HepMC3 files](hepmc.md), the box at the top).
 
 ## What the decay history gives

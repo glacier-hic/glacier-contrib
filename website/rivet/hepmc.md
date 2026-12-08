@@ -8,14 +8,19 @@ container, the Mac wheel or the analysis venv (pyhepmc is part of their analysis
 wheels for Linux x86-64 and aarch64 and for macOS arm64). Requires js-contrib later than 1.7.
 
 ```bash
-python hadrons_to_hepmc3.py OUT/campaign --out hepmc/auau.hepmc.gz -j 8 --centrality 5   # Au+Au 0-10 %
-python hadrons_to_hepmc3.py OUT/vacuum --out hepmc/pp.hepmc.gz --parton-ymax 1          # p+p reference
-python hadrons_to_hepmc3.py OUT/campaign --out test.hepmc --events 0:20 --one-file   # a quick look
+python hadrons_to_hepmc3.py OUT/campaign --out hepmc/auau.hepmc.gz -j 8 --centrality 5 --beams Au,Au,200   # Au+Au 0-10 %
+python hadrons_to_hepmc3.py OUT/vacuum --out hepmc/pp.hepmc.gz --parton-ymax 1 --beams p,p,200   # p+p reference
+python hadrons_to_hepmc3.py OUT/campaign --out test.hepmc --events 0:20 --one-file --beams Au,Au,200   # a quick look
 python -m jetscape.hepmc3_check test.hepmc                                             # the graph checks
 ```
 
-!!! note "The beams"
-    The converter writes the two beams of every event from the collision system the files name.
+!!! note "The beams: give them with `--beams` (best practice)"
+    Name the campaign's collision when you convert: `--beams PROJ,TARG,SQRTS`, e.g.
+    `--beams Au,Au,200`, `--beams p,p,200` for the p+p reference, `--beams Pb,Pb,5020` for Pb+Pb
+    at the LHC (√s<sub>NN</sub> in GeV). It takes the place of anything the files say, so the
+    beams in the HepMC3 file are the ones you meant, whichever way the hadrons were made.
+    Without it, the converter writes the two beams of every event from the collision system the
+    files name.
     Files whose hadrons were made in the job name it: one-stage jobs, `--hadrons-only`, O+O,
     Z+jet, the 2+1D chain, the p+p vacuum reference, and the jet re-hadronizations
     (`rehadronize_*.py`), which copy it over. The hadron files of `hadronize.py` and
@@ -23,11 +28,10 @@ python -m jetscape.hepmc3_check test.hepmc                                      
     the stored surfaces and partons) don't; for them the converter takes the system from the
     particlize file or the pair file next to them, where `hadronize.py` writes by default.
     When it finds none (hadrons written elsewhere with `--out-dir`), it warns and writes no
-    beams, and Rivet stops on the file with `Could not identify beam particles`: then give them
-    yourself, `--beams PROJ,TARG,SQRTS`, e.g. `--beams Au,Au,200` (Pb+Pb at the LHC:
-    `--beams Pb,Pb,5020`). Up to js-contrib 1.8 the converter read the hadron files only:
-    convert such files again. `python -m jetscape.hepmc3_check FILE` shows the beams as
-    status `4` (two per event).
+    beams, and Rivet stops on the file with `Could not identify beam particles`. Up to
+    js-contrib 1.8 the converter read the hadron files only: convert such files again, with
+    `--beams`. `python -m jetscape.hepmc3_check FILE` shows the beams as status `4` (two per
+    event).
 
 ## Options
 
@@ -40,7 +44,7 @@ python -m jetscape.hepmc3_check test.hepmc                                      
 | `--no-bulk` | bulk on | the jet hadrons only (the hard event, as the validation analyses use it) |
 | `--centrality PERCENT` | none | a centrality written into every event's heavy-ion record, the campaign's class (5 for 0–10 %), for Rivet's `cent=RAW` |
 | `--parton-ymax Y`, `--parton-y-mode any\|leading\|both` | off | write only events whose hardest partons pass the drivers' cut, each window's cross section scaled by the acceptance (for files made without the cut, e.g. the p+p reference) |
-| `--beams P,T,SQRTS` | from the files | e.g. `Au,Au,200`; takes the place of the files' collision system; needed only when the converter warns that it found none (above) |
+| `--beams P,T,SQRTS` | from the files | the campaign's collision, e.g. `Au,Au,200` (recommended, above); takes the place of the files' collision system |
 | `--one-file` | one file per window | all pT-hat windows in one file (Rivet then sees one cross section) |
 | `-j N` | 1 | output files written in parallel |
 | `--parts P` | 1 | every file split into P files of consecutive events (`_partK`), to spread one window over the workers |

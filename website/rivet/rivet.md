@@ -43,10 +43,9 @@ rivet-mkhtml auau_pthat7-9.yoda                # plots, in rivet-plots/
 files, which the [next section](#the-validations-hepmc3-files-on-the-osdf) downloads (11 MB
 for this one: `download RHIC/AuAu200_eloss_validation_hepmc/run1_a/auau_pthat7-9.hepmc.gz
 --to ~/data/AuAu200_eloss_validation_hepmc/run1_a`), or a file of your own
-([HepMC3 files](hepmc.md)). The validation's files carry their beams, and so do the files you
-convert; if the converter warned that it found no collision system, convert again with
-`--beams Au,Au,200`, or Rivet stops here with `Could not identify beam particles`
-([HepMC3 files](hepmc.md), the box at the top).
+([HepMC3 files](hepmc.md)). The validation's files carry their beams. Convert your own with
+the campaign's collision, `--beams Au,Au,200`: a file without beams stops Rivet here with
+`Could not identify beam particles` ([HepMC3 files](hepmc.md), the box at the top).
 
 ## The validation's HepMC3 files on the OSDF
 
@@ -142,8 +141,8 @@ within ΔR < R subtracted from the jet's transverse momentum; every jet spectrum
 ```bash
 # in the environment with jetscape (container, Mac wheel or analysis venv), in ~/js-analysis/rivet_ana:
 EX=$(python -c 'from jetscape import paths; print(paths.examples_dir())')   # js-contrib's examples, in any setup
-python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py RUN1/a --out hepmc/run1_a/auau.hepmc.gz --no-bulk --centrality 5
-python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py PP19 --out hepmc/pp19/pp.hepmc.gz --parton-ymax 1
+python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py RUN1/a --out hepmc/run1_a/auau.hepmc.gz --no-bulk --centrality 5 --beams Au,Au,200
+python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py PP19 --out hepmc/pp19/pp.hepmc.gz --parton-ymax 1 --beams p,p,200
 # then in the rivet environment (conda activate rivet), in the same folder:
 rivet-build RivetXSCAPEAuAu.so XSCAPE_AUAU_RAA.cc && export RIVET_ANALYSIS_PATH=$PWD
 mkdir -p yoda
