@@ -69,21 +69,27 @@ Since 2026-12-02 the two-stage XMLs carry the same energy-loss values ([The phys
 
 ## Commands
 
-From `prod_AuAu_0_10_jet`: your `xscape-examples` copy, the container's start directory, or a
-source tree's `contribs/PyJetscape/example/prod_AuAu_0_10_jet`. `JSA` is your clone of
-[js-analysis](../install/index.md) (`/work/js-analysis` in the container, `~/xscape/js-analysis`
-on a Mac):
+From js-contrib's `prod_AuAu_0_10_jet`, with your clone of
+[js-analysis](../install/index.md#two-folders-of-yours-the-examples-and-the-analyses) as `JSA` (its
+`analysis/AuAu-RHIC` holds the validation's options and hadronization XML). The first two lines
+are for the Mac wheel; in the container use `/work/examples/prod_AuAu_0_10_jet` and
+`/work/js-analysis`, in a source build the tree's `contribs/PyJetscape/example/prod_AuAu_0_10_jet`
+and your clone:
 
 ```bash
+cd ~/xscape/examples/prod_AuAu_0_10_jet      # your copy of the examples (xscape-examples)
+JSA=~/xscape/js-analysis                     # your js-analysis clone
+
 # jets and bulk (the default): 200 jet events, 10 MUSIC events, the validation's windows and cuts
 python run_prod_jet_single.py --events 200 --seed 1 --reuse 20 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
     --parton-ymax 1 --parton-y-mode any --eta-max 1.5 --outdir OUT
 
-# exactly as the validation's run 1 (its driver options in js-analysis's analysis/AuAu-RHIC/auau_run1_args.txt; no bulk file)
+# exactly as the validation's run 1: its driver options, its hadronization XML, no bulk file
 python run_prod_jet_single.py --events 200 --seed 942001 --reuse 20 \
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
-    $(cat $JSA/analysis/AuAu-RHIC/auau_run1_args.txt) --no-bulk-hadrons --outdir OUT
+    $(cat $JSA/analysis/AuAu-RHIC/auau_run1_args.txt) \
+    --hadronize-xml $JSA/analysis/AuAu-RHIC/refs/hadronize_pp19_icdecays.xml --no-bulk-hadrons --outdir OUT
 
 # the p+p reference: JETSCAPE's PP19 (Matter in vacuum to Q0 = 1 GeV), CPU only
 python run_prod_vacuum.py --events 20000 --seed 995000 --user-xml ../config/pp19_200.xml \
@@ -92,6 +98,20 @@ python run_prod_vacuum.py --events 20000 --seed 995000 --user-xml ../config/pp19
 
 python run_prod_jet_single.py --events 1 --seed 1 --dry-run     # check the XML, print the plan
 ```
+
+**The whole validation** (run 1's three parts, PP19, the Pythia references) is one launcher in
+js-analysis, which finds these drivers by itself; its `quick` part is one small job of each, a
+test of the chain in a few minutes:
+
+```bash
+cd ~/xscape/js-analysis/analysis/AuAu-RHIC   # your js-analysis clone
+./run_validation.sh --out ~/xscape/val quick
+python auau_raa.py --auau-glob "$HOME/xscape/val/quick/run1_a/*_hadrons_jet_frag.h5" \
+    --pp-glob "$HOME/xscape/val/quick/pp19/*_hadrons_jet_frag.h5" --tag quick   # -> results/auau_raa_quick.json
+```
+
+The full runs, the OSDF copy of the stored samples and the figures:
+[Au+Au R<sub>AA</sub> at RHIC](../analysis/auau-rhic.md).
 
 - **Campaigns** go through the campaign runner with this driver named:
   `PROD_SCRIPT=$PWD/run_prod_jet_single.py TAG_PREFIX=single_jet_seed ../prod_AuAu_0_10/run_jobs.sh ...`
