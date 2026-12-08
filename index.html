@@ -3294,24 +3294,26 @@ fetches the LBT tables (240 MB) and <code>xscape-selftest</code> checks the envi
 </details>
 </div>
 <div class="tabbed-block">
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">cd</span><span class="w"> </span>X-SCAPE<span class="w">                                             </span><span class="c1"># your built tree (Source build)</span>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">cd</span><span class="w"> </span>X-SCAPE
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>conda<span class="w"> </span>activate<span class="w"> </span>js_fno
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span>~/js-analysis<span class="w">   </span><span class="c1"># the analyses (once)</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span>~/js-analysis
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>external_packages/js-contrib/contribs/PyJetscape/example/pythonic<span class="w"> </span><span class="o">&amp;&amp;</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w"> </span>python<span class="w"> </span>oo_workflow.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/out_oo<span class="o">)</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="nb">source</span><span class="w"> </span>~/js-analysis/env/use_tree.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span><span class="w">            </span><span class="c1"># js-analysis on this tree</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="nb">source</span><span class="w"> </span>~/js-analysis/env/use_tree.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span>
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="nb">cd</span><span class="w"> </span>~/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/out_oo
 </code></pre></div>
-<p>Building the tree: <a href="install/source/">Source build</a>.</p>
+<p>In your built X-SCAPE tree, in its conda environment; the clone is needed once, and
+<code>use_tree.sh</code> points js-analysis at this tree. Building the tree: <a href="install/source/">Source build</a>.</p>
 </div>
 <div class="tabbed-block">
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>js-analysis
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>env/setup_analysis_env.sh<span class="w">                              </span><span class="c1"># venv in ~/.venvs/js_analysis</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>env/setup_analysis_env.sh
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/js_analysis/bin/activate
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>python<span class="w"> </span>env/check_env.py<span class="w">                                </span><span class="c1"># checks the environment</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>/path/to/out_oo<span class="w">   </span><span class="c1"># an event run elsewhere</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>python<span class="w"> </span>env/check_env.py
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>/path/to/out_oo
 </code></pre></div>
-<p>No GPU and no X-SCAPE build: only what reading and analysing the files needs, including
+<p><code>setup_analysis_env.sh</code> makes the venv <code>~/.venvs/js_analysis</code>, <code>check_env.py</code> checks it, and
+<code>/path/to/out_oo</code> is an event run elsewhere. No GPU and no X-SCAPE build: only what reading and analysing the files needs, including
 files on the <a href="run/osdf/">OSDF</a>. See <a href="install/analysis-env/">Analysis environment</a>.</p>
 </div>
 </div>

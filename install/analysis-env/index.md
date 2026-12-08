@@ -52,7 +52,7 @@ python -m pytest -q tests/test_decays.py tests/test_read_decays.py
 ```bash
 git clone https://github.com/jhputschke/js-analysis.git
 cd js-analysis
-env/setup_analysis_env.sh                    # venv in ~/.venvs/js_analysis
+env/setup_analysis_env.sh
 ```
 
 The script

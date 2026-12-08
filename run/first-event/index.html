@@ -3330,26 +3330,30 @@ image's own and starts where you launched it. On a cluster run this on a GPU nod
 batch script, or after <code>salloc</code>).</p>
 </div>
 <div class="tabbed-block">
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/xscape-1.9/bin/activate<span class="w">        </span><span class="c1"># the environment of the installation</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span>~/xscape/js-analysis<span class="w">   </span><span class="c1"># the analyses (once)</span>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/xscape-1.9/bin/activate
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span>~/xscape/js-analysis
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>xscape-examples<span class="w"> </span>~/xscape/examples
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/examples/pythonic<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>oo_workflow.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/xscape/out_oo
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nb">cd</span><span class="w"> </span>~/xscape/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/xscape/out_oo
 </code></pre></div>
-<p>MUSIC runs on the Mac's GPU (Metal) without any setting; the event takes under a minute
+<p>The first line activates the environment of the <a href="../../install/mac/">installation</a>; the clone
+is needed once. No comments in these lines: zsh, the Mac's shell, hands a pasted <code># ...</code> on to
+the command (<a href="../../install/mac/#pasting-commands-into-the-terminal-zsh">pasting commands</a>).
+MUSIC runs on the Mac's GPU (Metal) without any setting; the event takes under a minute
 (27 s on an M3 Max with Matter + LBT, the example's setting before 2026-12-02). The LBT tables
 (<code>xscape-fetch-data lbt</code>, part of the <a href="../../install/mac/">installation</a>) are needed for the Au+Au
 events below and for Matter + LBT in O+O, not for this event.</p>
 </div>
 <div class="tabbed-block">
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>X-SCAPE<span class="w">                                             </span><span class="c1"># your built tree</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span>~/js-analysis<span class="w">   </span><span class="c1"># the analyses (once)</span>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>X-SCAPE
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/jhputschke/js-analysis.git<span class="w"> </span>~/js-analysis
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>external_packages/js-contrib/contribs/PyJetscape/example/pythonic<span class="w"> </span><span class="o">&amp;&amp;</span>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w"> </span>python<span class="w"> </span>oo_workflow.py<span class="w"> </span>--events<span class="w"> </span><span class="m">1</span><span class="w"> </span>--outdir<span class="w"> </span>~/out_oo<span class="o">)</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nb">source</span><span class="w"> </span>~/js-analysis/env/use_tree.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span><span class="w">            </span><span class="c1"># js-analysis on this tree</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nb">source</span><span class="w"> </span>~/js-analysis/env/use_tree.sh<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nb">cd</span><span class="w"> </span>~/js-analysis<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>analysis/tutorials/first_event.py<span class="w"> </span>~/out_oo
 </code></pre></div>
-<p>In the environment PyJetscape was built in, with the <code>jetscape</code> package importable
+<p>In your built X-SCAPE tree; the clone is needed once, and <code>use_tree.sh</code> points js-analysis at
+this tree. In the environment PyJetscape was built in, with the <code>jetscape</code> package importable
 (<a href="../../install/source/">Source build</a>). The script finds the X-SCAPE tree it sits in and
 runs the build <code>X-SCAPE/build_gpu</code>, or the one <code>$JETSCAPE_BUILD</code> names (<code>--build DIR</code>
 overrides both).</p>

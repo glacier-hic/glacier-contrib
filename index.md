@@ -99,28 +99,28 @@ Then the last four lines of the block above.
 **Source build:**
 
 ```bash
-cd X-SCAPE                                             # your built tree (Source build)
+cd X-SCAPE
 conda activate js_fno
-git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # the analyses (once)
+git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
 (cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
  python oo_workflow.py --events 1 --outdir ~/out_oo)
-source ~/js-analysis/env/use_tree.sh "$PWD"            # js-analysis on this tree
+source ~/js-analysis/env/use_tree.sh "$PWD"
 cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
 ```
 
-Building the tree: [Source build](https://jhputschke.github.io/js-contrib/install/source/index.md).
+In your built X-SCAPE tree, in its conda environment; the clone is needed once, and `use_tree.sh` points js-analysis at this tree. Building the tree: [Source build](https://jhputschke.github.io/js-contrib/install/source/index.md).
 
 **Any computer (analysis only):**
 
 ```bash
 git clone https://github.com/jhputschke/js-analysis.git && cd js-analysis
-env/setup_analysis_env.sh                              # venv in ~/.venvs/js_analysis
+env/setup_analysis_env.sh
 source ~/.venvs/js_analysis/bin/activate
-python env/check_env.py                                # checks the environment
-python analysis/tutorials/first_event.py /path/to/out_oo   # an event run elsewhere
+python env/check_env.py
+python analysis/tutorials/first_event.py /path/to/out_oo
 ```
 
-No GPU and no X-SCAPE build: only what reading and analysing the files needs, including files on the [OSDF](https://jhputschke.github.io/js-contrib/run/osdf/index.md). See [Analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/index.md).
+`setup_analysis_env.sh` makes the venv `~/.venvs/js_analysis`, `check_env.py` checks it, and `/path/to/out_oo` is an event run elsewhere. No GPU and no X-SCAPE build: only what reading and analysing the files needs, including files on the [OSDF](https://jhputschke.github.io/js-contrib/run/osdf/index.md). See [Analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/index.md).
 
 `first_event.py` prints the event's record, the charged-hadron multiplicity and mean pT of the medium, and the jets of the jet's hadrons. One event on a GB10 (v1.9) gave:
 

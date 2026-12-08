@@ -39,27 +39,27 @@ Apptainer needs `--nv` for the GPU and `--pwd` for the working directory: it ign
 **Mac:**
 
 ```bash
-source ~/.venvs/xscape-1.9/bin/activate        # the environment of the installation
-git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
+source ~/.venvs/xscape-1.9/bin/activate
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
 xscape-examples ~/xscape/examples
 cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
 cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
 
-MUSIC runs on the Mac's GPU (Metal) without any setting; the event takes under a minute (27 s on an M3 Max with Matter + LBT, the example's setting before 2026-12-02). The LBT tables (`xscape-fetch-data lbt`, part of the [installation](https://jhputschke.github.io/js-contrib/install/mac/index.md)) are needed for the Au+Au events below and for Matter + LBT in O+O, not for this event.
+The first line activates the environment of the [installation](https://jhputschke.github.io/js-contrib/install/mac/index.md); the clone is needed once. No comments in these lines: zsh, the Mac's shell, hands a pasted `# ...` on to the command ([pasting commands](https://jhputschke.github.io/js-contrib/install/mac/#pasting-commands-into-the-terminal-zsh)). MUSIC runs on the Mac's GPU (Metal) without any setting; the event takes under a minute (27 s on an M3 Max with Matter + LBT, the example's setting before 2026-12-02). The LBT tables (`xscape-fetch-data lbt`, part of the [installation](https://jhputschke.github.io/js-contrib/install/mac/index.md)) are needed for the Au+Au events below and for Matter + LBT in O+O, not for this event.
 
 **Source build:**
 
 ```bash
-cd X-SCAPE                                             # your built tree
-git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # the analyses (once)
+cd X-SCAPE
+git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
 (cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
  python oo_workflow.py --events 1 --outdir ~/out_oo)
-source ~/js-analysis/env/use_tree.sh "$PWD"            # js-analysis on this tree
+source ~/js-analysis/env/use_tree.sh "$PWD"
 cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
 ```
 
-In the environment PyJetscape was built in, with the `jetscape` package importable ([Source build](https://jhputschke.github.io/js-contrib/install/source/index.md)). The script finds the X-SCAPE tree it sits in and runs the build `X-SCAPE/build_gpu`, or the one `$JETSCAPE_BUILD` names (`--build DIR` overrides both).
+In your built X-SCAPE tree; the clone is needed once, and `use_tree.sh` points js-analysis at this tree. In the environment PyJetscape was built in, with the `jetscape` package importable ([Source build](https://jhputschke.github.io/js-contrib/install/source/index.md)). The script finds the X-SCAPE tree it sits in and runs the build `X-SCAPE/build_gpu`, or the one `$JETSCAPE_BUILD` names (`--build DIR` overrides both).
 
 The options of `oo_workflow.py`:
 
