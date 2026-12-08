@@ -86,13 +86,13 @@ move to js-analysis `validation/`.
 
 ## Known issues
 
-- **HepMC3 from a two-stage campaign has no beams.** `hadrons_to_hepmc3.py` takes the collision
-  system from the hadron files only, and the stage-2 hadron files (`hadronize.py`) do not carry
-  it, so the converter writes no beam particles and Rivet stops (`Could not identify beam
+- **HepMC3 of hadrons made by `hadronize.py` / `run_hadronize.py` has no beams** (stage 2 of
+  the two-stage production, from the stored particlize files). `hadrons_to_hepmc3.py` takes the
+  collision system from the hadron files only, and `hadronize.py`'s do not carry it, so the converter writes no beam particles and Rivet stops (`Could not identify beam
   particles`). Workaround, documented on the site: `--beams Au,Au,200` (the campaign's
   collision). The fix, reading the system from the particlize file, changes the converter's
-  output and follows separately. One-stage, hadrons-only, O+O, Z+jet, 2+1D and p+p files are not
-  affected.
+  output and follows separately. Hadrons made in the job (one-stage, `--hadrons-only`, O+O,
+  Z+jet, 2+1D, p+p) and the jet re-hadronizations (`rehadronize_*.py`) are not affected.
 - `analysis/tutorials/jet_fastjet_awkward.ipynb` (js-analysis) stops on a campaign with an event
   without jets (`auau_stats` of the tutorial data); it runs on `auau_pair_mini`. Older than the split.
 

@@ -34,9 +34,19 @@ user with only the HepMC3 files has. conda-forge has ready-built Rivet packages 
 git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # rivet_ana is in js-analysis; Rivet needs nothing else of it
 cd ~/js-analysis/rivet_ana
 rivet-build RivetXSCAPE.so XSCAPE_HEPMC_TEST.cc && export RIVET_ANALYSIS_PATH=$PWD
-rivet -a XSCAPE_HEPMC_TEST auau_pthat7-9.hepmc.gz -o auau_pthat7-9.yoda
-rivet-mkhtml auau_pthat7-9.yoda                # plots
+F=~/data/AuAu200_eloss_validation_hepmc/run1_a/auau_pthat7-9.hepmc.gz    # one HepMC3 file (below)
+rivet -a XSCAPE_HEPMC_TEST $F -o auau_pthat7-9.yoda
+rivet-mkhtml auau_pthat7-9.yoda                # plots, in rivet-plots/
 ```
+
+`F` is any HepMC3 file of the converter: here one p&#770;<sub>T</sub> window of the validation's
+files, which the [next section](#the-validations-hepmc3-files-on-the-osdf) downloads (11 MB
+for this one: `download RHIC/AuAu200_eloss_validation_hepmc/run1_a/auau_pthat7-9.hepmc.gz
+--to ~/data/AuAu200_eloss_validation_hepmc/run1_a`), or a file of your own
+([HepMC3 files](hepmc.md)). The validation's files carry their beams. A file you convert from
+hadrons made by `hadronize.py` / `run_hadronize.py` needs `--beams Au,Au,200` at the conversion,
+or Rivet stops here with
+`Could not identify beam particles` ([HepMC3 files](hepmc.md), the box at the top).
 
 ## The validation's HepMC3 files on the OSDF
 
@@ -188,8 +198,8 @@ serves both.
   as `analysis/OO-RHIC/oo_analysis_rhic.py` does. The information is stored, but the converter
   does not yet write the partner copies.
 - **`Could not identify beam particles`** (and no `.yoda`): the HepMC3 file has no beams, as
-  happens for a two-stage campaign converted without `--beams`. Convert it again with
-  `--beams Au,Au,200` (the collision of the campaign) until the converter reads the system from
+  happens for hadrons made by `hadronize.py` / `run_hadronize.py`, converted without
+  `--beams`. Convert it again with `--beams Au,Au,200` (the collision of the campaign) until the converter reads the system from
   the particlize file ([HepMC3 files](hepmc.md), the box at the top).
 - **Statistical errors** are Rivet's: every particle an independent entry, not the per-event
   or per-medium errors of the Python analyses. The central values are the same.

@@ -41,7 +41,7 @@ with js-contrib's OSDF tool and start at step 2
 # 1. HepMC3 files (in the environment with jetscape and pyhepmc: container, Mac wheel or analysis venv)
 EX=$(python -c 'from jetscape import paths; print(paths.examples_dir())')   # js-contrib's examples, in any setup
 python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py OUT/campaign --out ~/hepmc/auau.hepmc.gz -j 8 --centrality 5 \
-    --beams Au,Au,200          # the beams: a two-stage campaign's hadron files don't name the system
+    --beams Au,Au,200          # the beams: hadrons made by run_hadronize.py don't name the system
 
 # 2. Rivet in its own conda environment, once
 conda create -n rivet -c conda-forge --override-channels rivet yoda python=3.12
@@ -57,9 +57,10 @@ done
 python merge_pthat_windows.py merged.yoda yoda/*.yoda
 ```
 
-Step 1's `--beams` is needed for a two-stage campaign (its stage-2 hadron files don't name the
-collision system, and Rivet refuses files without beams) until the converter takes the system
-from the particlize file; for other productions it can be left out
+Step 1's `--beams` is needed when the campaign's hadrons were made afterwards by
+`run_hadronize.py` / `hadronize.py` (stage 2 of the two-stage production: those hadron files
+don't name the collision system, and Rivet refuses files without beams) until the converter
+takes the system from the particlize file; for hadrons made in the job it can be left out
 ([HepMC3 files](hepmc.md), the box at the top).
 
 ## What the decay history gives
