@@ -78,11 +78,12 @@ def test_no_threshold_for_an_eos_without_a_table(tmp_path):
 def test_the_production_xml_gives_musics_value():
     """The production XML (EOS 91, T_fo 0.15) against the real table, if this checkout has
     a build: 0.2431 GeV/fm^3, the e MUSIC's surfaces carry (EOS 9: 0.2342)."""
-    build = Path(rpj.rp.XSCAPE) / "build_gpu"
+    from jetscape import prod                 # the drivers' XSCAPE, MAIN_XML
+    build = Path(prod.XSCAPE) / "build_gpu"
     if not all((build / "EOS" / "hotQCD" / rpj.EOS_TABLES[k]).exists() for k in ("9", "91")):
         pytest.skip("no build_gpu EOS tables")
     root = ET.parse(rpj.USER_XML).getroot()
-    main = str(Path(rpj.rp.XSCAPE) / "config" / "jetscape_main.xml")
+    main = str(Path(prod.XSCAPE) / "config" / "jetscape_main.xml")
     assert rpj.music_eos(root, main) == "91"
     e, _ = rpj.freezeout_e(root, main, str(build))
     assert e == pytest.approx(0.2431, abs=1e-4)

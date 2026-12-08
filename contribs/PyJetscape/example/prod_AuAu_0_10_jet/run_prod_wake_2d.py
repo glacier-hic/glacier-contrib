@@ -74,15 +74,18 @@ import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# run_prod_jet_single.py (2D media, free streaming, iSS's boost-invariant window) and through it
-# run_prod_vacuum.py, run_prod_jet.py (PythiaGun settings, guns, windows) and run_prod.py
-_spec = importlib.util.spec_from_file_location("_run_prod_jet_single",
-                                               os.path.join(HERE, "run_prod_jet_single.py"))
-rs = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(rs)
-rv, rj, rp = rs.rv, rs.rj, rs.rp
+# One OpenBLAS thread per job unless set otherwise (before numpy is first imported) and
+# PyJetscape/python first on sys.path: what loading ../prod_AuAu_0_10/run_prod.py did until
+# GLACIER step 4(c).  The drivers' shared code is the package jetscape.prod.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "python"))
+from jetscape import prod as jsprod, workdir as jswd  # noqa: E402,F401
+from jetscape.prod import (bulk as jsbulk, hadronization as jshad, hard as jshard,  # noqa: E402,F401
+                           options as jsopt, xmledit as jsxml)
+#: the examples' config/ (user XMLs, hadronize.xml, grid YAMLs)
+CONFIG = os.path.join(os.path.dirname(HERE), "config")
 
-USER_XML = os.path.join(rp.CONFIG, "AuAu_SIMS_2d_AA22_v2.xml")
+USER_XML = os.path.join(CONFIG, "AuAu_SIMS_2d_AA22_v2.xml")
 BG_ID = "MUSIC_1"
 
 #: (droplet weight, hadron file tag, MUSIC id) of the jet legs, per --moments
@@ -119,9 +122,9 @@ def parse_args(argv=None) -> argparse.Namespace:
                    help="output directory (default: ./out_wake_2d next to this script)")
     p.add_argument("--out", default=None,
                    help="output stem name (default: wake_2d[_<campaign>]_seed<NNNN>.h5)")
-    p.add_argument("--build", default=rp.BUILD,
+    p.add_argument("--build", default=jsprod.BUILD,
                    help="X-SCAPE build tree (default: $JETSCAPE_BUILD, else build_gpu)")
-    p.add_argument("--main-xml", default=rp.MAIN_XML, dest="main_xml")
+    p.add_argument("--main-xml", default=jsprod.MAIN_XML, dest="main_xml")
     p.add_argument("--user-xml", default=USER_XML, dest="user_xml",
                    help="2+1D user XML: <IS> with grid_max_z 0, <Hard><PythiaGun>, the first "
                         "<Hydro><MUSIC> (the background), <Eloss>, <Liquefier><CausalLiquefier> "
@@ -165,9 +168,9 @@ def parse_args(argv=None) -> argparse.Namespace:
     g.add_argument("--lepton-etamax", type=float, default=None, dest="lepton_etamax")
     g.add_argument("--pgun-pt", type=float, default=60.0, dest="pgun_pt")
     g.add_argument("--pgun-y", type=float, default=None, dest="pgun_y")
-    g.add_argument("--pgun-phi", type=rj._phi_arg, default=None, dest="pgun_phi")
+    g.add_argument("--pgun-phi", type=jshard.phi_arg, default=None, dest="pgun_phi")
     g.add_argument("--pgun-id", type=int, default=None, dest="pgun_id")
-    g.add_argument("--pgun2-id", default=None, dest="pgun2_id", type=rj._recoil_id)
+    g.add_argument("--pgun2-id", default=None, dest="pgun2_id", type=jshard.recoil_id)
     g.add_argument("--pgun2-pt", type=float, default=None, dest="pgun2_pt")
     g.add_argument("--pgun2-xj", type=float, default=None, dest="pgun2_xj")
     g.add_argument("--pgun2-dy", type=float, default=None, dest="pgun2_dy")
@@ -179,7 +182,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     f.add_argument("--fs-dim-phip", type=int, default=None, dest="fs_dim_phip", metavar="N")
     f.add_argument("--fs-ntau", type=int, default=None, dest="fs_ntau", metavar="N")
     h = p.add_argument_group("hadrons")
-    h.add_argument("--hadronize-xml", default=rj.HADRONIZE_XML, dest="hadronize_xml",
+    h.add_argument("--hadronize-xml", default=os.path.join(CONFIG, jshad.HADRONIZE_XML_NAME), dest="hadronize_xml",
                    help="<SoftParticlization><iSS> and <JetHadronization> (default "
                         "../config/hadronize.xml)")
     h.add_argument("--hadronize-seed", type=int, default=1, dest="hadronize_seed")
@@ -191,13 +194,13 @@ def parse_args(argv=None) -> argparse.Namespace:
     h.add_argument("--n-frag", type=int, default=1, dest="n_frag")
     h.add_argument("--y-window", type=float, default=1.5, dest="y_window", metavar="Y",
                    help="the hadron files hold complete boost-invariant events at |eta| < Y "
-                        f"(iSS samples |y| < Y + {rs.BULK_2D_Y_MARGIN:g}); default 1.5")
+                        f"(iSS samples |y| < Y + {jsbulk.BULK_2D_Y_MARGIN:g}); default 1.5")
     h.add_argument("--hadron-keep-bits-p", type=int, default=None, dest="hadron_keep_bits_p")
     h.add_argument("--hadron-keep-bits-x", type=int, default=None, dest="hadron_keep_bits_x")
     h.add_argument("--charged", action="store_true")
     from jetscape import hadronizer as hz
     hz.add_decay_level_option(h)
-    rv.add_file_uuid_arg(h)
+    jswd.add_file_uuid_arg(h)
     h.add_argument("--write-surfaces", action="store_true", dest="write_surfaces",
                    help="also <stem>_surfaces.h5: every leg's and background's freeze-out "
                         "surface and the event's droplets, eta_c and eta_var, for the noise-free "
@@ -207,13 +210,13 @@ def parse_args(argv=None) -> argparse.Namespace:
                         "at these tau [fm/c] (the nearest stored frames; the legs store their "
                         "evolution), for the fluid-level comparison with 3D")
     p.add_argument("--dry-run", action="store_true", dest="dry_run")
-    rp.add_seed_args(p, "Pythia, the initial state, MUSIC, Matter, LBT")
-    rp.add_workdir_args(p)
+    jswd.add_seed_args(p, "Pythia, the initial state, MUSIC, Matter, LBT")
+    jswd.add_workdir_args(p)
     return p.parse_args(argv)
 
 
 def check_args(a) -> None:
-    problems = rp.seed_args_problems(a)
+    problems = jswd.seed_args_problems(a)
     a.pgun_grid, a.pgun_points, a.pgun_per_point = None, None, 1
     a.extra_hard = False
     if a.events < 1 or a.reuse < 1 or a.oversample < 1 or a.n_frag < 1:
@@ -247,14 +250,14 @@ def check_args(a) -> None:
             problems.append("--write-fields goes with --write-surfaces")
     try:
         if a.hard == "pythia":
-            rj.check_pthat_bins(a)      # sets --reuse = windows x --jets-per-bin
-            rj.check_parton_ycut(a)
-            rj.check_trigger(a)
+            jshard.check_pthat_bins(a)      # sets --reuse = windows x --jets-per-bin
+            jshard.check_parton_ycut(a)
+            jshard.check_trigger(a)
         else:
             a.pthat_windows = None
             if a.pthat_bins or a.parton_ymax is not None or a.trigger not in (None, "none"):
                 raise ValueError("--pthat-bins / --parton-ymax / --trigger go with --hard pythia")
-            rj.check_pgun(a)
+            jshard.check_pgun(a)
     except ValueError as exc:
         problems.append(str(exc))
     if problems:
@@ -265,7 +268,7 @@ def job_xml(a, stem: str):
     """The job XML: the user XML's medium, energy loss and liquefier, its first MUSIC as the
     background (surface for iSS), one 2D jet leg per moment weight -> (path, eCM, root)."""
     root = copy.deepcopy(ET.parse(a.user_xml).getroot())
-    rs.apply_xml_set(root, a.xml_set)
+    jsxml.set_xml_paths(root, a.xml_set)
     problems = []
     if (root.findtext("IS/grid_max_z") or "").strip() not in ("0", "0.0"):
         problems.append("the moment legs are 2+1D: <IS><grid_max_z> must be 0 (TRENTo + free "
@@ -273,11 +276,11 @@ def job_xml(a, stem: str):
     fs = root.find("Preequilibrium/FreestreamMilne")
     if fs is not None:
         if a.fs_gpu:
-            rj._set(fs, "gpu", 1)
+            jsxml.set_value(fs, "gpu", 1)
         if a.fs_dim_phip is not None:
-            rj._set(fs, "dim_phip", a.fs_dim_phip)
+            jsxml.set_value(fs, "dim_phip", a.fs_dim_phip)
         if a.fs_ntau is not None:
-            rj._set(fs, "ntau", a.fs_ntau)
+            jsxml.set_value(fs, "ntau", a.fs_ntau)
     elif a.fs_gpu or a.fs_dim_phip is not None or a.fs_ntau is not None:
         problems.append("--fs-* need <Preequilibrium><FreestreamMilne>")
     for tag in DROP:
@@ -305,26 +308,26 @@ def job_xml(a, stem: str):
                           file=sys.stderr)
                 pg_t.remove(xh)
             hard.append(pg_t)
-            problems += rj.configure_pythia_gun(a, pg_t)
-            ecm = float(rj._text(pg_t, "eCM"))
+            problems += jshard.configure_pythia_gun(a, pg_t)
+            ecm = float(jsxml.text(pg_t, "eCM"))
     elif hard is not None:
         a.trigger_kind, a.min_partons = "none", None
         block = "PGunDiJet" if a.hard == "pgun-dijet" else "PGun"
         pgun = ET.SubElement(hard, block)
-        rj._set(pgun, "name", block)
-        rj._set(pgun, "pT", a.pgun_pt)
+        jsxml.set_value(pgun, "name", block)
+        jsxml.set_value(pgun, "pT", a.pgun_pt)
         for tag, v in (("rapidity", a.pgun_y), ("phi", a.pgun_phi), ("parID", a.pgun_id)):
             if v is not None:
-                rj._set(pgun, tag, v)
+                jsxml.set_value(pgun, tag, v)
         if a.hard == "pgun-dijet":
             rec = ET.SubElement(pgun, "recoil")
-            rj._set(rec, "parID", "auto" if a.pgun2_id is None else a.pgun2_id)
+            jsxml.set_value(rec, "parID", "auto" if a.pgun2_id is None else a.pgun2_id)
             for tag, v in (("pT", a.pgun2_pt), ("xJ", a.pgun2_xj), ("dy", a.pgun2_dy)):
                 if v is not None:
-                    rj._set(rec, tag, v)
-            rj._set(pgun, "fire", a.pgun_fire or "both")
+                    jsxml.set_value(rec, tag, v)
+            jsxml.set_value(pgun, "fire", a.pgun_fire or "both")
         if pg_t is not None and pg_t.find("eCM") is not None:
-            ecm = float(rj._text(pg_t, "eCM"))
+            ecm = float(jsxml.text(pg_t, "eCM"))
 
     # the background (MUSIC_1): Matter and LBT read it, iSS samples its surface
     hydros = root.findall("Hydro")
@@ -347,47 +350,47 @@ def job_xml(a, stem: str):
     if problems:
         sys.exit(f"run_prod_wake_2d.py: {a.user_xml}:\n  " + "\n  ".join(problems))
     bg = musics[0]
-    rj._set(bg, "AddLiquefier", "false")
+    jsxml.set_value(bg, "AddLiquefier", "false")
     mb = bg.find("MUSIC")
-    rj._set_text(mb, "name", BG_ID)
-    rj._set(mb, "output_evolution_to_memory", 1)
-    rj._set(mb, "dump_hydro_only", 0)
-    rj._set(mb, "freeze_out_surface", 1)
-    rj._set(mb, "skip_surface", 0)
-    rj._set(mb, "surface_in_memory", 1)
+    jsxml.set_text(mb, "name", BG_ID)
+    jsxml.set_value(mb, "output_evolution_to_memory", 1)
+    jsxml.set_value(mb, "dump_hydro_only", 0)
+    jsxml.set_value(mb, "freeze_out_surface", 1)
+    jsxml.set_value(mb, "skip_surface", 0)
+    jsxml.set_value(mb, "surface_in_memory", 1)
     for tag in ("restart_from", "checkpoint_tau", "droplet_weight", "droplet_weight_eta_c"):
         if mb.find(tag) is not None:
             mb.remove(mb.find(tag))
-    rj._set(eloss, "AddLiquefier", "true")
+    jsxml.set_value(eloss, "AddLiquefier", "true")
     for mod in ("Matter", "Lbt"):
         if eloss.find(mod) is not None:
-            rj._set(eloss.find(mod), "in_vac", 0)
+            jsxml.set_value(eloss.find(mod), "in_vac", 0)
     # the hydro blocks: the background before <Eloss>, the jet legs after it
     pos = list(root).index(eloss)
     root.insert(pos, bg)
     for k, (mid, weight, tag) in enumerate(legs_of(a)):
         hy = ET.Element("Hydro")
-        rj._set(hy, "AddLiquefier", "true")
+        jsxml.set_value(hy, "AddLiquefier", "true")
         mu = ET.SubElement(hy, "MUSIC")
-        rj._set_text(mu, "name", mid)
-        rj._set(mu, "dump_hydro_only", 1)       # nothing to the framework
-        rj._set(mu, "store_evolution", 0)       # only the surface is needed
-        rj._set(mu, "freeze_out_surface", 1)
-        rj._set(mu, "skip_surface", 0)
-        rj._set_text(mu, "droplet_weight", weight)
-        rj._set_text(mu, "droplet_weight_eta_c", a.eta_c)
-        rj._set(mu, "droplet_weight_kernel_moments", int(a.kernel_moments))
+        jsxml.set_text(mu, "name", mid)
+        jsxml.set_value(mu, "dump_hydro_only", 1)       # nothing to the framework
+        jsxml.set_value(mu, "store_evolution", 0)       # only the surface is needed
+        jsxml.set_value(mu, "freeze_out_surface", 1)
+        jsxml.set_value(mu, "skip_surface", 0)
+        jsxml.set_text(mu, "droplet_weight", weight)
+        jsxml.set_text(mu, "droplet_weight_eta_c", a.eta_c)
+        jsxml.set_value(mu, "droplet_weight_kernel_moments", int(a.kernel_moments))
         if (a.m2 != "calibrated" and weight == "1") or a.write_fields:
-            rj._set(mu, "store_evolution", 1)       # the solver reads leg A's frames
+            jsxml.set_value(mu, "store_evolution", 1)       # the solver reads leg A's frames
         if tag == solver_tag(a):
-            rj._set_text(mu, "eta_moment_leg", "MUSIC_2")
-            rj._set_text(mu, "eta_moment_background", BG_ID)
+            jsxml.set_text(mu, "eta_moment_leg", "MUSIC_2")
+            jsxml.set_text(mu, "eta_moment_background", BG_ID)
         root.insert(pos + 2 + k, hy)
-    rj._set(root, "nEvents", a.events)
-    rj._set(root, "setReuseHydro", "true" if a.reuse > 1 else "false")
-    rj._set(root, "nReuseHydro", a.reuse)
+    jsxml.set_value(root, "nEvents", a.events)
+    jsxml.set_value(root, "setReuseHydro", "true" if a.reuse > 1 else "false")
+    jsxml.set_value(root, "nReuseHydro", a.reuse)
     rnd = root.find("Random") if root.find("Random") is not None else ET.SubElement(root, "Random")
-    rj._set(rnd, "seed", a.seed)
+    jsxml.set_value(rnd, "seed", a.seed)
     path = stem + ".xml"
     ET.ElementTree(root).write(path)
     if ecm is None:
@@ -408,17 +411,17 @@ def hadronize_blocks(a, ecm):
         sys.exit(f"run_prod_wake_2d.py: {a.hadronize_xml} needs <SoftParticlization><iSS> and "
                  "<JetHadronization>")
     try:
-        hz.configure_hadronize_xml(root, xscape=rp.XSCAPE, seed=a.hadronize_seed, n_events=1,
+        hz.configure_hadronize_xml(root, xscape=jsprod.XSCAPE, seed=a.hadronize_seed, n_events=1,
                                    oversample=a.oversample, keep_primaries=0,
                                    correlated=a.correlated)
     except ValueError as err:
         sys.exit(f"run_prod_wake_2d.py: {err}")
     iss = soft.find("iSS")
-    a.y_sampled = a.y_window + rs.BULK_2D_Y_MARGIN
-    rj._set(iss, "hydro_mode", 1)               # boost invariant: y uniform in [y_LB, y_RB]
-    rj._set(iss, "y_LB", -a.y_sampled)
-    rj._set(iss, "y_RB", a.y_sampled)
-    rj._set(iss, "decay_vertex_at_production", 1)
+    a.y_sampled = a.y_window + jsbulk.BULK_2D_Y_MARGIN
+    jsxml.set_value(iss, "hydro_mode", 1)               # boost invariant: y uniform in [y_LB, y_RB]
+    jsxml.set_value(iss, "y_LB", -a.y_sampled)
+    jsxml.set_value(iss, "y_RB", a.y_sampled)
+    jsxml.set_value(iss, "decay_vertex_at_production", 1)
     if ecm == ecm:
         hz.set_hadronization_ecm(root, ecm)
     try:
@@ -518,27 +521,27 @@ def main(argv=None) -> int:
         setattr(a, k, os.path.abspath(getattr(a, k)))
     check_args(a)
     os.makedirs(a.outdir, exist_ok=True)
-    out_h5 = os.path.join(a.outdir, rp.output_name(a, "wake_2d"))
+    out_h5 = os.path.join(a.outdir, jswd.output_name(a, "wake_2d"))
     stem = os.path.splitext(out_h5)[0]
-    rp.resolve_seed(a, out_h5, record=not a.dry_run)
+    jswd.resolve_seed(a, out_h5, record=not a.dry_run)
     xml, ecm, root = job_xml(a, stem)
     had_text, had_doc = hadronize_blocks(a, ecm)
-    system = rs.medium_desc(root, ecm)
+    system = jsbulk.medium_desc(root, ecm)
     legs = legs_of(a)
     tags = ["bulk_bg"] + [t for _, _, t in legs] + ["jet_frag"]
     outs = {t: f"{stem}_hadrons_{t}.h5" for t in tags}
-    file_uuid, uuid_reuse = rv.resolve_file_uuid(a, list(outs.values()) + [stem + ".json"],
+    file_uuid, uuid_reuse = jswd.resolve_file_uuid(a, list(outs.values()) + [stem + ".json"],
                                                  "run_prod_wake_2d.py")
     if a.hard == "pythia":
         hard_desc = ("PythiaGun pTHat windows " + ", ".join(f"{lo:g}-{hi:g}"
                                                            for lo, hi in a.pthat_windows) + " GeV"
                      if a.pthat_windows else
-                     f"PythiaGun pTHat {rj._text(root, 'Hard/PythiaGun/pTHatMin')}-"
-                     f"{rj._text(root, 'Hard/PythiaGun/pTHatMax')} GeV")
+                     f"PythiaGun pTHat {jsxml.text(root, 'Hard/PythiaGun/pTHatMin')}-"
+                     f"{jsxml.text(root, 'Hard/PythiaGun/pTHatMax')} GeV")
         if a.parton_ymax is not None:
             hard_desc += f", partons |y| < {a.parton_ymax:g} ({a.parton_y_mode})"
         if a.trigger_kind != "none":
-            hard_desc += f", trigger {rj.trigger_desc(a)}"
+            hard_desc += f", trigger {jshard.trigger_desc(a)}"
     elif a.hard == "pgun":
         hard_desc = (f"PGun pT {a.pgun_pt:g} GeV, y {a.pgun_y or 0:g}"
                      + (f", parID {a.pgun_id}" if a.pgun_id is not None else ""))
@@ -585,7 +588,7 @@ def main(argv=None) -> int:
 
     provenance = {
         "prod": "PyJetscape/example/prod_AuAu_0_10_jet/run_prod_wake_2d.py",
-        **uuid_reuse, **rp.seed_provenance(a),
+        **uuid_reuse, **jswd.seed_provenance(a),
         "prod_host": socket.gethostname(), "prod_platform": platform.platform(),
         "prod_build": a.build, "prod_user_xml": open(xml).read(),
         "prod_template_xml": a.user_xml, "prod_xml_set": json.dumps(a.xml_set),
@@ -602,8 +605,8 @@ def main(argv=None) -> int:
            if a.pthat_windows else {}),
     }
 
-    workdir = rp.job_workdir(a, out_h5)
-    main_xml = rp.enter_workdir(a, workdir, xml)
+    workdir = jswd.job_workdir(a, out_h5)
+    main_xml = jswd.enter_workdir(a, workdir, xml)
     print(f"  workdir  {workdir}")
     jetscape = js.JetScapePerEvent()
     jetscape.SetXMLMainFileName(main_xml)
@@ -617,8 +620,8 @@ def main(argv=None) -> int:
         if tasks[mid].get_droplet_weight() != w:
             sys.exit(f"run_prod_wake_2d.py: {mid} runs droplet weight "
                      f"{tasks[mid].get_droplet_weight()}, not {w}")
-    gun = rj.open_pthat_bins(a, jetscape) if a.hard == "pythia" else None
-    pgun = rj.open_pgun(a, jetscape)
+    gun = jshard.open_pthat_bins(a, jetscape) if a.hard == "pythia" else None
+    pgun = jshard.open_pgun(a, jetscape)
     mgr = core.JetScapeSignalManager.Instance().GetJetEnergyLossManagerPointer()
     if mgr is None:
         sys.exit("run_prod_wake_2d.py: no JetEnergyLossManager (no <Eloss> task?)")
@@ -634,8 +637,8 @@ def main(argv=None) -> int:
     core.set_next_task_number(n_task)
     h = hz.Hadronizer(core, iss=iss, colorless=colorless, base_seed=a.hadronize_seed,
                       prod=hz.uuid_key(file_uuid), common_seeds=a.correlated)
-    eos = rj._text(root, "Hydro/MUSIC/EOS") or ""
-    decay = hz.iss_decay_attrs(core, eos, ET.fromstring(had_text), rp.XSCAPE)
+    eos = jsxml.text(root, "Hydro/MUSIC/EOS") or ""
+    decay = hz.iss_decay_attrs(core, eos, ET.fromstring(had_text), jsprod.XSCAPE)
     common = {"source": os.path.basename(stem), "source_uuid": file_uuid,
               "hadronize_xml": had_text, "base_seed": a.hadronize_seed, "stored_seeds": False,
               "seed_scheme": "production_file", "hadrons_only": True,
@@ -674,8 +677,8 @@ def main(argv=None) -> int:
             jetscape.ExecPerEvent()
             t_ev = time.time() - t0
             bg_unit = i // a.reuse
-            d = rj.pthat_diag(gun, a.trigger_kind) if gun is not None else {}
-            d.update(rj.pgun_diag(pgun))
+            d = jshard.pthat_diag(gun, a.trigger_kind) if gun is not None else {}
+            d.update(jshard.pgun_diag(pgun))
             st = tasks[legs[0][0]].get_droplet_eta_stats()      # (n, sum E, mean, var)
             eta_c = float(tasks[legs[1][0]].get_droplet_weight_eta_c())
             d.update(bg_unit=bg_unit, n_droplets=int(st[0]), e_droplets=float(st[1]),
@@ -736,7 +739,7 @@ def main(argv=None) -> int:
                   + f", jet_frag {sum(len(f['pid']) for f in frags) / a.n_frag:.1f}"
                   + (f", pTHat {d['pthat']:.1f} GeV" if "pthat" in d else ""))
         if gun is not None:
-            windows = rj.pthat_windows_final(gun)
+            windows = jshard.pthat_windows_final(gun)
         jetscape.Finish()
         finished = True
     finally:
@@ -768,7 +771,7 @@ def main(argv=None) -> int:
     with open(stem + ".json", "w") as f:
         json.dump(summary, f, indent=1)
     print("prod_wake_2d:", json.dumps(summary))
-    rp.leave_workdir(a, workdir, n == a.events)
+    jswd.leave_workdir(a, workdir, n == a.events)
     return 0 if n == a.events else 1
 
 

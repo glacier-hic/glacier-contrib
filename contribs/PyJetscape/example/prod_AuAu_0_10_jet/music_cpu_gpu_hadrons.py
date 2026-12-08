@@ -32,7 +32,6 @@ from __future__ import annotations
 
 import argparse
 import glob
-import importlib.util
 import os
 import sys
 
@@ -46,11 +45,10 @@ SPECIES = {211: "pi+", 321: "K+", 2212: "p"}
 
 
 def analyze_module():
-    path = os.path.join(HERE, "..", "hydro_hist_vs_surface", "analyze.py")
-    spec = importlib.util.spec_from_file_location("hvs_analyze", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    """surface_observables' module: jetscape.surface_summary (until GLACIER step 4(c) the study
+    hydro_hist_vs_surface/analyze.py, loaded by its path)."""
+    from jetscape import surface_summary
+    return surface_summary
 
 
 def stem_of(d, stem):

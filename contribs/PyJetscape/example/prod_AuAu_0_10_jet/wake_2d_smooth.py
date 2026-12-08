@@ -18,25 +18,24 @@ comparisons, so 2D-rebuilt and 3D wakes compare like with like.
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import os
 import sys
 
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location(
-    "_smooth_cf", os.path.join(os.path.dirname(HERE), "liquefier_frame_test", "smooth_cf.py"))
-scf = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(scf)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "python"))
+# the smooth Cooper-Frye integral (until GLACIER step 4(c) loaded from the frame study's
+# liquefier_frame_test/smooth_cf.py by its path)
+from jetscape import cooper_frye as scf  # noqa: E402
 
 
 def emission(cells, delta, backend):
     """A boost-invariant surface's dN/(dy pT dpT) per unit eta_s at y - eta_s = delta ->
     (len(delta), species, pT)."""
-    scf.Y_HALF = 1e-4                        # point values in y
-    scf.ETA_CUT = 1e9
-    return np.array([scf.spectra(cells, float(d), backend=backend) for d in delta])
+    # point values in y (y_half 1e-4), every cell (eta_cut 1e9)
+    return np.array([scf.spectra(cells, float(d), backend=backend, y_half=1e-4, eta_cut=1e9)
+                     for d in delta])
 
 
 def main(argv=None):

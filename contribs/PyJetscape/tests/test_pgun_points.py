@@ -95,7 +95,8 @@ def test_xml_block():
 
 def test_main_xml_declares_the_tags():
     """X-SCAPE refuses user XML tags its main XML lacks: <rapidity>, <phi>, <points>."""
-    main = Path(rpj.rp.MAIN_XML)
+    from jetscape import prod                 # the drivers' XSCAPE, MAIN_XML
+    main = Path(prod.MAIN_XML)
     if not main.exists():
         pytest.skip(f"no {main}")
     g = ET.parse(main).getroot().find("Hard/PGun")

@@ -50,14 +50,20 @@ import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# run_prod_jet.py's PythiaGun settings, trigger, event record and cross sections; loading it
-# also loads ../prod_AuAu_0_10/run_prod.py (seeds, working directory) and puts
-# PyJetscape/python on sys.path.
-_spec = importlib.util.spec_from_file_location("_run_prod_jet",
-                                               os.path.join(HERE, "run_prod_jet.py"))
-rj = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(rj)
-rp = rj.rp
+# One OpenBLAS thread per job unless set otherwise (before numpy is first imported) and
+# PyJetscape/python first on sys.path: what loading ../prod_AuAu_0_10/run_prod.py did until
+# GLACIER step 4(c).  The drivers' shared code is the package jetscape.prod.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "python"))
+from jetscape import prod as jsprod, workdir as jswd  # noqa: E402,F401
+from jetscape.prod import (bulk as jsbulk, hadronization as jshad, hard as jshard,  # noqa: E402,F401
+                           options as jsopt, xmledit as jsxml)
+#: the examples' config/ (user XMLs, hadronize.xml, grid YAMLs)
+CONFIG = os.path.join(os.path.dirname(HERE), "config")
+
+# the names of the code that moved to jetscape.prod, for this script and whatever loads it
+check_args = jshard.check_hard_job_args
+hadronize_blocks = jshad.hadronize_blocks
 
 #: <Eloss> settings taken over from the user XML (its modules are not: Matter only)
 ELOSS_KEEP = ("deltaT", "maxT", "tStart", "mutex")
@@ -75,11 +81,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--out", default=None,
                    help="output stem name (default: vacuum_jet[_<campaign>]_seed<NNNN>.h5, "
                         "or vacuum_jet_<campaign>_<NNNN>.h5 with --seed 0)")
-    p.add_argument("--build", default=rp.BUILD,
+    p.add_argument("--build", default=jsprod.BUILD,
                    help="X-SCAPE build tree (default: $JETSCAPE_BUILD, else build_gpu)")
-    p.add_argument("--main-xml", default=rp.MAIN_XML,
+    p.add_argument("--main-xml", default=jsprod.MAIN_XML,
                    dest="main_xml")
-    p.add_argument("--user-xml", default=rj.USER_XML, dest="user_xml",
+    p.add_argument("--user-xml", default=os.path.join(CONFIG, jshard.JET_USER_XML_NAME), dest="user_xml",
                    help="the medium production's user XML, whose <Hard><PythiaGun> and "
                         "<Eloss> (Matter) this job takes (default: run_prod_jet.py's)")
     p.add_argument("--pthat-min", type=float, default=None, dest="pthat_min",
@@ -103,7 +109,7 @@ def parse_args() -> argparse.Namespace:
                    metavar="ETA", help="trigger Z: both leptons with |eta| < ETA")
     h = p.add_argument_group("hadrons", "Colorless on the final partons, as run_prod_jet.py "
                              "--hadrons-only does for the jet")
-    h.add_argument("--hadronize-xml", default=rj.HADRONIZE_XML,
+    h.add_argument("--hadronize-xml", default=os.path.join(CONFIG, jshad.HADRONIZE_XML_NAME),
                    dest="hadronize_xml",
                    help="its <JetHadronization> block (eCMforHadronization becomes the "
                         "PythiaGun's eCM); default: ../config/hadronize.xml")
@@ -126,49 +132,14 @@ def parse_args() -> argparse.Namespace:
     add_file_uuid_arg(h)
     p.add_argument("--dry-run", action="store_true", dest="dry_run",
                    help="check the XMLs, write the job XML, print the plan; do not run")
-    rp.add_seed_args(p, "Pythia, Matter")
-    rp.add_workdir_args(p)
+    jswd.add_seed_args(p, "Pythia, Matter")
+    jswd.add_workdir_args(p)
     return p.parse_args()
 
 
 #: --file-uuid: shared by every production driver (jetscape.workdir, via run_prod.py)
-add_file_uuid_arg = rp.add_file_uuid_arg
-resolve_file_uuid = rp.resolve_file_uuid
-
-
-def check_args(a) -> None:
-    """The options against each other (sys.exit), with run_prod_jet.py's checks."""
-    a.hard, a.reuse, a.jets_per_bin = "pythia", 1, 1
-    problems = rp.seed_args_problems(a)
-    if a.events < 1:
-        problems.append("--events must be >= 1")
-    if a.n_frag < 1:
-        problems.append("--n-frag must be >= 1")
-    for k in ("hadron_keep_bits_p", "hadron_keep_bits_x"):
-        v = getattr(a, k)
-        if v is not None and not 1 <= v <= 23:
-            problems.append(f"--{k.replace('_', '-')} must be 1..23")
-    if a.eta_max is not None and not a.eta_max > 0:
-        problems.append("--eta-max must be > 0")
-    from jetscape import hadronizer as hz
-    hz.check_decay_level_args(os.path.basename(sys.argv[0]) or "run_prod_vacuum.py",
-                              a.decay_level, charged=a.charged, eta_max=a.eta_max)
-    try:
-        if a.pthat_bins is not None:
-            k = len(rj.parse_pthat_bins(a.pthat_bins))
-            if a.events % k:
-                raise ValueError(f"--events {a.events} is not a multiple of the {k} pTHat "
-                                 f"windows (event i uses window i mod {k})")
-        rj.check_pthat_bins(a)
-        rj.check_parton_ycut(a)
-        rj.check_trigger(a)
-    except ValueError as exc:
-        problems.append(str(exc))
-    pythia = rp.pythia_data_problem()
-    if pythia:
-        problems.append(pythia)
-    if problems:
-        sys.exit("run_prod_vacuum.py: cannot start:\n  " + "\n  ".join(problems))
+add_file_uuid_arg = jswd.add_file_uuid_arg
+resolve_file_uuid = jswd.resolve_file_uuid
 
 
 def job_xml(a, stem: str):
@@ -188,27 +159,27 @@ def job_xml(a, stem: str):
     for node in src:
         if node.tag.startswith("JetScapeWriter"):    # the template's writer switches (off)
             root.append(copy.deepcopy(node))
-    rj._set(root, "nEvents", a.events)
-    rj._set(root, "setReuseHydro", "false")
-    rj._set(root, "nReuseHydro", 1)
+    jsxml.set_value(root, "nEvents", a.events)
+    jsxml.set_value(root, "setReuseHydro", "false")
+    jsxml.set_value(root, "nReuseHydro", 1)
     ET.SubElement(ET.SubElement(root, "Random"), "seed").text = str(a.seed)
 
     pg = copy.deepcopy(pg)
     if pg.find("extraHard") is not None:     # pp: one collision with Pythia's own MPI, so
         pg.remove(pg.find("extraHard"))      # no extra hard scatterings (PLAN_multi_hard)
     ET.SubElement(root, "Hard").append(pg)
-    problems = rj.configure_pythia_gun(a, pg)
+    problems = jshard.configure_pythia_gun(a, pg)
     if problems:
         sys.exit(f"run_prod_vacuum.py: {a.user_xml}:\n  " + "\n  ".join(problems))
-    ecm = float(rj._text(pg, "eCM"))
+    ecm = float(jsxml.text(pg, "eCM"))
 
     el = ET.SubElement(root, "Eloss")
     for tag in ELOSS_KEEP:
         if eloss.find(tag) is not None:
             el.append(copy.deepcopy(eloss.find(tag)))
     matter = copy.deepcopy(matter)
-    rj._set(matter, "in_vac", 1)
-    rj._set(matter, "recoil_on", 0)
+    jsxml.set_value(matter, "in_vac", 1)
+    jsxml.set_value(matter, "recoil_on", 0)
     el.append(matter)
 
     path = stem + ".xml"
@@ -218,36 +189,15 @@ def job_xml(a, stem: str):
     return path, ecm, settings
 
 
-def hadronize_blocks(a, ecm: float):
-    """--hadronize-xml's <JetHadronization> with eCMforHadronization = ``ecm`` -> (the block
-    as recorded, the <jetscape> document the module reads, the file's own value)."""
-    from jetscape import hadronizer as hz
-
-    root = ET.parse(a.hadronize_xml).getroot()
-    had = root.find("JetHadronization")
-    if had is None:
-        sys.exit(f"run_prod_vacuum.py: {a.hadronize_xml} has no <JetHadronization>")
-    if (rj._text(had, "name") or "").lower() != "colorless":
-        sys.exit(f"run_prod_vacuum.py: {a.hadronize_xml}: <JetHadronization><name> must be "
-                 "colorless")
-    was = hz.set_hadronization_ecm(root, ecm)
-    try:
-        hz.apply_decay_level(had, getattr(a, "decay_level", "legacy"))
-    except ValueError as err:
-        sys.exit(f"run_prod_vacuum.py: {err}")
-    text = ET.tostring(had, encoding="unicode")
-    return text, "<jetscape>" + text + "</jetscape>", was
-
-
 def main() -> int:
     a = parse_args()
     for k in ("build", "outdir", "main_xml", "user_xml", "hadronize_xml"):
         setattr(a, k, os.path.abspath(getattr(a, k)))
     check_args(a)
     os.makedirs(a.outdir, exist_ok=True)
-    out_h5 = os.path.join(a.outdir, rp.output_name(a, "vacuum_jet"))
+    out_h5 = os.path.join(a.outdir, jswd.output_name(a, "vacuum_jet"))
     stem = os.path.splitext(out_h5)[0]
-    rp.resolve_seed(a, out_h5, record=not a.dry_run)
+    jswd.resolve_seed(a, out_h5, record=not a.dry_run)
     file_uuid, uuid_reuse = resolve_file_uuid(
         a, [f"{stem}_hadrons_jet_frag.h5", f"{stem}.json"], "run_prod_vacuum.py")
     xml, ecm, matter_desc = job_xml(a, stem)
@@ -258,12 +208,12 @@ def main() -> int:
                      + ", ".join(f"{lo:g}-{hi:g}" for lo, hi in a.pthat_windows) + " GeV")
     else:
         root = ET.parse(xml).getroot()
-        hard_desc = (f"PythiaGun pTHat {rj._text(root, 'Hard/PythiaGun/pTHatMin')}-"
-                     f"{rj._text(root, 'Hard/PythiaGun/pTHatMax')} GeV")
+        hard_desc = (f"PythiaGun pTHat {jsxml.text(root, 'Hard/PythiaGun/pTHatMin')}-"
+                     f"{jsxml.text(root, 'Hard/PythiaGun/pTHatMax')} GeV")
     if a.parton_ymax is not None:
         hard_desc += f", partons |y| < {a.parton_ymax:g} ({a.parton_y_mode})"
     if a.trigger_kind != "none":
-        hard_desc += f", trigger {rj.trigger_desc(a)}"
+        hard_desc += f", trigger {jshard.trigger_desc(a)}"
     print(f"prod_vacuum: {a.events} event(s), seed {a.seed}"
           + (" (from OS entropy)" if a.seed_source == "os_entropy" else "")
           + (f", campaign {a.campaign} #{a.index}" if a.campaign else "")
@@ -294,7 +244,7 @@ def main() -> int:
     provenance = {
         "prod": "PyJetscape/example/prod_AuAu_0_10_jet/run_prod_vacuum.py",
         **uuid_reuse,
-        **rp.seed_provenance(a),
+        **jswd.seed_provenance(a),
         "prod_host": socket.gethostname(),
         "prod_platform": platform.platform(),
         "prod_build": a.build,
@@ -310,20 +260,20 @@ def main() -> int:
         **({"parton_ymax": a.parton_ymax, "parton_y_mode": a.parton_y_mode}
            if a.parton_ymax is not None else {}),
         **({"trigger": a.trigger_kind,
-            **{k: getattr(a, k) for k in rj.TRIGGER_CUTS if getattr(a, k) is not None}}
+            **{k: getattr(a, k) for k in jshard.TRIGGER_CUTS if getattr(a, k) is not None}}
            if a.trigger_kind != "none" else {}),
         **({"min_partons": int(a.min_partons)} if a.min_partons is not None else {}),
     }
 
-    workdir = rp.job_workdir(a, out_h5)
-    main_xml = rp.enter_workdir(a, workdir, xml)
+    workdir = jswd.job_workdir(a, out_h5)
+    main_xml = jswd.enter_workdir(a, workdir, xml)
     print(f"  workdir  {workdir}")
     jetscape = js.JetScapePerEvent()
     jetscape.SetXMLMainFileName(main_xml)
     jetscape.SetXMLUserFileName(xml)
     jetscape.Init()
     tasks = {t.GetId(): t for t in jetscape.GetTaskList()}
-    gun = rj.open_pthat_bins(a, jetscape) or tasks.get("PythiaGun")
+    gun = jshard.open_pthat_bins(a, jetscape) or tasks.get("PythiaGun")
     if gun is None:
         sys.exit(f"run_prod_vacuum.py: no PythiaGun task (tasks: {sorted(tasks)})")
     mgr = core.JetScapeSignalManager.Instance().GetJetEnergyLossManagerPointer()
@@ -360,7 +310,7 @@ def main() -> int:
         for i in range(jetscape.GetNumberOfEvents()):
             t0 = time.time()
             jetscape.ExecPerEvent()
-            d = rj.pthat_diag(gun, a.trigger_kind)
+            d = jshard.pthat_diag(gun, a.trigger_kind)
             partons = np.asarray(mgr.final_partons_numpy(), dtype=np.float64).reshape(
                 -1, len(FINAL_PARTON_COLUMNS))
             ini = initiators_from_manager(mgr)
@@ -378,7 +328,7 @@ def main() -> int:
             if "z_pt" in d:
                 msg += f", Z pT {d['z_pt']:.1f} GeV y {d['z_y']:+.2f}"
             print(msg, flush=True)
-        windows = rj.pthat_windows_final(gun)
+        windows = jshard.pthat_windows_final(gun)
         jetscape.Finish()
         finished = True
     finally:
@@ -394,7 +344,7 @@ def main() -> int:
                "wall_s": round(time.time() - t_job, 1)}
     if a.trigger_kind != "none":
         summary.update(trigger=a.trigger_kind, z_columns=list(Z_COLUMNS),
-                       **{k: getattr(a, k) for k in rj.TRIGGER_CUTS
+                       **{k: getattr(a, k) for k in jshard.TRIGGER_CUTS
                           if getattr(a, k) is not None})
     if windows is not None:
         summary.update(pthat_bins=windows["pthat_bins"].tolist(),
@@ -407,7 +357,7 @@ def main() -> int:
     with open(stem + ".json", "w") as f:
         json.dump(summary, f, indent=1)
     print("prod_vacuum:", json.dumps(summary))
-    rp.leave_workdir(a, workdir, n == a.events)
+    jswd.leave_workdir(a, workdir, n == a.events)
     return 0 if n == a.events else 1
 
 
