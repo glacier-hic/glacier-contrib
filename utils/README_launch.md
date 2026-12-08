@@ -147,7 +147,9 @@ Measured on 2 × RTX 3090 (2026-10-11):
 ./launch_2gpu.sh [options] NJOBS EVENTS_PER_JOB [FIRST_SEED] [OUTBASE] [run_prod_jet.py / run_jobs.sh args...]
 ```
 
-The options come before NJOBS: `--min-free SIZE` (the [disk guard](#disk-guard-min-free)),
+The options come before NJOBS: `--dry-run` (print the commands it would run, one container
+per GPU and the LBT cache job if the file is missing, and stop: nothing is created, checked in
+the image or started, and docker is not needed), `--min-free SIZE` (the [disk guard](#disk-guard-min-free)),
 `--lbt-cache FILE` and `--stagger S` (the [memory options](#memory-options---lbt-cache---stagger)),
 and the upload options (`--upload`, `--delete`, `--keep-free`, `--verify-every`; see
 [Uploading to the OSDF](#uploading-to-the-osdf-fno4hic)).

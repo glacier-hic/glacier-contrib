@@ -126,6 +126,7 @@ GPU-hours, ~2.9 TB of stage-1 files and ~0.9 TB of hadrons.
 | `SEED_MODE` | `registry` | `ranges` with `SEED_BASE`: task t runs seeds `SEED_BASE + t·NJOBS …`, no cross-node lock needed |
 | `MUSIC_CUDA_SYNC`, `LBT_CACHE`, `STAGGER`, `USE_MPS` | `block`, `/work/lbt_cache/lbt_tables_v1.bin`, 12, 0 | the launch settings (`LBT_CACHE=none`, `STAGGER=0` to turn off) |
 | `CHECK_DEPOSITION` | 1 | after the jobs, flag jobs whose droplets per event fall below half the median |
+| `DRY_RUN` | 0 | 1 (or `--dry-run` as the argument): print the task's settings and container command, run nothing; on the login node, `DRY_RUN=1 bash utils/slurm_prod_array.sh` |
 
 - **Output:** `WORK/CAMPAIGN/t000/`, `t001/`, … with one shared seed registry
   `WORK/CAMPAIGN/seeds_used.tsv`. The script checks that file locks work across nodes, or use
@@ -198,7 +199,8 @@ nohup ./launch_2gpu_oo.sh 64 100 0 /data/OO_had --campaign had1 \
 - **Options before NJOBS:** `--lbt-cache FILE` (Au+Au default `/work/lbt_cache/lbt_tables_v1.bin`,
   made first if missing, ~1 min; `none` turns it off), `--stagger S` (Au+Au default 12; `0` off),
   `--min-free SIZE` (the disk guard: stops both containers below SIZE free, default `50G`),
-  and the upload options `--upload REMOTE`, `--delete none|pair|all`, `--keep-free SIZE`,
+  `--dry-run` (prints the containers' commands, and the LBT cache job if the file is missing,
+  and starts nothing; no docker needed), and the upload options `--upload REMOTE`, `--delete none|pair|all`, `--keep-free SIZE`,
   `--verify-every N` ([Data on the OSDF](osdf.md#uploading-while-a-production-runs)).
 - **Environment:** `IMAGE`, `JOBS_PER_GPU` (default 10; O+O 8), `OMP_THREADS` (default 3),
   `WORKDIR` (mounted as `/work`, default `$HOME/prod_test`), `MUSIC_CUDA_SYNC` (default

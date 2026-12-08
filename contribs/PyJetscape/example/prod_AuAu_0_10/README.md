@@ -38,9 +38,12 @@ python run_prod.py --events 1 --seed 1 --grid my_grid.yaml --dry-run   # check a
 ./run_jobs.sh -j 4 --mps 20 25 0                # four at a time, GPU shared via CUDA MPS
 ./run_jobs.sh 20 25 0 /data/AuAu_0_10           # into another directory
 ./run_jobs.sh 20 25 0 out_eta2p5 --grid ../config/grid_x10_eta2p5.yaml
+./run_jobs.sh --dry-run 20 25 0                 # print every job's command, write nothing
 ```
 
-You can launch it from any directory.
+You can launch it from any directory. From js-contrib v1.9 the runner is the package's
+`jetscape.jobs` (also `xscape-run-jobs`); `run_jobs.sh` sets this production's driver, file
+prefix and default OUTDIR and runs it, with the same options, messages and files as before.
 
 **Several GPUs: one campaign per GPU.** music4gpu always runs on the first visible CUDA
 device (`cudaSetDevice(0)`), and `run_jobs.sh` doesn't assign GPUs. So on a machine with

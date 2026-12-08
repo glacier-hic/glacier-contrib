@@ -6,6 +6,7 @@
 #   ./zjet_3090_campaign.sh 0            # campaign zjet_c00: 100 jobs x 96 events, ~14-19 h
 #   ./zjet_3090_campaign.sh 0 10         # smoke test: 10 jobs x 96 events (~1,000 events), ~2 h
 #   ./zjet_3090_campaign.sh 0            # rerun the same command to resume
+#   DRY_RUN=1 ./zjet_3090_campaign.sh 0  # print the launcher's commands (launch_2gpu.sh --dry-run)
 #
 # 3 jobs per GPU, OMP 6: a Pb+Pb Z+jet job peaks at 14-16 GB on the GB10, 2.1x an Au+Au job,
 # mostly from MUSIC's larger box (docs/BENCHMARK_PbPb_vs_AuAu.md), so 6 jobs take ~96 GB of
@@ -46,7 +47,9 @@ grep -q 'TAG_PREFIX' "$LAUNCH" 2>/dev/null ||
   { echo "$LAUNCH does not pass TAG_PREFIX to the jobs: use the repo's utils/launch_2gpu.sh" \
          "(js-contrib 2026-10-16 or later), or set LAUNCH" >&2; exit 1; }
 
-exec "$LAUNCH" \
+dry=(); log=$OUT.log
+if [ "${DRY_RUN:-0}" = 1 ]; then dry=(--dry-run); log=/dev/stdout; fi
+exec "$LAUNCH" ${dry[@]+"${dry[@]}"} \
   --lbt-cache /work/lbt_cache/lbt_tables_v1.bin --stagger 12 --min-free 100G \
   "$NJOBS" "$EVENTS" "$SEED0" "$OUT" --campaign "$CAMP" \
   --user-xml "$XML_DIR/PbPb_0_30_ZJet.xml" --grid "$XML_DIR/grid_PbPb.yaml" \
@@ -54,4 +57,4 @@ exec "$LAUNCH" \
   --lepton-ptmin 20 --lepton-etamax 2.5 \
   --hadrons-only --oversample 40 --n-frag 40 --correlated \
   --eta-max 2.6 --no-x --hadron-keep-bits-p 12 --hadron-keep-bits-x 8 --keep-primaries 0 \
-  > "$OUT.log" 2>&1
+  > "$log" 2>&1

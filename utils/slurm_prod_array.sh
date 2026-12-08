@@ -33,6 +33,11 @@
 #
 # Resubmit the same command to resume: each task skips its finished jobs.
 #
+# Dry run (on the login node, no sbatch): DRY_RUN=1 bash utils/slurm_prod_array.sh, or with
+# --dry-run as the argument, prints task SLURM_ARRAY_TASK_ID's (default 0) settings and its
+# container command, and stops: nothing is created, locked or started, and neither the image
+# nor apptainer is needed.
+#
 # Output, per task t = SLURM_ARRAY_TASK_ID:
 #   $WORK/$CAMPAIGN/t<ttt>/          the task's run_jobs.sh OUTDIR (campaign <CAMPAIGN>_t<ttt>)
 #   $WORK/$CAMPAIGN/seeds_used.tsv   the seed registry, shared by all tasks
@@ -83,6 +88,7 @@ USE_MPS=${USE_MPS:-0}                       # 1: run_jobs.sh --mps (+5-12 % wher
 CHECK_DEPOSITION=${CHECK_DEPOSITION:-1}     # Au+Au: after the jobs, flag jobs whose droplets
                                             # per event are below half the task's median
 BINDS=${BINDS:-}                            # more binds, e.g. "$HOME/xml:/xml"
+DRY_RUN=${DRY_RUN:-0}                       # 1 (or the argument --dry-run): print, run nothing
 # Arguments for run_prod_jet.py / run_prod_oo_isr.py, e.g. EXTRA_ARGS="--user-xml /xml/PbPb.xml"
 EXTRA_ARGS=${EXTRA_ARGS:-}
 
@@ -91,6 +97,8 @@ EXAMPLE=/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example
 # ── Checks ───────────────────────────────────────────────────────────────────────────
 set -u
 die() { echo "slurm_prod_array.sh: $*" >&2; exit 1; }
+[ "${1:-}" = --dry-run ] && DRY_RUN=1
+case $DRY_RUN in 0|1) ;; *) die "DRY_RUN must be 0 or 1, got '$DRY_RUN'" ;; esac
 case $PROD in
   auau) PROD_DIR=$EXAMPLE/prod_AuAu_0_10_jet; : "${CAMPAIGN:=AuAu_0_10_jet}"; : "${EVENTS:=45}"
         : "${STAGGER:=12}"; : "${LBT_CACHE:=/work/lbt_cache/lbt_tables_v1.bin}" ;;
@@ -100,13 +108,15 @@ case $PROD in
 esac
 TASK=${SLURM_ARRAY_TASK_ID:-0}
 CPUS=${SLURM_CPUS_PER_TASK:-$(nproc)}
-CT=$(command -v apptainer || command -v singularity) || die "neither apptainer nor singularity found"
-[ -f "$SIF" ] || die "SIF=$SIF not found (apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu124-v1.6)"
+CT=$(command -v apptainer || command -v singularity) ||
+  { [ "$DRY_RUN" = 1 ] && CT=apptainer; } || die "neither apptainer nor singularity found"
+[ -f "$SIF" ] || [ "$DRY_RUN" = 1 ] ||
+  die "SIF=$SIF not found (apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu124-v1.6)"
 case $CAMPAIGN in .*|-*|*[!A-Za-z0-9._-]*|'') die "CAMPAIGN '$CAMPAIGN': use letters, digits, '.', '_', '-'" ;; esac
 case $TAG_PREFIX in
   '') ;;
   .*|-*|*[!A-Za-z0-9._-]*) die "TAG_PREFIX '$TAG_PREFIX': use letters, digits, '.', '_', '-'" ;;
-  ?*_seed) "$CT" exec "$SIF" grep -qF 'TAG_PREFIX:-' "$PROD_DIR/run_jobs.sh" ||
+  ?*_seed) [ "$DRY_RUN" = 1 ] || "$CT" exec "$SIF" grep -qF 'TAG_PREFIX:-' "$PROD_DIR/run_jobs.sh" ||
              die "TAG_PREFIX: run_jobs.sh in $SIF replaces it with its own (needs js-contrib of" \
                  "2026-10-16 or later); unset it or use a newer image" ;;
   *) die "TAG_PREFIX '$TAG_PREFIX': must end in _seed, e.g. PbPb_0_30_seed" ;;
@@ -122,7 +132,7 @@ OMP=$(( CPUS / P ))
 [ "$OMP" -ge 2 ] || echo "slurm_prod_array.sh: warning: $OMP thread(s) per job; at least 2" \
   "are recommended (string deposition and freeze-out search run in OpenMP bursts):" \
   "lower P or raise --cpus-per-task" >&2
-mkdir -p "$WORK/$CAMPAIGN" || die "cannot create $WORK/$CAMPAIGN"
+[ "$DRY_RUN" = 1 ] || mkdir -p "$WORK/$CAMPAIGN" || die "cannot create $WORK/$CAMPAIGN"
 
 # LBT's table cache: a file inside the container.  Under /work its directory is created here;
 # elsewhere (e.g. node-local scratch bound with BINDS) it must exist.  The first job writes the
@@ -130,7 +140,8 @@ mkdir -p "$WORK/$CAMPAIGN" || die "cannot create $WORK/$CAMPAIGN"
 lbt_env=
 if [ "$LBT_CACHE" != none ] && [ -n "$LBT_CACHE" ]; then
   case $LBT_CACHE in
-    /work/*) mkdir -p "$WORK/$(dirname "${LBT_CACHE#/work/}")" || die "cannot create the LBT cache directory" ;;
+    /work/*) [ "$DRY_RUN" = 1 ] || mkdir -p "$WORK/$(dirname "${LBT_CACHE#/work/}")" ||
+               die "cannot create the LBT cache directory" ;;
   esac
   lbt_env=",LBT_TABLE_CACHE=$LBT_CACHE"
 fi
@@ -140,7 +151,7 @@ case $SEED_MODE in
     FIRST_SEED=0
     # The registry's flock must work across nodes.  Node-local or missing locks show in
     # the mount options; a lock that is refused outright, by a test lock.
-    if command -v findmnt > /dev/null; then
+    if [ "$DRY_RUN" = 0 ] && command -v findmnt > /dev/null; then
       read -r fstype opts < <(findmnt -n -o FSTYPE,OPTIONS -T "$WORK/$CAMPAIGN")
       bad=
       case $fstype in
@@ -152,7 +163,7 @@ case $SEED_MODE in
         "on a file system with cluster-wide locks."
     fi
     # flock(1) takes the same flock(2) lock as run_prod.py.
-    if command -v flock > /dev/null; then
+    if [ "$DRY_RUN" = 0 ] && command -v flock > /dev/null; then
       flock -x -w 60 "$WORK/$CAMPAIGN/seeds_used.tsv" true 2>/dev/null ||
         die "a file lock on $WORK/$CAMPAIGN/seeds_used.tsv fails; use SEED_MODE=ranges"
     fi ;;
@@ -181,11 +192,18 @@ echo "  run_prod options: ${EXTRA_ARGS:-(none)}"
 command -v nvidia-smi > /dev/null && nvidia-smi -L | sed 's/^/  /'
 
 # shellcheck disable=SC2086  # EXTRA_ARGS: split into the driver's arguments
-"$CT" exec --nv \
-  --env "OMP_NUM_THREADS=$OMP,OMP_WAIT_POLICY=passive,MPS_DIR=$MPS_DIR,MUSIC_CUDA_SYNC=$MUSIC_CUDA_SYNC$lbt_env$tp_env" \
-  --pwd "$PROD_DIR" --bind "$binds" "$SIF" \
-  ./run_jobs.sh -j "$P" ${opts[@]+"${opts[@]}"} --campaign "${CAMPAIGN}_$TAG" \
-    "$NJOBS" "$EVENTS" "$FIRST_SEED" "$OUTDIR" $EXTRA_ARGS
+cmd=("$CT" exec --nv
+  --env "OMP_NUM_THREADS=$OMP,OMP_WAIT_POLICY=passive,MPS_DIR=$MPS_DIR,MUSIC_CUDA_SYNC=$MUSIC_CUDA_SYNC$lbt_env$tp_env"
+  --pwd "$PROD_DIR" --bind "$binds" "$SIF"
+  ./run_jobs.sh -j "$P" ${opts[@]+"${opts[@]}"} --campaign "${CAMPAIGN}_$TAG"
+    "$NJOBS" "$EVENTS" "$FIRST_SEED" "$OUTDIR" $EXTRA_ARGS)
+if [ "$DRY_RUN" = 1 ]; then
+  echo "dry run: nothing is created or started; task $TASK would run"
+  printf '%q ' "${cmd[@]}"; echo
+  [ "$CHECK_DEPOSITION" = 1 ] && echo "and then the deposition check over $WORK/$CAMPAIGN/$TAG"
+  exit 0
+fi
+"${cmd[@]}"
 rc=$?
 echo "[$(date +%F\ %T)] task $TASK: run_jobs.sh exited with $rc"
 

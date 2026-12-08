@@ -154,8 +154,13 @@ Every production works the same way.
   skipped.
 
   ```text
-  ./run_jobs.sh [-j P] [--mps] [--stagger S] [--campaign NAME] NJOBS EVENTS_PER_JOB FIRST_SEED [OUTDIR] [driver options]
+  ./run_jobs.sh [-j P] [--mps] [--stagger S] [--campaign NAME] [--dry-run] NJOBS EVENTS_PER_JOB FIRST_SEED [OUTDIR] [driver options]
   ```
+
+  From v1.9 the runner is the package's [`jetscape.jobs`][jetscape.jobs] (also the command
+  `xscape-run-jobs`, with the driver in `$PROD_SCRIPT`); the three `run_jobs.sh` set their
+  production's driver and file names and run it. `--dry-run` prints every job's command and
+  writes nothing.
 
 - **Seeds.** `FIRST_SEED 0` gives every job a new seed drawn from OS entropy and checked
   against the seed registry `seeds_used.tsv` next to OUTDIR, so two campaigns never share a
