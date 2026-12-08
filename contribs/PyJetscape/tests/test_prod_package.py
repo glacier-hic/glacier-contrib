@@ -75,6 +75,7 @@ def test_the_drivers_names_are_the_package_code():
     assert rv.check_args is hard.check_hard_job_args
     assert rv.hadronize_blocks is hadronization.hadronize_blocks
     assert rs.medium_desc is bulk.medium_desc and rs.BULK_2D_Y_MARGIN == bulk.BULK_2D_Y_MARGIN
+    assert rs.apply_xml_set is xmledit.apply_xml_set
     assert rh.user_xml is hadronization.user_xml
     for mod in (rj, rv, rs):                   # the drivers' defaults: the examples' config/
         assert mod.CONFIG == str(EX / "config") or Path(mod.CONFIG) == EX / "config"
@@ -119,3 +120,27 @@ def test_pthat_windows_parse_and_text():
     bins = hard.parse_pthat_bins("10-20,20-30")
     assert [tuple(map(float, b)) for b in bins] == [(10.0, 20.0), (20.0, 30.0)]
     assert hard.pthat_bins_text(bins) == "10 20 20 30"     # PythiaGun's <pTHatBin> list
+
+
+def test_one_xml_set_for_every_driver():
+    """apply_xml_set is every driver's --xml-set (the one-stage, 2+1D wake and O+O drivers'
+    unchecked variants are gone): a path names one element, not one with children; the O+O
+    driver's exact text and existing parent as options; check_xml_set refuses what the
+    driver overwrites or removes."""
+    from jetscape.prod import xmledit as X
+    root = _doc()
+    problems, applied = X.apply_xml_set(root, ["Hydro/MUSIC/a=9"])          # ambiguous
+    assert applied == [] and "give its index" in problems[0]
+    oo = ET.fromstring("<jetscape><IS><MCGlauber><projectile>O</projectile></MCGlauber></IS></jetscape>")
+    problems, applied = X.apply_xml_set(oo, ["IS/MCGlauber/projectile=p", "IS/MCGlauber/target=p",
+                                             "Foo/bar=1"], pad=False, create="leaf")
+    assert oo.find("IS/MCGlauber/projectile").text == "p"                    # exact, no padding
+    assert oo.find("IS/MCGlauber/target").text == "p"                        # a new leaf
+    assert applied == ["IS/MCGlauber/projectile=p", "IS/MCGlauber/target=p"]
+    assert problems == ["--xml-set Foo/bar: no <Foo> in the user XML"]
+    root = _doc()
+    _, applied = X.apply_xml_set(root, ["Eloss/tStart=0.6", "Eloss/Matter/Q0=2"])
+    root.find("Eloss").remove(root.find("Eloss/Matter"))                      # the driver drops it
+    bad = X.check_xml_set(root, applied)
+    assert len(bad) == 1 and "removes this element" in bad[0]
+    assert not hasattr(X, "set_xml_paths")
