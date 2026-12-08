@@ -31,7 +31,7 @@ The original development repository is release v0.3 (since published results bas
 | `src/PGunFno.cc/h` | Particle-gun hard-process helper that seeds events from a ROOT file |
 | `src/FnoModuleLinkDef.h` | ROOT dictionary linkdef |
 | `root_bulk/` | Library and executables for writing MUSIC bulk evolution to ROOT (`bulkRootWriter`, `bulkRootWriterFull`) |
-| `example/` | Analysis and test executables (`fnoHydroTest`, `fnoRooInTest`, `BulkFnoRooIn`, `JetFnoRooIn`, `bulkAna`, `jetAna`) |
+| `example/` | Analysis and test executables (`fnoHydroRun`, `fnoHydroTest`, `fnoRooInTest`, `BulkFnoRooIn`, `JetFnoRooIn`, `bulkAna`, `jetAna`) |
 | `config/` | Ready-to-use JETSCAPE XML configuration files |
 | `models/README.md` | Instructions for obtaining pre-trained `.pt` model files (not stored in git) |
 
@@ -105,7 +105,7 @@ cmake .. \
   -DUSE_JS_FNO_HYDRO=ON \
   -DCMAKE_PREFIX_PATH="$(python -c 'import torch; print(torch.utils.cmake_prefix_path)')"
 
-make -j$(nproc) FnoModule bulkRootWriter fnoHydroTest fnoRooInTest
+make -j$(nproc) FnoModule bulkRootWriter fnoHydroRun fnoHydroTest fnoRooInTest
 ```
 
 The shared library `libFnoModule.so` and example executables are placed in the
@@ -288,7 +288,8 @@ All examples are built as standalone executables that link against
 
 | Executable | XML to use | Description |
 |------------|-----------|-------------|
-| `fnoHydroTest` | `config/fno_jet_test_hydro.xml` | Run FnoHydro with a particle-gun hard process |
+| `fnoHydroRun` | `config/fno_hydro_run.xml` (its argument) | FnoHydro on its own (TRENTo → NullPreDynamics → FnoHydro); checks the predicted evolution at the centre (exit code 1 if it is empty or does not cool): the check that FnoHydro runs with a build |
+| `fnoHydroTest` | `../fno_hydro/config/jetscape_user_root_bulk_test.xml` (built in) | the jet test with a particle gun; its hydro is MUSIC (`MpiMusic`), FnoHydro is commented out in the source; its argument is the output file |
 | `fnoRooInTest` | `config/fno_bulk_test_hydro.xml` | Run FnoRooIn bulk replay (no jets) |
 | `BulkFnoRooIn` | `config/fno_bulk_test.xml` | Bulk + FnoRooIn combined run |
 | `JetFnoRooIn` | `config/fno_jet_test.xml` | Jet + FnoRooIn combined run |
@@ -301,11 +302,14 @@ Run from the build directory, passing the path to a user XML file:
 ```bash
 cd /path/to/build
 
+# FnoHydro on its own: put the model's path into <model_file> first
+./fnoHydroRun ../external_packages/js-contrib/contribs/FnoHydro/config/fno_hydro_run.xml
+
 # Bulk replay (no jets, 2000 events)
 ./fnoRooInTest ../contribs/FnoHydro/config/fno_bulk_test_hydro.xml
 
-# Jet + FNO hydro (20 000 events, hydro reuse ×10)
-./fnoHydroTest ../contribs/FnoHydro/config/fno_jet_test_hydro.xml
+# The jet test (MUSIC hydro; argument: the output file)
+./fnoHydroTest test_out.dat
 ```
 
 ---

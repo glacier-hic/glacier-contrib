@@ -1,0 +1,69 @@
+<?xml version="1.0" ?>
+<!--
+  fno_hydro_run.xml: the user XML of example/fnoHydroRun.cc (TRENTo -> NullPreDynamics ->
+  FnoHydro, Au+Au 200 GeV 40-60 %, the centrality the model below was trained on).
+  <model_file>: a path to the model, from where fnoHydroRun runs (models/README.md).
+-->
+<jetscape>
+
+  <enableAutomaticTaskListDetermination> false </enableAutomaticTaskListDetermination>
+
+  <nEvents> 2 </nEvents>
+
+  <Random>
+    <seed>1</seed>
+  </Random>
+
+  <vlevel> 0 </vlevel>
+
+  <IS>
+      <grid_max_x> 15 </grid_max_x>
+      <grid_max_y> 15 </grid_max_y>
+      <grid_max_z> 0 </grid_max_z>
+      <grid_step_x> 0.2 </grid_step_x>
+      <grid_step_y> 0.2 </grid_step_y>
+
+      <Trento>
+        <PhysicsInputs projectile='Au' target='Au' sqrts='200' cross-section='4.2'
+                       normalization='5.73'>
+        </PhysicsInputs>
+        <CutInputs centrality-low='40' centrality-high='60'>
+        </CutInputs>
+        <TransInputs reduced-thickness='0.063' fluctuation="1.05" nucleon-width="1.12"
+                     nucleon-min-dist="1.4">
+        </TransInputs>
+        <LongiInputs mean-coeff="1.0" std-coeff="3.0" skew-coeff="0.0" skew-type="1"
+                     jacobian="0.8">
+        </LongiInputs>
+      </Trento>
+  </IS>
+
+  <Preequilibrium>
+      <tau0>0.5</tau0>
+      <NullPreDynamics> </NullPreDynamics>
+  </Preequilibrium>
+
+  <Hydro>
+      <MUSIC>
+          <!-- FnoHydro reads the freeze-out temperature here -->
+          <freezeout_temperature>0.136</freezeout_temperature>
+      </MUSIC>
+      <FNO>
+        <model_file>models/traced_JS3.7_10k_3feat_fno_model_cpu_40_60_59bins.pt</model_file>
+        <n_features>3</n_features>
+        <nx>60</nx>
+        <ny>60</ny>
+        <neta>1</neta>
+        <ntau>59</ntau>
+        <x_min>-15.0</x_min>
+        <y_min>-15.0</y_min>
+        <dtau>0.1</dtau>
+        <deta>0</deta>
+      </FNO>
+      <FNOROOIN>
+        <!-- FnoHydro reads the EoS here -->
+        <EOS_id_MUSIC>91</EOS_id_MUSIC>
+      </FNOROOIN>
+  </Hydro>
+
+</jetscape>
