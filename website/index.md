@@ -65,42 +65,49 @@ recoils against the parton shower. Drawn by `wake_pyvista.py` from the
 
 ## From zero to an analysed event
 
-Three steps: run one event, look at it with the `jetscape` package, then take the analyses
-from [js-analysis](https://github.com/jhputschke/js-analysis). The simulation needs the
-production container or the Mac wheel (or a [source build](run/first-event.md)); the analysis
-runs in any of the setups.
-
-**1. Run one O+O event** through the whole chain: 3D MC-Glauber, Pythia with initial-state
-radiation, MUSIC on the GPU, Matter, iColored and iSS.
+Each block below goes line by line from nothing to an analysed event: the software, a clone of
+[js-analysis](https://github.com/jhputschke/js-analysis) (where the analyses live), one O+O
+event through the whole chain (3D MC-Glauber, Pythia with initial-state radiation, MUSIC on the
+GPU, Matter, iColored and iSS), and its analysis with js-analysis's
+`analysis/tutorials/first_event.py`.
 
 === "Linux + NVIDIA GPU (container)"
 
     ```bash
     docker pull jhputschke/xscape-prod:cu126-v1.9
     mkdir -p work
+    git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
+    # one O+O event on the GPU: the examples copied to work/examples, the hadron files to work/out_oo
     docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
       jhputschke/xscape-prod:cu126-v1.9 bash -c \
-      'xscape-examples /work/examples && cd /work/examples/pythonic &&
+      'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
        python oo_workflow.py --events 1 --outdir /work/out_oo'
+    # its analysis, from the js-analysis clone (no GPU needed)
+    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
+      jhputschke/xscape-prod:cu126-v1.9 python analysis/tutorials/first_event.py /work/out_oo
     ```
 
-    The hadron files are written to `./work/out_oo/`. Other CUDA versions, Apptainer and
-    Jupyter are covered in [Production container](install/container.md).
+    Everything lands in `./work/`, which the container sees as `/work`: the examples, the
+    js-analysis clone and the event's hadron files. Other CUDA versions, Apptainer and Jupyter:
+    [Production container](install/container.md).
 
 === "Mac, Apple Silicon (wheel)"
 
     ```bash
     curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/install.sh | sh
     source ~/.venvs/xscape-1.9/bin/activate                # the line the script printed
+    git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
     xscape-examples ~/xscape/examples
     cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+    cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
     ```
 
-    The script installs uv, the environment of the latest release, and the LBT tables, then
-    runs the self-test. The event then runs on the Mac's GPU in under a minute. See
-    [Mac (xscape wheel)](install/mac.md).
+    The script installs uv, the environment of the latest release and the LBT tables, then runs
+    the self-test; the event runs on the Mac's GPU in under a minute. `git` comes with the
+    Command Line Tools, which macOS offers to install the first time; without them, download
+    js-analysis instead ([Mac, step 6](install/mac.md#step-6-get-the-analyses-js-analysis)).
 
-    ??? note "The same by hand"
+    ??? note "The installation by hand"
 
         ```bash
         curl -LsSf https://astral.sh/uv/install.sh | sh        # once; then open a new Terminal
@@ -112,65 +119,23 @@ radiation, MUSIC on the GPU, Matter, iColored and iSS.
         uv pip sync xscape-$VER-cp313.lock.txt
         xscape-fetch-data lbt                                  # the LBT tables (240 MB download)
         xscape-selftest                                        # checks the environment
-        xscape-examples ~/xscape/examples
-        cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
         ```
 
-**2. Look at it.** The event's two hadron files, the medium's (bulk) and the jet's, are read
-by the `jetscape` package, which every setup has. Save this as `look.py` next to `out_oo/`
-(in `work/` for the container, in `~/xscape/` on the Mac):
+        Then the last four lines of the block above.
 
-```python
-import awkward as ak
-import jetscape as js
-
-bulk = js.HadronArray.from_h5("out_oo/oo_workflow_hadrons_bulk_bg.h5")   # the medium's hadrons
-jet = js.HadronArray.from_h5("out_oo/oo_workflow_hadrons_jet_frag.h5")   # the jet's hadrons
-print(bulk, "|", jet)
-print("pT-hat:", jet.info["units"]["pthat"])                    # the event record
-
-b = bulk.to_awkward(by_unit=True)                               # events x oversamples x hadrons
-ch = b[js.select(b, "charged")]
-mid = ch[abs(ch.eta) < 0.5]
-print("dN_ch/deta at |eta| < 0.5:", ak.mean(ak.num(mid, axis=2)))       # mean over the oversamples
-print("<pT> of those [GeV]:", ak.mean(mid.pt))
-```
-
-and run it: `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work
-jhputschke/xscape-prod:cu126-v1.9 python look.py` (container), `cd ~/xscape && python look.py`
-(Mac). One event on a GB10 (v1.9) gave:
-
-```text
-HadronArray(7819 hadrons in 20 samples) | HadronArray(87 hadrons in 1 samples)
-pT-hat: [20.63180061]
-dN_ch/deta at |eta| < 0.5: 22.0
-<pT> of those [GeV]: 0.4094195972789418
-```
-
-Another GPU gives slightly different numbers. The 20 oversamples of the bulk share one fluid:
-average over them, they are not independent collisions. More on this event, its files and the
-`xscape-run` route without Python: [Your first event](run/first-event.md).
-
-**3. The analyses.** The physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow,
-O+O, Pb+Pb, the ROOT readers and the Rivet analyses) live in their own repository,
-[js-analysis](https://github.com/jhputschke/js-analysis). They only read production files, so
-they run in any setup; work from a clone of it:
-
-=== "Mac (wheel)"
+=== "Source build"
 
     ```bash
-    git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
-    source ~/.venvs/xscape-1.9/bin/activate                # has everything the analyses need
-    cd ~/xscape/js-analysis
+    cd X-SCAPE                                             # your built tree (Source build)
+    conda activate js_fno
+    git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # the analyses (once)
+    (cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
+     python oo_workflow.py --events 1 --outdir ~/out_oo)
+    source ~/js-analysis/env/use_tree.sh "$PWD"            # js-analysis on this tree
+    cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
     ```
 
-=== "Container"
-
-    ```bash
-    git clone https://github.com/jhputschke/js-analysis.git work/js-analysis
-    docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
-      jhputschke/xscape-prod:cu126-v1.9 bash               # no --gpus needed to analyse
-    ```
+    Building the tree: [Source build](install/source.md).
 
 === "Any computer (analysis only)"
 
@@ -179,15 +144,30 @@ they run in any setup; work from a clone of it:
     env/setup_analysis_env.sh                              # venv in ~/.venvs/js_analysis
     source ~/.venvs/js_analysis/bin/activate
     python env/check_env.py                                # checks the environment
+    python analysis/tutorials/first_event.py /path/to/out_oo   # an event run elsewhere
     ```
 
     No GPU and no X-SCAPE build: only what reading and analysing the files needs, including
-    files on the OSDF. See [Analysis environment](install/analysis-env.md).
+    files on the [OSDF](run/osdf.md). See [Analysis environment](install/analysis-env.md).
 
-Productions to analyse without running one: [Data on the OSDF](run/osdf.md). An analysis of
-your own is a short script on the same building blocks the analyses use (reading at a decay
-level, kinematics, jets with the medium's holes subtracted, p&#770;<sub>T</sub> windows and
-their errors): [Writing an analysis](analysis/writing.md).
+`first_event.py` prints the event's record, the charged-hadron multiplicity and mean p<sub>T</sub>
+of the medium, and the jets of the jet's hadrons. One event on a GB10 (v1.9) gave:
+
+```text
+HadronArray(7819 hadrons in 20 samples) | HadronArray(87 hadrons in 1 samples)
+event 0: pT-hat 20.6 GeV, b 1.88 fm, N_part 24, N_coll 26
+medium: dN_ch/deta at |eta| < 0.5 = 22.0 (mean over 20 oversamples; they share one fluid)
+medium: <pT> of those = 0.409 GeV
+jet hadrons, sample 0: 2 anti-kT R=0.4 jets above 5 GeV, leading pT 15.2 GeV at eta 0.24
+```
+
+Another GPU gives slightly different numbers. The script is a short one on js-contrib's readers
+(`HadronArray`, `select`, `jetscape.jets`): read it, copy it, change it. An analysis of your
+own builds on the same blocks, the analyses of js-analysis (R<sub>AA</sub>, the jet wake, Z+jet,
+bulk and flow, O+O, Pb+Pb, ROOT, Rivet) on productions: [Writing an analysis](analysis/writing.md),
+[Analyse](analysis/index.md). More on this event and its files:
+[Your first event](run/first-event.md); productions to analyse without running one:
+[Data on the OSDF](run/osdf.md).
 
 From there, the site follows the order you work in:
 

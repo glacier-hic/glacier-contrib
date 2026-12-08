@@ -51,12 +51,14 @@ from jetscape import pyjetscape_core as core  # the bound C++ classes: core.JetE
 
     The production image `jhputschke/xscape-prod` has `pyjetscape_core` and the `jetscape`
     package on `PYTHONPATH`, plus the analysis packages (awkward, vector, FastJet, Jupyter).
-    PyTorch is not included. Copy the examples out of the read-only image once:
+    PyTorch is not included. Copy the examples out of the read-only image once, and clone the
+    analyses next to them:
 
     ```bash
     mkdir -p work
     docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" jhputschke/xscape-prod:cu126 \
       xscape-examples /work/examples
+    git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses
     ```
 
     Details: [Production container](../install/container.md).
@@ -65,11 +67,12 @@ from jetscape import pyjetscape_core as core  # the bound C++ classes: core.JetE
 
     The `xscape` wheel (X-SCAPE with MUSIC4GPU for Metal, and the compiled `pyjetscape_core`)
     and the `pyjetscape` wheel (the `jetscape` package) install into one Python environment;
-    `import jetscape` finds the compiled core there. PyTorch is not included. Copy the examples
-    with
+    `import jetscape` finds the compiled core there. PyTorch is not included. Copy the examples,
+    and clone the analyses next to them:
 
     ```bash
     xscape-examples ~/xscape/examples
+    git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses
     ```
 
     Details: [Mac (xscape wheel)](../install/mac.md).
@@ -86,6 +89,7 @@ from jetscape import pyjetscape_core as core  # the bound C++ classes: core.JetE
     make -j pyjetscape_core
     pip install -e ../external_packages/js-contrib/contribs/PyJetscape   # or "...PyJetscape[fno,root]"
     python -c "import jetscape; print(jetscape.HAS_CORE)"               # True
+    git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # the analyses
     ```
 
     The extension must be built for the Python you run it with. Details:

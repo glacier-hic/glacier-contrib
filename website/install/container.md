@@ -116,30 +116,40 @@ Where things are inside the container:
 
 ## 4. Your first event
 
-`xscape-examples` copies every example into a writable directory (the examples write next to
-themselves, so they can't run inside the read-only image). Then one O+O event runs through the
-whole chain: 3dMCGlauber, Pythia with initial-state radiation, MUSIC on the GPU, Matter (the O+O default),
-iColored + iSS. It takes under a minute on a GPU and leaves two hadron files in
-`./work/out_oo/`.
+Line by line from the image to an analysed event: a clone of
+[js-analysis](https://github.com/jhputschke/js-analysis) (the analyses, not in the image) into
+your directory, the examples copied out of the read-only image with `xscape-examples` (they
+write next to themselves), one O+O event through the whole chain (3dMCGlauber, Pythia with
+initial-state radiation, MUSIC on the GPU, Matter, iColored + iSS; under a minute on a GPU),
+and its analysis from the clone.
 
 === "Docker"
 
     ```bash
     mkdir -p work
+    git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
     docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
       jhputschke/xscape-prod:cu126 bash -c \
-      'xscape-examples /work/examples && cd /work/examples/pythonic &&
+      'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
        python oo_workflow.py --events 1 --outdir /work/out_oo'
+    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
+      jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_oo
     ```
 
 === "Apptainer"
 
     ```bash
     W=$SCRATCH/xscape; mkdir -p $W
+    git clone https://github.com/jhputschke/js-analysis.git $W/js-analysis     # the analyses (once)
     apptainer exec --bind $W:/work xscape_prod.sif xscape-examples /work/examples
     apptainer exec --nv --pwd /work/examples/pythonic --bind $W:/work xscape_prod.sif \
       python oo_workflow.py --events 1 --outdir /work/out_oo
+    apptainer exec --pwd /work/js-analysis --bind $W:/work xscape_prod.sif \
+      python analysis/tutorials/first_event.py /work/out_oo
     ```
+
+`first_event.py` prints the event's record, the medium's dN<sub>ch</sub>/dη and ⟨p<sub>T</sub>⟩
+and the jets of the jet's hadrons ([the output of one event](../index.md#from-zero-to-an-analysed-event)).
 
 `work/examples/` now holds the production scripts, the Pythonic examples (`pythonic/`), the toy
 Python modules (`python_modules/`), the production notebooks and the user XMLs, editable on the

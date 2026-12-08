@@ -57,13 +57,15 @@ does steps 1–4 below for the latest release:
 4. fetches the LBT tables and runs `xscape-selftest`.
 
 It takes a few minutes (93 s on an M3 Max with a fast connection, everything downloaded) and ends with `xscape VER is installed in ...` and
-the line that activates the environment. Then run your first event (step 5):
+the line that activates the environment. Then, line by line, the analyses, your first event
+and its analysis (steps 5 and 6):
 
 ```bash
 source ~/.venvs/xscape-1.9/bin/activate       # the line it printed; in every new Terminal window
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
 xscape-examples ~/xscape/examples
-cd ~/xscape/examples/pythonic
-python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
 
 Options go after `sh -s --`, for example
@@ -172,16 +174,21 @@ radiation, MUSIC on the GPU, Matter (the O+O default), iColored + iSS. It takes 
 M3 Max with Matter + LBT, the setting before 2026-12-02) and writes two hadron files to `~/xscape/out_oo/`. What it did:
 [Your first event](../run/first-event.md).
 
-## Step 6: get the analyses (js-analysis)
+## Step 6: get the analyses (js-analysis) and analyse the event
 
 The physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, the
 Rivet analyses) live in their own repository,
 [js-analysis](https://github.com/jhputschke/js-analysis). They only read production files, and
-this environment has everything they need, so a clone next to the examples is all it takes:
+this environment has everything they need, so a clone next to the examples is all it takes.
+Its `analysis/tutorials/first_event.py` analyses the event of step 5:
 
 ```bash
-git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # once
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
+
+It prints the event's record, the medium's dN<sub>ch</sub>/dη and ⟨p<sub>T</sub>⟩ and the jets
+of the jet's hadrons ([the output of one event](../index.md#from-zero-to-an-analysed-event)).
 
 Without git, download it instead:
 `curl -L https://github.com/jhputschke/js-analysis/archive/refs/heads/main.tar.gz | tar xz -C ~/xscape && mv ~/xscape/js-analysis-main ~/xscape/js-analysis`.

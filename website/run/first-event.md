@@ -14,19 +14,24 @@ a Mac, or a [source build](../install/source.md).
 production's template), runs the events and writes the bulk and jet hadrons of each event to
 two hadron files. The examples can't run inside the read-only image or the installed wheel
 (they write next to themselves), so `xscape-examples` first copies them into a directory of
-yours.
+yours. Each block goes on to analyse the event with
+[js-analysis](https://github.com/jhputschke/js-analysis)'s `analysis/tutorials/first_event.py`,
+from a clone of it (the analyses are not part of the image or the wheel).
 
 === "Docker"
 
     ```bash
     mkdir -p work
+    git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
     docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
       jhputschke/xscape-prod:cu126 bash -c \
-      'xscape-examples /work/examples && cd /work/examples/pythonic &&
+      'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
        python oo_workflow.py --events 1 --outdir /work/out_oo'
+    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
+      jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_oo
     ```
 
-    The hadron files land in `./work/out_oo/`. `--gpus all` gives the container the GPU and
+    The hadron files land in `./work/out_oo/`, next to the js-analysis clone. `--gpus all` gives the container the GPU and
     `--user` makes the files yours. Other CUDA versions (`cu130` for Blackwell and GH200,
     `cu124` for older drivers): [Production container](../install/container.md).
 
@@ -35,9 +40,12 @@ yours.
     ```bash
     apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu126
     W=$SCRATCH/xscape; mkdir -p $W
+    git clone https://github.com/jhputschke/js-analysis.git $W/js-analysis     # the analyses (once)
     apptainer exec --bind $W:/work xscape_prod.sif xscape-examples /work/examples
     apptainer exec --nv --pwd /work/examples/pythonic --bind $W:/work xscape_prod.sif \
       python oo_workflow.py --events 1 --outdir /work/out_oo
+    apptainer exec --pwd /work/js-analysis --bind $W:/work xscape_prod.sif \
+      python analysis/tutorials/first_event.py /work/out_oo
     ```
 
     Apptainer needs `--nv` for the GPU and `--pwd` for the working directory: it ignores the
@@ -48,9 +56,10 @@ yours.
 
     ```bash
     source ~/.venvs/xscape-1.9/bin/activate        # the environment of the installation
+    git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
     xscape-examples ~/xscape/examples
-    cd ~/xscape/examples/pythonic
-    python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+    cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+    cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
     ```
 
     MUSIC runs on the Mac's GPU (Metal) without any setting; the event takes under a minute
@@ -61,8 +70,12 @@ yours.
 === "Source build"
 
     ```bash
-    cd X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/pythonic
-    python oo_workflow.py --events 1 --outdir out_oo
+    cd X-SCAPE                                             # your built tree
+    git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # the analyses (once)
+    (cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
+     python oo_workflow.py --events 1 --outdir ~/out_oo)
+    source ~/js-analysis/env/use_tree.sh "$PWD"            # js-analysis on this tree
+    cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
     ```
 
     In the environment PyJetscape was built in, with the `jetscape` package importable

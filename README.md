@@ -28,16 +28,24 @@ energy loss, hadronization, an afterburner, a writer: `contribs/PyJetscape/examp
 [`PYTHONIC.md`](contribs/PyJetscape/PYTHONIC.md)). Only changes to the C++ code, the bindings
 or the `jetscape` package itself need the source build.
 
-**Production container** (Linux, NVIDIA GPU): one O+O event through the whole chain, the
-hadron files in `./work/out_oo/`:
+Each block goes line by line from nothing to an analysed event: the software, a clone of
+[js-analysis](https://github.com/jhputschke/js-analysis) (where the analyses live), one O+O
+event through the whole chain, and its analysis with js-analysis's
+`analysis/tutorials/first_event.py`.
+
+**Production container** (Linux, NVIDIA GPU): everything in `./work/`, which the container sees
+as `/work`:
 
 ```bash
 docker pull jhputschke/xscape-prod:cu126-v1.9
 mkdir -p work
+git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
   jhputschke/xscape-prod:cu126-v1.9 bash -c \
-  'xscape-examples /work/examples && cd /work/examples/pythonic &&
+  'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
    python oo_workflow.py --events 1 --outdir /work/out_oo'
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
+  jhputschke/xscape-prod:cu126-v1.9 python analysis/tutorials/first_event.py /work/out_oo
 ```
 
 `cu126-v1.9` is the image of the latest release; `cu126` follows the latest build. Other CUDA
@@ -50,8 +58,10 @@ images: [Container images](#container-images).
 ```bash
 curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/install.sh | sh
 source ~/.venvs/xscape-1.9/bin/activate                # the line the script printed
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
 xscape-examples ~/xscape/examples
 cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
 
 The script installs uv, the environment of the latest release and the LBT tables, then runs
@@ -67,15 +77,15 @@ source ~/.venvs/xscape-$VER/bin/activate
 uv pip sync xscape-$VER-cp313.lock.txt
 xscape-fetch-data lbt                                  # the LBT tables (240 MB download)
 xscape-selftest                                        # checks the environment
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
 xscape-examples ~/xscape/examples
 cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
 
 Options (`--version`, `--examples DIR`, ...) and details: the
-[Mac guide](utils/README_Mac_Usage.md#one-command).
-
-**Then analyse the event**, in the same setup: a few lines with the `jetscape` package, then the
-analyses of [js-analysis](https://github.com/jhputschke/js-analysis), from a clone of it:
+[Mac guide](utils/README_Mac_Usage.md#one-command). What `first_event.py` prints, and the
+analyses beyond it:
 [From zero to an analysed event](https://jhputschke.github.io/js-contrib/#from-zero-to-an-analysed-event)
 on the site.
 
@@ -131,8 +141,12 @@ first event, in the environment PyJetscape was built in (the script runs `X-SCAP
 or the build `$JETSCAPE_BUILD` names):
 
 ```bash
-cd X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/pythonic
-python oo_workflow.py --events 1 --outdir out_oo
+cd X-SCAPE                                             # your built tree
+git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # the analyses (once)
+(cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
+ python oo_workflow.py --events 1 --outdir ~/out_oo)
+source ~/js-analysis/env/use_tree.sh "$PWD"            # js-analysis on this tree
+cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
 ```
 
 All four setups, step by step, and what the event writes:

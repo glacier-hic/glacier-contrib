@@ -48,13 +48,16 @@ curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/instal
 creates the environment `~/.venvs/xscape-VER` from the release's lock file, fetches the LBT
 tables and runs `xscape-selftest`. It takes a few minutes (93 s on an M3 Max with a fast connection, everything downloaded), checks the Mac
 first (Apple Silicon, macOS 26, 3 GB free) and ends with `xscape VER is installed in ...`
-and the line that activates the environment. Then your first event (step 5):
+and the line that activates the environment. Then, line by line, the analyses
+([js-analysis](https://github.com/jhputschke/js-analysis)), your first event (step 5) and its
+analysis:
 
 ```bash
 source ~/.venvs/xscape-1.9/bin/activate       # the line it printed; in every new Terminal window
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
 xscape-examples ~/xscape/examples
-cd ~/xscape/examples/pythonic
-python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
 
 Options go after `sh -s --`, e.g.
@@ -149,6 +152,14 @@ minute (27 s on an M3 Max), two hadron files in `~/xscape/out_oo/`):
 xscape-examples ~/xscape/examples
 cd ~/xscape/examples/pythonic
 python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+```
+
+**Step 6: the analyses and the event's analysis.** The physics analyses are in
+[js-analysis](https://github.com/jhputschke/js-analysis) (§3); clone it next to the examples:
+
+```bash
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # once
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
 
 The same event from its XML alone, without Python: `xscape-run -w ~/xscape/runs/oo -u

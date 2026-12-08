@@ -71,15 +71,20 @@ apptainer exec --nv xscape_prod.sif nvidia-smi
 
 `image_check.py` ends with `image_check: all ok` (it also runs when the image is built).
 
-**Your first event** (one O+O event through the whole chain, under a minute on a GPU, the
-hadron files in `./work/out_oo/`):
+**Your first event, analysed**, line by line: a clone of
+[js-analysis](https://github.com/jhputschke/js-analysis) (the analyses, not in the image) in
+`./work/`, one O+O event through the whole chain (under a minute on a GPU, the hadron files in
+`./work/out_oo/`), and its analysis with js-analysis's `analysis/tutorials/first_event.py`:
 
 ```bash
 mkdir -p work
+git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
   jhputschke/xscape-prod:cu126 bash -c \
-  'xscape-examples /work/examples && cd /work/examples/pythonic &&
+  'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
    python oo_workflow.py --events 1 --outdir /work/out_oo'
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
+  jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_oo
 ```
 
 ---
@@ -175,8 +180,9 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" jhputschke/xscap
 ```
 
 `work/examples/` now holds every example of `contribs/PyJetscape/example`: the production
-scripts, the Pythonic examples (`pythonic/`), the toy modules (`python_modules/`), the analysis
-notebooks and their XMLs, editable on the host with your own editor. `xscape-examples`
+scripts, the Pythonic examples (`pythonic/`), the toy modules (`python_modules/`), the
+production notebooks and the user XMLs, editable on the host with your own editor. The analyses
+are in js-analysis, cloned into `work/js-analysis` ([§3](#3-analysis-only)). `xscape-examples`
 never overwrites: for a fresh copy give a new directory.
 
 Run one, here the O+O workflow as a script ([`oo_workflow.py`](../contribs/PyJetscape/example/pythonic/oo_workflow.py):
@@ -366,7 +372,10 @@ apptainer exec --bind $W:/work xscape_prod.sif xscape-examples /work/examples
 apptainer exec --nv --pwd /work/examples/pythonic --bind $W:/work xscape_prod.sif \
   python oo_workflow.py --events 3 --outdir /work/out_oo
 
-# 3 analysis, no GPU
+# 3 analysis, no GPU: js-analysis cloned into $W, then your own scripts
+git clone https://github.com/jhputschke/js-analysis.git $W/js-analysis     # once
+apptainer exec --pwd /work/js-analysis --bind $W:/work xscape_prod.sif \
+  python analysis/tutorials/first_event.py /work/out_oo
 apptainer exec --pwd /work --bind $W:/work xscape_prod.sif python my_analysis.py
 ```
 
