@@ -1,7 +1,7 @@
 """PairBrowser on a pair file written by PyJetscape's PairH5Writer (MUSIC two-stage layout).
 
 The writer is driven with stub MUSIC legs, so this needs neither MUSIC nor the compiled
-extension -- only that `jetscape.pair_h5` imports.  What it pins is the contract between the
+extension -- only that `pyglacier.pair_h5` imports.  What it pins is the contract between the
 two packages: the MUSIC pair file opens in PairBrowser, `diff` is `arr - arr_bg`, `live()`
 follows the file's "frames_written" freeze-out convention, and the shower group reads back.
 """
@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 h5py = pytest.importorskip("h5py")
-pair_h5 = pytest.importorskip("jetscape.pair_h5")
+pair_h5 = pytest.importorskip("pyglacier.pair_h5")
 
 NX, NY, NETA = 5, 4, 3
 

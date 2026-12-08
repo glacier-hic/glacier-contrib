@@ -87,7 +87,7 @@ def main(argv=None):
 
     from fasthydro.config import load_config
     from fasthydro.pipeline import build_bg_only, build_two_stage
-    from jetscape.run_jetscape import run_manual
+    from pyglacier.run_jetscape import run_manual
 
     os.makedirs(a.out_dir, exist_ok=True)
     cfg = load_config(a.config, a.set)

@@ -101,12 +101,12 @@ def check_xml_agrees_with_cfg(user_xml: str, cfg) -> None:
 
 def build_two_stage(cfg, *, user_xml=None, main_xml=None, ic=None, hard="PGun",
                     verbose=True, store=None, keep_bg_arr=True, hadron_file=None):
-    """-> (modules, parts) ready for `jetscape.run_jetscape.run_manual`.
+    """-> (modules, parts) ready for `pyglacier.run_jetscape.run_manual`.
 
     `parts` is a dict of the individual objects (ini, hyd_bg, hyd_jet, liq, bridge, ...) so a
     driver can read results out after the run.
     """
-    from jetscape.pyjetscape_core import (CausalLiquefier, JetEnergyLoss,
+    from pyglacier.pyjetscape_core import (CausalLiquefier, JetEnergyLoss,
                                           JetEnergyLossManager, create_module, load_xml)
 
     from .hydro import FastHydro
@@ -194,7 +194,7 @@ def build_bg_only(cfg, *, user_xml=None, main_xml=None, ic=None, verbose=True,
     oversampled -- once, and every jet event's hadrons are compared against it.  No hard
     process, energy loss or second leg is built.
     """
-    from jetscape.pyjetscape_core import create_module, load_xml
+    from pyglacier.pyjetscape_core import create_module, load_xml
 
     from .hydro import FastHydro
     from .initial_state import FastGlauberInitialState
@@ -223,7 +223,7 @@ def _add_particlization(user_xml, legs, parts, cfg, *, hadron_file=None, verbose
     fasthydro/particlization.py).  This only builds the modules, tells the sampled leg to check
     that its surface closes, and records what was sampled in ``parts["particlization"]``.
     """
-    from jetscape.pyjetscape_core import create_module, set_writer_output_file
+    from pyglacier.pyjetscape_core import create_module, set_writer_output_file
 
     from .particlization import ISS_EOS, read_xml, write_iss_music_input
 

@@ -1,6 +1,6 @@
 """The parton shower as a space-time graph.
 
-Moved to PyJetscape as `jetscape.showers`, so the MUSIC pair writer can store showers without
+Moved to PyJetscape as `pyglacier.showers`, so the MUSIC pair writer can store showers without
 importing FastHydro (which imports jetscape).  Re-exported here so existing imports keep
 working.
 
@@ -27,7 +27,7 @@ def _load():
     if not src.is_file():
         src = contribs / "PyJetscape" / "python" / "jetscape" / "showers.py"
     if not src.is_file():
-        import jetscape.showers as mod
+        import pyglacier.showers as mod
         return mod
     name = "fasthydro._jetscape_showers"
     if name not in _sys.modules:

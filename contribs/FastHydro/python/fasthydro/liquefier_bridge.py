@@ -1,7 +1,7 @@
 """`DropletBridge` -- move droplets from the C++ liquefier into the solver's source term.
 
 It is a pure-Python `JetScapeModuleBase` sitting in the task list between the energy-loss
-manager and the jet-leg hydro, following `jetscape.fast_h5_bulk.H5BulkWriter`: no CMake, no
+manager and the jet-leg hydro, following `pyglacier.fast_h5_bulk.H5BulkWriter`: no CMake, no
 factory registration, just `jetscape.Add(bridge)`.
 
     ... -> FastHydro("bg") -> JetEnergyLossManager -> DropletBridge -> FastHydro("jet")
@@ -44,14 +44,14 @@ __all__ = ["DropletBridge", "droplets_from_liquefier", "params_from_liquefier",
 
 
 def _base():
-    from jetscape.pyjetscape_core import JetScapeModuleBase
+    from pyglacier.pyjetscape_core import JetScapeModuleBase
     return JetScapeModuleBase
 
 
 def params_from_liquefier(liq):
     """`LiquefierParams` read from the live C++ object rather than duplicated in YAML."""
     from fast_data.liquefier import LiquefierParams
-    from jetscape.liquefier_io import liquefier_params
+    from pyglacier.liquefier_io import liquefier_params
     p = liquefier_params(liq)
     # X-SCAPE's <CausalLiquefier><frame> (a build without it: the lab frame)
     frame = getattr(liq, "frame", None)
@@ -72,7 +72,7 @@ def params_from_liquefier(liq):
 def droplets_from_liquefier(liq):
     """The C++ droplet list as a `DropletArray` (single event). No conversion; see above."""
     from fast_data.liquefier.droplets import DropletArray
-    from jetscape.liquefier_io import droplets
+    from pyglacier.liquefier_io import droplets
     d = droplets(liq)
     return DropletArray(d, np.array([0, len(d)], dtype=np.int64))
 

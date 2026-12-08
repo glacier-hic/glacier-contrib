@@ -76,7 +76,7 @@ def showers_live():
     Returns a list of (n_partons, 12) numpy arrays, or [] if no jets.
     Must be called at the per-event yield point (before ClearPerEvent).
     """
-    from jetscape import JetScapeSignalManager
+    from pyglacier import JetScapeSignalManager
     jm = JetScapeSignalManager.Instance().GetJetEnergyLossManagerPointer()
     if jm is None:
         return []

@@ -209,7 +209,7 @@ conda activate js_fno
 python -c "import torch; print('torch', torch.__version__, '| MPS:', torch.backends.mps.is_available())"
 python -c "import ROOT; print('ROOT', ROOT.__version__)"
 python -c "import neuralop; print('neuraloperator', neuralop.__version__)"
-python -c "import jetscape, fast_data; print('jetscape, HAS_CORE =', jetscape.HAS_CORE)"   # False until built
+python -c "import pyglacier, fast_data; print('pyglacier, HAS_CORE =', pyglacier.HAS_CORE)"   # False until built
 cmake --version
 ```
 

@@ -35,7 +35,7 @@ for _PYJS in (os.path.join(_HERE, "..", "..", "..", "..", "..", "..", "..", "pyt
 
 def _have_xscape():
     try:
-        import jetscape.pyjetscape_core  # noqa: F401
+        import pyglacier.pyjetscape_core  # noqa: F401
         return True
     except Exception:
         return False
@@ -72,6 +72,6 @@ def xscape_xml():
     """Load the XML singleton and seed the RNG once per session, if X-SCAPE is around."""
     if not HAVE_XSCAPE or not _MAIN_XML.exists():
         return None
-    from jetscape.pyjetscape_core import load_xml
+    from pyglacier.pyjetscape_core import load_xml
     load_xml(str(_MAIN_XML), str(_USER_XML) if _USER_XML.exists() else "")
     return str(_MAIN_XML)

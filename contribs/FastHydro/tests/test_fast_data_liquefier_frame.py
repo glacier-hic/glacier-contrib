@@ -103,7 +103,7 @@ def test_forward_deposit_is_midrapidity_like_in_the_bjorken_frame():
 # ── against the C++ ─────────────────────────────────────────────────────────────────────
 @pytest.mark.needs_xscape
 def test_bjorken_frame_matches_the_cpp():
-    core = pytest.importorskip("jetscape.pyjetscape_core")
+    core = pytest.importorskip("pyglacier.pyjetscape_core")
     from fasthydro.liquefier_bridge import params_from_liquefier
     cpp = core.CausalLiquefier(0.02, 0.3, 0.3, 0.2)
     if not hasattr(cpp, "bjorken_frame"):
@@ -132,7 +132,7 @@ def test_bjorken_frame_matches_the_cpp():
 def test_fluid_frame_is_refused_not_mapped():
     """X-SCAPE's <frame>fluid</frame> has no fast_data counterpart yet: the bridge refuses it
     rather than treating it as lab (bjorken_frame is False for it)."""
-    core = pytest.importorskip("jetscape.pyjetscape_core")
+    core = pytest.importorskip("pyglacier.pyjetscape_core")
     from fasthydro.liquefier_bridge import params_from_liquefier
     cpp = core.CausalLiquefier(0.02, 0.3, 0.3, 0.2)
     if not hasattr(cpp, "frame"):

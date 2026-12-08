@@ -22,7 +22,7 @@ DTAU, DX, DY, DETA = 0.02, 0.3, 0.3, 0.2
 
 @pytest.fixture(scope="module")
 def cpp():
-    from jetscape.pyjetscape_core import CausalLiquefier
+    from pyglacier.pyjetscape_core import CausalLiquefier
     return CausalLiquefier(DTAU, DX, DY, DETA)
 
 

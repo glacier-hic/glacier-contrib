@@ -91,7 +91,7 @@ if _THIS_DIR not in sys.path:
     sys.path.insert(0, _THIS_DIR)
 
 # wake_pyvista sets up the FastHydro path (shower reconstruction) and imports the other two;
-# hydro_pyvista puts PyJetscape/python on sys.path (jetscape.hadrons_h5).
+# hydro_pyvista puts PyJetscape/python on sys.path (pyglacier.hadrons_h5).
 import wake_pyvista as wp                                             # noqa: E402
 import hydro_jet_pyvista as hjp                                       # noqa: E402
 import hydro_pyvista as hp                                            # noqa: E402
@@ -99,7 +99,7 @@ import hydro_pyvista as hp                                            # noqa: E4
 #: bulk_jet = iSS on the jet leg (background + deposit); jet_frag = the jet's own hadrons
 TAGS = ("bulk_jet", "jet_frag")
 
-#: INITIATOR_COLUMNS (jetscape.showers): shower, pid, pstat, px, py, pz, E, x, y, z, t
+#: INITIATOR_COLUMNS (pyglacier.showers): shower, pid, pstat, px, py, pz, E, x, y, z, t
 _INI_X = slice(7, 10)
 _INI_T = 10
 
@@ -165,7 +165,7 @@ def load_hadrons(pair_path, event=0, stem=None, sample=None, frag_sample=None,
     `k`, `n_k` (bulk sample taken, of how many), `j`, `n_j` (fragmentation), `vertex`,
     `t_vertex` (hard vertex), `paths`.
     """
-    from jetscape.hadrons_h5 import HadronFile
+    from pyglacier.hadrons_h5 import HadronFile
 
     stem = stem or hadron_stem(pair_path)
     paths = {tag: f"{stem}_hadrons_{tag}.h5" for tag in TAGS}

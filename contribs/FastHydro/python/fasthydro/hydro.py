@@ -36,7 +36,7 @@ __all__ = ["FastHydro"]
 
 
 def _base():
-    from jetscape.pyjetscape_core import FluidDynamics
+    from pyglacier.pyjetscape_core import FluidDynamics
     return FluidDynamics
 
 

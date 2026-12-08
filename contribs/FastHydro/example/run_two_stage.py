@@ -48,7 +48,7 @@ def main(argv=None):
     from fasthydro.config import load_config   # layers the fasthydro: block on fast_data's
     from fasthydro.liquefier_bridge import save_droplets_npz
     from fasthydro.pipeline import build_two_stage
-    from jetscape.run_jetscape import run_manual
+    from pyglacier.run_jetscape import run_manual
 
     cfg = load_config(a.config, a.set)
     nev = a.events if a.events is not None else int(cfg["run"]["nevents"])

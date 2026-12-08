@@ -17,7 +17,7 @@ if _VIZ not in sys.path:
 
 h5py = pytest.importorskip("h5py")
 hjpp = pytest.importorskip("hydro_jet_particles_pyvista")
-hh5 = pytest.importorskip("jetscape.hadrons_h5")
+hh5 = pytest.importorskip("pyglacier.hadrons_h5")
 
 VERTEX = (1.5, -2.0, 0.25, 0.0)          # x, y, z, t of the hard vertex
 

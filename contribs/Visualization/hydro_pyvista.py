@@ -220,7 +220,7 @@ def _read_meta(bulk) -> dict:
 
 def _build_manual_pipeline(args) -> list:
     """Explicit [initial-state, pre-equilibrium, hydro] pipeline (Mode B)."""
-    from jetscape import create_module
+    from pyglacier import create_module
     ini   = create_module(args.initial_state)
     preeq = create_module(args.preequilibrium)
     hydro = create_module(args.hydro_module)
@@ -234,9 +234,9 @@ def iter_events(args):
     point (after ExecPerEvent, before ClearPerEvent) so the evolution history is
     still live and no set_preserve_bulk_info() is needed.
     """
-    from jetscape import JetScapeSignalManager
-    from jetscape.run_jetscape import per_event_loop
-    from jetscape.utils import bulk_info_to_numpy
+    from pyglacier import JetScapeSignalManager
+    from pyglacier.run_jetscape import per_event_loop
+    from pyglacier.utils import bulk_info_to_numpy
 
     modules = _build_manual_pipeline(args) if args.manual else None
     if modules is not None:

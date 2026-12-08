@@ -32,7 +32,7 @@ __all__ = ["FastGlauberInitialState", "FastFileInitialState"]
 
 
 def _base():
-    from jetscape.pyjetscape_core import InitialState
+    from pyglacier.pyjetscape_core import InitialState
     return InitialState
 
 

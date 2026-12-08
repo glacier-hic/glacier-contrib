@@ -55,7 +55,7 @@ initial condition it agrees with MUSIC to ~0.3 % relative L2 in energy density a
 
 > **Interpreter mismatch.** The shipped extension is `cpython-313`, while
 > `utils/conda_install/install_js_fno_minimal.sh` pins `PYTHON_VERSION=3.11`. Following
-> that recipe verbatim gives `ImportError: No module named 'jetscape'`. Use the interpreter
+> that recipe verbatim gives `ImportError: No module named 'pyglacier'`. Use the interpreter
 > that built `pyjetscape_core`.
 
 FastHydro is **pure Python: it builds nothing and needs no CMake changes.** The only compiled
@@ -814,7 +814,7 @@ see the notebook's §6.
 
 ## The same layout for a MUSIC two-stage run
 
-**Now implemented in PyJetscape.** `jetscape.pair_h5.PairH5Writer` writes an X-SCAPE
+**Now implemented in PyJetscape.** `pyglacier.pair_h5.PairH5Writer` writes an X-SCAPE
 two-stage MUSIC run in this layout (`arr` = jet leg, `arr_bg`, `source/droplets`, `shower/`),
 and `PyJetscape/example/prod_AuAu_0_10_jet/` is the production driver; plan and status in
 [`docs/Plans/PLAN_pair_h5_music.md`](../../docs/Plans/PLAN_pair_h5_music.md). `PairBrowser` opens those files (tested in
@@ -824,7 +824,7 @@ and `PyJetscape/example/prod_AuAu_0_10_jet/` is the production driver; plan and 
    `arr`'s shape.
 3. **Memory.** Both legs are resampled onto the output grid before writing.
 
-The shower capture now lives in `jetscape.showers`, which `fasthydro.showers` re-exports.
+The shower capture now lives in `pyglacier.showers`, which `fasthydro.showers` re-exports.
 MUSIC files use the "frames written" freeze-out convention
 (`freezeout_convention_id = "frames_written"`), and `PairBrowser.live()` follows it.
 
@@ -842,7 +842,7 @@ this is a sketch of what is left, not a plan of record.
 the liquefier attached — including the ordering constraint FastHydro documents above, since
 only the first `FluidDynamics` is registered as the framework's hydro.
 
-**Pulling `arr` out of MUSIC is already solved.** `jetscape.bulk_sources.event_array(hydro,
+**Pulling `arr` out of MUSIC is already solved.** `pyglacier.bulk_sources.event_array(hydro,
 grid_mode=…)` returns `(ntau, nx, ny, neta, 4)` from *any* `FluidDynamics` through
 `get_bulk_info()`, and `attrs_from_grids` emits the FNO4d scalar keys. That is how
 `PyJetscape`'s `H5BulkWriter` already writes MUSIC runs into this schema.
