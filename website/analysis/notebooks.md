@@ -17,9 +17,10 @@ Set the notebook's variables, then open it in Jupyter or run it headless:
 
 ```bash
 source ~/.venvs/js_analysis/bin/activate                  # the analysis venv
-HADRON_DIR=/path/to/campaign jupyter lab contribs/PyJetscape/example/analysis/tutorials/hadron_distributions.ipynb
+cd ~/js-analysis                                          # your clone of js-analysis
+HADRON_DIR=/path/to/campaign jupyter lab analysis/tutorials/hadron_distributions.ipynb
 HADRON_DIR=/path/to/campaign jupyter nbconvert --to notebook --execute --inplace \
-    contribs/PyJetscape/example/analysis/tutorials/hadron_distributions.ipynb
+    analysis/tutorials/hadron_distributions.ipynb
 ```
 
 **The decay level** (after v1.7): the tutorials `hadron_distributions.ipynb`,
@@ -29,8 +30,8 @@ files decayed to `standard`; `stored`, `pi0_stable`, pids or per file type, as `
 
 The notebooks name the kernel they were saved with; in the venv choose `Python 3 (ipykernel)`, or
 the kernel registered with `setup_analysis_env.sh --kernel NAME` (for VS Code or another
-JupyterLab). On the Mac, the xscape environment runs them too, from your copy of the examples
-([Mac (xscape wheel)](../install/mac.md)); from 0.2.0 it has pelicanfs, so the notebooks that
+JupyterLab). On the Mac, the xscape environment runs them too, from your clone of js-analysis
+([Analysis environment](../install/analysis-env.md#the-mac-wheel)); from 0.2.0 it has pelicanfs, so the notebooks that
 read from the OSDF need nothing extra.
 
 **Environments** in the tables: *venv* = the [analysis environment](../install/analysis-env.md)

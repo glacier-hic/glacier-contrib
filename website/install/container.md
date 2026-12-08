@@ -248,9 +248,9 @@ runs stage 2 (hadronization) on CPU-only nodes, unchanged.
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
   jhputschke/xscape-prod:cu126 python my_analysis.py /work/data
 
-# open every file of a production directory
-docker run --rm -v "$PWD/prod:/work:ro" jhputschke/xscape-prod:cu126 \
-  python /opt/X-SCAPE/external_packages/js-contrib/utils/analysis_env/check_env.py /work/out --no-render
+# open every file of a production directory (check_env.py of your clone of js-analysis)
+docker run --rm -v "$PWD/prod:/work:ro" -v ~/js-analysis:/js-analysis:ro jhputschke/xscape-prod:cu126 \
+  python /js-analysis/env/check_env.py /work/out --no-render
 ```
 
 pelicanfs reads `osdf://` paths in place; public namespaces need no token, a protected one

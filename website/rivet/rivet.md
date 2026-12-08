@@ -1,6 +1,6 @@
 # Rivet analysis examples
 
-[`example/rivet_ana`](https://github.com/jhputschke/js-analysis/tree/main/rivet_ana)
+[`rivet_ana`](https://github.com/jhputschke/js-analysis/tree/main/rivet_ana) of js-analysis
 holds Rivet analyses for the converted files, the helpers to combine pT-hat windows and to form
 R<sub>AA</sub>, and a README with every detail. Requires js-contrib later than 1.7.
 
@@ -31,7 +31,7 @@ user with only the HepMC3 files has. conda-forge has ready-built Rivet packages 
 -c conda-forge rivet` for your platform); Rivet's Docker images work too.
 
 ```bash
-cd rivet_ana
+cd ~/js-analysis/rivet_ana
 rivet-build RivetXSCAPE.so XSCAPE_HEPMC_TEST.cc && export RIVET_ANALYSIS_PATH=$PWD
 rivet -a XSCAPE_HEPMC_TEST auau_pthat7-9.hepmc.gz -o auau_pthat7-9.yoda
 rivet-mkhtml merged.yoda                       # plots
@@ -68,7 +68,7 @@ The Au+Au R<sub>AA</sub> from them, in the `rivet` environment (all run-1 and PP
 
 ```bash
 conda activate rivet
-cd contribs/PyJetscape/example/rivet_ana
+cd ~/js-analysis/rivet_ana
 H=~/data/AuAu200_eloss_validation_hepmc
 rivet-build RivetXSCAPEAuAu.so XSCAPE_AUAU_RAA.cc && export RIVET_ANALYSIS_PATH=$PWD
 mkdir -p yoda

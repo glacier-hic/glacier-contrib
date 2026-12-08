@@ -73,8 +73,8 @@ On the Mac wheel, `xscape-selftest` checks the installation itself.
 | `prod_AuAu_0_10/` | Au+Au 0–10 % hydro only: `run_prod.py`, `run_jobs.sh` |
 | `prod_AuAu_0_10_jet/` | Au+Au (and Pb+Pb, Z+jet) with a jet, two hydro legs per event: `run_prod_jet.py`, `run_jobs.sh`, `hadronize.py`, `run_hadronize.py`, `run_h5toROOT.py`; one leg without the medium response (hydro reused): `run_prod_jet_single.py`; the p+p reference: `run_prod_vacuum.py` |
 | `prod_OO_isr/` | O+O (and Ne+Ne) with initial-state radiation: `run_prod_oo_isr.py`, `run_jobs.sh` |
-| `analysis/`, `analysis_root/` | Python and ROOT/C++ analyses of the production files |
-| `rivet_ana/` | Rivet on HepMC3 files made with `prod_AuAu_0_10_jet/hadrons_to_hepmc3.py` (Rivet in its own conda env) |
+| `analysis/`, `analysis_root/` | pointers: the analyses of the production files (Python, ROOT/C++, Rivet) are in [js-analysis](https://github.com/jhputschke/js-analysis); clone it and run them from the clone |
+| `rivet_ana/` | a pointer: the Rivet analyses (on HepMC3 files made with `prod_AuAu_0_10_jet/hadrons_to_hepmc3.py`) are in js-analysis's `rivet_ana/` |
 | `python_modules/`, the scripts at the top | X-SCAPE modules written in Python; single features of the bindings |
 | `config/` | user XMLs |
 
@@ -109,7 +109,7 @@ before you change a command line.
 | `<stem>.h5` | the hydro pair: `arr` (jet leg), `arr_bg` (background), shape `(events, 4, nx, ny, neta, ntau)` | `h5py` |
 | `<stem>_particlize.h5` | freeze-out surfaces, final partons, event table | `jetscape.particlize_h5.ParticlizeFile` |
 | `<stem>_hadrons_{bulk_jet,bulk_bg,jet_frag,extra_frag}.h5` | hadrons: medium + wake, medium alone, jet fragments, fragments of extra hard scatterings | `jetscape.hadrons_h5.HadronFileReader` |
-| `<stem>_hadrons.root`, `<campaign>_campaign.root` | the hadrons as ROOT files (`run_h5toROOT.py`) | uproot, `analysis_root/HadronFileReader.h` |
+| `<stem>_hadrons.root`, `<campaign>_campaign.root` | the hadrons as ROOT files (`run_h5toROOT.py`) | uproot, js-analysis's `analysis_root/HadronFileReader.h` |
 | `<stem>.json`, `.xml`, `.log` | job summary, the exact XML, the log | |
 
 ```python

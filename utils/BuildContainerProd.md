@@ -205,12 +205,12 @@ math libraries. Then:
    make, the compilers, binutils, the sysroot, pybind11), so every library is the exact build
    it was linked against. `h5py`, `hdf5plugin` and `pyyaml` at the versions stage 1 installed.
 1. **Remote storage** (stage 2 only; stage 1 doesn't need it):
-   - **`pelicanfs`**, from `analysis_env/requirements_pelican.txt`, the analysis
-     environment's file, so both environments get the same packages;
+   - **`pelicanfs`**, from PyJetscape's `pelican` extra (`contribs/PyJetscape/pyproject.toml`),
+     the list the analysis venv and the Mac wheel install too, so all get the same packages;
    - **the `pelican` CLI**, `/usr/local/bin/pelican`: the release binary of
      `PELICAN_VERSION` (default `7.26.2`), checked against the release's `checksums.txt`;
    - **with `WITH_GCS=1`:** `gcsfs` and `google-cloud-storage`, from
-     `analysis_env/requirements_gcs.txt`.
+     PyJetscape's `gcs` extra.
 
    This layer comes before the X-SCAPE copy, so a new X-SCAPE build reuses it.
 2. **The X-SCAPE tree** copied from stage 1 without build intermediates (`*.o`, `CMakeFiles/`,
@@ -349,8 +349,8 @@ With `with_gcs`, the same tags with `-gcs` after the variant: `cu126-gcs`,
 `cu126-gcs-<YYYYMMDD>-<xscape7>`, `cu126-gcs-<release_tag>`.
 
 **Flavors** (workflow input `flavor`, the build arguments `WITH_ANALYSIS` / `WITH_VIZ`):
-`full` (the default: + the analysis environment's packages from
-`analysis_env/requirements.txt`, JupyterLab, the helpers of [`container/`](container/)),
+`full` (the default: + the analysis environment's packages, PyJetscape's `analysis` extra,
+JupyterLab, the helpers of [`container/`](container/)),
 `slim` (production only, tags `cu126-slim`, ...), `viz` (full + pyvista/vtk with off-screen
 rendering, tags `cu126-viz`, ...). The suffixes combine: `cu126-slim-gcs`. What the full image
 adds for its users: [`README_Container_Usage.md`](README_Container_Usage.md).
@@ -765,7 +765,7 @@ Copy `OUTDIR` to Google Cloud Storage or a Pelican/OSDF namespace.
 - **From the host,** where `OUTDIR` is bind-mounted: with the command-line tools
   (`gcloud storage cp -r`, `pelican object put`) or the Python interfaces of the analysis
   environment
-  ([`analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md#remote-files-google-cloud-storage-and-pelicanosdf)).
+  ([js-analysis `env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md#remote-files-google-cloud-storage-and-pelicanosdf)).
 - **From inside the container,** where the host has no tools, e.g. an OSPool job. On the
   OSPool, HTCondor can also do the transfer itself, with `osdf://` URLs in the submit file.
 

@@ -3,7 +3,7 @@
 This guide covers the production option `--extra-hard` (each event's other hard
 scatterings), its minimum-bias mode, the O+O and Ne+Ne inputs at 5.36 TeV, the files, how
 analyses read the extras, and the bulk and flow tools in
-[`example/analysis/bulk/`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/README.md). The
+[js-analysis `analysis/bulk/`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/README.md). The
 design decisions and the full validation are in
 [`Plans/PLAN_multi_hard.md`](Plans/PLAN_multi_hard.md). Running productions in general is in
 [`README_2stage.md`](README_2stage.md), reading the files in
@@ -297,7 +297,7 @@ trig, err = r.jet_minus_background("pt", bins, mask="charged", fragments=True, e
 
 ## 7. The bulk and flow analysis
 
-[`example/analysis/bulk/`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/README.md): per event
+[js-analysis `analysis/bulk/`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/README.md): per event
 Nch, [pT] and two-particle vₙ with an η gap, for the full event, its parts and the paired
 difference to the jet-free background; class averages with jackknife errors. It works on
 every production with hadron files: Au+Au, Pb+Pb, O+O, Ne+Ne, with or without a trigger,
@@ -382,7 +382,7 @@ Each event also records N_coll, the number of extras and their summed E and pT (
 ### Command line
 
 ```bash
-cd example/analysis/bulk
+cd analysis/bulk                                             # in the js-analysis clone
 python bulk_obs.py out_had/                                  # every production file in it
 python bulk_obs.py "OUTBASE/gpu*/*_hadrons_bulk_jet.h5" --ncoll-classes 0 10 30 50 100 \
        --out bulk.json --table bulk_events.npz
@@ -431,7 +431,7 @@ class, per composition and per difference, every quantity as (value, jackknife e
 
 ```python
 import sys
-sys.path.insert(0, "example/analysis/bulk")
+sys.path.insert(0, "/path/to/js-analysis/analysis/bulk")
 from flow import Cuts, event_table, select, class_averages
 from jetscape.hadrons_h5 import HadronFileReader
 

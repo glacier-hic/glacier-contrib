@@ -10,7 +10,7 @@ the top each show one feature of the bindings.
   PyJetscape (`pyjetscape_core`), usually in the `js_fno` conda env, or the production
   container.
 - **Python venv:** the analyses only read files, in the venv of
-  [`utils/analysis_env`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md). No X-SCAPE build is needed.
+  [js-analysis `env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md). No X-SCAPE build is needed.
 - **ROOT:** `analysis_root` needs ROOT itself.
 - **macOS xscape wheel** ([`utils/README_Mac_Usage.md`](../../../utils/README_Mac_Usage.md)):
   X-SCAPE precompiled, without ROOT, PyTorch, SMASH and a few other modules. The examples run
@@ -30,10 +30,10 @@ ROOT export, the notebooks) is [`docs/README_analysis.md`](../../../docs/README_
  prod_AuAu_0_10_jet        hydro + jet       → pair files (background + jet leg)
    │  --write-particlize                     → particlize files (surfaces, partons)
    ├─ hadronize.py                           → hadron files (HDF5)
-   │    ├─ analysis/         Python          → balance checks, wake observables, spectra, jets
+   │    ├─ js-analysis       Python          → balance checks, wake observables, spectra, jets
    │    ├─ hydro_hist_vs_surface/            → hadrons from the saved history vs MUSIC's surface
    │    └─ run_h5toROOT.py                   → ROOT files
-   │         └─ analysis_root/  C++/ROOT     → HadronFileReader.h, distributions
+   │         └─ js-analysis analysis_root/   → HadronFileReader.h, distributions (C++/ROOT)
    └─ moved between machines with utils/remote_transfer (GCS, OSDF)
  prod_OO_isr               O+O, ISR + jet    → hydro file, jet hadrons (in the job)
    │  --bulk-hadrons N                       → bulk hadrons in the job too

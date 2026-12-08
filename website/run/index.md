@@ -143,7 +143,12 @@ Every production works the same way.
   `run_prod.py`) runs *one job*: one seed, N events, one set of output files. The physics is
   in the user XML; the driver takes it (or yours, with `--user-xml`), fills in the job (events,
   seed, the hard process and its pT̂ windows, what to store), checks it, and writes the XML it
-  ran next to the output (`<stem>.xml`) and into the files.
+  ran next to the output (`<stem>.xml`) and into the files. `--xml-set PATH=VALUE` changes an
+  element of the user XML first, in every driver the same way: a path names one element (a tag
+  that occurs more than once needs its index, `Hydro[2]/MUSIC/...`), not one with child
+  elements, and a value the driver sets itself, or in a block it does not run, stops the job at
+  start instead of being lost. What the drivers share (options, the medium, the hard process,
+  the XML editing) is the package [`jetscape.prod`][jetscape.prod], from v1.9.
 - **`run_jobs.sh` for campaigns.** It runs many jobs, `-j P` at a time on one GPU, each in its
   own working directory, and is resumable: run the same command again and finished jobs are
   skipped.

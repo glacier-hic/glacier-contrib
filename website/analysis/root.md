@@ -25,7 +25,7 @@ conda gives ROOT and its Python, and the venv is made from that Python:
 conda create -n root -c conda-forge "root>=6.34"           # RNTuple needs ROOT >= 6.34
 conda activate root
 conda install -c conda-forge fastjet-cxx fastjet-contrib   # only for FastJet in C++
-./utils/analysis_env/setup_analysis_env.sh ~/.venvs/js_analysis_root --system-site-packages
+cd ~/js-analysis && env/setup_analysis_env.sh ~/.venvs/js_analysis_root --system-site-packages
 ```
 
 Then `source ~/.venvs/js_analysis_root/bin/activate` has PyROOT. For the `root` prompt and
@@ -204,7 +204,7 @@ for (long e : r.select_events()) {          // hadronized events, flagged ones l
 ### The macros
 
 ```bash
-cd contribs/PyJetscape/example/analysis_root
+cd ~/js-analysis/analysis_root
 root -l -b -q 'read_hadrons.C+("/path/to/campaign")'                       # per event
 root -l -b -q 'read_hadrons.C+("/path/to/campaign", -1, true)'             # dsigma/dX [mb]
 root -l -b -q 'hadron_distributions.C+("/path/to/campaign", -1, false, true, 1.0, "out.root", 8)'
@@ -292,7 +292,7 @@ with `jets_main.cxx`, a `main` that calls it.
 
     ```bash
     conda activate root                         # the env with ROOT and fastjet-cxx
-    AR=/path/to/js-contrib/contribs/PyJetscape/example/analysis_root
+    AR=~/js-analysis/analysis_root
     root -l -b -q \
       -e "gSystem->AddIncludePath(\"-I$AR -I$CONDA_PREFIX/include\"); gSystem->Load(\"libfastjet\"); gSystem->Load(\"libfastjettools\")" \
       'jets_fastjet.C+("/path/to/campaign")'
@@ -334,8 +334,8 @@ for both:
 
 ```bash
 # DATA (the campaign), PP (the pp reference) and ANA (the outputs) as on the FastJet page
-cd contribs/PyJetscape/example/analysis_root/zjet && make     # root-config and fastjet-config on PATH
-P=../../prod_AuAu_0_10_jet
+cd ~/js-analysis/analysis_root/zjet && make     # root-config and fastjet-config on PATH
+P=$(python -c 'from jetscape import paths; print(paths.examples_dir())')/prod_AuAu_0_10_jet
 python $P/run_h5toROOT.py $DATA/gpu0 $DATA/gpu1 -j 8 --out-dir $ANA/root/pbpb \
     --campaign-file $ANA/root/pbpb/zjet_c00_campaign.root
 python $P/run_h5toROOT.py $PP --out-dir $ANA/root/pp --campaign-file $ANA/root/pp/zjet_pp_campaign.root

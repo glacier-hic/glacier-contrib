@@ -79,6 +79,26 @@ class ToySplitV2(core.JetEnergyLoss):
 
 ::: jetscape.run_jetscape
 
+## The production drivers' shared code
+
+What the drivers of `prod_AuAu_0_10`, `prod_AuAu_0_10_jet` and `prod_OO_isr` share (from
+js-contrib v1.9): their common options, the medium, the hard process, the job-XML editing
+with `--xml-set`, and the hadronization blocks. A driver of your own imports them the same way.
+
+::: jetscape.prod
+
+::: jetscape.prod.options
+
+::: jetscape.prod.bulk
+
+::: jetscape.prod.hard
+
+::: jetscape.prod.xmledit
+
+::: jetscape.prod.hadronization
+
+## Working directory, seeds and paths
+
 ::: jetscape.workdir
 
 ::: jetscape.paths

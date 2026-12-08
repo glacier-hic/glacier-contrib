@@ -112,14 +112,17 @@ recoils against the parton shower. Drawn by `wake_pyvista.py` from the
 === "Any computer (analysis only)"
 
     ```bash
-    git clone https://github.com/jhputschke/js-contrib.git && cd js-contrib
-    ./utils/analysis_env/setup_analysis_env.sh             # venv in ~/.venvs/js_analysis
+    git clone https://github.com/jhputschke/js-analysis.git && cd js-analysis
+    env/setup_analysis_env.sh                              # venv in ~/.venvs/js_analysis
     source ~/.venvs/js_analysis/bin/activate
-    python utils/analysis_env/check_env.py /path/to/out    # opens every file of a production
+    python env/check_env.py /path/to/out                   # opens every file of a production
     ```
 
     This gives you no GPU and no X-SCAPE build, only what you need to read and analyse the
-    files, including files on the OSDF. See [Analysis environment](install/analysis-env.md).
+    files, including files on the OSDF. The analyses live in their own repository,
+    [js-analysis](https://github.com/jhputschke/js-analysis); the setup takes js-contrib's
+    readers along. The Mac wheel and the production container have the same analysis
+    packages: see [Analysis environment](install/analysis-env.md).
 
 From there, the site follows the order you work in:
 

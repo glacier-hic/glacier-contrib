@@ -106,7 +106,7 @@ python run_prod_jet_single.py --events 1 --seed 1 --dry-run     # check the XML,
 | `--seed S` | | the framework seed (Pythia, the initial state, MUSIC, Matter, LBT); 0 draws one and records it; `--campaign`, `--index` for the file names |
 | `--reuse N` | 1 | jet events per MUSIC event (`setReuseHydro`): event *i* uses MUSIC event *i* // N |
 | `--user-xml FILE` | `config/AuAu_MCGlauber_MUSIC_0_10_jet.xml` | the physics; use `config/AuAu_JS_tune_AA22_3d.xml` |
-| `--xml-set PATH=VALUE` | | change an element of the user XML first, e.g. `Eloss/Lbt/colour_tags=1` (repeatable, recorded) |
+| `--xml-set PATH=VALUE` | | change an element of the user XML first, e.g. `Eloss/Lbt/colour_tags=1` (repeatable, recorded); `Hydro/MUSIC/...` names the medium's block, the one the driver keeps; checked as in every driver ([Run](index.md#the-general-shape)) |
 | `--pthat-bins A-B,C-D,…` | | K p̂<sub>T</sub> windows, one Pythia each: event *i* in window *i* mod K (N a multiple of K); or one window with `--pthat-min`, `--pthat-max` |
 | `--parton-ymax Y`, `--parton-y-mode` | off, `leading` | regenerate the event until the hardest partons pass \|y\| < Y (`leading`, `both` or `any`); the cross sections are corrected by the acceptance |
 | `--trigger Z`, `--trigger-ymax`, `--lepton-ptmin`, `--lepton-etamax` | | a Z + parton process with lepton cuts, as for the Z+jet production |

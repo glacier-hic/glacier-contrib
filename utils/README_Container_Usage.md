@@ -270,9 +270,9 @@ No GPU and no simulation: the image is the analysis environment. Leave out `--gp
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
   jhputschke/xscape-prod:cu126 python my_analysis.py /work/data
 
-# the production's file checks on a directory of outputs
-docker run --rm -v "$PWD/prod:/work:ro" jhputschke/xscape-prod:cu126 \
-  python /opt/X-SCAPE/external_packages/js-contrib/utils/analysis_env/check_env.py /work/out --no-render
+# the production's file checks on a directory of outputs (check_env.py of your js-analysis clone)
+docker run --rm -v "$PWD/prod:/work:ro" -v ~/js-analysis:/js-analysis:ro jhputschke/xscape-prod:cu126 \
+  python /js-analysis/env/check_env.py /work/out --no-render
 ```
 
 Reading the files: `js.HadronArray.from_h5("..._hadrons_jet_frag.h5")`, `.to_awkward()`,
@@ -291,7 +291,7 @@ the readers for whole campaigns, ROOT files with uproot, the analysis notebooks:
 
 Remote files: pelicanfs reads `osdf://` paths in place (public namespaces need no token; a
 protected one: `-e BEARER_TOKEN_FILE=/work/token`); the `-gcs` images read `gs://`.
-Without a container, the same packages come as a venv: [`analysis_env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
+Without a container, the same packages come as a venv: [js-analysis `env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
 
 ---
 

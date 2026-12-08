@@ -392,7 +392,7 @@ Notebooks to start from, in your copy of the examples:
 package, not X-SCAPE: in any Python 3.10+ environment,
 
 ```bash
-uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v$VER/pyjetscape-1.4-py3-none-any.whl"
+uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v$VER/pyjetscape-$VER-py3-none-any.whl"
 ```
 
 (quote it: zsh treats `[...]` as a pattern). The readers, `HadronArray`, the awkward views and

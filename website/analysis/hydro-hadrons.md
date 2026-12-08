@@ -102,7 +102,7 @@ reads each pair file once and writes a small `wake_observables.h5`; the notebook
 figures from it alone, so a new figure never needs another pass over the data:
 
 ```bash
-cd contribs/PyJetscape/example/analysis
+cd ~/js-analysis/analysis
 python wake_observables.py /path/to/campaign -j 10 -o /path/to/campaign/wake_observables.h5
 WAKE_OBS=/path/to/campaign/wake_observables.h5 jupyter lab wake_observables.ipynb
 ```
@@ -176,7 +176,7 @@ figures together with `wake_observables.h5`:
 `wake_hadrons.py` takes `--decay-to` (after v1.7; default `auto`: base-level files decayed to `standard` as every reader does, older files read as before; [Analyse](index.md), the box at the top).
 
 ```bash
-cd contribs/PyJetscape/example/analysis
+cd ~/js-analysis/analysis
 python wake_hadrons.py /path/to/campaign -j 10 -o /path/to/campaign/wake_hadrons.h5
 WAKE_HAD=/path/to/campaign/wake_hadrons.h5 WAKE_OBS=/path/to/campaign/wake_observables.h5 \
   jupyter lab wake_hadrons.ipynb

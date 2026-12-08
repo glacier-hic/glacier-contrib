@@ -53,7 +53,8 @@ driver's options (the bulk hadrons written by default, `--n-frag`, `--file-uuid`
 
 ## Running the validation
 
-From `contribs/PyJetscape/example/analysis/AuAu-RHIC`:
+From `analysis/AuAu-RHIC` of your clone of [js-analysis](../install/analysis-env.md) (`run_validation.sh` runs js-contrib's
+production drivers, so it needs an environment that runs X-SCAPE: the container, the Mac wheel or a source build):
 
 ```bash
 ./run_validation.sh --out /data/AuAu-RHIC_val quick                 # one small job of each part, half a minute
@@ -109,7 +110,7 @@ python utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation -
 python utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation/pp_pythia8 --to /data   # or one folder
 V=/data/AuAu200_eloss_validation
 export AUAU_RUN1=$V/AuAu_0_10_AA22_nfrag10 PP19_ROOT=$V/pp_PP19_nfrag10 PYTHIA_REFS=$V/pp_pythia8
-cd contribs/PyJetscape/example/analysis/AuAu-RHIC
+cd ~/js-analysis/analysis/AuAu-RHIC
 python auau_raa.py -j 12              # -> results/auau_raa_run1.json
 python pp_ref_check.py -j 6           # -> results/pp_ref_check.json
 ```

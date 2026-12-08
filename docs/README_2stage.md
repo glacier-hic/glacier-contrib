@@ -691,7 +691,7 @@ reads the same logs and `.json` files and shows jobs done / running / failed, ev
 the ETA, disk per event, the failed jobs with their last log lines, the deposition check, edge
 hits, skipped events and the most frequent warnings. Standard library only; `--watch` uses
 `rich` if installed, `--tui` needs `textual` (both in the analysis venv,
-[`utils/analysis_env`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)). For a workshop the TUI also runs in a
+[js-analysis `env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)). For a workshop the TUI also runs in a
 browser: `textual serve "utils/jobmon.py /data/c1 --tui"` (package `textual-dev`).
 
 ```bash
@@ -1022,14 +1022,14 @@ container, or in the venv.
 > troubleshooting. This section is the short version.
 
 The analysis doesn't need X-SCAPE, the container, a GPU, conda or ROOT: a Python ≥ 3.10 venv
-with this checkout reads every file
-([`utils/analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)):
+made by js-analysis reads every file
+(js-analysis's [`env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)):
 
 ```bash
-git clone https://github.com/jhputschke/js-contrib.git && cd js-contrib
-./utils/analysis_env/setup_analysis_env.sh            # venv in ~/.venvs/js_analysis
+git clone https://github.com/jhputschke/js-analysis.git && cd js-analysis
+env/setup_analysis_env.sh                            # venv in ~/.venvs/js_analysis
 source ~/.venvs/js_analysis/bin/activate
-python utils/analysis_env/check_env.py /path/to/AuAu_a   # opens every file of the directory
+python env/check_env.py /path/to/AuAu_a              # opens every file of the directory
 ```
 
 The venv reads files in place over `osdf://` (pelicanfs), `--with-gcs` adds `gs://`; `--kernel NAME` registers a Jupyter kernel.
@@ -1295,7 +1295,7 @@ as they are, or copy them as a start for another system.
   instead of 2.0 MB per frame; files of the two grids don't go into one training set):
 
   ```yaml
-  # xml/grid_PbPb.yaml (example/config/grid_PbPb.yaml)
+  # contribs/PyJetscape/example/config/grid_PbPb.yaml
   grid:
     x:   {min: -15.30625, max: 15.30625, n: 80}    # 0.3875 fm, as grid_fno.yaml
     y:   {min: -15.30625, max: 15.30625, n: 80}
@@ -1421,8 +1421,8 @@ and Ne+Ne, 15 GeV for Pb+Pb.
   Name the files with `TAG_PREFIX=OO_5360_seed` / `NeNe_5360_seed` (as `PbPb_0_10_seed` in
   §9); without it they are `AuAu_0_10_jet_*`.
 - **Minimum bias** (`--hard none --extra-hard`): no trigger, an event is the bulk and its
-  extras (N may be 0), weight 1. For the bulk observables (Nch, [pT], vₙ: `example/analysis/
-  bulk/`); `bulk_jet − bulk_bg` is then the extras' effect on them.
+  extras (N may be 0), weight 1. For the bulk observables (Nch, [pT], vₙ: js-analysis's
+  `analysis/bulk/`); `bulk_jet − bulk_bg` is then the extras' effect on them.
 - **Cost:** see the table below (Pb+Pb 0–10 %, GB10, `--hadrons-only`).
 
 | Pb+Pb 0–10 %, 3 events | extras per event | droplets | s per event | peak memory |

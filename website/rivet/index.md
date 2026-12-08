@@ -40,15 +40,15 @@ with js-contrib's OSDF tool and start at step 2
 ```bash
 # 1. HepMC3 files (in the environment with jetscape and pyhepmc: container or analysis venv)
 cd prod_AuAu_0_10_jet
-python hadrons_to_hepmc3.py OUT/campaign --out hepmc/auau.hepmc.gz -j 8 --centrality 5
+python hadrons_to_hepmc3.py OUT/campaign --out ~/hepmc/auau.hepmc.gz -j 8 --centrality 5
 
 # 2. Rivet in its own conda environment, once
 conda create -n rivet -c conda-forge --override-channels rivet yoda python=3.12
 conda activate rivet
 
 # 3. An analysis per pT-hat file, then the windows merged
-cd ../rivet_ana && rivet-build RivetXSCAPE.so XSCAPE_HEPMC_TEST.cc && export RIVET_ANALYSIS_PATH=$PWD
-for f in ../prod_AuAu_0_10_jet/hepmc/*.hepmc.gz; do
+cd ~/js-analysis/rivet_ana && rivet-build RivetXSCAPE.so XSCAPE_HEPMC_TEST.cc && export RIVET_ANALYSIS_PATH=$PWD
+for f in ~/hepmc/*.hepmc.gz; do
   rivet -q -a XSCAPE_HEPMC_TEST "$f" -o "yoda/$(basename "$f" .hepmc.gz).yoda"
 done
 python merge_pthat_windows.py merged.yoda yoda/*.yoda
@@ -77,4 +77,4 @@ decay history.
 | [Rivet analysis examples](rivet.md) | Rivet in a conda environment, the examples in `rivet_ana`, merging windows, centrality, the Au+Au R<sub>AA</sub> with hole subtraction, the π⁰ and photon checks, limits |
 
 The examples, with a README covering everything here, are in
-[`example/rivet_ana`](https://github.com/jhputschke/js-analysis/tree/main/rivet_ana).
+[`rivet_ana`](https://github.com/jhputschke/js-analysis/tree/main/rivet_ana) of js-analysis.

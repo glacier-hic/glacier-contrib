@@ -350,10 +350,10 @@ package, not X-SCAPE: see [the analysis environment](analysis-env.md#without-a-c
 !!! important "3D visualization is not in the wheel"
     The wheel has neither PyVista nor the [3D visualization](../python/visualization.md)
     scripts (`wake_pyvista.py`, `hydro_jet_particles_pyvista.py`). For movies of the medium,
-    the jet wake and the hadrons, clone js-contrib and create the
+    the jet wake and the hadrons, clone js-contrib and js-analysis and create the
     [analysis environment](analysis-env.md) next to this one, with
-    `setup_analysis_env.sh --python /opt/homebrew/bin/python3`: its visualization stack is
-    installed by default. [How, step by step](../python/visualization.md#requirements).
+    `setup_analysis_env.sh --js-contrib ~/js-contrib --python /opt/homebrew/bin/python3`: its
+    visualization stack is installed by default. [How, step by step](../python/visualization.md#requirements).
 
 ## Jupyter and VS Code
 
@@ -403,7 +403,7 @@ are not installed. `xscape-run` names what an XML needs of these and stops. For 
 | | runs | does not run (why) |
 |---|---|---|
 | **productions** | `prod_AuAu_0_10/run_prod.py`, `prod_AuAu_0_10_jet/run_prod_jet.py` (also `--extra-hard`, `--hard none`, the 5.36 TeV O+O and Ne+Ne XMLs), `run_prod_vacuum.py`, `hadronize.py`, `run_hadronize.py`, `prod_OO_isr/run_prod_oo_isr.py`, `run_jobs.sh` | `run_h5toROOT.py` with ROOT (PyROOT) |
-| **examples** | `pythonic/` (scripts and both notebooks), `python_modules/`, `per_event_loop.py`, `python_bulk_h5_writer.py`, `inspect_bulk_info.py`, `python_bulk_root_writer.py` (uproot), `analysis/` | `python_fno_test.py` (PyTorch), `python_fast_bulk_root_writer.py`, `validate_h5_vs_root.py`, `analysis_root/` (ROOT), `prod_AuAu_0_10_jet/music_cpu_gpu_hydro.py` (a CPU MUSIC), `prod_OO_isr/hadro_compare/run_hadro_compare.sh` (two builds), the movie step of `analysis/zjet/test/make_data.sh` (Visualization) |
+| **examples** | `pythonic/` (scripts and both notebooks), `python_modules/`, `per_event_loop.py`, `python_bulk_h5_writer.py`, `inspect_bulk_info.py`, `python_bulk_root_writer.py` (uproot); the analyses of [js-analysis](analysis-env.md#the-mac-wheel), cloned next to the examples | `python_fno_test.py` (PyTorch), `python_fast_bulk_root_writer.py`, `validate_h5_vs_root.py`, `prod_AuAu_0_10_jet/music_cpu_gpu_hydro.py` (a CPU MUSIC), `prod_OO_isr/hadro_compare/run_hadro_compare.sh` (two builds); of js-analysis: `analysis_root/` (ROOT), the movie step of `analysis/zjet/test/make_data.sh` (Visualization) |
 | **X-SCAPE's test XMLs** (installed `config/`) | `jetscape_user.xml`, `_MUSIC`, `_DIS`, `_photoproduction`, `_twostagehydro`, `_brick_hybrid_hadronization`, `_OO_ISR_MatterLBT_iColored` | the rest: the HepMC writer (`_rMatterLbt`, `_root_test`; `-f` runs them without it), ROOT writers (`BulkFastTest/`, `_dAu3d`), SMASH, FreestreamMilne (`_AA_dukeTune*`, `_FSFileTest`, `_sims`), CLVisc, IPGlasma, test hydro files (`_HydroFile`, `_PbPb_hard_nPDF`), LHAPDF6 (`_nPDF_test`), automatic module setup off (`FVvsMUSIC/`, `_iMATTERMCGlauber*`, `_MUSICMainClockTest`, `_SMASH*`, `_test`); `_MCGlauberMUSIC` and `3D/` use a tag no main XML has (`<nEvents_MCGla>`) |
 
 ## Updating and removing

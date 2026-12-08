@@ -214,7 +214,7 @@ The pair files carry the same attributes (`prod_user_xml`, `prod_grid_yaml`, ...
 
 | environment | for | has | doesn't have |
 |---|---|---|---|
-| **A. the analysis venv** (`utils/analysis_env`, recommended) | every HDF5 file, `run_h5toROOT.py`, the ROOT files through uproot, the notebooks, FastJet in Python, the visualization | h5py + hdf5plugin, uproot, awkward, scipy, matplotlib, `fastjet`, `vector`, Jupyter, PyJetscape (editable) | X-SCAPE, ROOT |
+| **A. the analysis venv** (js-analysis's `env/`, recommended) | every HDF5 file, `run_h5toROOT.py`, the ROOT files through uproot, the notebooks, FastJet in Python, the visualization | h5py + hdf5plugin, uproot, awkward, scipy, matplotlib, `fastjet`, `vector`, Jupyter, PyJetscape (editable) | X-SCAPE, ROOT |
 | **B. conda with ROOT + the venv** | A, plus PyROOT, the `root` prompt, the macros of `analysis_root`, RDataFrame | A + ROOT ≥ 6.34 | X-SCAPE |
 | **C. `js_fno`** (the X-SCAPE build env) | everything here, plus the productions themselves | ROOT 6.36, scikit-hep `fastjet`, FastJet C++ (`fastjet-cxx`, `fastjet-contrib`) | |
 | **D. the production container** | re-hadronizing (`hadronize.py`) on CPU nodes | X-SCAPE, iSS, the readers | Jupyter, ROOT |
@@ -222,11 +222,14 @@ The pair files carry the same attributes (`prod_user_xml`, `prod_grid_yaml`, ...
 ### A. The analysis venv
 
 ```bash
-git clone https://github.com/jhputschke/js-contrib.git && cd js-contrib
-./utils/analysis_env/setup_analysis_env.sh            # venv in ~/.venvs/js_analysis (~1.6 GB)
+git clone https://github.com/jhputschke/js-analysis.git && cd js-analysis
+env/setup_analysis_env.sh                            # venv in ~/.venvs/js_analysis (~1.6 GB)
 source ~/.venvs/js_analysis/bin/activate
-python utils/analysis_env/check_env.py /path/to/campaign   # opens every file in the directory
+python env/check_env.py /path/to/campaign            # opens every file in the directory
 ```
+
+The analyses (Python, the ROOT macros, Rivet) are in that clone; the venv gets its own clone
+of js-contrib for the readers (`--js-contrib DIR` takes yours).
 
 | option | |
 |---|---|
@@ -238,7 +241,7 @@ python utils/analysis_env/check_env.py /path/to/campaign   # opens every file in
 | `--with-fasthydro` | FastHydro's readers (`fasthydro.browse.PairBrowser`); not needed for the production files |
 
 The script also downloads MUSIC's hotQCD EoS table and sets `MUSIC_EOS_TABLE` (e → T, §3).
-All options and the tests: [`utils/analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
+All options and the tests: js-analysis's [`env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
 
 ### B. ROOT next to it
 
@@ -247,12 +250,12 @@ conda gives ROOT and its Python; the venv is made from that Python:
 ```bash
 conda create -n root -c conda-forge "root>=6.34"           # RNTuple needs ROOT >= 6.34
 conda activate root
-./utils/analysis_env/setup_analysis_env.sh ~/.venvs/js_analysis_root --system-site-packages
+env/setup_analysis_env.sh ~/.venvs/js_analysis_root --system-site-packages   # in the js-analysis clone
 ```
 
 Then `source ~/.venvs/js_analysis_root/bin/activate` has PyROOT. For the `root` prompt and
 compiled macros, `conda activate root` (without it ACLiC doesn't find the system headers).
-The one-env alternative is `conda env create -f utils/analysis_env/environment.yml` (not
+The one-env alternative is `conda env create -f env/environment.yml` (js-analysis) (not
 tested yet). Details: [*With ROOT*](https://github.com/jhputschke/js-analysis/blob/main/env/README.md#with-root).
 
 ### FastJet
@@ -510,7 +513,7 @@ event without the trigger) as `bulk_bg` + the event's `extra_frag` and switch th
 with `--no-extras` ([`zjet/ANA_Zjet.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/ANA_Zjet.md));
 the C++ reader has `extra(e, j)`, `bkg_extra(e, k)` and `set_extras(false)`. A minimum-bias
 production (`--hard none`) has no `jet_frag`. For the bulk observables (Nch, [pT], vₙ{2}) see
-[`example/analysis/bulk/`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/README.md).
+js-analysis's [`analysis/bulk/`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/README.md).
 
 ### Lower-level readers
 
@@ -657,7 +660,7 @@ from the environment:
 
 ```bash
 HADRON_DIR=/path/to/campaign MAX_EVENTS=200 MAX_OVERSAMPLES=100 \
-  jupyter nbconvert --to notebook --execute contribs/PyJetscape/example/analysis/tutorials/jet_fastjet.ipynb
+  jupyter nbconvert --to notebook --execute analysis/tutorials/jet_fastjet.ipynb   # in the js-analysis clone
 ```
 
 The ghosts are placed with random jitter at every clustering (the Python bindings cannot set
@@ -816,7 +819,7 @@ for (long e : r.select_events()) {          // hadronized events, flagged ones l
   (η, φ, pT of every source with RDataFrame, multithreaded):
 
 ```bash
-cd contribs/PyJetscape/example/analysis_root
+cd analysis_root                            # in the js-analysis clone
 root -l -b -q 'read_hadrons.C+("/path/to/campaign")'                       # per event
 root -l -b -q 'read_hadrons.C+("/path/to/campaign", -1, true)'             # dsigma/dX [mb]
 root -l -b -q 'hadron_distributions.C+("/path/to/campaign", -1, false, true, 1.0, "out.root", 8)'
@@ -897,7 +900,7 @@ macro is compiled (conda: FastJet's headers are in `$CONDA_PREFIX/include`):
 
 ```bash
 conda activate root                         # the env with ROOT and fastjet-cxx
-AR=/path/to/js-contrib/contribs/PyJetscape/example/analysis_root
+AR=/path/to/js-analysis/analysis_root
 root -l -b -q \
   -e "gSystem->AddIncludePath(\"-I$AR -I$CONDA_PREFIX/include\"); gSystem->Load(\"libfastjet\"); gSystem->Load(\"libfastjettools\")" \
   'jets_fastjet.C+("/path/to/campaign")'

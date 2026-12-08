@@ -161,7 +161,7 @@ the same YAML have the same spatial grid.
 
 ## Run
 
-> **Only analysing the files?** No X-SCAPE is needed: [`utils/analysis_env/setup_analysis_env.sh`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)
+> **Only analysing the files?** No X-SCAPE is needed: js-analysis's [`env/setup_analysis_env.sh`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)
 > makes a Python venv for the HDF5 and ROOT files, `run_h5toROOT.py`, the notebooks and the
 > Visualization scripts.
 

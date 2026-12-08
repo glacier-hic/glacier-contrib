@@ -19,7 +19,7 @@ for changing the code itself.
 |---|---|---|---|
 | **Production container** `jhputschke/xscape-prod` | productions; your own scripts, notebooks and **Python modules**; analysis; Jupyter | Linux with an NVIDIA GPU (Docker), HPC clusters (Apptainer); analysis also without a GPU | [`utils/README_Container_Usage.md`](utils/README_Container_Usage.md) |
 | **xscape wheel** (installed with uv) | the same, natively on a Mac with its GPU (Metal) | Apple Silicon Macs, macOS 26 or later | [`utils/README_Mac_Usage.md`](utils/README_Mac_Usage.md) |
-| **Analysis environment** (a Python venv) | reading and analysing production files: HDF5, ROOT files through uproot, FastJet, the notebooks, files on the OSDF | any computer with Python ≥ 3.10; no GPU, no X-SCAPE build | [`utils/analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md), [`docs/README_analysis.md`](docs/README_analysis.md) |
+| **Analysis environment** (a Python venv) | reading and analysing production files: HDF5, ROOT files through uproot, FastJet, the notebooks, files on the OSDF | any computer with Python ≥ 3.10; no GPU, no X-SCAPE build | [js-analysis `env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md), [`docs/README_analysis.md`](docs/README_analysis.md) |
 | **Source build** in the `js_fno` conda environment | changing C++ (X-SCAPE modules, MUSIC4GPU, iSS, 3dMCGlauber), the PyJetscape bindings or the `jetscape` package; FNO hydro with PyTorch; ROOT output | Mac (Metal; needs Xcode with its Metal toolchain), Linux; on Linux with an NVIDIA GPU also the dev container | [`contribs/README.md`](contribs/README.md), [`utils/conda_install/README.md`](utils/conda_install/README.md), [`utils/BuildContainerDev.md`](utils/BuildContainerDev.md) |
 
 The container and the wheel are precompiled: X-SCAPE and the bindings come built, so they
@@ -73,24 +73,27 @@ cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xsc
 Options (`--version`, `--examples DIR`, ...) and details: the
 [Mac guide](utils/README_Mac_Usage.md#one-command).
 
-**Analysis environment** (any computer, from a checkout of this repository): a venv with
-the readers, uproot, awkward, FastJet, the notebooks and pelicanfs:
+**Analysis environment** (any computer): the analyses live in
+[js-analysis](https://github.com/jhputschke/js-analysis); its setup makes a venv with this
+repository's readers (the `jetscape` package), uproot, awkward, FastJet, the notebooks and
+pelicanfs:
 
 ```bash
-git clone https://github.com/jhputschke/js-contrib.git && cd js-contrib
-./utils/analysis_env/setup_analysis_env.sh             # venv in ~/.venvs/js_analysis
+git clone https://github.com/jhputschke/js-analysis.git && cd js-analysis
+env/setup_analysis_env.sh                            # venv in ~/.venvs/js_analysis
 source ~/.venvs/js_analysis/bin/activate
-python utils/analysis_env/check_env.py /path/to/out    # opens every file of a production
+python env/check_env.py /path/to/out                 # opens every file of a production
 ```
 
 Without a checkout, the same packages come with the pyjetscape wheel of a Mac release (pure
-Python, any platform): `uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v0.2.0/pyjetscape-1.4-py3-none-any.whl"`.
+Python, any platform): `uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v$VER/pyjetscape-$VER-py3-none-any.whl"`
+(`VER=1.9` or later).
 The container is an analysis environment too, without `--gpus`.
 
 The venv's options: FastHydro (`--with-fasthydro`), PyROOT from a conda environment with ROOT
 (`--system-site-packages`, or the single conda environment `environment.yml`), Google Cloud
 Storage (`--with-gcs`); pelicanfs for the OSDF is part of the base list, and it downloads
-MUSIC's hotQCD EoS table: [`utils/analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
+MUSIC's hotQCD EoS table: [js-analysis `env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
 Reading the files, FastJet, ROOT and the notebooks: [`docs/README_analysis.md`](docs/README_analysis.md);
 for O+O, [`docs/README_OO.md`](docs/README_OO.md).
 
@@ -231,8 +234,8 @@ All Python packages used by the contribs (examples, notebooks, Visualization, te
 listed in [`requirements.txt`](requirements.txt): `pip install -r requirements.txt` in the
 environment `pyjetscape_core` is built with. Leaner per-contrib installs:
 `pip install -e contribs/PyJetscape` (no torch) and `pip install -e "contribs/FastHydro[solver]"`.
-To only analyse production files, without X-SCAPE, use
-[`utils/analysis_env/setup_analysis_env.sh`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
+To only analyse production files, without X-SCAPE, use js-analysis's
+[`env/setup_analysis_env.sh`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
 
 ### Path A — via X-SCAPE CMake (recommended)
 

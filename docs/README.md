@@ -11,6 +11,10 @@ and the production READMEs
 ([`prod_AuAu_0_10`](../contribs/PyJetscape/example/prod_AuAu_0_10/README.md),
 [`prod_AuAu_0_10_jet`](../contribs/PyJetscape/example/prod_AuAu_0_10_jet/README.md)).
 
+**v1.9** (the analyses in [js-analysis](https://github.com/jhputschke/js-analysis), the
+analyses' building blocks and the drivers' shared code in the `jetscape` package, what to
+change coming from v1.8): [`RELEASE_v1.9.md`](RELEASE_v1.9.md), draft release notes.
+
 **Running a production with the containers** (Docker, Apptainer, SLURM; hadronization on
 CPUs; analysis and ROOT export): [`README_2stage.md`](README_2stage.md).
 

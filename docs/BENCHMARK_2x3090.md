@@ -53,7 +53,7 @@ Findings:
   hadron files only runs at **13,728 events/h (+33 %)**. Both are now host-bound. Physics check of
   C4 and D1: [below](#final-optim).
 
-**Recommended launch: [`launch_2gpu.sh`](launch_2gpu.sh)** (usage in [README_launch.md](README_launch.md)).
+**Recommended launch: [`launch_2gpu.sh`](../utils/launch_2gpu.sh)** (usage in [README_launch.md](../utils/README_launch.md)).
 It starts one container per GPU, each with `run_jobs.sh -j 8 --mps` and `OMP_NUM_THREADS=4`,
 splits NJOBS between the GPUs and writes to `OUTBASE/gpu0` and `OUTBASE/gpu1`. OUTBASE can be
 under `~/prod_test` (`/work/...`) or on another disk, e.g. `/data/...` (1.6 TB free; tested).
@@ -411,14 +411,14 @@ All jobs completed: `events_written` and `particlize_events_written` equal the e
         --write-particlize both > /data/camp_pth3.log 2>&1 &
     ```
 
-    60 jobs × 45 events = 2,700 events in 3 rounds of 20 jobs: ~3 h, ~0.6 TB ([README_launch.md](README_launch.md#10-jobs-per-gpu)).
+    60 jobs × 45 events = 2,700 events in 3 rounds of 20 jobs: ~3 h, ~0.6 TB ([README_launch.md](../utils/README_launch.md#10-jobs-per-gpu)).
 
 Raw data on this machine: `~/prod_test/bench/memtest_20261010/` (`REPORT.md`, `summary.jsonl`, per-run monitor and job logs, `correctness.txt`); launcher copy `~/prod_test/launch_2gpu_memtest.sh`.
 
 <a id="music2restart"></a>
 ## The CPU fixes A1–A9 and the MUSIC_2 restart: `cu124-music2restart` (2026-10-12)
 
-The question: how many more events/h do the bit-identical CPU fixes give on this machine at the campaign setting? They are A1–A9 of [REPORT_CPU_GPU.md](REPORT_CPU_GPU.md) §5. A8 is MUSIC_2 starting from MUSIC_1's state at the last freeze-out step before the liquefier's τ_delay. The comparison is with the 10-jobs-per-GPU numbers of 2026-10-11: 796 events/h, and 917 with `--particlize-only`.
+The question: how many more events/h do the bit-identical CPU fixes give on this machine at the campaign setting? They are A1–A9 of [REPORT_CPU_GPU.md](Plans/REPORT_CPU_GPU.md) §5. A8 is MUSIC_2 starting from MUSIC_1's state at the last freeze-out step before the liquefier's τ_delay. The comparison is with the 10-jobs-per-GPU numbers of 2026-10-11: 796 events/h, and 917 with `--particlize-only`.
 
 **Images:**
 
@@ -518,7 +518,7 @@ Raw data on this machine: `~/prod_test/bench/music2restart_20261012/`: `REPORT.m
 <a id="oo-grid"></a>
 ## O+O campaign: the standard ±15 fm MUSIC grid vs ±10.5 fm (2026-10-12)
 
-The question: what does an O+O campaign (`prod_OO_isr`) give on this machine with the new image, and with the smaller MUSIC grid that [REPORT_CPU_GPU.md](REPORT_CPU_GPU.md) §5–6 suggests (C1)?
+The question: what does an O+O campaign (`prod_OO_isr`) give on this machine with the new image, and with the smaller MUSIC grid that [REPORT_CPU_GPU.md](Plans/REPORT_CPU_GPU.md) §5–6 suggests (C1)?
 - **C1** is ±10.5 fm instead of ±15 fm in x and y: 70 × 70 instead of 100 × 100 transverse cells, the same 0.3 fm cells and the same η grid.
 - The O+O fireball stays within |x|, |y| ≲ 7 fm, and the 64 × 64 × 32 output grid reaches ±9.84 fm.
 - The report asked for a physics check before switching: a few hundred events with no grid-edge hits, and unchanged observables.

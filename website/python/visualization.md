@@ -21,16 +21,18 @@ The output is a GIF or MP4 movie, a ParaView time series, or an interactive wind
 !!! important "On a Mac: use the analysis environment, not the xscape wheel"
     The [Mac wheel](../install/mac.md) has neither PyVista nor these scripts. To render stored
     files (a pair file, the [example on the OSDF](#example-data-a-pbpb-zjet-event-on-the-osdf))
-    on a Mac, clone js-contrib and create the [analysis environment](../install/analysis-env.md).
-    Its 3D visualization stack (PyVista, VTK, imageio-ffmpeg) is installed by default; only
+    on a Mac, clone js-contrib and js-analysis and create the
+    [analysis environment](../install/analysis-env.md) with your js-contrib clone. Its 3D
+    visualization stack (PyVista, VTK, imageio-ffmpeg) is installed by default; only
     `--no-viz` leaves it out:
 
     ```bash
-    git clone https://github.com/jhputschke/js-contrib.git
-    cd js-contrib
-    utils/analysis_env/setup_analysis_env.sh --python /opt/homebrew/bin/python3   # -> ~/.venvs/js_analysis
+    git clone https://github.com/jhputschke/js-contrib.git ~/js-contrib
+    git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
+    ~/js-analysis/env/setup_analysis_env.sh --js-contrib ~/js-contrib \
+        --python /opt/homebrew/bin/python3                     # -> ~/.venvs/js_analysis
     source ~/.venvs/js_analysis/bin/activate
-    cd contribs/Visualization          # the scripts run from here
+    cd ~/js-contrib/contribs/Visualization   # the scripts run from here
     ```
 
     macOS's own `python3` is 3.9, and the script needs 3.10 or later: pass a newer one with

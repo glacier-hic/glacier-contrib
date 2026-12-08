@@ -61,6 +61,15 @@ uproot, awkward, FastJet, the notebooks and pelicanfs for files on the OSDF. It 
 no X-SCAPE build and no conda. It can't run X-SCAPE, so no productions and no
 re-hadronization. ROOT can be added next to it from conda.
 
+!!! info "The analyses are in their own repository"
+    The physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, the
+    ROOT readers and the Rivet analyses) live in
+    [js-analysis](https://github.com/jhputschke/js-analysis), split from js-contrib with their
+    history. Whichever setup you use, clone it and run the analyses from the clone: the
+    analysis venv, the Mac wheel and the production container all carry the analysis packages,
+    and a source build points it at its tree
+    ([Analysis environment](analysis-env.md#the-three-environments)).
+
 **[Source build](source.md)** (the `js_fno` conda environment). X-SCAPE (branch `contrib`) and
 its external packages built from source, with js-contrib in the tree. This is the setup for
 changing C++ (X-SCAPE modules, MUSIC4GPU, iSS, 3dMCGlauber), the PyJetscape bindings or the

@@ -187,7 +187,7 @@ plugins:
         Install:
           - install/container.md: the production image, its rules (/work, --user, GPU flags), running examples and productions in it
           - install/mac.md: the xscape wheel on Apple Silicon, its commands (xscape-run, xscape-examples, ...) and limits
-          - install/analysis-env.md: the Python venv for reading and analysing files, with or without ROOT
+          - install/analysis-env.md: the analyses' environments (js-analysis clone in the analysis venv, the Mac wheel or the container; a source build with use_tree.sh or an editable install), the venv's setup and options, ROOT next to it
           - install/source.md: building X-SCAPE contrib with js-contrib in the js_fno conda environment
         Run:
           - run/index.md: what a production is, the drivers and run_jobs.sh, seeds and campaigns
@@ -205,6 +205,7 @@ plugins:
           - analysis/files.md: every file a production writes, dataset by dataset, and what an event is
           - analysis/hadrons.md: HadronFileReader, histograms with per-event statistics, errors, pT-hat windows
           - analysis/jets.md: jets with FastJet from Python, areas and background subtraction
+          - analysis/writing.md: an analysis script of your own from the readers' building blocks (read_units, jetscape.kinematics, jets with the holes subtracted, stitching of pT-hat windows with errors, js-analysis common); a charged-hadron R_AA in 60 lines
           - analysis/hydro-hadrons.md: the hydro pair and the hadron pair together, the jet wake
           - analysis/oo.md: analysing the O+O production
           - analysis/auau-rhic.md: the one-stage Au+Au 200 GeV validation of the jet chain with JETSCAPE's AA22 settings against STAR, PHENIX and JETSCAPE's curve; run_validation.sh, the notebook, check_stored.py, run_bulk.sh
@@ -308,6 +309,7 @@ nav:
       - What a production writes: analysis/files.md
       - Hadrons: analysis/hadrons.md
       - Jets with FastJet: analysis/jets.md
+      - Writing an analysis: analysis/writing.md
       - Hydro and hadrons together: analysis/hydro-hadrons.md
       - O+O: analysis/oo.md
       - "Au+Au R_AA at RHIC: the validation": analysis/auau-rhic.md
