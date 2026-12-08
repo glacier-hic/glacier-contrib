@@ -64,6 +64,7 @@ images: [Container images](#container-images).
 **xscape wheel** (Mac, Apple Silicon): the same event on the Mac's GPU, in under a minute:
 
 ```bash
+setopt interactivecomments
 curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/install.sh | sh
 source ~/.venvs/xscape-1.9/bin/activate                # the line the script printed
 git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
@@ -72,10 +73,13 @@ cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xsc
 cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
 
-The script installs uv, the environment of the latest release and the LBT tables, then runs
+The first line lets zsh, the Mac's shell, skip the comments when you paste (without it zsh
+hands `# ...` to the command; `echo 'setopt interactivecomments' >> ~/.zshrc` keeps it). The
+script installs uv, the environment of the latest release and the LBT tables, then runs
 the self-test. The same by hand, step by step:
 
 ```bash
+setopt interactivecomments
 curl -LsSf https://astral.sh/uv/install.sh | sh        # once; then open a new Terminal
 VER=1.9                                                # latest: github.com/jhputschke/xscape-macos/releases
 mkdir -p ~/xscape && cd ~/xscape

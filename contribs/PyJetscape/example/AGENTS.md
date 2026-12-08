@@ -50,7 +50,9 @@ apptainer exec --nv --pwd /work/examples/pythonic --bind "$WORK:/work" xscape_pr
 **Mac wheel.** MUSIC runs on the Mac's GPU without a setting. Tools are commands:
 `xscape-run`, `xscape-prodwizard`, `xscape-jobmon`, `xscape-h5-inspect`, `xscape-osdf`,
 `xscape-selftest`, `xscape-fetch-data`; `xscape-utils DIR` copies js-contrib's `utils/`. The
-wheel has no ROOT, PyTorch or SMASH.
+wheel has no ROOT, PyTorch or SMASH. The user's Terminal runs zsh, which hands a pasted
+`# comment` on to the command unless `setopt interactivecomments` is on: give a Mac user commands
+without trailing comments, or with `setopt interactivecomments` as the first line.
 
 ## 2. First check: one event
 

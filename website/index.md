@@ -102,6 +102,7 @@ GPU, Matter, iColored and iSS), and its analysis with js-analysis's
 === "Mac, Apple Silicon (wheel)"
 
     ```bash
+    setopt interactivecomments
     curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/install.sh | sh
     source ~/.venvs/xscape-1.9/bin/activate                # the line the script printed
     git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
@@ -110,6 +111,9 @@ GPU, Matter, iColored and iSS), and its analysis with js-analysis's
     cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
     ```
 
+    The first line lets zsh, the Mac's shell, skip the comments (`# ...`) when you paste: without
+    it, zsh hands them to the command and the clone fails
+    ([Mac: pasting commands](install/mac.md#pasting-commands-into-the-terminal-zsh)).
     The script installs uv, the environment of the latest release and the LBT tables, then runs
     the self-test; the event runs on the Mac's GPU in under a minute. `git` comes with the
     Command Line Tools, which macOS offers to install the first time; without them, download
@@ -118,6 +122,7 @@ GPU, Matter, iColored and iSS), and its analysis with js-analysis's
     ??? note "The installation by hand"
 
         ```bash
+        setopt interactivecomments
         curl -LsSf https://astral.sh/uv/install.sh | sh        # once; then open a new Terminal
         VER=1.9                                                # latest: github.com/jhputschke/xscape-macos/releases
         mkdir -p ~/xscape && cd ~/xscape
