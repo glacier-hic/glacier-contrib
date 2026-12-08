@@ -226,3 +226,59 @@ def test_convert_at_the_weak_level_passes_the_graph_checks(tmp_path):
                               q.end_vertex.position.z - q.production_vertex.position.z]) for q in lam]
     assert np.median(flight) > 1.0                       # mm: Lambda flies centimetres
     assert str(evt.run_info.attributes["js_decay_to"]) == "weak"
+
+
+def _hadrons_only_job(stem, rng):
+    """A hadrons-only job's two hadron files with no ``system`` attribute, as hadronize.py
+    (stage 2) writes them."""
+    from jetscape.hadrons_h5 import HadronH5Writer
+
+    for tag, seed in (("bulk_bg", 5), ("jet_frag", 6)):
+        w = HadronH5Writer(f"{stem}_hadrons_{tag}.h5", tag=tag, n_samples=1,
+                           attrs={"source": "x", "hadrons_only": True})
+        w.append_unit([_sample(rng, 20)], unit=0, event=0, seed=seed,
+                      **({"bg_unit": 0} if tag == "jet_frag" else {}))
+        w.close(complete=True)
+
+
+def _beams_of(path):
+    ev = next(iter(pyhepmc.open(path)))
+    return sorted(p.pid for p in ev.particles if p.status == 4)
+
+
+def test_collision_system_falls_back_to_the_particlize_and_pair_files(tmp_path):
+    """Stage-2 hadron files (hadronize.py) carry no ``system``; the particlize file and the
+    pair file of stage 1 do, and the particlize file comes first."""
+    import h5py
+
+    from jetscape.hepmc3_out import _collision_system
+
+    stem = tmp_path / "j_seed1"
+    _hadrons_only_job(stem, np.random.default_rng(4))
+    assert _collision_system(str(stem)) is None
+    with h5py.File(f"{stem}.h5", "w") as f:
+        f.attrs["system"] = "Au+Au 200 GeV, b in [0.0, 4.7] fm"
+    assert _collision_system(str(stem)).startswith("Au+Au 200 GeV")
+    with h5py.File(f"{stem}_particlize.h5", "w") as f:
+        f.attrs["system"] = "Pb+Pb 5020 GeV, b in [0.0, 8.57] fm"
+    assert _collision_system(str(stem)).startswith("Pb+Pb 5020 GeV")
+
+
+def test_convert_takes_the_beams_from_the_pair_file_or_warns(tmp_path):
+    import h5py
+
+    from jetscape.hepmc3_out import convert
+
+    stem = tmp_path / "j_seed1"
+    _hadrons_only_job(stem, np.random.default_rng(5))
+    with pytest.warns(UserWarning, match="no collision system"):
+        out = convert(str(stem), str(tmp_path / "none.hepmc"), decay_to="standard")
+    assert _beams_of(out[0]) == []
+    out = convert(str(stem), str(tmp_path / "given.hepmc"), decay_to="standard",
+                  beams=("Au", "Au", 200.0))
+    au = 1000791970
+    assert _beams_of(out[0]) == [au, au]
+    with h5py.File(f"{stem}.h5", "w") as f:
+        f.attrs["system"] = "Au+Au 200 GeV, b in [0.0, 4.7] fm"
+    out = convert(str(stem), str(tmp_path / "pair.hepmc"), decay_to="standard")
+    assert _beams_of(out[0]) == [au, au]
