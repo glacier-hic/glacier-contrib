@@ -9,15 +9,14 @@ The pipeline (Mode B — manual task list) is:
                 → JetEnergyLossManager → JetEnergyLoss (Matter)
                 → HadronizationManager → Hadronization (ColorlessHadronization)
 
-Run it from the X-SCAPE build directory, with PyJetscape built (-DUSE_JS_PYJETSCAPE=ON)
-and PyTorch installed:
+Run it from the X-SCAPE build directory, with pyglacier's core built (tools/glacier build in
+a glacier checkout) and PyTorch installed (pip install glacier-contrib[fno]):
     conda activate js_fno
-    # from the build tree as below, or from anywhere (a copy made by xscape-examples,
-    # the container's /work, the macOS wheel): then the defaults come from
-    # jetscape.paths and the run gets its own working directory
-    # (jetscape.workdir.build_or_job_dir)
-    cd X-SCAPE/build_gpu
-    python ../external_packages/js-contrib/contribs/PyJetscape/example/python_fno_test.py
+    # from the build tree as below, or from anywhere: then the defaults come from
+    # pyglacier.paths and the run gets its own working directory
+    # (pyglacier.workdir.build_or_job_dir)
+    cd glacier/external/xscape/build_gpu
+    python ../external_packages/js-contrib/contribs/PyFNOHydro/example/python_fno_test.py
 
 The model files are not in git: put the .pt into js-contrib's contribs/FnoHydro/models/
 first (where to get it: that folder's README.md), or pass --model.  The defaults are
@@ -39,25 +38,24 @@ import os
 import sys
 
 # ── Make sure the python package is importable ────────────────────────────────
-_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # contribs/PyJetscape
-sys.path.insert(0, _REPO_ROOT)
-sys.path.insert(0, os.path.join(_REPO_ROOT, "python"))
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # contribs/PyFNOHydro
+sys.path.insert(0, os.path.join(_REPO_ROOT, "python"))       # pyfnohydro, when not installed
 
-# torch must be imported BEFORE pyjetscape_core (loaded via jetscape.__init__)
+# torch must be imported BEFORE pyjetscape_core (loaded via pyglacier.__init__)
 # to avoid a dual-OpenMP-runtime crash: ROOT (pulled in by pyjetscape_core)
 # and PyTorch each ship libomp; whichever is initialised second segfaults.
 import torch  # noqa: E402
 
-from jetscape import create_module, fno_config_from_xml
-from jetscape import paths as _paths
-from jetscape.workdir import build_or_job_dir
-from jetscape.fno_hydro import PyFNOHydro
-from jetscape.run_jetscape import run_manual
-from jetscape.utils import bulk_info_to_numpy, bulk_info_to_tensor
+from pyglacier import create_module
+from pyglacier import paths as _paths
+from pyglacier.workdir import build_or_job_dir
+from pyglacier.run_jetscape import run_manual
+from pyglacier.utils import bulk_info_to_numpy
+from pyfnohydro import PyFNOHydro, bulk_info_to_tensor, fno_config_from_xml
 
 # ── Defaults ──────────────────────────────────────────────────────────────────
 
-# the X-SCAPE tree ($XSCAPE, the checkout, or an installed tree: jetscape.paths) and its
+# the X-SCAPE tree ($XSCAPE, the checkout, or an installed tree: pyglacier.paths) and its
 # FnoHydro contrib, for the default model and XMLs (after torch: see above)
 _XSCAPE = str(_paths.xscape_root())
 _FNOHYDRO = os.path.join(_XSCAPE, "external_packages", "js-contrib", "contribs", "FnoHydro")

@@ -1,0 +1,49 @@
+# glacier-contrib: the contribs that ride on GLACIER (js-contrib until the move), as one Python
+# distribution: FastHydro (fasthydro, fast_data) and PyFNOHydro (pyfnohydro).  FnoHydro is
+# C++ (X-SCAPE's USE_JS_FNO_HYDRO), Visualization a set of scripts.
+#
+#     pip install -e .                 # FastHydro, PyFNOHydro's config and rebinning helpers
+#     pip install -e ".[fno]"          # + PyTorch: PyFNOHydro, FastHydro's torch solver
+#
+# pyglacier (GLACIER's python/, with its compiled core for PyFNOHydro) comes with GLACIER:
+# a glacier checkout (`tools/glacier build`, `pip install -e python`), the Mac wheel or the
+# image.  It is required by the fno extra; until pyglacier is on PyPI, install it first.
+# contribs/FastHydro/pyproject.toml (jetscape-fasthydro) still installs FastHydro alone:
+# install one of the two, not both.
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glacier-contrib"
+version = "2.0.0.dev0"
+description = "GLACIER's contribs: FastHydro (a fast 3+1D hydro and the CausalLiquefier jet source) and PyFNOHydro (an FNO hydro module)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-or-later" }
+dependencies = [
+    "numpy>=1.25",
+    "scipy>=1.10",
+    "h5py>=3.8",
+    "hdf5plugin",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# PyFNOHydro (pyfnohydro) and FastHydro's torch solver; torch is imported only where used
+fno = ["torch>=2.0", "pyglacier"]
+solver = ["torch>=2.0"]
+viz = ["matplotlib>=3.7", "pyvista>=0.43", "imageio>=2.9", "imageio-ffmpeg"]
+test = ["pytest>=7.0"]
+
+[tool.setuptools]
+packages = ["fasthydro", "fast_data", "fast_data.liquefier", "pyfnohydro"]
+
+[tool.setuptools.package-dir]
+fasthydro = "contribs/FastHydro/python/fasthydro"
+fast_data = "contribs/FastHydro/python/fast_data"
+"fast_data.liquefier" = "contribs/FastHydro/python/fast_data/liquefier"
+pyfnohydro = "contribs/PyFNOHydro/python/pyfnohydro"
+
+[tool.setuptools.package-data]
+fast_data = ["UPSTREAM.json", "download_hotQCD.sh"]

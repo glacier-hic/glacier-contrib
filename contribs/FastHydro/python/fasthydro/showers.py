@@ -4,8 +4,8 @@ Moved to PyJetscape as `jetscape.showers`, so the MUSIC pair writer can store sh
 importing FastHydro (which imports jetscape).  Re-exported here so existing imports keep
 working.
 
-Importing the `jetscape` *package* loads `pyjetscape_core` (and torch through `fno_hydro`),
-which `import fasthydro` promises not to do.  So in the js-contrib tree the module file is
+Importing the `jetscape` *package* loads `pyjetscape_core`, which `import fasthydro` promises
+not to do.  So in the js-contrib tree the module file is
 loaded directly; an installed PyJetscape, or one already imported, is used as it is.
 """
 

@@ -1,5 +1,6 @@
 """
-python/jetscape/fno_hydro.py
+contribs/PyFNOHydro/python/pyfnohydro/fno_hydro.py  (glacier-contrib; pyglacier.fno_hydro up to
+GLACIER step 6.7, jetscape.fno_hydro in js-contrib up to v1.9)
 
 PyFNOHydro — Python FluidDynamics trampoline that runs a PyTorch FNO model
 as a first-class JETSCAPE hydro module.
@@ -50,8 +51,11 @@ import numpy as np
 # It is imported where PyFNOHydro first uses it; this only looks the package up.
 _TORCH_AVAILABLE = _importlib_util.find_spec("torch") is not None
 
-from .pyjetscape_core import FluidDynamics
-from .utils import rebin_preeq_to_fno_grid
+# pyglacier first: on macOS it imports torch, when installed, before its compiled core (the
+# libomp order); its FluidDynamics is the base class of this module
+from pyglacier import FluidDynamics
+
+from .tensors import rebin_preeq_to_fno_grid
 
 
 def fno_config_from_xml(xml_path: str, *, device: str = "cpu") -> dict:

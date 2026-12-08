@@ -74,7 +74,7 @@ endif()
 option(BUILD_FNO_HYDRO
   "Build FnoHydro contrib (requires libtorch ~2 GB and ROOT)" OFF)
 option(BUILD_PYJETSCAPE
-  "Build PyJetscape pybind11 Python bindings (compile from source, requires pybind11)" OFF)
+  "PyJetscape moved to GLACIER (pyglacier, the glacier repository's python/): an error" OFF)
 
 # ---------------------------------------------------------------------------
 # Contribs
@@ -84,5 +84,7 @@ if(BUILD_FNO_HYDRO)
 endif()
 
 if(BUILD_PYJETSCAPE)
-  add_subdirectory(contribs/PyJetscape)
+  message(FATAL_ERROR "PyJetscape moved to GLACIER: pyglacier, built from the glacier "
+                      "repository's python/ through X-SCAPE's PYGLACIER_SOURCE_DIR "
+                      "(tools/glacier build). Set USE_JS_PYJETSCAPE=OFF.")
 endif()
