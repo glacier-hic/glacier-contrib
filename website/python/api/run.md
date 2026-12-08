@@ -97,14 +97,6 @@ with `--xml-set`, and the hadronization blocks. A driver of your own imports the
 
 ::: jetscape.prod.hadronization
 
-## Working directory, seeds and paths
-
-::: jetscape.workdir
-
-::: jetscape.paths
-
-::: jetscape.copy_examples
-
 ## The campaign runner
 
 What the productions' `run_jobs.sh` run (from js-contrib v1.9; also the command
@@ -112,3 +104,11 @@ What the productions' `run_jobs.sh` run (from js-contrib v1.9; also the command
 MPS daemon, a staggered start and Ctrl-C handled as in `run_jobs.sh`.
 
 ::: jetscape.jobs
+
+## Working directory, seeds and paths
+
+::: jetscape.workdir
+
+::: jetscape.paths
+
+::: jetscape.copy_examples

@@ -55,8 +55,13 @@ lines with them (it reproduces `auau_raa.py`'s values).
   element without children; a value the driver later overwrites, or one in a block the driver
   removes, now stops the job at start with a message instead of being lost without a word.
   Valid settings give the same job XML as before.
-- *Pending:* the campaign runner (`run_jobs.sh`) as one Python module, `jetscape.jobs`, with
-  the three `run_jobs.sh` as thin wrappers (step 4(d)).
+- **The campaign runner (#108):** what `run_jobs.sh` did in bash is `jetscape.jobs` (also the
+  command `xscape-run-jobs`), with the same options, messages, files and exit codes; the three
+  `run_jobs.sh` are thin wrappers, `--dry-run` prints every job's command. `run_commands()`
+  runs any list of commands the same way (P at a time, CUDA MPS, stagger, Ctrl-C);
+  js-analysis's `oo_bias.py` launches through it. The launchers (`launch_2gpu.sh`,
+  `launch_2gpu_oo.sh`, `slurm_prod_array.sh`, the Z+jet campaign scripts) keep their command
+  lines and get a dry run (`--dry-run`, `DRY_RUN=1`).
 
 ## Tutorials
 
@@ -87,9 +92,10 @@ move to js-analysis `validation/`.
 | you used | now |
 |---|---|
 | `contribs/PyJetscape/example/analysis/...`, `analysis_root/`, `rivet_ana/` | the same paths in a clone of js-analysis (`analysis/`, `analysis_root/`, `rivet_ana/`) |
-| `utils/analysis_env/setup_analysis_env.sh`, `check_env.py` | js-analysis `env/setup_analysis_env.sh`, `env/check_env.py` |
+| js-contrib's `utils/analysis_env` (its setup and check scripts) | js-analysis `env/setup_analysis_env.sh`, `env/check_env.py` |
 | your own copies of the analyses' reading, jet or window code | `jetscape.hadrons_h5`, `kinematics`, `jets`, `stitching` |
 | `importlib` / `spec_from_file_location` of a driver or `hadronize.py` | `jetscape.prod`, `jetscape.hadronize` |
+| your own job loop around the drivers | `jetscape.jobs.run_commands` (P at a time, MPS, stagger, Ctrl-C), or `run_jobs.sh --dry-run` to see the commands |
 | `--xml-set` values that were silently dropped | a message at the job's start: name the element (with `[i]` where a tag repeats) or leave the setting out |
 | the analyses inside the production image | mount your js-analysis clone (`-v ~/js-analysis:/js-analysis`) |
 
