@@ -150,8 +150,8 @@ the scripts by their full path: they find their XML, grid and helpers next to th
 /opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/prod_OO_isr
 ```
 
-> **Image (2026-12-02).** Use `jhputschke/xscape-prod:cu124-v1.6` (or `cu126-v1.6` /
-> `cu130-v1.6`, js-contrib v1.6): it has this folder, X-SCAPE's `<Hard><ISR>` task list, the
+> **Image.** Use `jhputschke/xscape-prod:cu124-v1.9` (or `cu126-v1.9` /
+> `cu130-v1.9`, js-contrib v1.9): it has this folder, X-SCAPE's `<Hard><ISR>` task list, the
 > ±10.5 fm grid, the late time step, both O+O fixes that came after `cu124-final_optim`
 > (Matter's guard against a qhat lookup before t = 0, `8c975d37`, see
 > [Physics notes](#physics-notes-and-limits); iSS's leak fix) and the parallel showers

@@ -48,7 +48,7 @@ The [xscape wheel](../install/mac.md) (0.2.0 or later) has the tool as a command
 google-crc32c: no checkout, no environment in `~/.cache/js_osdf`, nothing to install.
 
 ```bash
-source ~/.venvs/xscape-1.7/bin/activate
+source ~/.venvs/xscape-1.9/bin/activate
 xscape-osdf ls test                                    # as ./js_osdf.py ls test below
 xscape-osdf download AuAu_c1 --what h5 --to ~/data
 xscape-osdf login                                      # once, for uploads

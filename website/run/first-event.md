@@ -47,7 +47,7 @@ yours.
 === "Mac"
 
     ```bash
-    source ~/.venvs/xscape-1.7/bin/activate        # the environment of the installation
+    source ~/.venvs/xscape-1.9/bin/activate        # the environment of the installation
     xscape-examples ~/xscape/examples
     cd ~/xscape/examples/pythonic
     python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
@@ -121,7 +121,7 @@ import jetscape as js
 
 jet = js.HadronArray.from_h5("out_oo/oo_workflow_hadrons_jet_frag.h5")
 bulk = js.HadronArray.from_h5("out_oo/oo_workflow_hadrons_bulk_bg.h5")
-print(jet, "|", bulk)          # HadronArray(116 hadrons in 1 samples) | HadronArray(8361 hadrons in 20 samples)
+print(jet, "|", bulk)          # HadronArray(87 hadrons in 1 samples) | HadronArray(7819 hadrons in 20 samples)
 print(jet.info["units"]["pthat"])                 # the event record: pT-hat, Glauber numbers, seeds
 
 b = bulk.to_awkward(by_unit=True)                 # events x oversamples x hadrons

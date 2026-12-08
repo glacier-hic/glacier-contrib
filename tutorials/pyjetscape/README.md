@@ -58,7 +58,7 @@ On a cluster you also need an ssh tunnel to reach Jupyter; see the
 **Mac, xscape wheel** (0.2.0 or later):
 
 ```bash
-source ~/.venvs/xscape-0.2.0/bin/activate      # the line install.sh printed
+source ~/.venvs/xscape-1.9/bin/activate        # the line install.sh printed
 jupyter lab pyjetscape-tutorials
 ```
 
