@@ -43,10 +43,10 @@ rivet-mkhtml auau_pthat7-9.yoda                # plots, in rivet-plots/
 files, which the [next section](#the-validations-hepmc3-files-on-the-osdf) downloads (11 MB
 for this one: `download RHIC/AuAu200_eloss_validation_hepmc/run1_a/auau_pthat7-9.hepmc.gz
 --to ~/data/AuAu200_eloss_validation_hepmc/run1_a`), or a file of your own
-([HepMC3 files](hepmc.md)). The validation's files carry their beams. A file you convert from
-hadrons made by `hadronize.py` / `run_hadronize.py` needs `--beams Au,Au,200` at the conversion,
-or Rivet stops here with
-`Could not identify beam particles` ([HepMC3 files](hepmc.md), the box at the top).
+([HepMC3 files](hepmc.md)). The validation's files carry their beams, and so do the files you
+convert; if the converter warned that it found no collision system, convert again with
+`--beams Au,Au,200`, or Rivet stops here with `Could not identify beam particles`
+([HepMC3 files](hepmc.md), the box at the top).
 
 ## The validation's HepMC3 files on the OSDF
 
@@ -197,10 +197,10 @@ serves both.
   progress; for iColored files it subtracts the holes plus the copies of their colour partners,
   as `analysis/OO-RHIC/oo_analysis_rhic.py` does. The information is stored, but the converter
   does not yet write the partner copies.
-- **`Could not identify beam particles`** (and no `.yoda`): the HepMC3 file has no beams, as
-  happens for hadrons made by `hadronize.py` / `run_hadronize.py`, converted without
-  `--beams`. Convert it again with `--beams Au,Au,200` (the collision of the campaign) until the converter reads the system from
-  the particlize file ([HepMC3 files](hepmc.md), the box at the top).
+- **`Could not identify beam particles`** (and no `.yoda`): the HepMC3 file has no beams. The
+  converter found no collision system and warned (hadrons written away from their particlize
+  files, or a file converted with js-contrib 1.8). Convert it again with `--beams Au,Au,200`
+  (the collision of the campaign) ([HepMC3 files](hepmc.md), the box at the top).
 - **Statistical errors** are Rivet's: every particle an independent entry, not the per-event
   or per-medium errors of the Python analyses. The central values are the same.
 - **p+p and jet-only files** have no heavy-ion record unless the jobs stored one; Rivet's

@@ -1,8 +1,7 @@
-# js-contrib v1.9 (draft release notes)
+# js-contrib v1.9
 
-> **Draft.** The body of the GitHub release of v1.9, written along GLACIER step 4. The items
-> marked *pending* are not merged yet; this file is updated as they are. The changes page of
-> the website mirrors X-SCAPE's `RELEASE_NOTES.md` and is not this file.
+> The body of the GitHub release of v1.9. The changes page of the website mirrors X-SCAPE's
+> `RELEASE_NOTES.md` and is not this file.
 
 v1.9 is the last feature release of js-contrib and the content of GLACIER's first release.
 After it, js-contrib takes bug fixes only; the analyses keep changing in
@@ -11,8 +10,8 @@ After it, js-contrib takes bug fixes only; the analyses keep changing in
 **Validation.** Every part was merged only when GLACIER's gate gave results identical to
 the tag `glacier-transition` (js-contrib 1d59d50) on the GB10 (CUDA) and the M3 (Metal):
 level 0 (inputs), level 1 (all tests), level 2 (short productions of every driver,
-bit-identical files) and level A (every analysis of js-analysis on fixed inputs). The one
-intended output change is listed under *Changed results*.
+bit-identical files) and level A (every analysis of js-analysis on fixed inputs). The intended
+output changes are listed under *Changed results*.
 
 ## The analyses in their own repository
 
@@ -75,8 +74,8 @@ N<sub>part</sub>). Their final checks fail there.
 
 ## Validation studies
 
-*Pending:* `liquefier_frame_test`, `liquefier_in_2d` and `hydro_hist_vs_surface` with their tests
-move to js-analysis `validation/`.
+`liquefier_frame_test`, `liquefier_in_2d` and `hydro_hist_vs_surface` stay in js-contrib for
+v1.9; they move to js-analysis `validation/` later.
 
 ## Other changes since v1.8
 
@@ -86,18 +85,17 @@ move to js-analysis `validation/`.
 
 ## Known issues
 
-- **HepMC3 of hadrons made by `hadronize.py` / `run_hadronize.py` has no beams** (stage 2 of
-  the two-stage production, from the stored particlize files). `hadrons_to_hepmc3.py` takes the
-  collision system from the hadron files only, and `hadronize.py`'s do not carry it, so the converter writes no beam particles and Rivet stops (`Could not identify beam
-  particles`). Workaround, documented on the site: `--beams Au,Au,200` (the campaign's
-  collision). The fix, reading the system from the particlize file, changes the converter's
-  output and follows separately. Hadrons made in the job (one-stage, `--hadrons-only`, O+O,
-  Z+jet, 2+1D, p+p) and the jet re-hadronizations (`rehadronize_*.py`) are not affected.
 - `analysis/tutorials/jet_fastjet_awkward.ipynb` (js-analysis) stops on a campaign with an event
   without jets (`auau_stats` of the tutorial data); it runs on `auau_pair_mini`. Older than the split.
 
 ## Changed results
 
+- **HepMC3 of two-stage campaigns gets its beams** (#110). The hadron files of `hadronize.py` /
+  `run_hadronize.py` don't name the collision system, so `hadrons_to_hepmc3.py` wrote no beams
+  for them and Rivet refused the files (`Could not identify beam particles`). It now takes the
+  system from the particlize or pair file next to them and warns when it finds none; `--beams`
+  still takes precedence. Such files gain their two beams per event, identical to a conversion with
+  `--beams` before. HepMC3 of every other production is unchanged.
 - `config/pp200_isr_rhictune.xml`, the p+p twin of the O+O RHIC-tune XML, regenerated: energy
   loss starts at `<Eloss><tStart>` 0.6 fm/c, as in the O+O XML (was 0.5) (#102). This matters
   for p+p with the jet in p+p's own medium (`pp_med`); the jet in vacuum (`pp_ref`) has no medium

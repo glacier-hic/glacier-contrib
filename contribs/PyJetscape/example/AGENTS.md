@@ -159,11 +159,12 @@ with HadronFileReader("/path/to/campaign") as r:            # a directory, a fil
   `jetscape.hadrons_h5.decay_sample`. Tools that write or re-make files read with
   `decay_to=None`. Productions choose with `--decay-level base|legacy`.
 - **HepMC3 for Rivet:** `prod_AuAu_0_10_jet/hadrons_to_hepmc3.py OUTDIR --out FILE.hepmc.gz`.
-  When the hadrons were made afterwards by `hadronize.py` / `run_hadronize.py` (stage 2 of the
-  two-stage production; not about the two hydro legs) add
-  `--beams Au,Au,200` (the campaign's collision): those hadron files don't name the system,
-  and without beams Rivet stops with `Could not identify beam particles`. Other productions
-  name it. `python -m jetscape.hepmc3_check FILE` shows the beams as status 4.
+  The beams come from the files' collision system; for hadrons made afterwards by
+  `hadronize.py` / `run_hadronize.py` (stage 2 of the two-stage production) from the particlize
+  or pair file next to them. When the converter warns that it found none, add
+  `--beams Au,Au,200` (the campaign's collision): without beams Rivet stops with
+  `Could not identify beam particles`. `python -m jetscape.hepmc3_check FILE` shows the beams
+  as status 4.
 - The analyses need no X-SCAPE and no GPU; `hadronize.py` needs X-SCAPE, but no GPU.
 
 ## 6. Analysing: js-analysis
