@@ -90,7 +90,7 @@ hydro, and ROOT output. On Linux with an NVIDIA GPU, the dev container
   [analysis environment](analysis-env.md), [source build](source.md).
 - Clone [js-analysis](https://github.com/jhputschke/js-analysis) for the analyses: each page
   says where it goes in that setup ([container](container.md#7-the-analyses-js-analysis-and-analysis-without-a-gpu),
-  [Mac](mac.md#step-6-get-the-analyses-js-analysis), [analysis environment](analysis-env.md#1-make-the-venv),
+  [Mac](mac.md#step-6-get-the-analyses-js-analysis-and-analyse-the-event), [analysis environment](analysis-env.md#1-make-the-venv),
   [source build](source.md#7-the-analyses-js-analysis)).
 - Then [run your first event](../run/first-event.md).
 - Working with Claude Code or another AI assistant: [AI assistants](../reference/ai-assistants.md).

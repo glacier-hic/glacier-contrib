@@ -105,7 +105,7 @@ GPU, Matter, iColored and iSS), and its analysis with js-analysis's
     The script installs uv, the environment of the latest release and the LBT tables, then runs
     the self-test; the event runs on the Mac's GPU in under a minute. `git` comes with the
     Command Line Tools, which macOS offers to install the first time; without them, download
-    js-analysis instead ([Mac, step 6](install/mac.md#step-6-get-the-analyses-js-analysis)).
+    js-analysis instead ([Mac, step 6](install/mac.md#step-6-get-the-analyses-js-analysis-and-analyse-the-event)).
 
     ??? note "The installation by hand"
 

@@ -23,7 +23,7 @@ wheel](#what-runs-with-the-wheel). Intel Macs are not supported.
 - Internet access during the installation.
 
 You do **not** need Xcode, Homebrew, conda, Docker or an Apple developer account. git is
-needed only to clone the analyses ([step 6](#step-6-get-the-analyses-js-analysis)): on first
+needed only to clone the analyses ([step 6](#step-6-get-the-analyses-js-analysis-and-analyse-the-event)): on first
 use macOS offers to install it with the Command Line Tools, and the analyses also come as a
 download.
 
@@ -163,7 +163,7 @@ python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
 `xscape-examples` copies every example into a directory of yours: the production scripts, the
 Pythonic examples (`pythonic/`), the toy Python modules (`python_modules/`), the production
 notebooks and the user XMLs. The examples write next to themselves, so they run from this copy.
-The analyses are not among them: [step 6](#step-6-get-the-analyses-js-analysis).
+The analyses are not among them: [step 6](#step-6-get-the-analyses-js-analysis-and-analyse-the-event).
 `xscape-utils` does the same for js-contrib's `utils/` (`jobmon.py`, `prodwizard.py`,
 `h5_inspect.py`, `remote_transfer/`, ...); you don't need the copy to use them, they are
 commands of the environment ([Command reference](#command-reference)). Neither ever
@@ -358,7 +358,7 @@ lock) removes them again, so keep your additions in a file and run
 ## Analysis
 
 The same environment is an analysis environment; analysis needs no GPU. The analyses run from
-your clone of js-analysis ([step 6](#step-6-get-the-analyses-js-analysis)), for example the
+your clone of js-analysis ([step 6](#step-6-get-the-analyses-js-analysis-and-analyse-the-event)), for example the
 jet and wake observables of the two Au+Au events above:
 
 ```bash
