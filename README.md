@@ -114,10 +114,13 @@ pelicanfs:
 
 ```bash
 git clone https://github.com/jhputschke/js-analysis.git && cd js-analysis
-env/setup_analysis_env.sh                            # venv in ~/.venvs/js_analysis
+env/setup_analysis_env.sh
 source ~/.venvs/js_analysis/bin/activate
-python env/check_env.py /path/to/out                 # opens every file of a production
+python env/check_env.py /path/to/out
 ```
+
+The script makes the venv `~/.venvs/js_analysis`; `check_env.py` opens every file of a
+production.
 
 Without a checkout, the same packages come with the pyjetscape wheel of a Mac release (pure
 Python, any platform; js-analysis needs 1.9 or later; quote the argument, zsh treats `[...]` as
@@ -174,13 +177,16 @@ first event, in the environment PyJetscape was built in (the script runs `X-SCAP
 or the build `$JETSCAPE_BUILD` names):
 
 ```bash
-cd X-SCAPE                                             # your built tree
-git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # the analyses (once)
+cd X-SCAPE
+git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
 (cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
  python oo_workflow.py --events 1 --outdir ~/out_oo)
-source ~/js-analysis/env/use_tree.sh "$PWD"            # js-analysis on this tree
+source ~/js-analysis/env/use_tree.sh "$PWD"
 cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
 ```
+
+`X-SCAPE` is your built tree; the clone is needed once, and `use_tree.sh` points js-analysis at
+this tree.
 
 All four setups, step by step, and what the event writes:
 [Choose your setup](https://jhputschke.github.io/js-contrib/install/) and

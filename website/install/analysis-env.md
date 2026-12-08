@@ -76,7 +76,7 @@ compiled core.
 ```bash
 git clone https://github.com/jhputschke/js-analysis.git
 cd js-analysis
-env/setup_analysis_env.sh                    # venv in ~/.venvs/js_analysis
+env/setup_analysis_env.sh
 ```
 
 The script

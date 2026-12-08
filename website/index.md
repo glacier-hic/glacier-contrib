@@ -142,28 +142,30 @@ GPU, Matter, iColored and iSS), and its analysis with js-analysis's
 === "Source build"
 
     ```bash
-    cd X-SCAPE                                             # your built tree (Source build)
+    cd X-SCAPE
     conda activate js_fno
-    git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # the analyses (once)
+    git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
     (cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
      python oo_workflow.py --events 1 --outdir ~/out_oo)
-    source ~/js-analysis/env/use_tree.sh "$PWD"            # js-analysis on this tree
+    source ~/js-analysis/env/use_tree.sh "$PWD"
     cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
     ```
 
-    Building the tree: [Source build](install/source.md).
+    In your built X-SCAPE tree, in its conda environment; the clone is needed once, and
+    `use_tree.sh` points js-analysis at this tree. Building the tree: [Source build](install/source.md).
 
 === "Any computer (analysis only)"
 
     ```bash
     git clone https://github.com/jhputschke/js-analysis.git && cd js-analysis
-    env/setup_analysis_env.sh                              # venv in ~/.venvs/js_analysis
+    env/setup_analysis_env.sh
     source ~/.venvs/js_analysis/bin/activate
-    python env/check_env.py                                # checks the environment
-    python analysis/tutorials/first_event.py /path/to/out_oo   # an event run elsewhere
+    python env/check_env.py
+    python analysis/tutorials/first_event.py /path/to/out_oo
     ```
 
-    No GPU and no X-SCAPE build: only what reading and analysing the files needs, including
+    `setup_analysis_env.sh` makes the venv `~/.venvs/js_analysis`, `check_env.py` checks it, and
+    `/path/to/out_oo` is an event run elsewhere. No GPU and no X-SCAPE build: only what reading and analysing the files needs, including
     files on the [OSDF](run/osdf.md). See [Analysis environment](install/analysis-env.md).
 
 `first_event.py` prints the event's record, the charged-hadron multiplicity and mean p<sub>T</sub>
