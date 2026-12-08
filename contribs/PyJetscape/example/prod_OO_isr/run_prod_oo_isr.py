@@ -131,19 +131,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROD = os.path.join(os.path.dirname(HERE), "prod_AuAu_0_10")
 JET_PROD = os.path.join(os.path.dirname(HERE), "prod_AuAu_0_10_jet")
 
-# The Au+Au production's helpers (grid YAML, MUSIC box, seeds, workdir, env checks).
-# Loading it also puts PyJetscape/python on sys.path.
-_spec = importlib.util.spec_from_file_location("_run_prod", os.path.join(PROD, "run_prod.py"))
-rp = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(rp)
-# the Au+Au jet driver's pTHat-window parser, so --pthat-bins reads the same
-_spec_jet = importlib.util.spec_from_file_location("_run_prod_jet",
-                                                   os.path.join(JET_PROD, "run_prod_jet.py"))
-rj = importlib.util.module_from_spec(_spec_jet)
-_spec_jet.loader.exec_module(rj)
+# One OpenBLAS thread per job unless set otherwise (before numpy is first imported) and
+# PyJetscape/python first on sys.path: what loading ../prod_AuAu_0_10/run_prod.py did until
+# GLACIER step 4(c).  The drivers' shared code is the package jetscape.prod.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "python"))
+from jetscape import prod as jsprod, workdir as jswd  # noqa: E402,F401
+from jetscape.prod import (bulk as jsbulk, hadronization as jshad, hard as jshard,  # noqa: E402,F401
+                           options as jsopt, xmledit as jsxml)
+#: the examples' config/ (user XMLs, hadronize.xml, grid YAMLs)
+CONFIG = os.path.join(os.path.dirname(HERE), "config")
 
-USER_XML = os.path.join(rp.CONFIG, "OO_MCGlauber_MUSIC_isr.xml")
-GRID_YAML = os.path.join(rp.CONFIG, "grid_oo.yaml")
+USER_XML = os.path.join(CONFIG, "OO_MCGlauber_MUSIC_isr.xml")
+GRID_YAML = os.path.join(CONFIG, "grid_oo.yaml")
 NAME_BASE = "OO_isr"
 HYDRO_ID = "MUSIC"
 GUN_ID = "PythiaGun"          # PythiaIsrGun takes its id from <Hard><PythiaGun><name>
@@ -181,9 +181,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--out", default=None,
                    help="hydro file name (default: OO_isr[_<campaign>]_seed<NNNN>.h5, or "
                         "OO_isr_<campaign>_<NNNN>.h5 with --seed 0)")
-    p.add_argument("--build", default=rp.BUILD,
+    p.add_argument("--build", default=jsprod.BUILD,
                    help="X-SCAPE build tree (default: $JETSCAPE_BUILD, else build_gpu)")
-    p.add_argument("--main-xml", default=rp.MAIN_XML,
+    p.add_argument("--main-xml", default=jsprod.MAIN_XML,
                    dest="main_xml")
     p.add_argument("--user-xml", default=USER_XML, dest="user_xml",
                    help="template user XML (default: ../config/OO_MCGlauber_MUSIC_isr.xml)")
@@ -334,7 +334,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--eos", choices=("9", "91"), default=None,
                    help="MUSIC's EOS (default: the XML's, 91: hotQCD + the SMASH hadron "
                         "list, the tunes' EOS; 9: the UrQMD list, older campaigns)")
-    p.add_argument("--hadronize-xml", default=os.path.join(rp.CONFIG, "hadronize.xml"),
+    p.add_argument("--hadronize-xml", default=os.path.join(CONFIG, "hadronize.xml"),
                    dest="hadronize_xml",
                    help="iSS settings for --bulk-hadrons (default: "
                         "../config/hadronize.xml, those of hadronize.py)")
@@ -426,13 +426,13 @@ def parse_args() -> argparse.Namespace:
                         "overrides them from the XML): use --xml-set")
     p.add_argument("--dry-run", action="store_true", dest="dry_run",
                    help="check the XML and grid, write the job XML, print the plan; do not run")
-    rp.add_seed_args(p, "3dMCGlauber, Pythia, iMATTER, Matter")
-    rp.add_active_region_arg(p)
-    rp.add_string_gpu_arg(p)
-    rp.add_hydro_fixes_arg(p)
-    rp.add_eloss_threads_arg(p, default=ELOSS_THREADS_DEFAULT)
-    rp.add_workdir_args(p)
-    rp.add_h5_args(p)
+    jswd.add_seed_args(p, "3dMCGlauber, Pythia, iMATTER, Matter")
+    jsopt.add_active_region_arg(p)
+    jsopt.add_string_gpu_arg(p)
+    jsopt.add_hydro_fixes_arg(p)
+    jsopt.add_eloss_threads_arg(p, default=ELOSS_THREADS_DEFAULT)
+    jswd.add_workdir_args(p)
+    jsopt.add_h5_args(p)
     return p.parse_args()
 
 
@@ -676,7 +676,7 @@ def job_xml(a, out_h5: str):
             if v is not None:
                 _set(pg, tag, f"{v:g}")
         if a.pthat_windows:
-            _set(pg, "pTHatBins", rj.pthat_bins_text(a.pthat_windows))
+            _set(pg, "pTHatBins", jshard.pthat_bins_text(a.pthat_windows))
         elif pg.find("pTHatBins") is not None:
             pg.remove(pg.find("pTHatBins"))      # a template's windows: only with --pthat-bins
         if a.parton_ymax is not None:
@@ -712,9 +712,9 @@ def job_xml(a, out_h5: str):
             _set(m, "late_delta_tau", a.late_dtau)
         if a.late_tau is not None:
             _set(m, "late_tau_switch", a.late_tau)
-        problems += rp.apply_active_region(a, m, a.main_xml)
-        problems += rp.apply_string_gpu(a, m, a.main_xml)
-        problems += rp.apply_hydro_fixes(a, m, a.main_xml)
+        problems += jsopt.apply_active_region(a, m, a.main_xml)
+        problems += jsopt.apply_string_gpu(a, m, a.main_xml)
+        problems += jsopt.apply_hydro_fixes(a, m, a.main_xml)
         # Hybrid samples its thermal partons on MUSIC's own surface (at MUSIC's freeze-out
         # temperature): exported to the framework also with --no-particlize
         # (--hybrid-surface finder: Hybrid makes its own surface from the stored evolution)
@@ -789,7 +789,7 @@ def job_xml(a, out_h5: str):
         if root.find(tag) is not None:
             problems.append(f"remove <{tag}>: iSS runs offline on the stored surface "
                             "(hadronize.py), and there is no deposition")
-    problems += rp.apply_eloss_threads(a, root, a.main_xml, default=ELOSS_THREADS_DEFAULT)
+    problems += jsopt.apply_eloss_threads(a, root, a.main_xml, default=ELOSS_THREADS_DEFAULT)
     if problems:
         sys.exit(f"run_prod_oo_isr.py: {a.user_xml}:\n  " + "\n  ".join(problems))
     if a.bulk_hadrons > 0:
@@ -1073,7 +1073,7 @@ def main() -> int:
     a = parse_args()
     for k in ("build", "outdir", "main_xml", "user_xml", "grid"):
         setattr(a, k, os.path.abspath(getattr(a, k)))
-    rp.check_env(a)
+    jsopt.check_env(a)
     for k in ("events",):
         if getattr(a, k) < 1:
             sys.exit(f"run_prod_oo_isr.py: --{k} must be >= 1")
@@ -1094,7 +1094,7 @@ def main() -> int:
         if a.pthat_min is not None or a.pthat_max is not None:
             sys.exit("run_prod_oo_isr.py: --pthat-bins replaces --pthat-min/--pthat-max")
         try:
-            a.pthat_windows = rj.parse_pthat_bins(a.pthat_bins)
+            a.pthat_windows = jshard.parse_pthat_bins(a.pthat_bins)
         except ValueError as exc:
             sys.exit(f"run_prod_oo_isr.py: {exc}")
         if any(lo <= 0 for lo, _ in a.pthat_windows):
@@ -1130,14 +1130,14 @@ def main() -> int:
         grid_text = ""
     else:
         name_base = NAME_BASE
-        grid, max_ntau, grid_text = rp.load_grid_yaml(a.grid)
+        grid, max_ntau, grid_text = jsbulk.load_grid_yaml(a.grid)
     os.makedirs(a.outdir, exist_ok=True)
-    out_h5 = os.path.join(a.outdir, rp.output_name(a, name_base))
-    rp.resolve_seed(a, out_h5, record=not a.dry_run)
+    out_h5 = os.path.join(a.outdir, jswd.output_name(a, name_base))
+    jswd.resolve_seed(a, out_h5, record=not a.dry_run)
     xml, root = job_xml(a, out_h5)
     if not a.vacuum:
-        box = rp.music_box(root, a.main_xml)
-        rp.check_inside(grid, box)
+        box = jsbulk.music_box(root, a.main_xml)
+        jsbulk.check_inside(grid, box)
     stem = os.path.splitext(out_h5)[0]
     out_particlize = None if a.no_particlize else stem + "_particlize.h5"
     out_frag = None if a.no_jet_hadrons else stem + "_hadrons_jet_frag.h5"
@@ -1241,7 +1241,7 @@ def main() -> int:
         print("  showers  serial (<Eloss><nThreads> 0)")
     if not a.vacuum:
         print(f"  grid     {a.grid}")
-        print(rp.describe(grid, max_ntau))
+        print(jsbulk.describe(grid, max_ntau))
     for path in (None if a.no_hydro_file else out_h5, out_particlize, out_bulk,
                  out_bulk_primary, out_frag):
         if path:
@@ -1295,7 +1295,7 @@ def main() -> int:
 
     provenance = {
         "prod": "PyJetscape/example/prod_OO_isr",
-        **rp.seed_provenance(a),
+        **jswd.seed_provenance(a),
         "prod_host": socket.gethostname(),
         "prod_platform": platform.platform(),
         "prod_build": a.build,
@@ -1314,7 +1314,7 @@ def main() -> int:
         "vacuum": int(a.vacuum), "aa_vacuum": int(a.aa_vacuum),
         "system": system,
         "initial_state_kind": "3dMCGlauber_strings_after_ISR",
-        "hydro": "none (vacuum)" if a.vacuum else rp.hydro_label(a.build),
+        "hydro": "none (vacuum)" if a.vacuum else jswd.hydro_label(a.build),
         "jet": f"PythiaIsrGun + iMATTER (ISR); {eloss} "
                + ("in vacuum (FSR)" if a.vacuum else "in MUSIC's medium (FSR)"),
         "eloss": eloss,
@@ -1348,13 +1348,13 @@ def main() -> int:
     }
 
     # MUSIC / 3dMCGlauber resolve their input files relative to the working directory:
-    # a private one per job (rp.enter_workdir), so concurrent jobs share no file.
+    # a private one per job (jswd.enter_workdir), so concurrent jobs share no file.
     if a.in_build:
         os.chdir(a.build)
         main_xml, workdir = a.main_xml, a.build
     else:
-        workdir = rp.job_workdir(a, out_h5)
-        main_xml = rp.enter_workdir(a, workdir, xml)
+        workdir = jswd.job_workdir(a, out_h5)
+        main_xml = jswd.enter_workdir(a, workdir, xml)
         if a.music_input_text:
             # the private copy enter_workdir made; MusicWrapper reads it (and rewrites only
             # the lines of EOS_to_use / Include_Bulk_Visc_Yes_1_No_0)
@@ -1740,7 +1740,7 @@ def main() -> int:
         json.dump(summary, f, indent=1)
     print("prod_OO_isr:", json.dumps(summary))
     done = n + len(skipped) == a.events
-    rp.leave_workdir(a, workdir, done)
+    jswd.leave_workdir(a, workdir, done)
     return 0 if done else 1
 
 

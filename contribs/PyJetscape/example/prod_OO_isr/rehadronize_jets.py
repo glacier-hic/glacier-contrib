@@ -52,9 +52,19 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROD = os.path.join(os.path.dirname(HERE), "prod_AuAu_0_10")
-_spec = importlib.util.spec_from_file_location("_run_prod", os.path.join(PROD, "run_prod.py"))
-rp = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(rp)                 # also puts PyJetscape/python on sys.path
+# One OpenBLAS thread per job unless set otherwise (before numpy is first imported) and
+# PyJetscape/python first on sys.path: what loading ../prod_AuAu_0_10/run_prod.py did until
+# GLACIER step 4(c).  The drivers' shared code is the package jetscape.prod.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "python"))
+from jetscape import prod as jsprod, workdir as jswd  # noqa: E402,F401
+from jetscape.prod import (bulk as jsbulk, hadronization as jshad, hard as jshard,  # noqa: E402,F401
+                           options as jsopt, xmledit as jsxml)
+#: the examples' config/ (user XMLs, hadronize.xml, grid YAMLs)
+CONFIG = os.path.join(os.path.dirname(HERE), "config")
+
+# the name of the code that moved to jetscape.prod, for this script and whatever loads it
+user_xml = jshad.user_xml
 
 
 def parse_args(argv=None):
@@ -86,9 +96,9 @@ def parse_args(argv=None):
                    help=f"other seeds tried when Pythia cannot hadronize a sample (default {MAX_RESEED}); "
                         "a sample that fails with every seed is written empty")
     p.add_argument("--events", default=None, help="unit range a:b (default all)")
-    p.add_argument("--build", default=rp.BUILD,
+    p.add_argument("--build", default=jsprod.BUILD,
                    help="X-SCAPE build tree (default: $JETSCAPE_BUILD, else build_gpu)")
-    p.add_argument("--main-xml", default=rp.MAIN_XML,
+    p.add_argument("--main-xml", default=jsprod.MAIN_XML,
                    dest="main_xml")
     p.add_argument("--workdir", default=None,
                    help="working directory (default: a temporary one next to --out or the "
@@ -150,37 +160,6 @@ ATTR_KEYS = ("pthat_bins", "pthat_bin_sigma_gen", "pthat_bin_sigma_err", "pthat_
              "pthat_bin_n_kept", "pthat_bin_seeds", "parton_ymax", "parton_y_mode", "prod_user_xml",
              "prod_hard", "system", "eloss", "prod_seed", "subtract_hard_momentum", "hard_pair_string_veto",
              "reuse")
-
-
-def user_xml(jet_hadronization_xml, decays, lines=(), decay_level=None):
-    """A user XML with only the job's effective <JetHadronization>, plus extra Pythia
-    lines appended to its <LinesToRead> (and with decay_level "base" the base level's,
-    jetscape.hadronizer.apply_decay_level)."""
-    root = ET.fromstring("<jetscape><enableAutomaticTaskListDetermination>false"
-                         "</enableAutomaticTaskListDetermination><nEvents>1</nEvents>"
-                         "<vlevel>0</vlevel><Random><seed>1</seed></Random></jetscape>")
-    for w in ("JetScapeWriterAscii", "JetScapeWriterAsciiGZ", "JetScapeWriterHepMC",
-              "JetScapeWriterFinalStatePartonsAscii", "JetScapeWriterFinalStateHadronsAscii"):
-        ET.SubElement(root, w).text = "off"
-    jh = ET.fromstring(jet_hadronization_xml)
-    for tag in ("reseed_per_event", "store_input"):   # the seed comes with every event
-        if jh.find(tag) is not None:
-            jh.remove(jh.find(tag))
-    if decays is not None:
-        w = jh.find("weak_decays")
-        if w is None:
-            w = ET.SubElement(jh, "weak_decays")
-        w.text = decays
-    if lines:
-        n = jh.find("LinesToRead")
-        if n is None:
-            n = ET.SubElement(jh, "LinesToRead")
-        old = [s.strip() for s in (n.text or "").splitlines() if s.strip()]
-        n.text = "\n" + "".join(f"  {s}\n" for s in old + [s.strip() for s in lines])
-    from jetscape import hadronizer as hz
-    hz.apply_decay_level(jh, decay_level)
-    root.append(jh)
-    return root
 
 
 def compare_check(hf, check_writer, check_path, checked):
@@ -286,7 +265,7 @@ def main(argv=None):
     except ValueError as err:
         sys.exit(f"rehadronize_jets.py: {err}")
     main_xml = os.path.join(workdir, "jetscape_main.xml")
-    rp._absolute_parent_paths(a.main_xml, main_xml, a.build)
+    jswd._absolute_parent_paths(a.main_xml, main_xml, a.build)
     cwd = os.getcwd()
     os.chdir(workdir)
 

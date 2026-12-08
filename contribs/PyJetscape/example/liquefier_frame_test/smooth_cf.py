@@ -30,86 +30,19 @@ import time
 
 import numpy as np
 
-HBARC = 0.19733
-SPECIES = (("pi+", 0.13957, 1.0), ("K+", 0.49368, 1.0), ("p", 0.93827, 2.0))
-PT_GRID = np.linspace(0.1, 4.0, 30)
-Y_HALF = 1.0
-NY = 7                                     # Gauss-Legendre points in |y - y_c| < Y_HALF
-ETA_CUT = 3.0                              # cells farther than this from y_c in eta: negligible
-COLS = ("tau", "x", "y", "eta", "ds0", "ds1", "ds2", "ds3", "u0", "u1", "u2", "u3", "e", "T")
-
-
-def _cuda():
-    try:
-        import torch
-        return torch.cuda.is_available()
-    except ImportError:
-        return False
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "python"))
+# the integral itself is jetscape.cooper_frye (GLACIER step 4(c)); its names stay here
+from jetscape import cooper_frye as _cf  # noqa: E402
+from jetscape.cooper_frye import (COLS, ETA_CUT, HBARC, NY, PT_GRID, SPECIES,  # noqa: E402,F401
+                                  Y_HALF, _cuda)
 
 
 def spectra(cells, yc, chunk=None, backend="auto"):
-    """(species, pT) dN/(dy pT dpT) averaged over |y - yc| < Y_HALF, one surface (N, 32).
-
-    With pt = mT cosh(y - eta), pz = mT sinh(y - eta) the integrand per cell is
-        tau exp(a - mT c) [mT g0 I0e(a) + pT g1 I1e(a)],   a = pT u_perp / T,
-        c = (cosh u0 - sinh u3) / T,  g0 = cosh da0 + sinh da3 / tau,  g1 = da_perp
-    (I0e, I1e the scaled Bessels): the Bessels depend on neither the species nor y, so they
-    are computed once per cell and pT, and the sum over cells is a matrix-vector product.
-    backend "torch" (float64 on the GPU; "auto" when CUDA is there) or "numpy"; the two
-    agree with each other and with the loop before (Bessels per species and y) to ~1e-12 in
-    the wake (jet - background).  A 1e6-cell surface: ~0.5-1 s with torch on a GB10, ~4.5 s
-    with numpy, ~30 s before."""
-    c = {k: cells[:, i].astype(np.float64) for i, k in enumerate(COLS)}
-    keep = (np.abs(c["eta"] - yc) < ETA_CUT) & (c["T"] > 0)
-    c = {k: v[keep] for k, v in c.items()}
-    if backend == "auto":
-        backend = "torch" if _cuda() else "numpy"
-    xg, wg = np.polynomial.legendre.leggauss(NY)
-    ys = yc + Y_HALF * xg
-    wy = wg / 2.0                                       # average over the window
-    if backend == "torch":
-        import torch
-        xp = torch
-        dev = torch.device("cuda")
-
-        def arr(v):
-            return torch.as_tensor(v, dtype=torch.float64, device=dev)
-        from torch.special import i0e, i1e
-        chunk = chunk or 1_000_000
-    else:
-        xp = np
-        from scipy.special import i0e, i1e
-
-        def arr(v):
-            return np.asarray(v, dtype=np.float64)
-        chunk = chunk or 200_000
-    pT = arr(PT_GRID)
-    mTs = [arr(np.sqrt(PT_GRID ** 2 + m * m)) for _, m, _ in SPECIES]
-    out = np.zeros((len(SPECIES), len(PT_GRID)))
-    n = len(c["tau"])
-    for s0 in range(0, n, chunk):
-        sl = slice(s0, s0 + chunk)
-        tau, eta, T = (arr(c[k][sl]) for k in ("tau", "eta", "T"))
-        da0, da1, da2, da3 = (arr(c[k][sl]) for k in ("ds0", "ds1", "ds2", "ds3"))
-        u0, u1, u2, u3 = (arr(c[k][sl]) for k in ("u0", "u1", "u2", "u3"))
-        uperp = xp.hypot(u1, u2)
-        phiu = xp.arctan2(u2, u1)
-        dperp = da1 * xp.cos(phiu) + da2 * xp.sin(phiu)    # the in-flow part of (da1, da2)
-        a = pT[:, None] * (uperp / T)[None, :]             # (pT, cells): the Bessel argument
-        Q0, Q1 = i0e(a), i1e(a)
-        g1 = dperp * tau
-        acc = [0.0] * len(SPECIES)
-        for y, w in zip(ys, wy):
-            ch, sh = xp.cosh(y - eta), xp.sinh(y - eta)
-            cA = (ch * u0 - sh * u3) / T                   # p.u = mT T cA - pT u_perp cos
-            g0 = (ch * da0 + sh * da3 / tau) * tau
-            for js, mT in enumerate(mTs):
-                E = xp.exp(a - mT[:, None] * cA[None, :])   # e^{-(p.u)/T} / e^{a}
-                acc[js] = acc[js] + w * (mT * ((E * Q0) @ g0) + pT * ((E * Q1) @ g1))
-        for js, (_, _, g) in enumerate(SPECIES):
-            v = acc[js].cpu().numpy() if backend == "torch" else acc[js]
-            out[js] += g / (2 * np.pi) ** 2 * v / HBARC ** 3   # 2 pi from phi, (2 pi)^3
-    return out
+    """jetscape.cooper_frye.spectra with this module's Y_HALF, ETA_CUT, NY and PT_GRID, read at the
+    call: the studies that load this script set them (liquefier_in_2d/smooth_phi.py)."""
+    return _cf.spectra(cells, yc, chunk, backend, y_half=Y_HALF, eta_cut=ETA_CUT, ny=NY,
+                       pt_grid=PT_GRID)
 
 
 def _job(args):

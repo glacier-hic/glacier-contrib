@@ -66,10 +66,16 @@ import xml.etree.ElementTree as ET
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location("_rehad", os.path.join(HERE, "rehadronize_jets.py"))
-RH = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(RH)                  # rp (paths), user_xml
-rp = RH.rp
+# One OpenBLAS thread per job unless set otherwise (before numpy is first imported) and
+# PyJetscape/python first on sys.path: what loading ../prod_AuAu_0_10/run_prod.py did until
+# GLACIER step 4(c).  The drivers' shared code is the package jetscape.prod.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "python"))
+from jetscape import prod as jsprod, workdir as jswd  # noqa: E402,F401
+from jetscape.prod import (bulk as jsbulk, hadronization as jshad, hard as jshard,  # noqa: E402,F401
+                           options as jsopt, xmledit as jsxml)
+#: the examples' config/ (user XMLs, hadronize.xml, grid YAMLs)
+CONFIG = os.path.join(os.path.dirname(HERE), "config")
 
 QUARKS = (1, 2, 3, 4, 5)
 
@@ -93,8 +99,8 @@ def parse_args(argv=None):
     p.add_argument("--seed-base", type=int, default=1, dest="seed_base",
                    help="per-event seeds from (BASE, unit) (default 1)")
     p.add_argument("--events", default=None, help="unit range a:b (default all)")
-    p.add_argument("--build", default=rp.BUILD)
-    p.add_argument("--main-xml", default=rp.MAIN_XML, dest="main_xml")
+    p.add_argument("--build", default=jsprod.BUILD)
+    p.add_argument("--main-xml", default=jsprod.MAIN_XML, dest="main_xml")
     p.add_argument("--workdir", default=None)
     p.add_argument("--force", action="store_true", help="overwrite --out")
     return p.parse_args(argv)
@@ -259,9 +265,9 @@ def main(argv=None):
                                                         os.path.basename(out).replace(".h5", "")))
     os.makedirs(workdir, exist_ok=True)
     job_xml = os.path.join(workdir, "negative.xml")
-    ET.ElementTree(RH.user_xml(jh_xml, None)).write(job_xml)
+    ET.ElementTree(jshad.user_xml(jh_xml, None)).write(job_xml)
     main_xml = os.path.join(workdir, "jetscape_main.xml")
-    rp._absolute_parent_paths(a.main_xml, main_xml, a.build)
+    jswd._absolute_parent_paths(a.main_xml, main_xml, a.build)
     cwd = os.getcwd()
     os.chdir(workdir)
     writer, finished = None, False

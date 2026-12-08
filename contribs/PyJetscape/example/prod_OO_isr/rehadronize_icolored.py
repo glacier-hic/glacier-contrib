@@ -39,9 +39,16 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROD = os.path.join(os.path.dirname(HERE), "prod_AuAu_0_10")
-_spec = importlib.util.spec_from_file_location("_run_prod", os.path.join(PROD, "run_prod.py"))
-rp = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(rp)                 # also puts PyJetscape/python on sys.path
+# One OpenBLAS thread per job unless set otherwise (before numpy is first imported) and
+# PyJetscape/python first on sys.path: what loading ../prod_AuAu_0_10/run_prod.py did until
+# GLACIER step 4(c).  The drivers' shared code is the package jetscape.prod.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "python"))
+from jetscape import prod as jsprod, workdir as jswd  # noqa: E402,F401
+from jetscape.prod import (bulk as jsbulk, hadronization as jshad, hard as jshard,  # noqa: E402,F401
+                           options as jsopt, xmledit as jsxml)
+#: the examples' config/ (user XMLs, hadronize.xml, grid YAMLs)
+CONFIG = os.path.join(os.path.dirname(HERE), "config")
 
 #: event-record columns carried over (when the source has them)
 UNIT_KEYS = ("pthat", "pthat_bin", "event_weight", "parton_pt_lead", "parton_pt_sub", "parton_y_lead",
@@ -115,8 +122,8 @@ def parse_args(argv=None):
                         "colour audit is sample 0's; analyses average the samples per event")
     from jetscape import hadronizer as hz
     hz.add_decay_level_option(p)
-    p.add_argument("--build", default=rp.BUILD)
-    p.add_argument("--main-xml", default=rp.MAIN_XML, dest="main_xml")
+    p.add_argument("--build", default=jsprod.BUILD)
+    p.add_argument("--main-xml", default=jsprod.MAIN_XML, dest="main_xml")
     p.add_argument("--workdir", default=None, help="scratch directory (default: next to --out)")
     p.add_argument("--force", action="store_true", help="overwrite --out")
     return p.parse_args(argv)
@@ -236,7 +243,7 @@ def main(argv=None) -> int:
                 "<nEvents>1</nEvents><debug>off</debug><remark>off</remark><vlevel>0</vlevel>"
                 "<Random><seed>1</seed></Random>" + had_text + "</jetscape>")
     main_xml = os.path.join(workdir, "jetscape_main.xml")
-    rp._absolute_parent_paths(a.main_xml, main_xml, a.build)
+    jswd._absolute_parent_paths(a.main_xml, main_xml, a.build)
     cwd = os.getcwd()
     os.chdir(workdir)
     try:

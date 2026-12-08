@@ -70,15 +70,31 @@ import xml.etree.ElementTree as ET
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROD = os.path.join(os.path.dirname(HERE), "prod_AuAu_0_10")
 
-# The single-leg production's helpers (grid YAML, MUSIC box, env checks).  Loading it also
-# puts PyJetscape/python on sys.path.
-_spec = importlib.util.spec_from_file_location("_run_prod", os.path.join(PROD, "run_prod.py"))
-rp = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(rp)
+# One OpenBLAS thread per job unless set otherwise (before numpy is first imported) and
+# PyJetscape/python first on sys.path: what loading ../prod_AuAu_0_10/run_prod.py did until
+# GLACIER step 4(c).  The drivers' shared code is the package jetscape.prod.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "python"))
+from jetscape import prod as jsprod, workdir as jswd  # noqa: E402,F401
+from jetscape.prod import (bulk as jsbulk, hadronization as jshad, hard as jshard,  # noqa: E402,F401
+                           options as jsopt, xmledit as jsxml)
+#: the examples' config/ (user XMLs, hadronize.xml, grid YAMLs)
+CONFIG = os.path.join(os.path.dirname(HERE), "config")
 
-USER_XML = os.path.join(rp.CONFIG, "AuAu_MCGlauber_MUSIC_0_10_jet.xml")
-GRID_YAML = os.path.join(rp.CONFIG, "grid_fno.yaml")
-HADRONIZE_XML = os.path.join(rp.CONFIG, "hadronize.xml")
+# the names of the code that moved to jetscape.prod, for this script and whatever loads it
+from jetscape.prod.xmledit import (apply_xml_set, check_xml_set,  # noqa: E402,F401
+                                   set_text as _set_text, set_value as _set, text as _text,
+                                   xml_path as _xml_path)
+from jetscape.prod.hard import (DIJET_ONLY, FIRE_CODE, LEPTON_PIDS, TRIGGER_CUTS,  # noqa: E402,F401
+                                check_parton_ycut, check_pgun, check_pthat_bins, check_trigger,
+                                configure_pythia_gun, open_pgun, open_pgun_dijet, open_pthat_bins,
+                                parse_pthat_bins, pgun_diag, phi_arg as _phi_arg, pthat_bins_text,
+                                pthat_diag, pthat_windows_final, recoil_id as _recoil_id,
+                                trigger_desc)
+
+USER_XML = os.path.join(CONFIG, "AuAu_MCGlauber_MUSIC_0_10_jet.xml")
+GRID_YAML = os.path.join(CONFIG, "grid_fno.yaml")
+HADRONIZE_XML = os.path.join(CONFIG, "hadronize.xml")
 BG_ID, JET_ID = "MUSIC_1", "MUSIC_2"
 
 HARD_VERTEX = {
@@ -101,9 +117,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--out", default=None,
                    help="output file name (default: AuAu_0_10_jet[_<campaign>]_seed<NNNN>.h5, "
                         "or AuAu_0_10_jet_<campaign>_<NNNN>.h5 with --seed 0)")
-    p.add_argument("--build", default=rp.BUILD,
+    p.add_argument("--build", default=jsprod.BUILD,
                    help="X-SCAPE build tree (default: $JETSCAPE_BUILD, else build_gpu)")
-    p.add_argument("--main-xml", default=rp.MAIN_XML,
+    p.add_argument("--main-xml", default=jsprod.MAIN_XML,
                    dest="main_xml")
     p.add_argument("--user-xml", default=USER_XML, dest="user_xml",
                    help="template user XML (default: ../config/"
@@ -327,7 +343,7 @@ def parse_args() -> argparse.Namespace:
                         "every unit's seed derives from it and this job's file uuid")
     # --file-uuid: also without --hadrons-only (the particlize file's file_uuid, which
     # hadronize.py's seeds derive from)
-    rp.add_file_uuid_arg(h)
+    jswd.add_file_uuid_arg(h)
     h.add_argument("--oversample", type=int, default=None,
                    help="iSS samples per jet event (default 1)")
     h.add_argument("--oversample-bg", default=None, dest="oversample_bg",
@@ -366,98 +382,14 @@ def parse_args() -> argparse.Namespace:
                    metavar="DTAU,DX,DETA", help="its block size (hadronize.py)")
     p.add_argument("--dry-run", action="store_true", dest="dry_run",
                    help="check the XML and grid, write the job XML, print the plan; do not run")
-    rp.add_seed_args(p, "3dMCGlauber, Pythia, Matter/LBT")
-    rp.add_active_region_arg(p)
-    rp.add_string_gpu_arg(p)
-    rp.add_hydro_fixes_arg(p)
-    rp.add_eloss_threads_arg(p)
-    rp.add_workdir_args(p)
-    rp.add_h5_args(p)
+    jswd.add_seed_args(p, "3dMCGlauber, Pythia, Matter/LBT")
+    jsopt.add_active_region_arg(p)
+    jsopt.add_string_gpu_arg(p)
+    jsopt.add_hydro_fixes_arg(p)
+    jsopt.add_eloss_threads_arg(p)
+    jswd.add_workdir_args(p)
+    jsopt.add_h5_args(p)
     return p.parse_args()
-
-
-def _text(node, path):
-    n = node.find(path)
-    return None if n is None or n.text is None else n.text.strip()
-
-
-def _set(parent, tag, value):
-    n = parent.find(tag)
-    if n is None:
-        n = ET.SubElement(parent, tag)
-    n.text = f" {value} "
-    return n
-
-
-def _xml_path(root, path, create):
-    """The element at PATH below root ('A/B[2]/C'): a tag without an index must be unique among
-    its siblings; create: make missing plain steps.  -> (element, None) or (None, problem)."""
-    node = root
-    for step in path.strip().strip("/").split("/"):
-        tag, idx = step, None
-        if step.endswith("]") and "[" in step:
-            tag, idx = step[:-1].split("[", 1)
-            if not idx.isdigit() or int(idx) < 1:
-                return None, f"{path}: bad index in {step!r}"
-            idx = int(idx)
-        kids = node.findall(tag)
-        if idx is not None:
-            if idx > len(kids):
-                return None, f"{path}: <{tag}> occurs {len(kids)} time(s), no [{idx}]"
-            node = kids[idx - 1]
-        elif len(kids) > 1:
-            return None, (f"{path}: <{tag}> occurs {len(kids)} times there; give its index "
-                          f"({tag}[1] ... {tag}[{len(kids)}])")
-        elif kids:
-            node = kids[0]
-        elif create:
-            node = ET.SubElement(node, tag)
-        else:
-            return None, f"{path}: no such element"
-    return node, None
-
-
-def apply_xml_set(root, settings):
-    """--xml-set PATH=VALUE on the user XML (before the driver's own settings) -> (problems,
-    the settings applied, for check_xml_set)."""
-    problems, applied = [], []
-    for s in settings:
-        if "=" not in s:
-            problems.append(f"--xml-set {s!r}: need PATH=VALUE")
-            continue
-        path, value = (x.strip() for x in s.split("=", 1))
-        node, why = _xml_path(root, path, create=True)
-        if why:
-            problems.append(f"--xml-set {why}")
-        elif len(node):
-            problems.append(f"--xml-set {path}: <{node.tag}> has child elements, not a value")
-        else:
-            node.text = f" {value} "
-            applied.append(s)
-    return problems, applied
-
-
-def check_xml_set(root, settings):
-    """After the driver's settings: every --xml-set value is still in the job XML (the driver
-    sets some elements itself: those are refused) -> problems."""
-    problems = []
-    for s in settings:
-        if "=" not in s:
-            continue
-        path, value = (x.strip() for x in s.split("=", 1))
-        node, _ = _xml_path(root, path, create=False)
-        got = None if node is None or node.text is None else node.text.strip()
-        if got != value:
-            problems.append(f"--xml-set {path}={value}: the driver sets this element itself "
-                            f"(job XML: {got!r}); use its command-line option instead")
-    return problems
-
-
-def _set_text(parent, tag, value):
-    """As _set, without the padding (for strings compared or used as paths verbatim)."""
-    n = _set(parent, tag, value)
-    n.text = str(value)
-    return n
 
 
 def music_delta_tau(build: str) -> float:
@@ -513,186 +445,11 @@ def freezeout_e(root, main_xml: str, build: str):
             f"e(T_fo = {T_fo:g} GeV), EOS {eos}")
 
 
-def parse_pthat_bins(text: str) -> list:
-    """'20-40,50-70' -> [(20.0, 40.0), (50.0, 70.0)].
-
-    PythiaGun hands the edges to Pythia with one decimal (as for pTHatMin/pTHatMax), so
-    finer edges are refused rather than silently rounded.
-    """
-    bins = []
-    for part in text.replace(" ", "").split(","):
-        if not part:
-            continue
-        lo_hi = part.split("-")
-        try:
-            if len(lo_hi) != 2:
-                raise ValueError
-            lo, hi = float(lo_hi[0]), float(lo_hi[1])
-        except ValueError:
-            raise ValueError(f"--pthat-bins: {part!r} is not MIN-MAX") from None
-        if not 0 <= lo < hi:
-            raise ValueError(f"--pthat-bins: {part!r} needs 0 <= MIN < MAX")
-        for x in (lo, hi):
-            if abs(round(x, 1) - x) > 1e-9:
-                raise ValueError(f"--pthat-bins: {x:g} has more than one decimal, which "
-                                 "PythiaGun would round")
-        bins.append((lo, hi))
-    if not bins:
-        raise ValueError("--pthat-bins: no window given")
-    return bins
-
-
-def check_pthat_bins(a) -> None:
-    """--pthat-bins: parse, check against the other options, set --reuse."""
-    a.pthat_windows = None
-    if a.pthat_bins is None:
-        if a.jets_per_bin != 1:
-            raise ValueError("--jets-per-bin needs --pthat-bins")
-        return
-    if a.hard != "pythia":
-        raise ValueError("--pthat-bins is for --hard pythia")
-    if a.pthat_min is not None or a.pthat_max is not None:
-        raise ValueError("--pthat-bins replaces --pthat-min/--pthat-max")
-    if a.reuse != 1:
-        raise ValueError("--pthat-bins sets --reuse itself (windows x --jets-per-bin); "
-                         "give --jets-per-bin instead")
-    if a.jets_per_bin < 1:
-        raise ValueError("--jets-per-bin must be >= 1")
-    a.pthat_windows = parse_pthat_bins(a.pthat_bins)
-    a.reuse = len(a.pthat_windows) * a.jets_per_bin
-    if a.events % a.reuse:
-        raise ValueError(f"--events {a.events} is not a multiple of {a.reuse} (windows x "
-                         "--jets-per-bin): the last background would miss windows")
-
-
-DIJET_ONLY = (("--pgun2-id", "pgun2_id"), ("--pgun2-pt", "pgun2_pt"), ("--pgun2-xj", "pgun2_xj"),
-              ("--pgun2-dy", "pgun2_dy"), ("--pgun-fire", "pgun_fire"))
 #: PGunDiJet's per-event record in diag/ (and the particlize file's events/, the hadron
 #: files' units/): the trigger is gun_pt, gun_y, gun_phi (+ gun_id), the recoil gun2_*;
 #: gun_fire 0 both, 1 first (the trigger only), 2 second (the recoil only).  A Z trigger
 #: adds hadrons_h5.Z_COLUMNS (its muons, as PythiaGun's trigger Z).
 PGUN_DIJET_DIAG = ("gun_id", "gun2_id", "gun2_pt", "gun2_y", "gun2_phi", "gun_fire")
-FIRE_CODE = {"both": 0, "first": 1, "second": 2}
-
-
-def _phi_arg(v):
-    """--pgun-phi: a number, or 'random'."""
-    if str(v).strip().lower() == "random":
-        return "random"
-    return float(v)
-
-
-def _recoil_id(v):
-    """--pgun2-id: 'auto' (None) or a PDG id."""
-    if v is None or str(v).strip().lower() == "auto":
-        return None
-    try:
-        return int(v)
-    except ValueError:
-        raise ValueError(f"--pgun2-id takes 'auto' or a PDG id, got {v!r}")
-
-
-def check_pgun(a) -> None:
-    """--pgun-*: parse --pgun-grid, check against the other options, set --reuse.  For
-    pgun-dijet a.pgun_points holds (pT1, y1, pT2, dy)."""
-    a.pgun_points = None
-    dijet = a.hard == "pgun-dijet"
-    given = [o for o, v in (("--pgun-y", a.pgun_y), ("--pgun-phi", a.pgun_phi),
-                            ("--pgun-id", a.pgun_id), ("--pgun-grid", a.pgun_grid))
-             if v is not None]
-    given2 = [o for o, k in DIJET_ONLY if getattr(a, k) is not None]
-    if a.hard not in ("pgun", "pgun-dijet"):
-        if given or given2 or a.pgun_per_point != 1:
-            raise ValueError(", ".join(given + given2 or ["--pgun-per-point"])
-                             + " need(s) --hard pgun or pgun-dijet")
-        return
-    if given2 and not dijet:
-        raise ValueError(", ".join(given2) + " need(s) --hard pgun-dijet")
-    if dijet:
-        a.pgun2_id = _recoil_id(a.pgun2_id)
-        trig = 21 if a.pgun_id is None else a.pgun_id
-        if trig not in (*range(1, 6), *range(-5, 0), 21, 22, 23):
-            raise ValueError(f"--pgun-id for pgun-dijet is 1..5, -1..-5, 21, 22 (photon) or "
-                             f"23 (Z), got {trig}")
-        if a.pgun2_id is None and trig in (22, 23):
-            raise ValueError("a photon or Z trigger needs --pgun2-id (1..5, -1..-5 or 21)")
-        if a.pgun2_id is not None and a.pgun2_id not in (*range(1, 6), *range(-5, 0), 21):
-            raise ValueError(f"--pgun2-id is auto, 1..5, -1..-5 or 21, got {a.pgun2_id}")
-        if a.pgun2_pt is not None and a.pgun2_xj is not None:
-            raise ValueError("give --pgun2-pt or --pgun2-xj, not both")
-        for o, k in (("--pgun2-pt", "pgun2_pt"), ("--pgun2-xj", "pgun2_xj")):
-            if getattr(a, k) is not None and not getattr(a, k) > 0:
-                raise ValueError(f"{o} must be > 0")
-        a.pgun_id = trig
-    if a.pgun_grid is None:
-        if a.pgun_per_point != 1:
-            raise ValueError("--pgun-per-point needs --pgun-grid")
-        return
-    if a.pgun_y is not None:
-        raise ValueError("--pgun-grid gives the rapidities: drop --pgun-y")
-    parts = a.pgun_grid.split(":")
-    try:
-        if len(parts) not in ((2, 3) if dijet else (2,)):
-            raise ValueError
-        pts = [float(v) for v in parts[0].split(",") if v.strip()]
-        ys = [float(v) for v in parts[1].split(",") if v.strip()]
-        dys = [float(v) for v in parts[2].split(",") if v.strip()] if len(parts) == 3 else None
-    except ValueError:
-        raise ValueError("--pgun-grid takes 'pT,pT,...:y,y,...'"
-                         + (" (pgun-dijet: + ':dy,dy,...')" if dijet else "")
-                         + f", got {a.pgun_grid!r}")
-    if not pts or not ys or min(pts) <= 0:
-        raise ValueError("--pgun-grid needs at least one pT > 0 and one rapidity")
-    if a.reuse != 1:
-        raise ValueError("--pgun-grid sets --reuse itself (points x --pgun-per-point); "
-                         "give --pgun-per-point instead")
-    if a.pgun_per_point < 1:
-        raise ValueError("--pgun-per-point must be >= 1")
-    if dijet:
-        if dys is not None and a.pgun2_dy is not None:
-            raise ValueError("--pgun-grid PTS:YS:DYS gives the dy values: drop --pgun2-dy")
-        dys = dys or [0.0 if a.pgun2_dy is None else a.pgun2_dy]
-
-        def pt2(pt):
-            return a.pgun2_pt if a.pgun2_pt is not None else (
-                a.pgun2_xj * pt if a.pgun2_xj is not None else pt)
-        a.pgun_points = [(pt, y, pt2(pt), dy) for y in ys for dy in dys for pt in pts]
-    else:
-        a.pgun_points = [(pt, y) for y in ys for pt in pts]
-    a.reuse = len(a.pgun_points) * a.pgun_per_point
-    if a.events % a.reuse:
-        raise ValueError(f"--events {a.events} is not a multiple of {a.reuse} (points x "
-                         "--pgun-per-point): the last background would miss points")
-
-
-def check_parton_ycut(a) -> None:
-    """--parton-ymax / --parton-y-mode against the other options."""
-    if a.parton_ymax is None:
-        if a.parton_y_mode != "leading":
-            raise ValueError("--parton-y-mode needs --parton-ymax")
-        return
-    if a.hard != "pythia":
-        raise ValueError("--parton-ymax is for --hard pythia")
-    if not a.parton_ymax > 0:
-        raise ValueError(f"--parton-ymax must be > 0, got {a.parton_ymax:g}")
-
-
-#: --trigger-ymax / --lepton-ptmin / --lepton-etamax -> PythiaGun's XML element
-TRIGGER_CUTS = {"trigger_ymax": "triggerYMax", "lepton_ptmin": "leptonPtMin",
-                "lepton_etamax": "leptonEtaMax"}
-
-
-def check_trigger(a) -> None:
-    """--trigger and its cuts against the other options (that a cut has trigger Z is
-    checked in job_xml, where the template's <trigger> is known)."""
-    given = [k for k in TRIGGER_CUTS if getattr(a, k) is not None]
-    if a.hard != "pythia" and (given or a.trigger == "Z"):
-        raise ValueError("--trigger Z and its cuts are for --hard pythia")
-    for k in given:
-        if not getattr(a, k) > 0:
-            raise ValueError(f"--{k.replace('_', '-')} must be > 0, got {getattr(a, k):g}")
-
-
 def check_extra_hard(a) -> None:
     """--extra-hard and --hard none against the other options."""
     given = [k for k in ("extra_pthat_min", "extra_n", "extra_warmup")
@@ -748,11 +505,6 @@ def configure_extra_hard(a, pg) -> list:
     return []
 
 
-def pthat_bins_text(windows) -> str:
-    """The <pTHatBins> text: 'min max min max ...'."""
-    return " ".join(f"{lo:g} {hi:g}" for lo, hi in windows)
-
-
 def surface_legs(a) -> set:
     """Legs whose MUSIC builds a freeze-out surface: --surface plus --write-particlize."""
     legs = {"none": set(), "bg": {"bg"}, "jet": {"jet"}, "both": {"bg", "jet"}}[a.surface]
@@ -790,44 +542,6 @@ def add_inline_hadronization(root, hadronize_xml):
     _set(had, "reseed_per_event", 1)
     root.append(had)
     root.append(soft)
-
-
-def configure_pythia_gun(a, pg) -> list:
-    """This job's settings in a <PythiaGun> block, in place: the pTHat range or windows, the
-    parton rapidity cut, the trigger and its cuts (a template's windows and cuts only with
-    the options).  Sets ``a.trigger_kind`` and ``a.min_partons`` (the block's <trigger>,
-    <minPartons>) -> the problems found.  Also run_prod_vacuum.py's."""
-    problems = []
-    if a.pthat_min is not None:
-        _set(pg, "pTHatMin", a.pthat_min)
-    if a.pthat_max is not None:
-        _set(pg, "pTHatMax", a.pthat_max)
-    if a.pthat_windows:
-        _set(pg, "pTHatBins", pthat_bins_text(a.pthat_windows))
-    elif pg.find("pTHatBins") is not None:
-        pg.remove(pg.find("pTHatBins"))          # a template's windows: only with --pthat-bins
-    if a.parton_ymax is not None:
-        _set(pg, "partonYMax", f"{a.parton_ymax:g}")
-        _set(pg, "partonYMode", a.parton_y_mode)
-    else:                                        # a template's cut: only with --parton-ymax
-        for tag in ("partonYMax", "partonYMode"):
-            if pg.find(tag) is not None:
-                pg.remove(pg.find(tag))
-    if a.trigger is not None:
-        _set_text(pg, "trigger", a.trigger)
-    for k, tag in TRIGGER_CUTS.items():
-        if getattr(a, k) is not None:
-            _set(pg, tag, f"{getattr(a, k):g}")
-        elif pg.find(tag) is not None:           # a template's cut: only with the option
-            pg.remove(pg.find(tag))
-    a.trigger_kind = _text(pg, "trigger") or "none"
-    a.min_partons = _text(pg, "minPartons")
-    if a.trigger_kind not in ("none", "Z"):
-        problems.append(f"<PythiaGun><trigger> is none or Z, not {a.trigger_kind!r}")
-    elif a.trigger_kind != "Z" and any(getattr(a, k) is not None for k in TRIGGER_CUTS):
-        problems.append("--trigger-ymax / --lepton-ptmin / --lepton-etamax need trigger Z "
-                        "(<trigger>Z</trigger> in <PythiaGun>, or --trigger Z)")
-    return problems
 
 
 def job_xml(a, out_h5: str):
@@ -901,9 +615,9 @@ def job_xml(a, out_h5: str):
             _set(music, "late_delta_tau", a.late_dtau)
         if a.late_tau is not None:
             _set(music, "late_tau_switch", a.late_tau)
-        problems += rp.apply_active_region(a, music, a.main_xml)
-        problems += rp.apply_string_gpu(a, music, a.main_xml)
-        problems += rp.apply_hydro_fixes(a, music, a.main_xml)
+        problems += jsopt.apply_active_region(a, music, a.main_xml)
+        problems += jsopt.apply_string_gpu(a, music, a.main_xml)
+        problems += jsopt.apply_hydro_fixes(a, music, a.main_xml)
         _set(hydros[1], "AddLiquefier", "false" if a.no_deposit else "true")
         # First block: the background leg and the default for every instance; MUSIC_2's
         # own block always gets an explicit value, which overrides it for the jet leg.
@@ -944,7 +658,7 @@ def job_xml(a, out_h5: str):
                             "come from hadronize.py; --validate-inline adds its own blocks)")
     if a.validate_inline and not problems:
         add_inline_hadronization(root, a.hadronize_xml)
-    problems += rp.apply_eloss_threads(a, root, a.main_xml)
+    problems += jsopt.apply_eloss_threads(a, root, a.main_xml)
     problems += check_xml_set(root, xml_set_applied)
     if problems:
         sys.exit(f"run_prod_jet.py: {a.user_xml}:\n  " + "\n  ".join(problems))
@@ -981,200 +695,6 @@ def check_bulk_info(a, jetscape):
                  f"--bulk-info {a.bulk_info}")
     print(f"  bulk     {BG_ID} -> framework: {a.bulk_info} copy"
           + (" (e, s, T, vx, vy, vz)" if a.bulk_info == "slim" else ""))
-
-
-def open_pthat_bins(a, jetscape):
-    """--pthat-bins / --parton-ymax / trigger Z / <minPartons>: the PythiaGun task, after
-    checking that it runs exactly these windows, cuts and trigger.
-
-    A PythiaGun without <pTHatBins>, <partonYMax> or <trigger> would refuse the XML (no
-    default in its main XML) or, built otherwise, ignore it, so the build is checked here
-    rather than trusted.
-    """
-    z_gun = a.trigger_kind != "none" or a.min_partons is not None
-    if not a.pthat_windows and a.parton_ymax is None and not z_gun:
-        return None
-    from jetscape import pyjetscape_core as core
-
-    if not getattr(core, "PYTHIA_GUN_HAS_PTHAT_BINS", False):
-        sys.exit("run_prod_jet.py: --pthat-bins / --parton-ymax need X-SCAPE's PythiaGun "
-                 "with <pTHatBins> (branch N_ptHat_per_hydro) and PyJetscape built against it")
-    if a.parton_ymax is not None and not getattr(core, "PYTHIA_GUN_HAS_PARTON_Y_CUT", False):
-        sys.exit("run_prod_jet.py: --parton-ymax needs X-SCAPE's PythiaGun with <partonYMax> "
-                 "(branch pyGun_eta_cut) and PyJetscape built against it")
-    if z_gun and not getattr(core, "PYTHIA_GUN_HAS_Z_TRIGGER", False):
-        sys.exit("run_prod_jet.py: <trigger> / <minPartons> need X-SCAPE's PythiaGun with "
-                 "the Z trigger (branch zjet) and PyJetscape built against it")
-    tasks = {t.GetId(): t for t in jetscape.GetTaskList()}
-    gun = tasks.get("PythiaGun")
-    if gun is None:
-        sys.exit(f"run_prod_jet.py: --pthat-bins / --parton-ymax found no PythiaGun task "
-                 f"(tasks: {sorted(tasks)})")
-    info = core.pythia_gun_bins(gun)
-    got = [tuple(b) for b in info["bins"]]
-    if a.pthat_windows and got != [tuple(w) for w in a.pthat_windows]:
-        sys.exit(f"run_prod_jet.py: PythiaGun runs the windows {got}, not "
-                 f"{a.pthat_windows}")
-    if a.parton_ymax is not None and (abs(info["y_max"] - a.parton_ymax) > 1e-12
-                                      or info["y_mode"] != a.parton_y_mode):
-        sys.exit(f"run_prod_jet.py: PythiaGun cuts |y| < {info['y_max']:g} "
-                 f"({info['y_mode']}), not {a.parton_ymax:g} ({a.parton_y_mode})")
-    if z_gun:
-        want = {"trigger": a.trigger_kind,
-                "min_partons": int(a.min_partons) if a.min_partons is not None else 2,
-                **{f: getattr(a, k) or 0.0 for k, f in (("trigger_ymax", "trigger_y_max"),
-                                                        ("lepton_ptmin", "lepton_pt_min"),
-                                                        ("lepton_etamax", "lepton_eta_max"))}}
-        got_z = {k: info.get(k) for k in want}
-        if any(got_z[k] != v if isinstance(v, (str, int)) else abs(got_z[k] - v) > 1e-12
-               for k, v in want.items()):
-            sys.exit(f"run_prod_jet.py: PythiaGun runs {got_z}, not {want}")
-    print("  pTHat    " + ", ".join(f"window {k}: {lo:g}-{hi:g} GeV (Pythia seed {s})"
-                                    for k, ((lo, hi), s) in enumerate(zip(got,
-                                                                          info["seeds"]))))
-    if a.parton_ymax is not None:
-        print(f"  cut      handed-over partons, two hardest, |y| < {a.parton_ymax:g} "
-              f"({a.parton_y_mode})")
-    if z_gun:
-        print(f"  trigger  {trigger_desc(a)}; events need "
-              f"{info['min_partons']} parton(s) (leptons do not count)")
-    return gun
-
-
-def trigger_desc(a) -> str:
-    """'Z (|y_Z| < 2.4, lepton pT > 20 GeV, |eta| < 2.4)', or 'none'."""
-    if a.trigger_kind != "Z":
-        return a.trigger_kind
-    cuts = ([f"|y_Z| < {a.trigger_ymax:g}"] if a.trigger_ymax is not None else []) \
-        + ([f"lepton pT > {a.lepton_ptmin:g} GeV"] if a.lepton_ptmin is not None else []) \
-        + ([f"lepton |eta| < {a.lepton_etamax:g}"] if a.lepton_etamax is not None else [])
-    return "Z" + (f" ({', '.join(cuts)})" if cuts else "")
-
-
-def pthat_diag(gun, trigger="none") -> dict:
-    """The current event's window, pTHat and weight (and with trigger Z the Z), for diag/
-    (and events/)."""
-    if gun is None:
-        return {}
-    import numpy as np
-    from jetscape import pyjetscape_core as core
-
-    h = core.hard_process_info(gun)
-    d = {"pthat_bin": int(core.pythia_gun_bins(gun)["active"]),
-         "pthat": float(h["pthat"]), "event_weight": float(h["event_weight"])}
-    if hasattr(core, "hard_partons_numpy"):
-        # the partons handed to the framework (what --parton-ymax cuts on), hardest first:
-        # pid, px, py, pz, E, pT, y; leptons (a trigger's) are not partons
-        hp = core.hard_partons_numpy(gun)
-        if hp.shape[1] > 7:                      # the scatter column: the trigger's only
-            hp = hp[hp[:, 7] == 0]
-        hp = hp[~np.isin(np.abs(hp[:, 0]), LEPTON_PIDS)]
-        if len(hp):
-            d.update(parton_y_lead=float(hp[0, 6]), parton_pt_lead=float(hp[0, 5]))
-            if len(hp) > 1:
-                d.update(parton_y_sub=float(hp[1, 6]), parton_pt_sub=float(hp[1, 5]))
-    if trigger == "Z":
-        from jetscape.hadrons_h5 import z_record
-        d.update(z_record(core.pythia_gun_trigger(gun)["leptons"]))
-    return d
-
-
-def open_pgun(a, jetscape):
-    """--hard pgun / pgun-dijet: the gun's task, after checking that it runs the asked
-    points (a PGun without <points>/<rapidity> would ignore them) -> the task, or None."""
-    if a.hard not in ("pgun", "pgun-dijet"):
-        return None
-    from jetscape import pyjetscape_core as core
-
-    if a.hard == "pgun-dijet":
-        return open_pgun_dijet(a, jetscape, core)
-    asked = a.pgun_points or ([(a.pgun_pt, a.pgun_y)] if a.pgun_y is not None else None)
-    if not getattr(core, "PGUN_HAS_POINTS", False):
-        if asked or a.pgun_phi is not None:
-            sys.exit("run_prod_jet.py: --pgun-grid / --pgun-y / --pgun-phi need X-SCAPE's PGun "
-                     "with <points> (branch liquefier-rest-frame) and PyJetscape built against it")
-        return None
-    if a.pgun_phi == "random" and not getattr(core, "PGUN_HAS_RANDOM_PHI", False):
-        sys.exit("run_prod_jet.py: --pgun-phi random needs X-SCAPE's PGun with <phi>random</phi> "
-                 "(branch pgun_random_phi) and PyJetscape built against it")
-    tasks = [t for t in jetscape.GetTaskList() if t.GetId() == "PGun"]
-    if len(tasks) != 1:
-        sys.exit(f"run_prod_jet.py: --hard pgun, but {len(tasks)} PGun task(s)")
-    info = core.pgun_points(tasks[0])
-    if asked and [tuple(p) for p in info["points"]] != [(float(p), float(y)) for p, y in asked]:
-        sys.exit(f"run_prod_jet.py: PGun runs the points {info['points']}, not {asked}")
-    if a.pgun_id is not None and int(info["parID"]) != a.pgun_id:
-        sys.exit(f"run_prod_jet.py: PGun runs parID {info['parID']}, not {a.pgun_id}")
-    if a.pgun_phi == "random" and not info.get("random_phi"):
-        sys.exit("run_prod_jet.py: --pgun-phi random, but PGun runs a fixed phi")
-    phi_desc = "random per event" if info.get("random_phi") else f"{info['phi']:g}"
-    print(f"  gun      PGun parID {int(info['parID'])}, phi {phi_desc}, "
-          f"{info['n_points']} (pT, y) point(s): {info['points']}")
-    return tasks[0]
-
-
-def open_pgun_dijet(a, jetscape, core):
-    """--hard pgun-dijet: the PGunDiJet task, after checking that it runs what was asked."""
-    import numpy as np
-    if not getattr(core, "PGUN_HAS_DIJET", False):
-        sys.exit("run_prod_jet.py: --hard pgun-dijet needs X-SCAPE's PGunDiJet (branch "
-                 "pgun_random_phi) and PyJetscape built against it")
-    tasks = [t for t in jetscape.GetTaskList() if t.GetId() == "PGunDiJet"]
-    if len(tasks) != 1:
-        sys.exit(f"run_prod_jet.py: --hard pgun-dijet, but {len(tasks)} PGunDiJet task(s)")
-    info = core.pgun_dijet(tasks[0])
-    if a.pgun_points:
-        asked = [tuple(float(v) for v in p) for p in a.pgun_points]
-    else:
-        pt2 = a.pgun2_pt if a.pgun2_pt is not None else (
-            a.pgun2_xj * a.pgun_pt if a.pgun2_xj is not None else a.pgun_pt)
-        asked = [(float(a.pgun_pt), float(a.pgun_y or 0.0), float(pt2), float(a.pgun2_dy or 0.0))]
-    got = [tuple(p) for p in info["points"]]
-    if not np.allclose(np.asarray(got), np.asarray(asked), rtol=0, atol=1e-9):
-        sys.exit(f"run_prod_jet.py: PGunDiJet runs the points {got}, not {asked}")
-    want = {"trigger_id": a.pgun_id, "recoil_id": a.pgun2_id or 0, "fire": a.pgun_fire or "both",
-            "random_phi": a.pgun_phi == "random"}
-    have = {k: info[k] for k in want}
-    if have != want:
-        sys.exit(f"run_prod_jet.py: PGunDiJet runs {have}, not {want}")
-    phi_desc = "random per event" if info["random_phi"] else f"{info['phi']:g}"
-    rec = ("auto" if info["recoil_auto"] else str(info["recoil_id"]))
-    print(f"  gun      PGunDiJet trigger parID {info['trigger_id']}"
-          + (" (Z -> mu+ mu-)" if info["trigger_id"] == 23 else
-             " (photon)" if info["trigger_id"] == 22 else "")
-          + f", recoil parID {rec} at phi + pi, fire {info['fire']}, phi {phi_desc}, "
-          f"{info['n_points']} (pT1, y1, pT2, dy) point(s): {got}")
-    return tasks[0]
-
-
-def pgun_diag(gun) -> dict:
-    """The current event's PGun point and parton (PGunDiJet: trigger and recoil; a Z's
-    muons), for diag/ (and events/)."""
-    if gun is None:
-        return {}
-    from jetscape import pyjetscape_core as core
-
-    if gun.GetId() == "PGunDiJet":
-        info = core.pgun_dijet(gun)
-        tr, rc = info["trigger"], info["recoil"]
-        fire = FIRE_CODE[info["fire"]]
-        d = {"gun_point": int(info["active"]), "gun_pt": tr["pt"], "gun_y": tr["y"],
-             "gun_phi": tr["phi"], "gun_id": tr["id"], "gun2_id": rc["id"],
-             "gun2_pt": rc["pt"], "gun2_y": rc["y"], "gun2_phi": rc["phi"], "gun_fire": fire}
-        partons = ([tr] if fire != 2 and not info["boson"] else []) + ([rc] if fire != 1 else [])
-        partons.sort(key=lambda o: -o["pt"])
-        for tag, o in zip(("lead", "sub"), partons):
-            d[f"parton_y_{tag}"], d[f"parton_pt_{tag}"] = o["y"], o["pt"]
-        if info["trigger_id"] == 23:
-            from jetscape.hadrons_h5 import z_record
-            d.update(z_record(info["leptons"]))
-        return d
-    info = core.pgun_points(gun)
-    k = int(info["active"])
-    pt, y = info["points"][k]
-    return {"gun_point": k, "gun_pt": float(pt), "gun_y": float(y),
-            "gun_phi": float(info.get("phi_event", info["phi"])),
-            "parton_y_lead": float(y), "parton_pt_lead": float(pt)}
 
 
 def open_extra_hard(a, jetscape):
@@ -1270,7 +790,7 @@ def geometry_diag(ini) -> dict:
 
 def eloss_diag(bg, rule) -> dict:
     """Where Matter's and LBT's medium interaction started, for diag/ (and events/, units/):
-    ``rule`` = rp.eloss_start_rule(...) = (<Eloss><tStart>, <Eloss><tStartFromHydro>).  The
+    ``rule`` = jsopt.eloss_start_rule(...) = (<Eloss><tStart>, <Eloss><tStartFromHydro>).  The
     default (tStartFromHydro 0) starts it at <Eloss><tStart>; with 1 at the background hydro's
     start time (FluidDynamics::GetHydroStartTime, MUSIC's tau0), which was X-SCAPE's only rule up
     to js-contrib v1.6 (files of v1.6 and before record that, MUSIC_1's tau0; before branch
@@ -1282,33 +802,6 @@ def eloss_diag(bg, rule) -> dict:
     if bg is None or not hasattr(bg, "GetHydroStartTime"):
         return {}
     return {"eloss_tstart": round(float(bg.GetHydroStartTime()), 6)}   # MUSIC keeps it in float
-
-
-#: |pid| of the leptons PythiaGun hands over (a Z's decay; Parton::isLepton)
-LEPTON_PIDS = (11, 13)
-
-
-def pthat_windows_final(gun) -> dict:
-    """Each window's final Pythia cross section etc., as file attributes."""
-    import numpy as np
-    from jetscape import pyjetscape_core as core
-
-    info = core.pythia_gun_bins(gun)
-    out = {"pthat_bins": np.asarray(info["bins"], dtype=np.float64),
-           "pthat_bin_sigma_gen": np.asarray(info["sigma_gen"], dtype=np.float64),
-           "pthat_bin_sigma_err": np.asarray(info["sigma_err"], dtype=np.float64),
-           "pthat_bin_n_accepted": np.asarray(info["n_accepted"], dtype=np.int64),
-           "pthat_bin_seeds": np.asarray(info["seeds"], dtype=np.int64)}
-    if info.get("y_max", 0) > 0 or info.get("trigger", "none") != "none":
-        # sigma_gen is Pythia's x kept/tried; the raw values count the rejected events
-        out.update(pthat_bin_n_tried=np.asarray(info["n_tried"], dtype=np.int64),
-                   pthat_bin_n_kept=np.asarray(info["n_kept"], dtype=np.int64),
-                   pthat_bin_acceptance=np.asarray(info["acceptance"], dtype=np.float64),
-                   pthat_bin_sigma_gen_raw=np.asarray(info["sigma_gen_raw"],
-                                                      dtype=np.float64),
-                   pthat_bin_sigma_err_raw=np.asarray(info["sigma_err_raw"],
-                                                      dtype=np.float64))
-    return out
 
 
 class InlineHadrons:
@@ -1442,7 +935,7 @@ def hadronize_xml_for_job(a):
         sys.exit(f"run_prod_jet.py: {a.hadronize_xml} needs <SoftParticlization><iSS> and "
                  "<JetHadronization>")
     try:
-        hz.configure_hadronize_xml(root, xscape=rp.XSCAPE, seed=a.hadronize_seed, n_events=1,
+        hz.configure_hadronize_xml(root, xscape=jsprod.XSCAPE, seed=a.hadronize_seed, n_events=1,
                                    oversample=a.oversample, keep_primaries=a.keep_primaries_n,
                                    correlated=a.correlated,
                                    correlated_block=a.correlated_block)
@@ -1492,7 +985,7 @@ class HadronsOnly:
         self.h = hz.Hadronizer(core, iss=iss, colorless=colorless, base_seed=a.hadronize_seed,
                                prod=hz.uuid_key(uuid), common_seeds=a.correlated)
         eos = str(provenance.get("eos", ""))
-        decay = hz.iss_decay_attrs(core, eos, ET.fromstring(xml_text), rp.XSCAPE)
+        decay = hz.iss_decay_attrs(core, eos, ET.fromstring(xml_text), jsprod.XSCAPE)
         if eos == "91" and not decay["decayed"]:
             print("run_prod_jet.py: WARNING -- EOS 91 and this iSS does not decay the SMASH "
                   "hadron list (<decay_smash_list> 0 in --hadronize-xml?)", file=sys.stderr)
@@ -1665,7 +1158,7 @@ def main() -> int:
     a = parse_args()
     for k in ("build", "outdir", "main_xml", "user_xml", "grid"):
         setattr(a, k, os.path.abspath(getattr(a, k)))
-    rp.check_env(a)
+    jsopt.check_env(a)
     if a.reuse < 1:
         sys.exit("run_prod_jet.py: --reuse must be >= 1")
     try:
@@ -1694,18 +1187,18 @@ def main() -> int:
               f"{'both' if 'bg' in unused else 'jet'} to keep it, or drop --surface.",
               file=sys.stderr)
 
-    grid, max_ntau, grid_text = rp.load_grid_yaml(a.grid)
+    grid, max_ntau, grid_text = jsbulk.load_grid_yaml(a.grid)
     os.makedirs(a.outdir, exist_ok=True)
-    out_h5 = os.path.join(a.outdir, rp.output_name(a, "AuAu_0_10_jet"))
-    rp.resolve_seed(a, out_h5, record=not a.dry_run)
+    out_h5 = os.path.join(a.outdir, jswd.output_name(a, "AuAu_0_10_jet"))
+    jswd.resolve_seed(a, out_h5, record=not a.dry_run)
     xml, root = job_xml(a, out_h5)
     from jetscape import hadronizer as hz
     a.ecm = hz.collision_ecm(root)     # Colorless's eCMforHadronization: this collision's
     hxml = hadronize_xml_for_job(a) if a.hadrons_only else None
-    box = rp.music_box(root, a.main_xml)
+    box = jsbulk.music_box(root, a.main_xml)
     grid_mode = "native" if a.native else "grid"
     if not a.native:
-        rp.check_inside(grid, box)
+        jsbulk.check_inside(grid, box)
     if a.edge_e_threshold is None:
         a.edge_e_threshold, edge_src = freezeout_e(root, a.main_xml, a.build)
     else:
@@ -1772,7 +1265,7 @@ def main() -> int:
             f"{ax} {b[0]:g} .. {b[1]:g} (n = {b[2]})" for ax, b in box.items())
             + f"; max_ntau = {max_ntau or 'auto'}")
     else:
-        print(rp.describe(grid, max_ntau))
+        print(jsbulk.describe(grid, max_ntau))
     print("  edge     " + (f"flag e > {a.edge_e_threshold:.4f} GeV/fm^3 on the x/y edge of "
                              f"the output grid ({edge_src})" if a.edge_e_threshold is not None
                              else f"no flag: {edge_src}"))
@@ -1791,7 +1284,7 @@ def main() -> int:
         outs = ([out_particlize, stem + ".json"]
                 + ([f"{stem}_hadrons_{t}.h5" for t in hadron_tags(a)] if a.hadrons_only else [])
                 + ([out_h5] if not a.particlize_only else []))
-        file_uuid, uuid_reuse = rp.resolve_file_uuid(a, outs, "run_prod_jet.py")
+        file_uuid, uuid_reuse = jswd.resolve_file_uuid(a, outs, "run_prod_jet.py")
         if uuid_reuse:
             print(f"  file id  {file_uuid} (reused, from {uuid_reuse['file_uuid_from']})")
     elif a.file_uuid:
@@ -1816,7 +1309,7 @@ def main() -> int:
 
     provenance = {
         "prod": "PyJetscape/example/prod_AuAu_0_10_jet",
-        **rp.seed_provenance(a),
+        **jswd.seed_provenance(a),
         "prod_host": socket.gethostname(),
         "prod_platform": platform.platform(),
         "prod_build": a.build,
@@ -1850,11 +1343,11 @@ def main() -> int:
             "prod_extra_no_trigger": a.hard == "none",
             **({"prod_extra_n": a.extra_n} if a.extra_n is not None else {})}
            if a.extra_hard else {}),
-        "system": rp.collision_system(root, a.main_xml),
+        "system": jsbulk.collision_system(root, a.main_xml),
         "initial_state_kind": "3dMCGlauber_strings",
-        "hydro": rp.hydro_label(a.build),
+        "hydro": jswd.hydro_label(a.build),
         "jet": "Matter + LBT, CausalLiquefier droplets into MUSIC_2",
-        "T_fo": rp.music_freezeout_temperature(root, a.main_xml),
+        "T_fo": jsbulk.music_freezeout_temperature(root, a.main_xml),
         "eos": music_eos(root, a.main_xml),
     }
     writer = PairH5Writer(
@@ -1882,13 +1375,13 @@ def main() -> int:
             extra_hard=a.extra_hard)
 
     # MUSIC / 3dMCGlauber resolve their input files relative to the working directory:
-    # a private one per job (rp.enter_workdir), so concurrent jobs share no file.
+    # a private one per job (jswd.enter_workdir), so concurrent jobs share no file.
     if a.in_build:
         os.chdir(a.build)
         main_xml, workdir = a.main_xml, a.build
     else:
-        workdir = rp.job_workdir(a, out_h5)
-        main_xml = rp.enter_workdir(a, workdir, xml)
+        workdir = jswd.job_workdir(a, out_h5)
+        main_xml = jswd.enter_workdir(a, workdir, xml)
     print(f"  workdir  {workdir}")
     jetscape = js.JetScapePerEvent()
     jetscape.SetXMLMainFileName(main_xml)
@@ -1918,7 +1411,7 @@ def main() -> int:
     try:
         jetscape.ExecInit()
         bg_hydro = {t.GetId(): t for t in jetscape.GetTaskList()}.get(BG_ID)
-        eloss_rule = rp.eloss_start_rule(root, main_xml)
+        eloss_rule = jsopt.eloss_start_rule(root, main_xml)
         for i in range(jetscape.GetNumberOfEvents()):
             t0 = time.time()
             jetscape.ExecPerEvent()
@@ -1959,7 +1452,7 @@ def main() -> int:
                       if "frames_identical" in d else "")
                    + f"bg {d['bg_id']}"
                    + (f", N_coll {d['n_coll']}" if "n_coll" in d else ""))
-            if not a.native and d["tau0_music"] > grid.tau_min + rp._TOL:
+            if not a.native and d["tau0_music"] > grid.tau_min + jsbulk._TOL:
                 late += 1
                 msg += (f"  WARNING: tau0 after tau.min = {grid.tau_min:g}, so the first "
                         "frame(s) of this event are zeros")
@@ -2076,7 +1569,7 @@ def main() -> int:
     with open(os.path.splitext(out_h5)[0] + ".json", "w") as f:
         json.dump(summary, f, indent=1)
     print("prod_AuAu_0_10_jet:", json.dumps(summary))
-    rp.leave_workdir(a, workdir, n == a.events)
+    jswd.leave_workdir(a, workdir, n == a.events)
     return 0 if n == a.events else 1
 
 
