@@ -112,6 +112,6 @@ v1.9; they move to js-analysis `validation/` later.
 | `importlib` / `spec_from_file_location` of a driver or `hadronize.py` | `jetscape.prod`, `jetscape.hadronize` |
 | your own job loop around the drivers | `jetscape.jobs.run_commands` (P at a time, MPS, stagger, Ctrl-C), or `run_jobs.sh --dry-run` to see the commands |
 | `--xml-set` values that were silently dropped | a message at the job's start: name the element (with `[i]` where a tag repeats) or leave the setting out |
-| the analyses inside the production image | mount your js-analysis clone (`-v ~/js-analysis:/js-analysis`) |
+| the analyses inside the production image | clone js-analysis into the directory you mount: `work/js-analysis` with `-v "$PWD/work:/work"` is `/work/js-analysis` in the container |
 
 **Full Changelog**: https://github.com/jhputschke/js-contrib/compare/v1.8...v1.9
