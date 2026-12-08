@@ -1502,7 +1502,7 @@ and their cross sections. Correlated jet/background sampling (`hadronize.py
 
 **ROOT:** `example/prod_AuAu_0_10_jet/run_h5toROOT.py` converts a hadronized campaign to
 ROOT files (layout in `example/prod_AuAu_0_10_jet/root_export/README.md`), and
-`example/analysis_root/HadronFileReader.h` reads them in C++.
+js-analysis's [`analysis_root/HadronFileReader.h`](https://github.com/jhputschke/js-analysis/blob/main/analysis_root/HadronFileReader.h) reads them in C++.
 
 ### Jet hadronization with colour (iColoredHadronization)
 

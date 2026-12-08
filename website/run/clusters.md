@@ -243,7 +243,7 @@ utils/jobmon.py /data/c1 --tui            # terminal UI: sort, filter, a job's d
 utils/jobmon.py /data/c1 --all            # every job; exit code 1 if one failed or is flagged
 ```
 
-It needs only the standard library; `--watch` uses `rich` if installed and `--tui` needs
+With the Mac wheel the command is `xscape-jobmon`. It needs only the standard library; `--watch` uses `rich` if installed and `--tui` needs
 `textual` (both in the [analysis environment](../install/analysis-env.md)). For a workshop,
 the TUI runs in a browser: `textual serve "utils/jobmon.py /data/c1 --tui"` (package
 `textual-dev`).

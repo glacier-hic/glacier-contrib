@@ -44,7 +44,7 @@ arm64 (cu124: amd64 only), `docker pull` / `apptainer pull` take the right one.
 Each tag comes as:
 
 - `cu126` — moving: the latest build. For a campaign take a fixed one,
-  `cu126-<YYYYMMDD>-<xscape commit>` (e.g. `cu126-20261112-2e6e334`; a release: `cu126-v1.6`), so every job runs the
+  `cu126-<YYYYMMDD>-<xscape commit>` (e.g. `cu126-20261112-2e6e334`; a release: `cu126-v1.9`), so every job runs the
   same code. Don't mix images of different builds in one campaign: physics fixes change the
   results (the image's `/opt/X-SCAPE/BUILD_INFO.txt` lists its commits).
 - `cu126-slim` — production only, without the analysis packages and Jupyter (0.6 GB
@@ -71,15 +71,20 @@ apptainer exec --nv xscape_prod.sif nvidia-smi
 
 `image_check.py` ends with `image_check: all ok` (it also runs when the image is built).
 
-**Your first event** (one O+O event through the whole chain, under a minute on a GPU, the
-hadron files in `./work/out_oo/`):
+**Your first event, analysed**, line by line: a clone of
+[js-analysis](https://github.com/jhputschke/js-analysis) (the analyses, not in the image) in
+`./work/`, one O+O event through the whole chain (under a minute on a GPU, the hadron files in
+`./work/out_oo/`), and its analysis with js-analysis's `analysis/tutorials/first_event.py`:
 
 ```bash
 mkdir -p work
+git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
   jhputschke/xscape-prod:cu126 bash -c \
-  'xscape-examples /work/examples && cd /work/examples/pythonic &&
+  'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
    python oo_workflow.py --events 1 --outdir /work/out_oo'
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
+  jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_oo
 ```
 
 ---
@@ -134,9 +139,9 @@ mkdir -p prod
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/prod:/work" $IMG \
   python run_prod_jet.py --events 2 --seed 1 --write-particlize both --outdir /work/out
 
-# a campaign: 20 jobs x 25 events, unique seeds, 4 jobs at a time on the GPU
+# a campaign: 20 jobs x 25 events, unique seeds, 4 jobs at a time on the GPU (its own OUTDIR)
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/prod:/work" $IMG \
-  ./run_jobs.sh -j 4 --campaign test 20 25 0 /work/out
+  ./run_jobs.sh -j 4 --campaign test 20 25 0 /work/out_test --write-particlize both
 
 # O+O with initial-state radiation (another directory: -w)
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/prod:/work" \
@@ -175,8 +180,9 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" jhputschke/xscap
 ```
 
 `work/examples/` now holds every example of `contribs/PyJetscape/example`: the production
-scripts, the Pythonic examples (`pythonic/`), the toy modules (`python_modules/`), the analysis
-notebooks and their XMLs, editable on the host with your own editor. `xscape-examples`
+scripts, the Pythonic examples (`pythonic/`), the toy modules (`python_modules/`), the
+production notebooks and the user XMLs, editable on the host with your own editor. The analyses
+are in js-analysis, cloned into `work/js-analysis` ([§3](#3-analysis-only)). `xscape-examples`
 never overwrites: for a fresh copy give a new directory.
 
 Run one, here the O+O workflow as a script ([`oo_workflow.py`](../contribs/PyJetscape/example/pythonic/oo_workflow.py):
@@ -235,11 +241,15 @@ Install them into `/work`, once, and put that directory on the path:
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" jhputschke/xscape-prod:cu126 \
-  pip install --target /work/pylib seaborn
-docker run ... -e PYTHONPATH=/work/pylib:/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/python ...
+  pip install --no-deps --target /work/pylib seaborn
+P=/opt/X-SCAPE/external_packages/js-contrib/contribs
+docker run ... -e PYTHONPATH=/work/pylib:$P/PyJetscape/python:$P/FastHydro/python ...
 ```
 
-Don't upgrade numpy or h5py this way: `pyjetscape_core` is compiled against the image's numpy.
+`--no-deps` installs the package alone: the image has its dependencies (numpy, pandas,
+matplotlib), and without it pip copies its own numpy and the rest into `/work/pylib`, in front
+of the image's. The `PYTHONPATH` is the image's own with `/work/pylib` in front. Don't upgrade
+numpy or h5py this way: `pyjetscape_core` is compiled against the image's numpy.
 For a group, a small Dockerfile of your own is cleaner:
 `FROM jhputschke/xscape-prod:cu126-<date>-<commit>` + `RUN pip install --no-cache-dir seaborn`.
 
@@ -265,33 +275,53 @@ Changes to C++ (X-SCAPE, the bindings) need a build of your own: the development
 
 No GPU and no simulation: the image is the analysis environment. Leave out `--gpus` / `--nv`.
 
+The physics analyses (R_AA, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, the ROOT readers,
+the Rivet analyses) are not in the image: they live in
+[js-analysis](https://github.com/jhputschke/js-analysis). Clone it once on the host into the
+directory you mount at `/work`, so that it is at `/work/js-analysis`, editable on the host, and
+the results land in your clone; mount the production files next to it:
+
 ```bash
-# a script on your files
+git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # update: git -C work/js-analysis pull
+
+# the jet and wake observables of a production directory -> work/js-analysis/wake_hadrons.h5
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -v "$PWD/prod:/data:ro" \
+  -w /work/js-analysis jhputschke/xscape-prod:cu126 \
+  python analysis/wake_hadrons.py /data/out -o wake_hadrons.h5
+
+# check the environment and open every file of a production directory
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -v "$PWD/prod:/data:ro" \
+  -w /work/js-analysis jhputschke/xscape-prod:cu126 \
+  python env/check_env.py /data/out --no-render
+
+# a script of yours on your files
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
   jhputschke/xscape-prod:cu126 python my_analysis.py /work/data
-
-# the production's file checks on a directory of outputs
-docker run --rm -v "$PWD/prod:/work:ro" jhputschke/xscape-prod:cu126 \
-  python /opt/X-SCAPE/external_packages/js-contrib/utils/analysis_env/check_env.py /work/out --no-render
 ```
+
+Apptainer: `git clone ... $W/js-analysis`, then
+`apptainer exec --pwd /work/js-analysis --bind $W:/work xscape_prod.sif python analysis/wake_hadrons.py /work/out -o wake_hadrons.h5`.
+The installed `jetscape` points the analyses at the image's js-contrib, so the scripts that make
+their own input files run the image's drivers (give them `--gpus all`). js-analysis needs the
+readers of v1.9 or later: an image from v1.9 on.
 
 Reading the files: `js.HadronArray.from_h5("..._hadrons_jet_frag.h5")`, `.to_awkward()`,
 `js.select(...)`, FastJet on the jagged arrays ([`PYTHONIC.md`](../contribs/PyJetscape/PYTHONIC.md));
 the readers for whole campaigns, ROOT files with uproot, the analysis notebooks:
-[`README_analysis.md`](../docs/README_analysis.md). Notebooks to start from (in
-`xscape-examples`' copy):
+[`README_analysis.md`](../docs/README_analysis.md). Notebooks to start from:
 
-| notebook | reads |
-|---|---|
-| `pythonic/oo_analysis.ipynb` | the O+O hadron files **streamed from the OSDF** (public, nothing to download) |
-| `pythonic/oo_workflow.ipynb` (sections 4-6) | the hadron files of your own run |
-| `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | a production directory |
-| `prod_AuAu_0_10_jet/jet_wake.ipynb` | a pair file and its hadron files |
-| `prod_OO_isr/oo_isr_overview.ipynb` | an O+O production |
+| notebook | where | reads |
+|---|---|---|
+| `pythonic/oo_analysis.ipynb` | `xscape-examples`' copy | the O+O hadron files **streamed from the OSDF** (public, nothing to download) |
+| `pythonic/oo_workflow.ipynb` (sections 4-6) | `xscape-examples`' copy | the hadron files of your own run |
+| `prod_AuAu_0_10_jet/jet_wake.ipynb` | `xscape-examples`' copy | a pair file and its hadron files |
+| `prod_OO_isr/oo_isr_overview.ipynb` | `xscape-examples`' copy | an O+O production |
+| `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | your js-analysis clone | a production directory |
+| `analysis/wake_hadrons.ipynb`, `analysis/wake_observables.ipynb` | your js-analysis clone | the outputs of `wake_hadrons.py`, `wake_observables.py` |
 
 Remote files: pelicanfs reads `osdf://` paths in place (public namespaces need no token; a
 protected one: `-e BEARER_TOKEN_FILE=/work/token`); the `-gcs` images read `gs://`.
-Without a container, the same packages come as a venv: [`analysis_env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
+Without a container, the same packages come as a venv: [js-analysis `env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
 
 ---
 
@@ -333,16 +363,22 @@ apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu126-<date>-<com
 W=$SCRATCH/xscape; mkdir -p $W
 EX=/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example
 
-# 1 productions (more in BuildContainerProd.md: SLURM arrays, several GPUs)
+# 1 productions (more in BuildContainerProd.md: SLURM arrays, several GPUs): stage 1 on the GPU,
+#   stage 2 (the hadrons) on the CPU
 apptainer exec --nv --pwd $EX/prod_AuAu_0_10_jet --bind $W:/work xscape_prod.sif \
-  python run_prod_jet.py --events 2 --seed 1 --outdir /work/out
+  python run_prod_jet.py --events 2 --seed 1 --write-particlize both --outdir /work/out
+apptainer exec --pwd $EX/prod_AuAu_0_10_jet --bind $W:/work xscape_prod.sif \
+  python run_hadronize.py /work/out -j 4 --oversample 500 --n-frag 50
 
 # 2 the examples, a script of your own
 apptainer exec --bind $W:/work xscape_prod.sif xscape-examples /work/examples
 apptainer exec --nv --pwd /work/examples/pythonic --bind $W:/work xscape_prod.sif \
   python oo_workflow.py --events 3 --outdir /work/out_oo
 
-# 3 analysis, no GPU
+# 3 analysis, no GPU: js-analysis cloned into $W, then your own scripts
+git clone https://github.com/jhputschke/js-analysis.git $W/js-analysis     # once
+apptainer exec --pwd /work/js-analysis --bind $W:/work xscape_prod.sif \
+  python analysis/tutorials/first_event.py /work/out_oo
 apptainer exec --pwd /work --bind $W:/work xscape_prod.sif python my_analysis.py
 ```
 

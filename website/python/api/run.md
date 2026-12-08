@@ -79,11 +79,23 @@ class ToySplitV2(core.JetEnergyLoss):
 
 ::: jetscape.run_jetscape
 
-::: jetscape.workdir
+## The production drivers' shared code
 
-::: jetscape.paths
+What the drivers of `prod_AuAu_0_10`, `prod_AuAu_0_10_jet` and `prod_OO_isr` share (from
+js-contrib v1.9): their common options, the medium, the hard process, the job-XML editing
+with `--xml-set`, and the hadronization blocks. A driver of your own imports them the same way.
 
-::: jetscape.copy_examples
+::: jetscape.prod
+
+::: jetscape.prod.options
+
+::: jetscape.prod.bulk
+
+::: jetscape.prod.hard
+
+::: jetscape.prod.xmledit
+
+::: jetscape.prod.hadronization
 
 ## The campaign runner
 
@@ -92,3 +104,11 @@ What the productions' `run_jobs.sh` run (from js-contrib v1.9; also the command
 MPS daemon, a staggered start and Ctrl-C handled as in `run_jobs.sh`.
 
 ::: jetscape.jobs
+
+## Working directory, seeds and paths
+
+::: jetscape.workdir
+
+::: jetscape.paths
+
+::: jetscape.copy_examples

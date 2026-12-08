@@ -22,10 +22,11 @@ the PyJetscape bindings and so need a current `pyjetscape_core`.
 |---|---|---|
 | X-SCAPE | [JETSCAPE/X-SCAPE](https://github.com/JETSCAPE/X-SCAPE), branch `contrib` | the framework and the C++ physics modules (MATTER, LBT, liquefier, hadronization, …) |
 | MUSIC4GPU | [jhputschke/MUSIC4GPU](https://github.com/jhputschke/MUSIC4GPU), branch `XSCAPE` | MUSIC viscous hydro with CUDA and Metal back ends |
-| iSS | [jhputschke/iSS](https://github.com/jhputschke/iSS), branch `sampling_omp` | Cooper–Frye particlization (oversampling, SMASH-ready output, correlated sampling on threads) |
-| 3D MC-Glauber | [jhputschke/3dMCGlauber](https://github.com/jhputschke/3dMCGlauber), branch `cap_hard_quark_draws` | the initial state |
+| iSS | [jhputschke/iSS](https://github.com/jhputschke/iSS), branch `wake_in_2d` | Cooper–Frye particlization (oversampling, SMASH-ready output, correlated sampling on threads) |
+| 3D MC-Glauber | [jhputschke/3dMCGlauber](https://github.com/jhputschke/3dMCGlauber), branch `oo_rhic_run` | the initial state |
 | LBT tables | [JETSCAPE/LBT-tables](https://github.com/JETSCAPE/LBT-tables) | LBT's scattering tables (fetched by `get_lbtTab.sh`, or `xscape-fetch-data lbt` with the wheel) |
-| js-contrib | [jhputschke/js-contrib](https://github.com/jhputschke/js-contrib) | this package: bindings, drivers, productions, tools, analysis |
+| js-contrib | [jhputschke/js-contrib](https://github.com/jhputschke/js-contrib) | this package: bindings, drivers, productions, the readers and converters (`jetscape`), tools |
+| js-analysis | [jhputschke/js-analysis](https://github.com/jhputschke/js-analysis) | the physics analyses, their notebooks, the ROOT readers and the Rivet analyses; needs js-contrib v1.9 or later |
 | Production images | [`jhputschke/xscape-prod`](https://hub.docker.com/r/jhputschke/xscape-prod) | everything above, built, for Linux with NVIDIA GPUs (amd64 and arm64) |
 | Development images | `jhputschke/xscape-fno4d-dev` | the build environment without sources, for a source build on Linux with NVIDIA GPUs |
 | Mac wheel | [jhputschke/xscape-macos](https://github.com/jhputschke/xscape-macos) | everything above, built for Apple Silicon with Metal, installed with uv |
@@ -37,10 +38,10 @@ pinned commits. When you update X-SCAPE, run them again so the pins take effect.
 
 ## Versions that belong together
 
-| js-contrib | X-SCAPE | MUSIC4GPU | Mac wheel |
-|---|---|---|---|
-| `main` | `contrib` (head) | `XSCAPE` (pinned by `get_music4gpu.sh`) | v0.2.0 |
+| js-contrib | X-SCAPE | MUSIC4GPU | Mac wheel | container | js-analysis |
+|---|---|---|---|---|---|
+| `main` | `contrib` (head) | `XSCAPE` (pinned by `get_music4gpu.sh`) | 1.9, built from js-contrib `v1.9` | `cu126-v1.9` (`cu130-v1.9`, `cu124-v1.9`) | `main` |
 
 The container images and the Mac wheel are built from one consistent set of commits, so there
 is nothing to match by hand. With a source build, keep js-contrib `main` together with X-SCAPE
-`contrib`.
+`contrib`. js-analysis `main` needs the readers of js-contrib v1.9 or later.

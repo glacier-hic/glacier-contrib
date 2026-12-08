@@ -92,7 +92,7 @@ makes the sampled sum what the continuum integral would have given, per droplet.
 
 The wake analysis of the first full production
 ([js-contrib `3f9eeee`, 2026-09-28](https://github.com/jhputschke/js-contrib/commit/3f9eeee5d76acc891a508f9710d7450ce213a0fa),
-`contribs/PyJetscape/example/analysis/wake_observables.py`) does the energy bookkeeping of every
+`analysis/wake_observables.py`, now in js-analysis) does the energy bookkeeping of every
 event exactly through the shower graph: initial partons = surviving partons + droplets, and
 compares the droplets to the wake's ΔP^μ = P^μ(jet leg) − P^μ(background), integrated over every τ
 surface with MUSIC's EoS.
@@ -107,7 +107,7 @@ surface with MUSIC's EoS.
   not the droplet energy. The correlation of the wake's ΔP⁰ with its own droplets at τ = 7.5 fm
   was 0.55.
 
-The analysis README (`contribs/PyJetscape/example/analysis/README.md`, section 6) records both
+The analysis README (js-analysis's [`analysis/README.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/README.md), section 6) records both
 findings.
 
 ## 5. The solution

@@ -15,7 +15,8 @@ dependencies are missing from the usual package managers; conda-forge has native
 of them.
 
 The order of the steps: get the sources, make the environment, fetch the external packages,
-configure and build, make `jetscape` importable, run the tests.
+configure and build, make `jetscape` importable, run the tests, then get the analyses, which
+live in their own repository.
 
 ## Requirements
 
@@ -254,6 +255,25 @@ Most of the Python tooling is tested without a build; the tests that need the co
 are skipped when it doesn't load. FastHydro and Visualization have their own suites in
 `contribs/FastHydro/tests` and `contribs/Visualization/tests`.
 
+## 7. The analyses (js-analysis)
+
+The physics analyses are in [js-analysis](https://github.com/jhputschke/js-analysis), not in
+the tree. Clone it once, anywhere, and point a shell at the tree with its `env/use_tree.sh`:
+
+```bash
+git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis
+conda activate js_fno
+source ~/js-analysis/env/use_tree.sh /path/to/X-SCAPE      # [BUILD_DIR], default build_gpu
+cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo   # the first event
+python analysis/wake_hadrons.py /path/to/out -o wake_hadrons.h5          # a jet production
+```
+
+`use_tree.sh` sets `PYTHONPATH`, `JS_EXAMPLE` (the tree's drivers, for the scripts that make
+their own input files) and `JETSCAPE_BUILD` for this shell, and installs nothing; source it
+again to switch trees. js-analysis needs js-contrib v1.9 or later in the tree. The other way,
+an editable install into the environment, and the details:
+[Analysis environment](analysis-env.md#an-x-scape-source-build).
+
 ## The dev container (Linux, NVIDIA)
 
 On Linux with an NVIDIA GPU, the dev image `jhputschke/xscape-fno4d-dev` holds the same build
@@ -311,4 +331,5 @@ the bindings: [`contribs/PyJetscape/README.md`](https://github.com/jhputschke/js
 
 ## Next: run your first event
 
-With `build_gpu` built and `jetscape` importing, [run your first event](../run/first-event.md).
+With `build_gpu` built and `jetscape` importing, [run your first event](../run/first-event.md),
+then analyse it from your js-analysis clone ([step 7](#7-the-analyses-js-analysis)).

@@ -131,7 +131,7 @@ One call = one job, files `<stem>_hadrons_<tag>.h5` in the usual hadron format
 | file | what |
 |---|---|
 | `_hadrons_bulk_bg.h5` | iSS on the background's surface; unit = medium |
-| `_hadrons_bulk_jet.h5`, `_m1p`, `_m1m`, `_m2` (`_m2s`, `_m3p`, `_m3m`) | iSS on each moment leg; unit = jet event; `units/` also holds `eta_c`, `eta_var` (the droplets' energy-weighted rapidity variance), `n_droplets`, `e_droplets`, `bg_unit`, `pthat` |
+| `_hadrons_bulk_jet.h5`, `_m1p`, `_m1m`, `_m2` (`_m2s`, `_m3p`, `_m3m`) | iSS on each moment leg; unit = jet event; `units/` also holds `eta_c`, `eta_var` (the droplets' energy-weighted rapidity variance), `n_droplets`, `e_droplets`, `bg_unit`, `pthat` (with `--pthat-bins`) |
 | `_hadrons_jet_frag.h5` | Colorless on the jet's final partons, unweighted |
 | `.json`, `.xml` | the job's summary and the XML that ran |
 

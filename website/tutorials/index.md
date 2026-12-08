@@ -12,7 +12,8 @@
     [Rivet / HepMC](../rivet/index.md) route. Updated tutorials and tutorials
     for the new features are being prepared; until then, the reference sections
     ([Run](../run/index.md), [Analyse](../analysis/index.md), [Python](../python/index.md),
-    [Rivet / HepMC](../rivet/index.md)) describe the current state.
+    [Rivet / HepMC](../rivet/index.md)) describe the current state. With js-contrib 1.9,
+    tutorials 03 and 12 give other numbers than the ones shown; each says so at its top.
 
 The other sections of this site are a reference, organized by topic. The tutorials are a
 path through it instead: step-by-step Jupyter notebooks that start with nothing installed

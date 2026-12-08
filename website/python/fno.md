@@ -60,7 +60,7 @@ training, runs inside a full X-SCAPE event:
 ```python
 import torch                                   # (1) before jetscape
 import torch.nn as nn
-from jetscape import create_module
+from jetscape import create_module, paths
 from jetscape.fno_hydro import PyFNOHydro, fno_config_from_xml
 from jetscape.run_jetscape import run_manual
 from jetscape.utils import bulk_info_to_numpy
@@ -73,7 +73,7 @@ config = fno_config_from_xml(user_xml, device="mps")      # "cpu", "cuda" or "mp
 hydro = PyFNOHydro(net, config)                # (2) sets net.eval()
 
 modules = [create_module("TrentoInitial"), create_module("NullPreDynamics"), hydro]
-run_manual("jetscape_main.xml", user_xml, modules, n_events=1)
+run_manual(str(paths.main_xml()), user_xml, modules, n_events=1)   # X-SCAPE's config/jetscape_main.xml
 
 evo = bulk_info_to_numpy(hydro.get_bulk_info(), n_features=4)  # (ntau+1, nx, ny, [e, T, vx, vy])
 surface = hydro.get_surface_cells()                             # what iSS samples

@@ -38,8 +38,9 @@ python utils/prodwizard_tui.py                                     # the same as
 | `auau_jet`, `auau_particlize_only`, `auau_hadrons_only`, `oo_hadrons`, `oo_full`, `pbpb_zjet` | `2x3090`, `gb10`, `m3max`, `mac_wheel`, `slurm_v100`, `slurm_a40`, `slurm_a100`, `slurm_l40s` |
 
 `m3max` is a Mac with a js-contrib checkout and the `fno_env_mlx` conda environment.
-`mac_wheel` is a Mac with the xscape wheel: the commands activate `$VIRTUAL_ENV` (default
-`~/.venvs/xscape`), run `run_jobs.sh` in your copy of the examples, `$XSCAPE_EXAMPLES`
+`mac_wheel` is a Mac with the xscape wheel: the commands activate `$VIRTUAL_ENV` (outside an
+environment the default is `~/.venvs/xscape`, so run the wizard in the activated
+`~/.venvs/xscape-VER`), run `run_jobs.sh` in your copy of the examples, `$XSCAPE_EXAMPLES`
 (default `~/xscape/examples`), and watch it with `xscape-jobmon`. Run inside the wheel's
 environment, the wizard picks `mac_wheel` by itself; the settings are the M3 Max's.
 
@@ -51,7 +52,7 @@ xscape-prodwizard --preset auau_jet --machine mac_wheel --events 300    # on a M
 
 | Script | What it does |
 |---|---|
-| `run_jobs.sh` (in each production folder) | runs a campaign of jobs with unique seeds, several at a time on one GPU; see [the productions](../run/index.md) |
+| `run_jobs.sh` (in each production folder) | runs a campaign of jobs with unique seeds, several at a time on one GPU; see [the productions](../run/index.md). From v1.9 a thin wrapper around the package's runner [`jetscape.jobs`][jetscape.jobs], also the command `xscape-run-jobs` (the driver in `$PROD_SCRIPT`); `--dry-run` prints every job's command |
 | [`launch_2gpu.sh`](https://github.com/jhputschke/js-contrib/blob/main/utils/launch_2gpu.sh), [`launch_2gpu_oo.sh`](https://github.com/jhputschke/js-contrib/blob/main/utils/launch_2gpu_oo.sh) | one Docker container per GPU on a two-GPU machine, a disk guard, and optional upload to the OSDF while it runs |
 | [`slurm_prod_array.sh`](https://github.com/jhputschke/js-contrib/blob/main/utils/slurm_prod_array.sh) | stage 1 (hydro + jets) as a SLURM array in the production container, one GPU per task; `PROD=oo` for O+O |
 | [`slurm_hadronize.sh`](https://github.com/jhputschke/js-contrib/blob/main/utils/slurm_hadronize.sh) | stage 2 (hadronization) as a SLURM array on a CPU partition |
@@ -135,7 +136,7 @@ for Blosc-compressed files.
 
 | Script | What it does |
 |---|---|
-| [`remote_transfer/js_osdf.py`](https://github.com/jhputschke/js-contrib/blob/main/utils/remote_transfer/js_osdf.py) | `ls`, `du`, `download` and `upload` for the Pelican namespace `osdf:///fno4hic` (reading is public; writing needs a token) |
+| [`remote_transfer/js_osdf.py`](https://github.com/jhputschke/js-contrib/blob/main/utils/remote_transfer/js_osdf.py) | `ls`, `du`, `download`, `upload`, `rm` and `login` for the Pelican namespace `osdf:///fno4hic` (reading is public; writing needs a browser login or a token) |
 | [`remote_transfer/js_gcs.py`](https://github.com/jhputschke/js-contrib/blob/main/utils/remote_transfer/js_gcs.py) | the same commands for a Google Cloud Storage bucket |
 | [`upload_follow.py`](https://github.com/jhputschke/js-contrib/blob/main/utils/upload_follow.py) | uploads a campaign's finished jobs to the OSDF **while it runs**, and can delete the verified uploads locally |
 
@@ -149,7 +150,7 @@ wheel's environment instead. See [Data on the OSDF](../run/osdf.md).
 | Tool | What it does |
 |---|---|
 | [`container/image_check.py`](https://github.com/jhputschke/js-contrib/blob/main/utils/container/image_check.py) | the production image's check: the bindings, HDF5 filters, pelicanfs, paths; `--analysis` the analysis packages, one synthetic event and MUSIC's EoS table (`$MUSIC_EOS_TABLE`, else the build's); `xscape-selftest` on the Mac |
-| [`analysis_env/setup_analysis_env.sh`](https://github.com/jhputschke/js-analysis/blob/main/env/setup_analysis_env.sh), `check_env.py` | the analysis venv, and a check that opens every file of a production ([Analysis environment](../install/analysis-env.md)) |
+| [`env/setup_analysis_env.sh`](https://github.com/jhputschke/js-analysis/blob/main/env/setup_analysis_env.sh), `check_env.py` (js-analysis) | the analysis venv, and a check that opens every file of a production ([Analysis environment](../install/analysis-env.md)) |
 | [`conda_install/`](https://github.com/jhputschke/js-contrib/tree/main/utils/conda_install) | creates and checks the `js_fno` conda environment ([Source build](../install/source.md)) |
 | [`configure.sh`](https://github.com/jhputschke/js-contrib/blob/main/utils/configure.sh) | interactive CMake configurator for X-SCAPE + js-contrib (needs `dialog`) |
 | [`gen_pyjetscape_stubs.py`](https://github.com/jhputschke/js-contrib/blob/main/utils/gen_pyjetscape_stubs.py) | regenerates the `.pyi` type stubs of `pyjetscape_core` for editors |

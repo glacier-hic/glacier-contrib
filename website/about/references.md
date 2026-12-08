@@ -26,7 +26,9 @@ js-contrib has no DOI and no paper of its own. Cite:
 ```
 
 Add the version you used (a release tag or commit, and the container tag or the Mac wheel
-version) in the text or a footnote. Every production file records the XML it was made with,
+version) in the text or a footnote. If your results come from an analysis of
+[js-analysis](https://github.com/jhputschke/js-analysis), name that repository and its commit
+too. Every production file records the XML it was made with,
 which is the precise record of the physics settings.
 
 ### Which papers for which production
@@ -145,8 +147,8 @@ MUSIC papers above and the repository. Code: [MUSIC](https://github.com/MUSIC-fl
   for relativistic heavy-ion collisions*, Comput. Phys. Commun. 199, 61 (2016),
   [arXiv:1409.8164](https://arxiv.org/abs/1409.8164) (iSS).
 
-Code: [iSS](https://github.com/jhputschke/iSS) (branch `sampling_omp`, the version X-SCAPE
-fetches).
+Code: [iSS](https://github.com/jhputschke/iSS) (branch `wake_in_2d`, the commit X-SCAPE's
+`get_iSS.sh` pins).
 
 ## Hadronic transport
 

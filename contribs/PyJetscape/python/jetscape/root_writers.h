@@ -1,4 +1,4 @@
-// jetscape/root_writers.h (until GLACIER step 4(b) example/prod_AuAu_0_10_jet/root_export/)
+// jetscape/root_writers.h (until js-contrib v1.9 example/prod_AuAu_0_10_jet/root_export/)
 //
 // C++ writers for jetscape.root_out (hadrons_to_root.py): one hadron file (one tag) -> a TTree or an RNTuple,
 // one entry per sample (oversample), from flat column arrays prepared in Python.  Declared

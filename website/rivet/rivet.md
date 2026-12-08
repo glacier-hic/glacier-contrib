@@ -1,6 +1,6 @@
 # Rivet analysis examples
 
-[`example/rivet_ana`](https://github.com/jhputschke/js-analysis/tree/main/rivet_ana)
+[`rivet_ana`](https://github.com/jhputschke/js-analysis/tree/main/rivet_ana) of js-analysis
 holds Rivet analyses for the converted files, the helpers to combine pT-hat windows and to form
 R<sub>AA</sub>, and a README with every detail. Requires js-contrib later than 1.7.
 
@@ -31,11 +31,22 @@ user with only the HepMC3 files has. conda-forge has ready-built Rivet packages 
 -c conda-forge rivet` for your platform); Rivet's Docker images work too.
 
 ```bash
-cd rivet_ana
+git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # rivet_ana is in js-analysis; Rivet needs nothing else of it
+cd ~/js-analysis/rivet_ana
 rivet-build RivetXSCAPE.so XSCAPE_HEPMC_TEST.cc && export RIVET_ANALYSIS_PATH=$PWD
-rivet -a XSCAPE_HEPMC_TEST auau_pthat7-9.hepmc.gz -o auau_pthat7-9.yoda
-rivet-mkhtml merged.yoda                       # plots
+F=~/data/AuAu200_eloss_validation_hepmc/run1_a/auau_pthat7-9.hepmc.gz    # one HepMC3 file (below)
+rivet -a XSCAPE_HEPMC_TEST $F -o auau_pthat7-9.yoda
+rivet-mkhtml auau_pthat7-9.yoda                # plots, in rivet-plots/
 ```
+
+`F` is any HepMC3 file of the converter: here one p&#770;<sub>T</sub> window of the validation's
+files, which the [next section](#the-validations-hepmc3-files-on-the-osdf) downloads (11 MB
+for this one: `download RHIC/AuAu200_eloss_validation_hepmc/run1_a/auau_pthat7-9.hepmc.gz
+--to ~/data/AuAu200_eloss_validation_hepmc/run1_a`), or a file of your own
+([HepMC3 files](hepmc.md)). The validation's files carry their beams. A file you convert from
+hadrons made by `hadronize.py` / `run_hadronize.py` needs `--beams Au,Au,200` at the conversion,
+or Rivet stops here with
+`Could not identify beam particles` ([HepMC3 files](hepmc.md), the box at the top).
 
 ## The validation's HepMC3 files on the OSDF
 
@@ -59,7 +70,7 @@ does not touch the `rivet` environment; in the Mac wheel the same command is `xs
 ```bash
 git clone https://github.com/jhputschke/js-contrib.git && cd js-contrib
 ./utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation_hepmc --to ~/data        # everything
-./utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation_hepmc/run1_c --to ~/data  # or one folder
+./utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation_hepmc/run1_c --to ~/data/AuAu200_eloss_validation_hepmc  # or one folder
 ./utils/remote_transfer/js_osdf.py ls RHIC/AuAu200_eloss_validation_hepmc                           # what is there
 ```
 
@@ -68,7 +79,7 @@ The Au+Au R<sub>AA</sub> from them, in the `rivet` environment (all run-1 and PP
 
 ```bash
 conda activate rivet
-cd contribs/PyJetscape/example/rivet_ana
+cd ~/js-analysis/rivet_ana
 H=~/data/AuAu200_eloss_validation_hepmc
 rivet-build RivetXSCAPEAuAu.so XSCAPE_AUAU_RAA.cc && export RIVET_ANALYSIS_PATH=$PWD
 mkdir -p yoda
@@ -129,9 +140,13 @@ within ΔR < R subtracted from the jet's transverse momentum; every jet spectrum
 (`_raw`).
 
 ```bash
-python ../prod_AuAu_0_10_jet/hadrons_to_hepmc3.py RUN1/a --out hepmc/run1_a/auau.hepmc.gz --no-bulk --centrality 5
-python ../prod_AuAu_0_10_jet/hadrons_to_hepmc3.py PP19 --out hepmc/pp19/pp.hepmc.gz --parton-ymax 1
-rivet-build RivetXSCAPEAuAu.so XSCAPE_AUAU_RAA.cc
+# in the environment with jetscape (container, Mac wheel or analysis venv), in ~/js-analysis/rivet_ana:
+EX=$(python -c 'from jetscape import paths; print(paths.examples_dir())')   # js-contrib's examples, in any setup
+python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py RUN1/a --out hepmc/run1_a/auau.hepmc.gz --no-bulk --centrality 5
+python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py PP19 --out hepmc/pp19/pp.hepmc.gz --parton-ymax 1
+# then in the rivet environment (conda activate rivet), in the same folder:
+rivet-build RivetXSCAPEAuAu.so XSCAPE_AUAU_RAA.cc && export RIVET_ANALYSIS_PATH=$PWD
+mkdir -p yoda
 for f in hepmc/*/*.hepmc.gz; do rivet -q -a XSCAPE_AUAU_RAA "$f" -o "yoda/$(echo "$f" | tr / _ | sed 's/.hepmc.gz/.yoda/')"; done
 python merge_pthat_windows.py auau.yoda yoda/hepmc_run1_*.yoda
 python merge_pthat_windows.py pp.yoda yoda/hepmc_pp19_*.yoda
@@ -182,6 +197,10 @@ serves both.
   progress; for iColored files it subtracts the holes plus the copies of their colour partners,
   as `analysis/OO-RHIC/oo_analysis_rhic.py` does. The information is stored, but the converter
   does not yet write the partner copies.
+- **`Could not identify beam particles`** (and no `.yoda`): the HepMC3 file has no beams, as
+  happens for hadrons made by `hadronize.py` / `run_hadronize.py`, converted without
+  `--beams`. Convert it again with `--beams Au,Au,200` (the collision of the campaign) until the converter reads the system from
+  the particlize file ([HepMC3 files](hepmc.md), the box at the top).
 - **Statistical errors** are Rivet's: every particle an independent entry, not the per-event
   or per-medium errors of the Python analyses. The central values are the same.
 - **p+p and jet-only files** have no heavy-ion record unless the jobs stored one; Rivet's

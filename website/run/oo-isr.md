@@ -136,7 +136,7 @@ python run_prod_oo_isr.py --vacuum --user-xml ../config/pp200_isr_vacuum.xml \
        --pythia-line "SigmaProcess:alphaSvalue = 0.13" \
        --pythia-line "MultipartonInteractions:alphaSvalue = 0.13" \
        --store-hadronization-input --eloss-threads 0
-./run_jobs.sh -j 16 40 2100 0 out_pp --vacuum --user-xml ../config/pp200_isr_vacuum.xml \
+TAG_PREFIX=pp_isr_vacuum_seed ./run_jobs.sh -j 16 40 2100 0 out_pp --vacuum --user-xml ../config/pp200_isr_vacuum.xml \
        --pthat-bins 5-7,7-9,9-11,11-15,15-20,20-30,30-60 --eloss-threads 0
 python run_prod_oo_isr.py --vacuum --events 20 --seed 1 --pthat-bins 10-20,20-40
             # O+O (the default XML) without a medium: the vacuum reference of the same system
@@ -170,7 +170,7 @@ The O+O chain runs Au+Au too, by default with one MUSIC run per event, so jets a
 the medium come from the same nucleon–nucleon collisions as in O+O: ISR, strings, iColored with
 the real beam remnants. Use it to test an O+O setting (energy loss, hadronization) against Au+Au
 data; the command below is the Au+Au calibration of the RHIC tune, with Matter + LBT as it was run (the
-one-stage validation of JETSCAPE's released chain is `analysis/AuAu-RHIC`). Add to the O+O command:
+one-stage validation of JETSCAPE's released chain is js-analysis's `analysis/AuAu-RHIC`). Add to the O+O command:
 
 ```bash
 python run_prod_oo_isr.py --user-xml ../config/OO_MCGlauber_MUSIC_isr_rhictune.xml \
@@ -287,6 +287,6 @@ OSDF upload takes: use hadron files only, or a large local disk. On two GPUs,
 - [O+O analysis](../analysis/oo.md): the per-event record, cross-section and N_coll weights,
   multiplicity, centrality, flow from the oversamples, jets.
 - [`prod_OO_isr/oo_isr_overview.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/oo_isr_overview.ipynb):
-  one job's medium and hadrons (needs Jupyter: the analysis venv or the container's
-  `xscape-jupyter`).
+  one job's medium and hadrons (in your `xscape-examples` copy; needs Jupyter: the container's
+  `xscape-jupyter`, `jupyter lab` in the Mac wheel's environment, or the analysis venv).
 - [Your first event](first-event.md): the same chain from Python with `oo_workflow.py`.

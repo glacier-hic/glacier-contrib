@@ -1,20 +1,18 @@
 # Building and Publishing the Production Container Images
 
-> **Status (2026-12-02).** [`Dockerfile.prod`](Dockerfile.prod) exists, one Dockerfile for
-> all CUDA variants (see [Images](#images)). **All variants were rebuilt on 2026-12-02 for the
-> js-contrib release v1.6** (`docker-prod.yml` run 46983634508): X-SCAPE
-> `contrib` `00e6cd71`, MUSIC4GPU `a31f166`, js-contrib `v1.6` `b35ef46`, iSS `0be6daf`,
-> 3dMCGlauber `1e7402a`. The images carry `v1.6` in `org.opencontainers.image.version` and
-> `BUILD_INFO.txt`. Published by the [GitHub workflow](#option-a--github-actions-recommended):
+> **Status: the js-contrib v1.9 images.** [`Dockerfile.prod`](Dockerfile.prod) exists, one
+> Dockerfile for all CUDA variants (see [Images](#images)). The variants of a release are built
+> from its tag by the [GitHub workflow](#option-a--github-actions-recommended) and carry the
+> release in `org.opencontainers.image.version` and `BUILD_INFO.txt`, with the commits:
 >
-> | tag | built | sm_70 (V100) |
-> |---|---|---|
-> | **`cu124` = `cu124-v1.6`** (amd64) | 2026-12-02 | yes |
-> | **`cu126` = `cu126-v1.6`** (amd64 + arm64) | 2026-12-02 | yes |
-> | **`cu130` = `cu130-v1.6`** (amd64 + arm64) | 2026-12-02 | no (CUDA 13) |
+> | tag | sm_70 (V100) |
+> |---|---|
+> | **`cu124` = `cu124-v1.9`** (amd64) | yes |
+> | **`cu126` = `cu126-v1.9`** (amd64 + arm64) | yes |
+> | **`cu130` = `cu130-v1.9`** (amd64 + arm64) | no (CUDA 13) |
 >
-> - **The v1.5 images** (`cu124-v1.5`, `cu126-v1.5`, `cu130-v1.5`, 2026-11-12) stay on Docker
->   Hub for campaigns begun with them; v1.6 changes physics output against them.
+> - **The images of earlier releases** (`-v1.5`, `-v1.6`, `-v1.7`) stay on Docker Hub for
+>   campaigns begun with them; the physics changed between them (the changes page).
 > - **No `-gcs` tags are published yet:** the workflow has not run with `with_gcs=true`.
 > - **Tested (older images):** `cu124-final_optim` (amd64) ran the Au+Au and O+O campaigns on the 2 × RTX 3090
 >   box ([`docs/README_2stage.md`](../docs/README_2stage.md) §1,
@@ -205,12 +203,12 @@ math libraries. Then:
    make, the compilers, binutils, the sysroot, pybind11), so every library is the exact build
    it was linked against. `h5py`, `hdf5plugin` and `pyyaml` at the versions stage 1 installed.
 1. **Remote storage** (stage 2 only; stage 1 doesn't need it):
-   - **`pelicanfs`**, from `analysis_env/requirements_pelican.txt`, the analysis
-     environment's file, so both environments get the same packages;
+   - **`pelicanfs`**, from PyJetscape's `pelican` extra (`contribs/PyJetscape/pyproject.toml`),
+     the list the analysis venv and the Mac wheel install too, so all get the same packages;
    - **the `pelican` CLI**, `/usr/local/bin/pelican`: the release binary of
      `PELICAN_VERSION` (default `7.26.2`), checked against the release's `checksums.txt`;
    - **with `WITH_GCS=1`:** `gcsfs` and `google-cloud-storage`, from
-     `analysis_env/requirements_gcs.txt`.
+     PyJetscape's `gcs` extra.
 
    This layer comes before the X-SCAPE copy, so a new X-SCAPE build reuses it.
 2. **The X-SCAPE tree** copied from stage 1 without build intermediates (`*.o`, `CMakeFiles/`,
@@ -292,8 +290,8 @@ gh workflow run docker-prod.yml -f variants=cu124        # CUDA 12.4, amd64 only
 gh workflow run docker-prod.yml -f variants=all          # cu126, cu130 and cu124
 gh workflow run docker-prod.yml -f variants=cu130 -f platforms=arm64 -f push=false   # test one image
 gh workflow run docker-prod.yml -f release_tag=2026.10   # + tags cu126-2026.10, cu130-2026.10
-gh workflow run docker-prod.yml -f js_contrib_ref=v1.6 -f music4gpu_ref=pinned \
-    -f variants=all -f release_tag=v1.6                  # a js-contrib release: cu126-v1.6, cu130-v1.6, cu124-v1.6
+gh workflow run docker-prod.yml -f js_contrib_ref=v1.9 -f music4gpu_ref=pinned \
+    -f variants=all -f release_tag=v1.9                  # a js-contrib release: cu126-v1.9, cu130-v1.9, cu124-v1.9
 gh workflow run docker-prod.yml -f with_gcs=true         # with GCS: tags cu126-gcs, cu130-gcs, ...
 gh workflow run docker-prod.yml --ref zjet -f xscape_ref=zjet -f js_contrib_ref=zjet \
     -f variants=cu124 -f release_tag=zjet -f moving_tag=false   # a branch's test image: cu124-zjet
@@ -349,8 +347,8 @@ With `with_gcs`, the same tags with `-gcs` after the variant: `cu126-gcs`,
 `cu126-gcs-<YYYYMMDD>-<xscape7>`, `cu126-gcs-<release_tag>`.
 
 **Flavors** (workflow input `flavor`, the build arguments `WITH_ANALYSIS` / `WITH_VIZ`):
-`full` (the default: + the analysis environment's packages from
-`analysis_env/requirements.txt`, JupyterLab, the helpers of [`container/`](container/)),
+`full` (the default: + the analysis environment's packages, PyJetscape's `analysis` extra,
+JupyterLab, the helpers of [`container/`](container/)),
 `slim` (production only, tags `cu126-slim`, ...), `viz` (full + pyvista/vtk with off-screen
 rendering, tags `cu126-viz`, ...). The suffixes combine: `cu126-slim-gcs`. What the full image
 adds for its users: [`README_Container_Usage.md`](README_Container_Usage.md).
@@ -468,13 +466,13 @@ partition, one task per stage-1 task directory. Both run `prod_AuAu_0_10_jet` by
 `prod_OO_isr` with `PROD=oo`.
 
 **Why not one SLURM job per production job:** SLURM gives each job whole GPUs. With the
-current images (`cu124-v1.6` and the other two of 2026-12-02) one production job keeps a GPU only a little busy and
+production images (measured with `cu124-v1.6`) one production job keeps a GPU only a little busy and
 ~1 core busy on average, so a GPU needs ~10 jobs, and only jobs inside one allocation can
 share its GPU. If the site offers GPU sharing (`--gres=shard` or `--gres=mps`), many small
 SLURM jobs are an option too.
 
 ```bash
-apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu124-v1.6
+apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu124-v1.9
 SIF=$PWD/xscape_prod.sif CAMPAIGN=c2 sbatch utils/slurm_prod_array.sh        # 10 tasks = 10 GPUs
 SIF=$PWD/xscape_prod.sif CAMPAIGN=c2 P=8 sbatch --array=0-19 --cpus-per-task=16 --mem=64G \
   utils/slurm_prod_array.sh                                                  # 20 V100s
@@ -685,7 +683,7 @@ one inside the container. Example for a `PbPb_0_10.xml` in `./xml`:
 ```bash
 # Docker
 docker run --rm --gpus all --user "$(id -u):$(id -g)" \
-  -v "$PWD/xml:/xml:ro" -v "$PWD/prod:/work" jhputschke/xscape-prod:cu124-v1.6 \
+  -v "$PWD/xml:/xml:ro" -v "$PWD/prod:/work" jhputschke/xscape-prod:cu124-v1.9 \
   python run_prod_jet.py --user-xml /xml/PbPb_0_10.xml \
     --events 25 --seed 1 --out PbPb_0_10_jet_seed0001.h5 --outdir /work/out
 
@@ -696,7 +694,7 @@ apptainer exec --nv --pwd "$PROD" --bind "$PWD/xml:/xml,$SCRATCH/prod:/work" xsc
     --events 25 --seed 1 --out PbPb_0_10_jet_seed0001.h5 --outdir /work/out
 
 # a campaign: run_jobs.sh passes the arguments after OUTDIR on to run_prod_jet.py
-... jhputschke/xscape-prod:cu124-v1.6 \
+... jhputschke/xscape-prod:cu124-v1.9 \
   ./run_jobs.sh -j 4 --campaign PbPb 20 25 0 /work/out --user-xml /xml/PbPb_0_10.xml
 ```
 
@@ -765,7 +763,7 @@ Copy `OUTDIR` to Google Cloud Storage or a Pelican/OSDF namespace.
 - **From the host,** where `OUTDIR` is bind-mounted: with the command-line tools
   (`gcloud storage cp -r`, `pelican object put`) or the Python interfaces of the analysis
   environment
-  ([`analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md#remote-files-google-cloud-storage-and-pelicanosdf)).
+  ([js-analysis `env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md#remote-files-google-cloud-storage-and-pelicanosdf)).
 - **From inside the container,** where the host has no tools, e.g. an OSPool job. On the
   OSPool, HTCondor can also do the transfer itself, with `osdf://` URLs in the submit file.
 

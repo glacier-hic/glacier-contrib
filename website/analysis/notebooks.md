@@ -6,9 +6,12 @@
     [note on the analysis section](index.md).
 
 Every notebook sits next to the code or the production it belongs to; this page is the index.
-Each one reads its inputs from environment variables (the defaults are in its first code cell),
-so the same notebook runs on the shipped example files, on your own run or on a downloaded
-campaign. Most are committed with their outputs, so they can be read on GitHub before running
+Those under `analysis/` and `analysis_root/` are in [js-analysis](https://github.com/jhputschke/js-analysis)
+(run them from your clone); those under `prod_*/`, `pythonic/` and the validation studies are
+js-contrib's examples (in the container and the Mac wheel, your `xscape-examples` copy).
+Each one reads its inputs from environment variables, listed in its first code cell; set them
+(most have no usable default, and the notebook stops with the variable's name), so the same
+notebook runs on your own run or on a downloaded campaign. Most are committed with their outputs, so they can be read on GitHub before running
 anything.
 
 ## Running a notebook
@@ -17,9 +20,10 @@ Set the notebook's variables, then open it in Jupyter or run it headless:
 
 ```bash
 source ~/.venvs/js_analysis/bin/activate                  # the analysis venv
-HADRON_DIR=/path/to/campaign jupyter lab contribs/PyJetscape/example/analysis/tutorials/hadron_distributions.ipynb
+cd ~/js-analysis                                          # your clone of js-analysis
+HADRON_DIR=/path/to/campaign jupyter lab analysis/tutorials/hadron_distributions.ipynb
 HADRON_DIR=/path/to/campaign jupyter nbconvert --to notebook --execute --inplace \
-    contribs/PyJetscape/example/analysis/tutorials/hadron_distributions.ipynb
+    analysis/tutorials/hadron_distributions.ipynb
 ```
 
 **The decay level** (after v1.7): the tutorials `hadron_distributions.ipynb`,
@@ -29,14 +33,14 @@ files decayed to `standard`; `stored`, `pi0_stable`, pids or per file type, as `
 
 The notebooks name the kernel they were saved with; in the venv choose `Python 3 (ipykernel)`, or
 the kernel registered with `setup_analysis_env.sh --kernel NAME` (for VS Code or another
-JupyterLab). On the Mac, the xscape environment runs them too, from your copy of the examples
-([Mac (xscape wheel)](../install/mac.md)); from 0.2.0 it has pelicanfs, so the notebooks that
+JupyterLab). On the Mac, the xscape environment runs them too, from your clone of js-analysis
+([Analysis environment](../install/analysis-env.md#the-mac-wheel)); from 0.2.0 it has pelicanfs, so the notebooks that
 read from the OSDF need nothing extra.
 
 **Environments** in the tables: *venv* = the [analysis environment](../install/analysis-env.md)
 (no X-SCAPE, no ROOT); *venv + ROOT* = the same with ROOT ≥ 6.34 ([ROOT and C++](root.md#1-set-up));
-*X-SCAPE* = an environment that runs X-SCAPE: the [Mac wheel](../install/mac.md) or a
-[source build](../install/source.md).
+*X-SCAPE* = an environment that runs X-SCAPE: the [production container](../install/container.md),
+the [Mac wheel](../install/mac.md) or a [source build](../install/source.md).
 
 ## Reading the files: tutorials
 

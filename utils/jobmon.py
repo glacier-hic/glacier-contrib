@@ -61,7 +61,7 @@ NUMBER = re.compile(r"[-+]?\d+(\.\d+)?([eE][-+]?\d+)?")
 FATAL = re.compile(r"Traceback \(most recent call last\)|Segmentation fault|core dumped|"
                    r"\bKilled\b|MemoryError|terminate called|CUDA error|Aborted|"
                    r"out of memory|std::bad_alloc")
-NOT_JOB_LOGS = re.compile(r"(\.init|^upload|^run_jobs.*)$")
+NOT_JOB_LOGS = re.compile(r"(\.init|_hadronize|^upload|^run_jobs.*)$")   # _hadronize: run_hadronize.py's stage-2 logs
 RECENT = 5          # events per job for its current s/event
 WINDOW = 600.0      # s, the --watch rate over events seen finishing
 

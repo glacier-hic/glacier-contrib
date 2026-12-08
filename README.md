@@ -9,6 +9,14 @@ Community contributions for the [JETSCAPE](https://github.com/JETSCAPE/JETSCAPE)
 [X-SCAPE](https://github.com/JETSCAPE/X-SCAPE) and C-SCAPE (in development) heavy-ion simulation framework,
 analogous to [fastjet-contrib](https://fastjet.hepforge.org/contrib/) for FastJet.
 
+**This repository produces the files:** the GPU simulation, the productions and their
+campaigns, and the readers and converters (the `jetscape` package) for what they write. **The
+analyses of those files** are in their own repository,
+[js-analysis](https://github.com/jhputschke/js-analysis): the physics analyses (R_AA, the jet
+wake, Z+jet, bulk and flow, O+O, Pb+Pb), their notebooks, the ROOT readers and the Rivet
+analyses, as worked examples of how to use the output. Both run in every setup below; the quick
+starts end with an event analysed from a js-analysis clone.
+
 ## Getting started: pick your setup
 
 Four ways in. The first two run everything ready-made: productions, your own scripts,
@@ -19,7 +27,7 @@ for changing the code itself.
 |---|---|---|---|
 | **Production container** `jhputschke/xscape-prod` | productions; your own scripts, notebooks and **Python modules**; analysis; Jupyter | Linux with an NVIDIA GPU (Docker), HPC clusters (Apptainer); analysis also without a GPU | [`utils/README_Container_Usage.md`](utils/README_Container_Usage.md) |
 | **xscape wheel** (installed with uv) | the same, natively on a Mac with its GPU (Metal) | Apple Silicon Macs, macOS 26 or later | [`utils/README_Mac_Usage.md`](utils/README_Mac_Usage.md) |
-| **Analysis environment** (a Python venv) | reading and analysing production files: HDF5, ROOT files through uproot, FastJet, the notebooks, files on the OSDF | any computer with Python ≥ 3.10; no GPU, no X-SCAPE build | [`utils/analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md), [`docs/README_analysis.md`](docs/README_analysis.md) |
+| **Analysis environment** (a Python venv) | reading and analysing production files: HDF5, ROOT files through uproot, FastJet, the notebooks, files on the OSDF | any computer with Python ≥ 3.10; no GPU, no X-SCAPE build | [js-analysis `env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md), [`docs/README_analysis.md`](docs/README_analysis.md) |
 | **Source build** in the `js_fno` conda environment | changing C++ (X-SCAPE modules, MUSIC4GPU, iSS, 3dMCGlauber), the PyJetscape bindings or the `jetscape` package; FNO hydro with PyTorch; ROOT output | Mac (Metal; needs Xcode with its Metal toolchain), Linux; on Linux with an NVIDIA GPU also the dev container | [`contribs/README.md`](contribs/README.md), [`utils/conda_install/README.md`](utils/conda_install/README.md), [`utils/BuildContainerDev.md`](utils/BuildContainerDev.md) |
 
 The container and the wheel are precompiled: X-SCAPE and the bindings come built, so they
@@ -28,29 +36,40 @@ energy loss, hadronization, an afterburner, a writer: `contribs/PyJetscape/examp
 [`PYTHONIC.md`](contribs/PyJetscape/PYTHONIC.md)). Only changes to the C++ code, the bindings
 or the `jetscape` package itself need the source build.
 
-**Production container** (Linux, NVIDIA GPU): one O+O event through the whole chain, the
-hadron files in `./work/out_oo/`:
+Each block goes line by line from nothing to an analysed event: the software, a clone of
+[js-analysis](https://github.com/jhputschke/js-analysis) (where the analyses live), one O+O
+event through the whole chain, and its analysis with js-analysis's
+`analysis/tutorials/first_event.py`.
+
+**Production container** (Linux, NVIDIA GPU): everything in `./work/`, which the container sees
+as `/work`:
 
 ```bash
-docker pull jhputschke/xscape-prod:cu126
+docker pull jhputschke/xscape-prod:cu126-v1.9
 mkdir -p work
+git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
-  jhputschke/xscape-prod:cu126 bash -c \
-  'xscape-examples /work/examples && cd /work/examples/pythonic &&
+  jhputschke/xscape-prod:cu126-v1.9 bash -c \
+  'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
    python oo_workflow.py --events 1 --outdir /work/out_oo'
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
+  jhputschke/xscape-prod:cu126-v1.9 python analysis/tutorials/first_event.py /work/out_oo
 ```
 
-Other CUDA versions (`cu130` for Blackwell and GH200, `cu124` for older drivers), Apptainer
-on clusters, Jupyter: the [container guide](utils/README_Container_Usage.md#get-started); all
+`cu126-v1.9` is the image of the latest release; `cu126` follows the latest build. Other CUDA
+versions (`cu130` for Blackwell and GH200, `cu124` for older drivers), Apptainer on clusters,
+Jupyter: the [container guide](utils/README_Container_Usage.md#get-started); all
 images: [Container images](#container-images).
 
 **xscape wheel** (Mac, Apple Silicon): the same event on the Mac's GPU, in under a minute:
 
 ```bash
 curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/install.sh | sh
-source ~/.venvs/xscape-0.2.0/bin/activate              # the line the script printed
+source ~/.venvs/xscape-1.9/bin/activate                # the line the script printed
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
 xscape-examples ~/xscape/examples
 cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
 
 The script installs uv, the environment of the latest release and the LBT tables, then runs
@@ -58,7 +77,7 @@ the self-test. The same by hand, step by step:
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh        # once; then open a new Terminal
-VER=0.2.0                                         # the latest: github.com/jhputschke/xscape-macos/releases
+VER=1.9                                                # latest: github.com/jhputschke/xscape-macos/releases
 mkdir -p ~/xscape && cd ~/xscape
 curl -LO https://github.com/jhputschke/xscape-macos/releases/download/v$VER/xscape-$VER-cp313.lock.txt
 uv venv --managed-python ~/.venvs/xscape-$VER --python 3.13
@@ -66,51 +85,96 @@ source ~/.venvs/xscape-$VER/bin/activate
 uv pip sync xscape-$VER-cp313.lock.txt
 xscape-fetch-data lbt                                  # the LBT tables (240 MB download)
 xscape-selftest                                        # checks the environment
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
 xscape-examples ~/xscape/examples
 cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
 
 Options (`--version`, `--examples DIR`, ...) and details: the
-[Mac guide](utils/README_Mac_Usage.md#one-command).
+[Mac guide](utils/README_Mac_Usage.md#one-command). What `first_event.py` prints, and the
+analyses beyond it:
+[From zero to an analysed event](https://jhputschke.github.io/js-contrib/#from-zero-to-an-analysed-event)
+on the site.
 
-**Analysis environment** (any computer, from a checkout of this repository): a venv with
-the readers, uproot, awkward, FastJet, the notebooks and pelicanfs:
+**Analysis environment** (any computer): the analyses live in
+[js-analysis](https://github.com/jhputschke/js-analysis); its setup makes a venv with this
+repository's readers (the `jetscape` package), uproot, awkward, FastJet, the notebooks and
+pelicanfs:
 
 ```bash
-git clone https://github.com/jhputschke/js-contrib.git && cd js-contrib
-./utils/analysis_env/setup_analysis_env.sh             # venv in ~/.venvs/js_analysis
+git clone https://github.com/jhputschke/js-analysis.git && cd js-analysis
+env/setup_analysis_env.sh                            # venv in ~/.venvs/js_analysis
 source ~/.venvs/js_analysis/bin/activate
-python utils/analysis_env/check_env.py /path/to/out    # opens every file of a production
+python env/check_env.py /path/to/out                 # opens every file of a production
 ```
 
 Without a checkout, the same packages come with the pyjetscape wheel of a Mac release (pure
-Python, any platform): `uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v0.2.0/pyjetscape-1.4-py3-none-any.whl"`.
-The container is an analysis environment too, without `--gpus`.
+Python, any platform; js-analysis needs 1.9 or later; quote the argument, zsh treats `[...]` as
+a pattern):
+
+```bash
+VER=1.9
+uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v$VER/pyjetscape-$VER-py3-none-any.whl"
+```
+
+The container and the Mac wheel are analysis environments too (the container without
+`--gpus`): clone js-analysis there as well, into the folder you mount at `/work`
+(`work/js-analysis`) or next to the wheel's examples (`~/xscape/js-analysis`), and run the
+analyses from the clone. Details:
+[Analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/#without-a-checkout-the-pyjetscape-wheel),
+[the two folders](https://jhputschke.github.io/js-contrib/install/#two-folders-of-yours-the-examples-and-the-analyses).
 
 The venv's options: FastHydro (`--with-fasthydro`), PyROOT from a conda environment with ROOT
 (`--system-site-packages`, or the single conda environment `environment.yml`), Google Cloud
 Storage (`--with-gcs`); pelicanfs for the OSDF is part of the base list, and it downloads
-MUSIC's hotQCD EoS table: [`utils/analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
+MUSIC's hotQCD EoS table: [js-analysis `env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
 Reading the files, FastJet, ROOT and the notebooks: [`docs/README_analysis.md`](docs/README_analysis.md);
 for O+O, [`docs/README_OO.md`](docs/README_OO.md).
 
-**Source build** (full development): the `js_fno` conda environment with the C++ build tools,
-then X-SCAPE (branch `contrib`) with js-contrib built from source:
+**Source build** (full development): X-SCAPE (branch `contrib`) with js-contrib inside its
+tree, the `js_fno` conda environment (made by js-contrib's scripts, which also install its
+`jetscape` package editable), the external packages, and the build in `build_gpu`, where the
+drivers and `jetscape.paths` look:
 
 ```bash
+git clone -b contrib https://github.com/JETSCAPE/X-SCAPE.git
+cd X-SCAPE/external_packages
+./get_js_contrib.sh                                           # into external_packages/js-contrib
+cd js-contrib
 bash utils/conda_install/test_js_fno_build_env.sh             # dry run: every package reachable?
-bash utils/conda_install/install_js_fno_build_minimal.sh none  # macOS Apple Silicon; Linux: no argument (CUDA auto-detected)
+bash utils/conda_install/install_js_fno_build_minimal.sh      # Linux (CUDA detected); macOS: add `none`
 conda activate js_fno
+cd ..                                                         # external_packages
+./get_music4gpu.sh && ./get_iSS.sh && ./get_3dglauber.sh && ./get_lbtTab.sh
+cd ..                                                         # X-SCAPE
+cmake -S . -B build_gpu -DCMAKE_BUILD_TYPE=Release -DUSE_MUSIC=ON -DUSE_CUDA=ON -DUSE_ISS=ON \
+  -DUSE_3DGlauber=ON -DUSE_JS_CONTRIB=ON -DUSE_JS_PYJETSCAPE=ON  # macOS: -DUSE_METAL=ON instead of CUDA
+cmake --build build_gpu -j"$(nproc)"                          # macOS: -j"$(sysctl -n hw.ncpu)"
+python -c "import jetscape as js; print(js.HAS_CORE, js.pyjetscape_core.MUSIC_BACKEND)"   # True music4gpu-...
 ```
 
-Then get X-SCAPE (branch `contrib`) and its external packages (`external_packages/get_*.sh`,
-js-contrib included: [PyJetscape README, Path A](contribs/PyJetscape/README.md#path-a--via-x-scape-cmake))
-and build it with the contribs you need, on a Mac with `-DUSE_METAL=ON` for MUSIC on the GPU
-([`contribs/README.md`](contribs/README.md), step 3).
+Every step with its options (CUDA versions, CPU only, the pinned environment):
+[Source build](https://jhputschke.github.io/js-contrib/install/source/).
 On Linux with an NVIDIA GPU, the dev container `jhputschke/xscape-fno4d-dev` holds the same
 build environment ([`utils/BuildContainerDev.md`](utils/BuildContainerDev.md)). On Linux
 `aarch64` machines without one (AWS Graviton, ARM servers) the conda environment is the way:
-several JETSCAPE C++ dependencies are missing from the usual package managers there.
+several JETSCAPE C++ dependencies are missing from the usual package managers there. The same
+first event, in the environment PyJetscape was built in (the script runs `X-SCAPE/build_gpu`,
+or the build `$JETSCAPE_BUILD` names):
+
+```bash
+cd X-SCAPE                                             # your built tree
+git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # the analyses (once)
+(cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
+ python oo_workflow.py --events 1 --outdir ~/out_oo)
+source ~/js-analysis/env/use_tree.sh "$PWD"            # js-analysis on this tree
+cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
+```
+
+All four setups, step by step, and what the event writes:
+[Choose your setup](https://jhputschke.github.io/js-contrib/install/) and
+[Your first event](https://jhputschke.github.io/js-contrib/run/first-event/).
 
 ## User guides: running the productions and analysing them
 
@@ -231,30 +295,30 @@ All Python packages used by the contribs (examples, notebooks, Visualization, te
 listed in [`requirements.txt`](requirements.txt): `pip install -r requirements.txt` in the
 environment `pyjetscape_core` is built with. Leaner per-contrib installs:
 `pip install -e contribs/PyJetscape` (no torch) and `pip install -e "contribs/FastHydro[solver]"`.
-To only analyse production files, without X-SCAPE, use
-[`utils/analysis_env/setup_analysis_env.sh`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
+To only analyse production files, without X-SCAPE, use js-analysis's
+[`env/setup_analysis_env.sh`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md).
 
 ### Path A — via X-SCAPE CMake (recommended)
 
 ```bash
-# 1. Fetch js-contrib into X-SCAPE
-cd X-SCAPE
-./external_packages/get_js_contrib.sh
+# 1. Fetch js-contrib into X-SCAPE (the script clones next to itself)
+cd X-SCAPE/external_packages
+./get_js_contrib.sh
+cd ..
 
-# 2. Rebuild with desired contribs in addition to other physics modules
-cd build
-cmake .. -DUSE_JS_CONTRIB=ON -DUSE_JS_FNO_HYDRO=ON ...  # or -DUSE_JS_PYJETSCAPE=ON
-make -j$(nproc)
+# 2. Build with the contribs you need, in build_gpu (where jetscape.paths and the drivers look)
+cmake -S . -B build_gpu -DUSE_MUSIC=ON -DUSE_ISS=ON -DUSE_3DGlauber=ON \
+  -DUSE_JS_CONTRIB=ON -DUSE_JS_PYJETSCAPE=ON ...      # or -DUSE_JS_FNO_HYDRO=ON, ...
+cmake --build build_gpu -j$(nproc)
 ```
 
 ```bash
-# For example to use FNO and new Python Interface, but w/o jet energy loss modudels,
-# but they can be attached to use the FNO hydro history for jet quenching
-cd build
-cmake .. -DUSE_MUSIC=ON -DUSE_ISS=ON -DUSE_PYTHON=ON -USE_ROOT=ON \
-          -DUSE_JS_CONTRIB=ON -DUSE_JS_FNO_HYDRO=ON -DUSE_JS_PYJETSCAPE=ON \
-          -DCMAKE_PREFIX_PATH=$(python -c "import torch; print(torch.utils.cmake_prefix_path)")
-make -j$(nproc)
+# For example the FNO hydro (LibTorch) and the Python interface, with ROOT; the jet energy-loss
+# modules can be attached to use the FNO hydro history for jet quenching
+cmake -S . -B build_gpu -DUSE_MUSIC=ON -DUSE_ISS=ON -DUSE_3DGlauber=ON -DUSE_ROOT=ON \
+  -DUSE_JS_CONTRIB=ON -DUSE_JS_FNO_HYDRO=ON -DUSE_JS_PYJETSCAPE=ON \
+  -DCMAKE_PREFIX_PATH=$(python -c "import torch; print(torch.utils.cmake_prefix_path)")
+cmake --build build_gpu -j$(nproc)
 ```
 
 After building `pyjetscape_core`, make the `jetscape` Python package importable
@@ -514,7 +578,7 @@ clusters Apptainer/Singularity pulls the same images.
 | | images | what | docs |
 |---|---|---|---|
 | **dev** | `jhputschke/xscape-fno4d-dev:cu126`, `:cu132` | the build and runtime environment (CUDA, conda env, PyTorch) **without sources**: mount your X-SCAPE / js-contrib checkouts and build in it | [`utils/BuildContainerDev.md`](utils/BuildContainerDev.md), [`docs/Plans/PlanContainerDev.md`](docs/Plans/PlanContainerDev.md) |
-| **production** | `jhputschke/xscape-prod:cu126`, `:cu124` (amd64 only), `:cu130`; `-slim` (no analysis packages), `-viz`, `-gcs` variants | X-SCAPE, MUSIC4GPU, iSS, 3dMCGlauber and PyJetscape **built in**, with the analysis packages and Jupyter: the productions, your own scripts, notebooks and Python modules ([`utils/README_Container_Usage.md`](utils/README_Container_Usage.md)); the same image hadronizes on CPU nodes | [`docs/README_2stage.md`](docs/README_2stage.md) (running a production), [`utils/BuildContainerProd.md`](utils/BuildContainerProd.md) (the images) |
+| **production** | `jhputschke/xscape-prod:cu126`, `:cu124` (amd64 only), `:cu130`, per release `:cu126-v1.9` etc.; `-slim` (no analysis packages), `-viz`, `-gcs` variants | X-SCAPE, MUSIC4GPU, iSS, 3dMCGlauber and PyJetscape **built in**, with the analysis packages and Jupyter: the productions, your own scripts, notebooks and Python modules ([`utils/README_Container_Usage.md`](utils/README_Container_Usage.md)); the same image hadronizes on CPU nodes | [`docs/README_2stage.md`](docs/README_2stage.md) (running a production), [`utils/BuildContainerProd.md`](utils/BuildContainerProd.md) (the images) |
 
 On a Mac the containers can't use the GPU (Docker runs them in a Linux VM without Metal):
 there, the xscape wheel or the source build. The arm64 images might run CPU-only on a Mac,

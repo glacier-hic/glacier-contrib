@@ -14,19 +14,24 @@ a Mac, or a [source build](../install/source.md).
 production's template), runs the events and writes the bulk and jet hadrons of each event to
 two hadron files. The examples can't run inside the read-only image or the installed wheel
 (they write next to themselves), so `xscape-examples` first copies them into a directory of
-yours.
+yours. Each block goes on to analyse the event with
+[js-analysis](https://github.com/jhputschke/js-analysis)'s `analysis/tutorials/first_event.py`,
+from a clone of it (the analyses are not part of the image or the wheel).
 
 === "Docker"
 
     ```bash
     mkdir -p work
+    git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses (once)
     docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work \
       jhputschke/xscape-prod:cu126 bash -c \
-      'xscape-examples /work/examples && cd /work/examples/pythonic &&
+      'test -d /work/examples || xscape-examples /work/examples; cd /work/examples/pythonic &&
        python oo_workflow.py --events 1 --outdir /work/out_oo'
+    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" -w /work/js-analysis \
+      jhputschke/xscape-prod:cu126 python analysis/tutorials/first_event.py /work/out_oo
     ```
 
-    The hadron files land in `./work/out_oo/`. `--gpus all` gives the container the GPU and
+    The hadron files land in `./work/out_oo/`, next to the js-analysis clone. `--gpus all` gives the container the GPU and
     `--user` makes the files yours. Other CUDA versions (`cu130` for Blackwell and GH200,
     `cu124` for older drivers): [Production container](../install/container.md).
 
@@ -35,9 +40,12 @@ yours.
     ```bash
     apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu126
     W=$SCRATCH/xscape; mkdir -p $W
+    git clone https://github.com/jhputschke/js-analysis.git $W/js-analysis     # the analyses (once)
     apptainer exec --bind $W:/work xscape_prod.sif xscape-examples /work/examples
     apptainer exec --nv --pwd /work/examples/pythonic --bind $W:/work xscape_prod.sif \
       python oo_workflow.py --events 1 --outdir /work/out_oo
+    apptainer exec --pwd /work/js-analysis --bind $W:/work xscape_prod.sif \
+      python analysis/tutorials/first_event.py /work/out_oo
     ```
 
     Apptainer needs `--nv` for the GPU and `--pwd` for the working directory: it ignores the
@@ -47,10 +55,11 @@ yours.
 === "Mac"
 
     ```bash
-    source ~/.venvs/xscape-0.2.0/bin/activate      # the environment of the installation
+    source ~/.venvs/xscape-1.9/bin/activate        # the environment of the installation
+    git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
     xscape-examples ~/xscape/examples
-    cd ~/xscape/examples/pythonic
-    python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+    cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+    cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
     ```
 
     MUSIC runs on the Mac's GPU (Metal) without any setting; the event takes under a minute
@@ -61,8 +70,12 @@ yours.
 === "Source build"
 
     ```bash
-    cd X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/pythonic
-    python oo_workflow.py --events 1 --outdir out_oo
+    cd X-SCAPE                                             # your built tree
+    git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # the analyses (once)
+    (cd external_packages/js-contrib/contribs/PyJetscape/example/pythonic &&
+     python oo_workflow.py --events 1 --outdir ~/out_oo)
+    source ~/js-analysis/env/use_tree.sh "$PWD"            # js-analysis on this tree
+    cd ~/js-analysis && python analysis/tutorials/first_event.py ~/out_oo
     ```
 
     In the environment PyJetscape was built in, with the `jetscape` package importable
@@ -121,7 +134,7 @@ import jetscape as js
 
 jet = js.HadronArray.from_h5("out_oo/oo_workflow_hadrons_jet_frag.h5")
 bulk = js.HadronArray.from_h5("out_oo/oo_workflow_hadrons_bulk_bg.h5")
-print(jet, "|", bulk)          # HadronArray(116 hadrons in 1 samples) | HadronArray(8361 hadrons in 20 samples)
+print(jet, "|", bulk)          # HadronArray(87 hadrons in 1 samples) | HadronArray(7819 hadrons in 20 samples)
 print(jet.info["units"]["pthat"])                 # the event record: pT-hat, Glauber numbers, seeds
 
 b = bulk.to_awkward(by_unit=True)                 # events x oversamples x hadrons
@@ -232,10 +245,21 @@ The difference between the first two is the medium's response to the jet, at had
 Read the three together with [`HadronFileReader`][jetscape.hadrons_h5.HadronFileReader]:
 [Hadrons](../analysis/hadrons.md).
 
+**Analyse them** with the analyses of [js-analysis](https://github.com/jhputschke/js-analysis),
+from your clone of it (where it goes in each setup: [Choose your setup](../install/index.md)).
+The jet and wake observables of the two events, in the clone:
+
+```bash
+python analysis/wake_hadrons.py OUTDIR -o wake_hadrons.h5     # OUTDIR: ~/xscape/prod/out on a Mac, ...
+```
+
+In the container, run it as in [Production container](../install/container.md#7-the-analyses-js-analysis-and-analysis-without-a-gpu),
+with `./prod` mounted at `/data`: OUTDIR is then `/data/out`.
+
 !!! note "A first look at the hydro pair"
     `arr - arr_bg` is the jet's effect on the medium and nothing else: both legs start from the
     same initial condition and are bit-identical until the first droplet deposits. With h5py:
-    `f["arr"][0] - f["arr_bg"][0]` for event 0 (channels energy density, vx, vy, vz). More in
+    `f["arr"][0] - f["arr_bg"][0]` for event 0 (after `import hdf5plugin`: the files are Blosc-compressed) (channels energy density, vx, vy, vz). More in
     [Hydro and hadrons together](../analysis/hydro-hadrons.md).
 
 ## Next steps
@@ -243,3 +267,5 @@ Read the three together with [`HadronFileReader`][jetscape.hadrons_h5.HadronFile
 - [Au+Au jets (two stages)](auau-jet.md): from these two events to a campaign.
 - [O+O with ISR](oo-isr.md): the O+O production behind `oo_workflow.py`.
 - [Notebooks](../analysis/notebooks.md): the analysis notebooks to run on these files.
+- [Writing an analysis](../analysis/writing.md): your own analysis on the readers' building
+  blocks.

@@ -120,7 +120,8 @@ run gets:
 ±5, iSS's own); the 2+1D driver sets them from `--bulk-2d-ymax`. A 3+1D run never uses them.
 
 The Au+Au R<sub>AA</sub> validation on the 2+1D medium (the 3D run's parts, seeds and statistics,
-78,042 events; [results](../analysis/auau-rhic.md)), from `analysis/AuAu-RHIC`:
+78,042 events; [results](../analysis/auau-rhic.md)), from `analysis/AuAu-RHIC` of your
+[js-analysis](https://github.com/jhputschke/js-analysis) clone:
 
 ```bash
 ./run_validation.sh --out OUT --medium 2d --n-frag 10 -j 10 a b c

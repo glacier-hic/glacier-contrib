@@ -24,7 +24,7 @@ from jetscape.hadrons_h5 import HadronFileReader
 
 r = HadronFileReader("/path/to/campaign")       # or: with HadronFileReader(...) as r:
 print(r.n_files, "files,", r.n_events, "events, tags", r.tags())
-print(r.decay_levels())                         # the decay level applied per file type
+print(r.decay_levels())                         # decay_to per file type ('auto': base-level files to standard)
 ```
 
 !!! note "The decay level: `decay_to`, default `auto`"
@@ -235,7 +235,7 @@ Two rare failures show up in the data, not in the logs. Check for them before an
 
 - **A leg that never froze out.** Its background has ~3 times the freeze-out cells and ~11 times
   the hadrons of its jet leg. Compare `n_cells_bg / n_cells_jet` (particlize file's `events/`):
-  `wake_hadrons.py`, `hadron_distributions.C` and the C++ `HadronFileReader.h` drop events where
+  js-analysis's `wake_hadrons.py`, `analysis_root/hadron_distributions.C` and the C++ `HadronFileReader.h` drop events where
   it is off by more than 20 %. In the job logs, `grep -l "Maximum allowed time reached"
   DIR/*.log` finds such jobs.
 - **A job whose jets lost almost no energy** (once in ~250 campaign jobs): its droplets per event
@@ -243,6 +243,7 @@ Two rare failures show up in the data, not in the logs. Check for them before an
   it (exit code 1):
 
 ```bash
+# from a js-contrib checkout (with the Mac wheel: xscape-check-deposition DIR)
 python utils/check_deposition.py /path/to/campaign              # every <stem>.json below it
 python utils/check_deposition.py /data/c1/gpu0 /data/c1/gpu1    # one campaign, two directories
 ```

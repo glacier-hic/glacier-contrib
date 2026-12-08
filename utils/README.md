@@ -24,7 +24,7 @@ name. `xscape-utils DEST` copies the folder to read or adapt.
 | | what | docs |
 |---|---|---|
 | [`conda_install/`](conda_install/) | creates and checks the `js_fno` conda env: the Python/ML stack, optionally with the C++ build tools for X-SCAPE and js-contrib (`install_js_fno_minimal.sh`, `install_js_fno_build_minimal.sh`), or pinned versions (`pinned/`); `test_js_fno_build_env.sh` checks every package without installing | [`contribs/README.md`](../contribs/README.md) |
-| [`analysis_env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md) | a Python venv for analysing the files of a production without X-SCAPE: HDF5 readers, uproot, the notebooks, the Visualization scripts; optionally PyROOT, GCS and Pelican/OSDF for Python | [`analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md) |
+| [js-analysis `env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md) | a Python venv for analysing the files of a production without X-SCAPE: HDF5 readers, uproot, the notebooks, the Visualization scripts; optionally PyROOT, GCS and Pelican/OSDF for Python | [js-analysis `env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md) |
 | [`configure.sh`](configure.sh) | interactive CMake configurator for X-SCAPE + js-contrib (needs `dialog`) | the script |
 
 ## Containers and clusters
@@ -66,6 +66,6 @@ xscape-osdf download AuAu_c1 --what h5 --to ~/data                        # the 
 | [`md2html.py`](md2html.py) | a Markdown note (an analysis summary, a README) as one self-contained HTML page, to read in a browser or send around: tables, figures embedded as data URIs, heading anchors, simple inline math (letters and Greek macros). Keeps the `<head>` (title, style) of an existing `.html` twin, e.g. one made by pandoc, else a built-in style. Needs markdown-it-py (it comes with rich, in the analysis environment) | the script |
 
 ```bash
-python utils/md2html.py contribs/PyJetscape/example/analysis/runs/zjet_c00-01/figures/ANALYSIS_c00_01.md
+python utils/md2html.py /path/to/figures/ANALYSIS_c00_01.md     # an analysis's summary
 python utils/md2html.py NOTE.md -o note.html --title "My note"
 ```

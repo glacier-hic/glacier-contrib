@@ -42,25 +42,24 @@ themselves (variants, building, testing) in
 
 ### Images
 
-> **Image status (2026-12-02): the js-contrib v1.6 images.** All three variants were built on
-> 2026-12-02 for the js-contrib release v1.6 (`docker-prod.yml` run 46983634508): X-SCAPE
-> `contrib` `00e6cd71`, MUSIC4GPU `a31f166`, js-contrib `v1.6` `b35ef46`, iSS `0be6daf`,
-> 3dMCGlauber `1e7402a`. Their labels and `BUILD_INFO.txt` say `v1.6`; the Mac wheel xscape
-> 1.6 is built from the same commits.
+> **Image status: the js-contrib v1.9 images.** The three variants of a release are built from
+> its tag; their labels and `BUILD_INFO.txt` name the release and the commits, and the Mac wheel
+> xscape 1.9 is built from the same commits.
 >
-> | release tag (also the moving tag) | CPU arch | built | sm_70 (V100) |
-> |---|---|---|---|
-> | **`cu124-v1.6`** = `cu124` | amd64 | 2026-12-02 | yes |
-> | **`cu126-v1.6`** = `cu126` | amd64, arm64 | 2026-12-02 | yes |
-> | **`cu130-v1.6`** = `cu130` | amd64, arm64 | 2026-12-02 | no (CUDA 13) |
+> | release tag (also the moving tag) | CPU arch | sm_70 (V100) |
+> |---|---|---|
+> | **`cu124-v1.9`** = `cu124` | amd64 | yes |
+> | **`cu126-v1.9`** = `cu126` | amd64, arm64 | yes |
+> | **`cu130-v1.9`** = `cu130` | amd64, arm64 | no (CUDA 13) |
 >
-> - **Physics changes against v1.5:** the hadronization fixes, LBT's colour tags off by
->   default, AA22 in the two-stage XMLs and MUSIC4GPU's conservation fixes on by default; see
->   the [changes page](https://jhputschke.github.io/js-contrib/reference/changes/). Don't mix
->   v1.5 and v1.6 events in one campaign. The rates and numbers of this guide were measured
->   with `cu124-final_optim` (2,160 Au+Au events/h on 2 × RTX 3090) and are not re-measured
->   with v1.6.
-> - **Pin the release tag `-v1.6`** for a campaign, and record it: the files don't say which
+> - **Physics changes against v1.6:** the energy loss starts at `<Eloss><tStart>` (0.6 fm/c in
+>   the A+A XMLs; v1.7), and the productions store the hadrons at the base decay level, decayed
+>   when read (v1.8); v1.9 gives the same outputs as v1.8. See the
+>   [changes page](https://jhputschke.github.io/js-contrib/reference/changes/). Don't mix events
+>   of releases with different physics in one campaign. The rates and numbers of this guide were
+>   measured with `cu124-final_optim` (2,160 Au+Au events/h on 2 × RTX 3090) and are not
+>   re-measured with v1.9.
+> - **Pin the release tag `-v1.9`** for a campaign, and record it: the files don't say which
 >   image made them. `docker inspect` or `docker buildx imagetools inspect` gives an image's
 >   digest if you want to pin that instead.
 
@@ -74,7 +73,7 @@ themselves (variants, building, testing) in
   are current (box above): `cu124` runs on every driver from R550 on, `cu126` where the driver
   supports ≥ 12.6, `cu130` (R580+) for Blackwell and arm64. There is no performance difference
   to expect between `cu124` and `cu126`.
-- **For a campaign, use a release tag**, e.g. `cu124-v1.6`, and the same one on every
+- **For a campaign, use a release tag**, e.g. `cu124-v1.9`, and the same one on every
   machine: the moving tags (`cu124`) change
   with every build, and different builds can differ in the last digits, or more (the late
   time step changes the medium at 1e-3, [§2](#musics-late-time-step-on-by-default)). Run the
@@ -408,8 +407,8 @@ earlier code). None of them changes the output:
 
 ```bash
 mkdir -p ~/prod/lbt_cache
-docker pull jhputschke/xscape-prod:cu124-v1.6
-IMG=jhputschke/xscape-prod:cu124-v1.6
+docker pull jhputschke/xscape-prod:cu124-v1.9
+IMG=jhputschke/xscape-prod:cu124-v1.9
 
 # a test: 2 jobs x 1 event, both at once, seeds 1 and 2
 docker run --rm --gpus all --user "$(id -u):$(id -g)" \
@@ -440,7 +439,7 @@ docker logs -f xscape          # progress;  docker stop xscape  stops it cleanly
 ### Apptainer (HPC)
 
 ```bash
-apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu124-v1.6
+apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu124-v1.9
 PROD=/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/prod_AuAu_0_10_jet
 mkdir -p $SCRATCH/prod
 
@@ -596,7 +595,7 @@ Under SLURM, if `CUDA_VISIBLE_DEVICES` is already set (e.g. `2,3`), use those nu
 ```bash
 cd js-contrib/utils
 # c1 settings of §4, 60 jobs x 45 events (a multiple of 20 jobs), ~1.2 h; pin the image
-IMAGE=jhputschke/xscape-prod:cu124-v1.6 \
+IMAGE=jhputschke/xscape-prod:cu124-v1.9 \
 nohup ./launch_2gpu.sh 60 45 0 /data/camp_pth3 --campaign pth3 \
     --pthat-bins 10-20,20-30,30-40 --jets-per-bin 5 --parton-ymax 0.6 \
     --write-particlize both > /data/camp_pth3.log 2>&1 &
@@ -691,7 +690,7 @@ reads the same logs and `.json` files and shows jobs done / running / failed, ev
 the ETA, disk per event, the failed jobs with their last log lines, the deposition check, edge
 hits, skipped events and the most frequent warnings. Standard library only; `--watch` uses
 `rich` if installed, `--tui` needs `textual` (both in the analysis venv,
-[`utils/analysis_env`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)). For a workshop the TUI also runs in a
+[js-analysis `env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)). For a workshop the TUI also runs in a
 browser: `textual serve "utils/jobmon.py /data/c1 --tui"` (package `textual-dev`).
 
 ```bash
@@ -1022,14 +1021,14 @@ container, or in the venv.
 > troubleshooting. This section is the short version.
 
 The analysis doesn't need X-SCAPE, the container, a GPU, conda or ROOT: a Python ≥ 3.10 venv
-with this checkout reads every file
-([`utils/analysis_env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)):
+made by js-analysis reads every file
+(js-analysis's [`env/README.md`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)):
 
 ```bash
-git clone https://github.com/jhputschke/js-contrib.git && cd js-contrib
-./utils/analysis_env/setup_analysis_env.sh            # venv in ~/.venvs/js_analysis
+git clone https://github.com/jhputschke/js-analysis.git && cd js-analysis
+env/setup_analysis_env.sh                            # venv in ~/.venvs/js_analysis
 source ~/.venvs/js_analysis/bin/activate
-python utils/analysis_env/check_env.py /path/to/AuAu_a   # opens every file of the directory
+python env/check_env.py /path/to/AuAu_a              # opens every file of the directory
 ```
 
 The venv reads files in place over `osdf://` (pelicanfs), `--with-gcs` adds `gs://`; `--kernel NAME` registers a Jupyter kernel.
@@ -1295,7 +1294,7 @@ as they are, or copy them as a start for another system.
   instead of 2.0 MB per frame; files of the two grids don't go into one training set):
 
   ```yaml
-  # xml/grid_PbPb.yaml (example/config/grid_PbPb.yaml)
+  # contribs/PyJetscape/example/config/grid_PbPb.yaml
   grid:
     x:   {min: -15.30625, max: 15.30625, n: 80}    # 0.3875 fm, as grid_fno.yaml
     y:   {min: -15.30625, max: 15.30625, n: 80}
@@ -1421,8 +1420,8 @@ and Ne+Ne, 15 GeV for Pb+Pb.
   Name the files with `TAG_PREFIX=OO_5360_seed` / `NeNe_5360_seed` (as `PbPb_0_10_seed` in
   §9); without it they are `AuAu_0_10_jet_*`.
 - **Minimum bias** (`--hard none --extra-hard`): no trigger, an event is the bulk and its
-  extras (N may be 0), weight 1. For the bulk observables (Nch, [pT], vₙ: `example/analysis/
-  bulk/`); `bulk_jet − bulk_bg` is then the extras' effect on them.
+  extras (N may be 0), weight 1. For the bulk observables (Nch, [pT], vₙ: js-analysis's
+  `analysis/bulk/`); `bulk_jet − bulk_bg` is then the extras' effect on them.
 - **Cost:** see the table below (Pb+Pb 0–10 %, GB10, `--hadrons-only`).
 
 | Pb+Pb 0–10 %, 3 events | extras per event | droplets | s per event | peak memory |

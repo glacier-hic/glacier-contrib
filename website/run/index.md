@@ -114,8 +114,11 @@ All productions live in
 [`contribs/PyJetscape/example/`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example),
 each in a folder with a driver script, a user XML in `example/config/`, and a `run_jobs.sh`
 for campaigns. In the container they are under
-`/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example`; on a Mac
-`xscape-examples` copies them into a directory of yours.
+`/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example` (Docker starts in its
+`prod_AuAu_0_10_jet`; the productions run from there with their output under `/work`), and
+`xscape-examples /work/examples` copies them into your mounted directory. On a Mac,
+`xscape-examples ~/xscape/examples` does the same. The analyses of the outputs are in
+[js-analysis](https://github.com/jhputschke/js-analysis) ([Analyse](../analysis/index.md)).
 
 | production | physics | writes | page |
 |---|---|---|---|
@@ -143,7 +146,12 @@ Every production works the same way.
   `run_prod.py`) runs *one job*: one seed, N events, one set of output files. The physics is
   in the user XML; the driver takes it (or yours, with `--user-xml`), fills in the job (events,
   seed, the hard process and its pT̂ windows, what to store), checks it, and writes the XML it
-  ran next to the output (`<stem>.xml`) and into the files.
+  ran next to the output (`<stem>.xml`) and into the files. `--xml-set PATH=VALUE` changes an
+  element of the user XML first, in every driver the same way: a path names one element (a tag
+  that occurs more than once needs its index, `Hydro[2]/MUSIC/...`), not one with child
+  elements, and a value the driver sets itself, or in a block it does not run, stops the job at
+  start instead of being lost. What the drivers share (options, the medium, the hard process,
+  the XML editing) is the package [`jetscape.prod`][jetscape.prod], from v1.9.
 - **`run_jobs.sh` for campaigns.** It runs many jobs, `-j P` at a time on one GPU, each in its
   own working directory, and is resumable: run the same command again and finished jobs are
   skipped.

@@ -48,17 +48,20 @@ curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/instal
 creates the environment `~/.venvs/xscape-VER` from the release's lock file, fetches the LBT
 tables and runs `xscape-selftest`. It takes a few minutes (93 s on an M3 Max with a fast connection, everything downloaded), checks the Mac
 first (Apple Silicon, macOS 26, 3 GB free) and ends with `xscape VER is installed in ...`
-and the line that activates the environment. Then your first event (step 5):
+and the line that activates the environment. Then, line by line, the analyses
+([js-analysis](https://github.com/jhputschke/js-analysis)), your first event (step 5) and its
+analysis:
 
 ```bash
-source ~/.venvs/xscape-1.6/bin/activate       # the line it printed; in every new Terminal window
+source ~/.venvs/xscape-1.9/bin/activate       # the line it printed; in every new Terminal window
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
 xscape-examples ~/xscape/examples
-cd ~/xscape/examples/pythonic
-python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
 
 Options go after `sh -s --`, e.g.
-`curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/install.sh | sh -s -- --version 1.6 --examples ~/xscape/examples`:
+`curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/install.sh | sh -s -- --version 1.9 --examples ~/xscape/examples`:
 
 | option | |
 |---|---|
@@ -82,16 +85,16 @@ Each one is a set of three files: the `xscape` wheel (X-SCAPE, 175 MB), the `pyj
 wheel (the Python package) and a **lock file**, `xscape-<version>-cp313.lock.txt`, which
 names every package of the environment with its exact version and checksum. You install
 from the lock file, so every Mac gets the same software. Below, `VER` is the release's
-version (e.g. `1.6`).
+version (e.g. `1.9`).
 
 **Version numbers.** From 1.5 on, a release has the number of the
-[js-contrib](https://github.com/jhputschke/js-contrib) release it is built from: xscape 1.6
-is js-contrib's tag `v1.6`, its `pyjetscape` wheel is pyjetscape 1.6, and the production
-containers of that release are tagged the same way (`jhputschke/xscape-prod:cu126-v1.6`,
-`cu130-v1.6`, `cu124-v1.6`). A Mac environment and a container with the same version are
+[js-contrib](https://github.com/jhputschke/js-contrib) release it is built from: xscape 1.9
+is js-contrib's tag `v1.9`, its `pyjetscape` wheel is pyjetscape 1.9, and the production
+containers of that release are tagged the same way (`jhputschke/xscape-prod:cu126-v1.9`,
+`cu130-v1.9`, `cu124-v1.9`). A Mac environment and a container with the same version are
 built from the same X-SCAPE, MUSIC4GPU, iSS and js-contrib commits (Metal here, CUDA there).
 Earlier releases were numbered on their own (0.1.0, 0.2.0); 1.5 follows 0.2.0. A fix of the
-packaging alone gets `.postN` (e.g. `1.6.post1`).
+packaging alone gets `.postN` (e.g. `1.9.post1`).
 
 **Step 1: install uv** (Astral's Python package manager; one program, in `~/.local/bin`):
 
@@ -105,7 +108,7 @@ With Homebrew, `brew install uv` works too.
 **Step 2: the environment** (uv downloads Python 3.13 and about 200 MB of packages; seconds to a few minutes, depending on the connection):
 
 ```bash
-VER=1.6
+VER=1.9
 mkdir -p ~/xscape && cd ~/xscape
 curl -LO https://github.com/jhputschke/xscape-macos/releases/download/v$VER/xscape-$VER-cp313.lock.txt
 uv venv --managed-python ~/.venvs/xscape-$VER --python 3.13
@@ -149,6 +152,14 @@ minute (27 s on an M3 Max), two hadron files in `~/xscape/out_oo/`):
 xscape-examples ~/xscape/examples
 cd ~/xscape/examples/pythonic
 python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
+```
+
+**Step 6: the analyses and the event's analysis.** The physics analyses are in
+[js-analysis](https://github.com/jhputschke/js-analysis) (§3); clone it next to the examples:
+
+```bash
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # once
+cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
 
 The same event from its XML alone, without Python: `xscape-run -w ~/xscape/runs/oo -u
@@ -238,7 +249,7 @@ python run_prod_oo_isr.py --events 2 --seed 5 --outdir ~/xscape/prod/out_oo
   TAG_PREFIX=OO_5360_seed ./run_jobs.sh --campaign mb1 4 30 1 ~/xscape/prod/oo_mb \
       --user-xml ../config/OO_5360_jet.xml --grid ../config/grid_oo.yaml \
       --hard none --extra-hard --hadrons-only
-  python ../analysis/bulk/bulk_obs.py ~/xscape/prod/oo_mb      # Nch, [pT], v_n{2}
+  python ~/xscape/js-analysis/analysis/bulk/bulk_obs.py ~/xscape/prod/oo_mb   # Nch, [pT], v_n{2} (js-analysis, §3)
   ```
 
   These XMLs need X-SCAPE's `<extraHard>` (0.2.0 or later). In an older environment
@@ -252,8 +263,8 @@ python run_prod_oo_isr.py --events 2 --seed 5 --outdir ~/xscape/prod/out_oo
 
 `xscape-examples DEST` copies every example of PyJetscape into `DEST`: the production
 scripts, the Pythonic examples (`pythonic/`), the toy modules (`python_modules/`), the
-analysis notebooks and their XMLs. It never overwrites; for a fresh copy give a new
-directory.
+production notebooks and the user XMLs. It never overwrites; for a fresh copy give a new
+directory. The analyses are not among them: they are in js-analysis ([§3](#3-analysis)).
 
 ```bash
 xscape-examples ~/xscape/examples          # once (done in Get started)
@@ -287,7 +298,7 @@ Before anything runs, `xscape-run` checks the XML and stops (exit status 3, noth
 
 | it reports | because |
 |---|---|
-| `needs modules this xscape wheel does not have` | the XML asks for ROOT writers, HepMC, SMASH, FreestreamMilne, CLVisc or IPGlasma, which the wheel is built without; X-SCAPE would only warn and run without them |
+| `needs modules this xscape wheel does not have` | the XML asks for ROOT writers, HepMC, SMASH, CLVisc or IPGlasma, which the wheel is built without; X-SCAPE would only warn and run without them |
 | `turns automatic module setup off` | the XML is written for a C++ test program that builds its own pipeline; `runJetscape` would run nothing |
 | `asks Pythia for LHAPDF6 sets` | the wheel's Pythia has no LHAPDF6 plugin and would crash |
 | `tags of ... that the main XML ... lacks` | a misspelled tag, or an XML newer than this X-SCAPE (e.g. `<extraHard>` in an environment older than 0.2.0) |
@@ -365,10 +376,30 @@ environment runs ([rule 4](#the-rules)).
 
 ## 3 Analysis
 
-The same environment is the analysis environment; no GPU is needed.
+The same environment is the analysis environment; no GPU is needed. The physics analyses
+(R_AA, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, the Rivet analyses) live in their own
+repository, [js-analysis](https://github.com/jhputschke/js-analysis). They only read
+production files and this environment has everything they need: clone it next to the examples
+and run them from the clone.
 
 ```bash
-cd ~/xscape/examples
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # once
+cd ~/xscape/js-analysis
+python analysis/wake_hadrons.py ~/xscape/prod/out -o wake_hadrons.h5    # jet and wake observables
+python env/check_env.py ~/xscape/prod/out                               # the packages, every file
+git pull                                                                # later: update the analyses
+```
+
+Without git (macOS offers it with the Command Line Tools on first use):
+`curl -L https://github.com/jhputschke/js-analysis/archive/refs/heads/main.tar.gz | tar xz -C ~/xscape && mv ~/xscape/js-analysis-main ~/xscape/js-analysis`.
+The installed `jetscape` points the analyses at this environment's drivers, so the scripts that
+make their own input files run the wheel's X-SCAPE on the GPU, with no `JS_EXAMPLE` to set.
+js-analysis needs the readers of 1.9 or later.
+
+A script of your own reads the files with the same readers:
+
+```bash
+cd ~/xscape/mine
 python my_analysis.py ~/xscape/prod/out
 ```
 
@@ -377,22 +408,24 @@ Reading the files: `js.HadronArray.from_h5("..._hadrons_jet_frag.h5")`, `.to_awk
 ([`PYTHONIC.md`](../contribs/PyJetscape/PYTHONIC.md));
 readers for whole campaigns and the analysis notebooks:
 [`README_analysis.md`](../docs/README_analysis.md).
-Notebooks to start from, in your copy of the examples:
+The building blocks for your own analyses:
+[Writing an analysis](https://jhputschke.github.io/js-contrib/analysis/writing/).
+Notebooks to start from:
 
-| notebook | reads |
-|---|---|
-| `pythonic/oo_workflow.ipynb` (sections 4-6) | the hadron files of your own run |
-| `pythonic/oo_analysis.ipynb` | the O+O hadron files streamed from the OSDF (pelicanfs is in the environment from 0.2.0) |
-| `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | a production directory |
-| `prod_AuAu_0_10_jet/jet_wake.ipynb` | a pair file and its hadron files |
-| `prod_OO_isr/oo_isr_overview.ipynb` | an O+O production |
-| `analysis/bulk/extra_hard_bulk_jets.ipynb`, `bulk_obs.py` | a minimum-bias or extras campaign (`--extra-hard`) |
+| notebook | where | reads |
+|---|---|---|
+| `pythonic/oo_workflow.ipynb` (sections 4-6) | your copy of the examples | the hadron files of your own run |
+| `pythonic/oo_analysis.ipynb` | your copy of the examples | the O+O hadron files streamed from the OSDF (pelicanfs is in the environment from 0.2.0) |
+| `prod_AuAu_0_10_jet/jet_wake.ipynb` | your copy of the examples | a pair file and its hadron files |
+| `prod_OO_isr/oo_isr_overview.ipynb` | your copy of the examples | an O+O production |
+| `analysis/tutorials/hadron_distributions.ipynb`, `jet_fastjet*.ipynb` | your js-analysis clone | a production directory |
+| `analysis/bulk/extra_hard_bulk_jets.ipynb`, `bulk_obs.py` | your js-analysis clone | a minimum-bias or extras campaign (`--extra-hard`) |
 
 **Analysis on another computer** (Linux, an Intel Mac, a cluster) needs only the Python
 package, not X-SCAPE: in any Python 3.10+ environment,
 
 ```bash
-uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v$VER/pyjetscape-1.4-py3-none-any.whl"
+uv pip install "pyjetscape[analysis] @ https://github.com/jhputschke/xscape-macos/releases/download/v$VER/pyjetscape-$VER-py3-none-any.whl"
 ```
 
 (quote it: zsh treats `[...]` as a pattern). The readers, `HadronArray`, the awkward views and
@@ -474,7 +507,7 @@ It opens in your browser. The notebooks run with the environment's Python ("Pyth
 
 ## What runs with the wheel
 
-The wheel is built without ROOT, HepMC, SMASH, FreestreamMilne, CLVisc, IPGlasma, the FNO
+The wheel is built without ROOT, HepMC, SMASH, CLVisc, IPGlasma, the FNO
 hydro (torch), LHAPDF6 for Pythia, Martini's data and X-SCAPE's test hydro files. What needs
 them stops with a message naming what is missing; for those, use a source build or the
 production container.
@@ -483,10 +516,10 @@ production container.
 
 | | XMLs |
 |---|---|
-| run | `jetscape_user.xml`, `_brick_hybrid_hadronization`, `_DIS`, `_MUSIC`, `_OO_ISR_MatterLBT_iColored`, `_photoproduction`, `_twostagehydro` |
-| stop: module not in the wheel | `_rMatterLbt`, `_root_test` (the HepMC writer: X-SCAPE would skip it without a word; `-f` runs them without it); `BulkFastTest/*` (3), `_dAu3d` (ROOT bulk writer); `_3DGlauber_MUSIC_iSS_SMASH_test`, `_test_smash_RC1_1` (SMASH); `_AA_dukeTune`, `_AA_dukeTune_InitialFromFile`, `_FSFileTest`, `_sims` (FreestreamMilne); `jetscape_clvisc` (CLVisc); `_IPGlasmaMUSIC` (IPGlasma) |
+| run | `jetscape_user.xml`, `_brick_hybrid_hadronization`, `_DIS`, `_MUSIC`, `_OO_ISR_MatterLBT_iColored`, `_photoproduction`, `_twostagehydro`, `_FSFileTest` (TRENTo + free streaming + MUSIC, from 1.7 on) |
+| stop: module not in the wheel | `_rMatterLbt`, `_root_test` (the HepMC writer: X-SCAPE would skip it without a word; `-f` runs them without it); `BulkFastTest/*` (3), `_dAu3d` (ROOT bulk writer); `_3DGlauber_MUSIC_iSS_SMASH_test`, `_test_smash_RC1_1`, `_AA_dukeTune`, `_sims` (SMASH); `jetscape_clvisc` (CLVisc); `_IPGlasmaMUSIC` (IPGlasma) |
 | stop: automatic module setup off (for C++ test programs) | `FVvsMUSIC/*` (3), `_iMATTERMCGlauber*` (3), `_MUSICMainClockTest`, `_SMASHInitialCondition`, `_SMASHNucleusTest`, `_test` |
-| stop: input not shipped | `_HydroFile`, `_PbPb_hard_nPDF` (`../examples/test_hydro_files`) |
+| stop: input not shipped | `_HydroFile`, `_PbPb_hard_nPDF` (`../examples/test_hydro_files`); `_AA_dukeTune_InitialFromFile` (`/data`) |
 | stop: tag unknown to X-SCAPE | `_MCGlauberMUSIC`, `3D/*` (2): `<nEvents_MCGla>` is in no main XML |
 | stop: LHAPDF6 | `_nPDF_test` |
 
@@ -495,10 +528,10 @@ production container.
 | example | needs |
 |---|---|
 | `python_fno_test.py` | torch, the FNO hydro |
-| `python_fast_bulk_root_writer.py`, `validate_h5_vs_root.py`, `analysis_root/`, `run_h5toROOT.py` | ROOT (PyROOT) |
+| `python_fast_bulk_root_writer.py`, `validate_h5_vs_root.py`, js-analysis's `analysis_root/` | ROOT (PyROOT); `run_h5toROOT.py` writes the ROOT files with uproot instead |
 | `music_cpu_gpu_hydro.py` | a CPU MUSIC build next to the GPU one |
 | `hadro_compare/run_hadro_compare.sh` | two builds |
-| the movie step of `analysis/zjet/test/make_data.sh` | js-contrib's Visualization contrib |
+| the movie step of js-analysis's `analysis/zjet/test/make_data.sh` | js-contrib's Visualization contrib |
 
 The analysis notebooks and scripts need production output: yours, or files from the OSDF.
 

@@ -6,10 +6,11 @@
     and compatible with the STAR and PHENIX data ([details and limits](#why-the-two-stage-xmls-now-use-aa22)). The validation at the LHC (Pb+Pb) still has to
     be done. Model results, not vetted.
 
-    **Requires js-contrib 1.6 or later** (release `v1.6`, its `cu*-v1.6` containers and the
-    xscape 1.6 Mac wheel, or `main`) and X-SCAPE `contrib` with the hadronization fixes. Version 1.5
-    and its container image and Mac wheel do not have the one-stage driver options, the configuration file or the
-    validation folder.
+    **Requires js-contrib 1.9 or later** for the analysis: it is in
+    [js-analysis](https://github.com/jhputschke/js-analysis), which needs the v1.9 readers
+    (release `v1.9`, its `cu*-v1.9` containers, the xscape 1.9 Mac wheel). The one-stage driver
+    options and the configuration file exist from v1.6 on, with X-SCAPE `contrib` and the
+    hadronization fixes; v1.5 and its images do not have them.
 
 !!! warning "Energy-loss start time: `<Eloss><tStart>` decides after v1.6"
     From the release after v1.6 on, the `<Eloss><tStart>` of the user XML is the start of the
@@ -24,9 +25,10 @@
 **Model results, not vetted.** Does X-SCAPE's jet chain, with JETSCAPE's published energy-loss
 settings and nothing tuned, give the measured R<sub>AA</sub> in central Au+Au collisions at 200 GeV on
 our 3D medium? This page shows the chain, how to run it, and its comparison with STAR, PHENIX and
-JETSCAPE's published calculation. Everything is in js-contrib's
+JETSCAPE's published calculation. Everything is in js-analysis's
 [`analysis/AuAu-RHIC`](https://github.com/jhputschke/js-analysis/tree/main/analysis/AuAu-RHIC)
-(README, scripts, the notebook with its figures and the result files).
+(README, scripts, the notebook with its figures and the result files); the driver and its XML
+are js-contrib's.
 
 ## The chain
 
@@ -41,7 +43,7 @@ JETSCAPE's published calculation. Everything is in js-contrib's
 `config/AuAu_JS_tune_AA22_3d.xml` holds all physics settings, so it can be used directly:
 
 ```bash
-cd contribs/PyJetscape/example/prod_AuAu_0_10_jet
+cd prod_AuAu_0_10_jet      # in your copy of the examples (xscape-examples; source build: contribs/PyJetscape/example)
 python run_prod_jet_single.py --events 200 --seed 1 --reuse 20 --user-xml ../config/AuAu_JS_tune_AA22_3d.xml \
     --pthat-bins 5-7,7-9,9-11,11-14,14-18,18-23,23-30,30-40,40-55,55-80 \
     --parton-ymax 1 --parton-y-mode any --eta-max 1.5 --outdir OUT
@@ -53,7 +55,8 @@ driver's options (the bulk hadrons written by default, `--n-frag`, `--file-uuid`
 
 ## Running the validation
 
-From `contribs/PyJetscape/example/analysis/AuAu-RHIC`:
+From `analysis/AuAu-RHIC` of your clone of [js-analysis](../install/analysis-env.md) (`run_validation.sh` runs js-contrib's
+production drivers, so it needs an environment that runs X-SCAPE: the container, the Mac wheel or a source build):
 
 ```bash
 ./run_validation.sh --out /data/AuAu-RHIC_val quick                 # one small job of each part, half a minute
@@ -101,15 +104,17 @@ Rivet, are in `RHIC/AuAu200_eloss_validation_hepmc/`
 | `pp_PP19_nfrag10/` | PP19 with its 5–9 GeV extension: 24 files, 288,000 p+p events, 10 fragmentations per event | 2.3 GB | `PP19_ROOT` |
 | `pp_pythia8/default/`, `pp_pythia8/detroit/` | Pythia 8 Monash and STAR's Detroit tune: 8 files and 160,000 events each | 137 MB, 123 MB | `PYTHIA_REFS` (= `pp_pythia8`) |
 
-From the js-contrib checkout's root ([Data on the OSDF](../run/osdf.md) has more on the tool) (`utils/remote_transfer/js_osdf.py` makes its own Python environment on
-its first run; in the Mac wheel the same command is `xscape-osdf`):
+With js-contrib's OSDF tool, found through `jetscape.paths` in any setup
+([Data on the OSDF](../run/osdf.md) has more on it; it makes its own Python environment on its
+first run; in the Mac wheel the same command is `xscape-osdf`), then from your js-analysis clone:
 
 ```bash
-python utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation --to /data      # everything, 7.7 GB
-python utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation/pp_pythia8 --to /data   # or one folder
+U=$(python -c 'from jetscape import paths; print(paths.utils_dir())')   # js-contrib's utils/
+python $U/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation --to /data      # everything, 7.7 GB
+python $U/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation/pp_pythia8 --to /data/AuAu200_eloss_validation   # or one folder
 V=/data/AuAu200_eloss_validation
 export AUAU_RUN1=$V/AuAu_0_10_AA22_nfrag10 PP19_ROOT=$V/pp_PP19_nfrag10 PYTHIA_REFS=$V/pp_pythia8
-cd contribs/PyJetscape/example/analysis/AuAu-RHIC
+cd ~/js-analysis/analysis/AuAu-RHIC
 python auau_raa.py -j 12              # -> results/auau_raa_run1.json
 python pp_ref_check.py -j 6           # -> results/pp_ref_check.json
 ```
@@ -218,7 +223,7 @@ What this comparison does not show:
 
 - the **two-stage chain itself** (the liquefier and the second hydro leg) is not validated with these values;
 - it uses **Colorless as released** (close-pair shift on), not the other jet hadronizations;
-- the energy loss **starts with the hydro at 0.424 fm/c**, where AA22 has τ<sub>0</sub> = 0.6 fm/c (the paper finds
+- the energy loss of run 1 **starts with the hydro at MUSIC's τ<sub>0</sub>, 0.40 fm/c**, where AA22 has τ<sub>0</sub> = 0.6 fm/c (the paper finds
   R<sub>AA</sub> insensitive to it between 0.3 and 0.9 fm/c, which was not checked here);
 - PP19's p+p hadron spectra lie above the measured ones at high p<sub>T</sub> (above).
 

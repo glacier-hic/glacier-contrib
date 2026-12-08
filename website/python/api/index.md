@@ -7,9 +7,9 @@ write the files, analyse them. Each page starts with short examples of its most 
 
 | page | what you do with it | modules |
 |---|---|---|
-| [Run events](run.md) | run X-SCAPE from Python, one event at a time; a working directory per job; modules in Python | `pythonic`, `run_jetscape`, `workdir`, `paths`, `copy_examples` |
-| [Write the files](write.md) | store hadrons from your own runs; the writers behind the production files | `hadrons_h5` (writer), `particlize_h5` (writer), `hadronizer`, `pair_h5`, `surface_replay`, `liquefier_io` |
-| [Analyse the files](analyse.md) | read a campaign: histograms with per-event errors, the wake, single events, jets, surfaces, the hydro pair | `hadrons_h5` (readers), `particlize_h5` (reader), `hadron_array`, `awkward_views`, `records`, `particles`, `showers` |
+| [Run events](run.md) | run X-SCAPE from Python, one event at a time; a working directory per job; modules in Python; the production drivers' shared code and the campaign runner | `pythonic`, `run_jetscape`, `prod` (`options`, `bulk`, `hard`, `xmledit`, `hadronization`), `jobs`, `workdir`, `paths`, `copy_examples` |
+| [Write the files](write.md) | store hadrons from your own runs; the writers behind the production files; the second stage and the ROOT converters | `hadrons_h5` (writer), `particlize_h5` (writer), `hadronizer`, `hadronize`, `h5_to_root`, `root_out`, `pair_h5`, `surface_replay`, `liquefier_io` |
+| [Analyse the files](analyse.md) | read a campaign: histograms with per-event errors, the wake, single events, jets, surfaces, the hydro pair; decay levels and HepMC3; the analyses' building blocks; the 2+1D wake | `hadrons_h5` (readers), `particlize_h5` (reader), `hadron_array`, `awkward_views`, `records`, `particles`, `showers`, `decays`, `hepmc3_out`, `hepmc3_check`, `kinematics`, `jets`, `stitching`, `cooper_frye`, `surface_summary`, `wake2d` |
 | [ROOT, bulk and FNO files](bulk.md) | the hydro evolution as ROOT or HDF5 for machine learning, and the PyTorch hydro module | `fast_root_bulk`, `bulk_root_writer`, `fast_h5_bulk`, `bulk_sources`, `fno_h5_writer`, `h5_compression`, `repad_h5`, `fno_hydro`, `utils` |
 | [C++ bindings](core.md) | X-SCAPE's classes with their C++ names, and what the Pythonic layer adds to them | `pyjetscape_core` |
 

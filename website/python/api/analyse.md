@@ -312,3 +312,47 @@ its graph checks: [Analyse](../../analysis/index.md) (the box at the top) and
 ::: jetscape.hepmc3_out
 
 ::: jetscape.hepmc3_check
+
+## The analyses' building blocks
+
+What the analyses of [js-analysis](https://github.com/jhputschke/js-analysis) are made of (from
+js-contrib v1.9): the hadrons of a file's events as arrays at a decay level, their kinematics,
+jets with the medium's holes subtracted, and the weights and errors of pT&#770; windows. A worked
+example: [Writing an analysis](../../analysis/writing.md).
+
+::: jetscape.hadrons_h5.read_units
+
+::: jetscape.hadrons_h5.unit_momenta
+
+::: jetscape.hadrons_h5.decay_level_for
+
+::: jetscape.hadrons_h5.CHARGED_ABS
+
+::: jetscape.hadrons_h5.samples_of
+
+::: jetscape.hadrons_h5.rows_to_samples
+
+::: jetscape.hadrons_h5.mean_over_samples
+
+::: jetscape.kinematics
+
+::: jetscape.jets
+
+::: jetscape.stitching
+
+## Surfaces without sampling
+
+A smooth Cooper–Frye integral over a stored freeze-out surface, without sampling noise, and the
+surface's volume and flow summaries (in the package from js-contrib v1.9; `wake_2d_smooth.py`,
+`music_cpu_gpu_hadrons.py` and the validation studies use them).
+
+::: jetscape.cooper_frye
+
+::: jetscape.surface_summary
+
+## The 2+1D wake's η response
+
+The moment legs' weights and the rebuilt η<sub>s</sub> distribution of the wake on a 2+1D medium
+([The wake in 2+1D](../../analysis/wake-2d.md)).
+
+::: jetscape.wake2d

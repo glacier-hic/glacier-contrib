@@ -98,6 +98,18 @@ flowchart TB
 | **the analysis venv + ROOT** (conda) | the above plus PyROOT, RDataFrame, the C++ macros and FastJet in C++ | [Analysis environment](../install/analysis-env.md), and [ROOT and C++](root.md) |
 | **the Mac wheel** (Apple Silicon) | the same environment that runs X-SCAPE also analyses; on any other computer `pyjetscape[analysis]` installs the readers alone | [Mac (xscape wheel)](../install/mac.md) |
 | **the production container** | re-hadronizing stored surfaces (`hadronize.py`: more oversamples, other iSS settings), which needs X-SCAPE | [Production container](../install/container.md) |
+| **an X-SCAPE source build** | developers: the analyses with the tree's own readers and build | [Analysis environment](../install/analysis-env.md#an-x-scape-source-build) |
+
+**The analyses are in [js-analysis](https://github.com/jhputschke/js-analysis).** The analysis
+scripts and notebooks (everything under `analysis/`, `analysis_root/` and `rivet_ana/` on these
+pages) are in that repository: run them from a clone of it. Where the clone goes: for the
+analysis venv, it is the clone the venv was made from; for the container, cloned on the host
+into the folder mounted at `/work` (`/work/js-analysis`); for the Mac wheel,
+`~/xscape/js-analysis`; for a source build, any clone plus `source env/use_tree.sh <X-SCAPE tree>`.
+`~/js-analysis` on these pages stands for it. js-analysis needs js-contrib v1.9 or later. The
+production notebooks (`jet_wake.ipynb`, `oo_isr_overview.ipynb`, `pythonic/`) and the
+converters stay in js-contrib's examples: your `xscape-examples` copy, or
+`$(python -c 'from jetscape import paths; print(paths.examples_dir())')` in any setup.
 
 The venv installs PyJetscape's pure-Python readers ([`jetscape.hadrons_h5`][jetscape.hadrons_h5],
 [`jetscape.particlize_h5`][jetscape.particlize_h5], ...), h5py with `hdf5plugin` (the files are Blosc-compressed),
@@ -161,6 +173,8 @@ the fragments of the event's other hard scatterings (productions with `--extra-h
 | [Bulk and flow](bulk.md) | Nch, [pT] and its fluctuation, vₙ{2} with an η gap, per N_coll class, and the paired difference to the background: what the extra hard scatterings and the wakes do to the bulk |
 | [ROOT and C++](root.md) | `run_h5toROOT.py`, uproot, RDataFrame, `HadronFileReader.h`, FastJet in C++, the ROOT Z+jet map steps |
 | [Notebooks](notebooks.md) | every analysis notebook, its input, its environment |
+| [Writing an analysis](writing.md) | your own script from the readers' building blocks: `read_units`, `jetscape.kinematics`, `jets`, `stitching`; a charged-hadron R<sub>AA</sub> in 60 lines |
+| [The wake in 2+1D](wake-2d.md) | the 2+1D wake approximation against the same events in 3+1D hydro |
 
 ## Next steps
 

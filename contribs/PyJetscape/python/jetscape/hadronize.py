@@ -1,5 +1,5 @@
 """
-jetscape.hadronize (until GLACIER step 4(b) example/prod_AuAu_0_10_jet/hadronize.py, which stays
+jetscape.hadronize (until js-contrib v1.9 example/prod_AuAu_0_10_jet/hadronize.py, which stays
 as a thin script with the same options; run_hadronize.py runs that script per file)
 
 Hadronize what run_prod_jet.py --write-particlize stored: iSS on each leg's freeze-out
@@ -154,7 +154,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 
 # One OpenBLAS thread per process unless set otherwise, as the production scripts have it
-# (run_prod.py, which this module loaded until GLACIER step 4(b)); the colour diagnostic's
+# (run_prod.py, which this module loaded until js-contrib v1.9); the colour diagnostic's
 # child processes inherit it.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 

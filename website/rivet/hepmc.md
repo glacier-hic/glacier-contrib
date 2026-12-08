@@ -4,15 +4,29 @@
 production's hadron files as HepMC3: one event per physical event, the hadrons decayed to a
 chosen level with their decay vertices and mother links, the holes, the beams, the weights,
 the cross sections and the heavy-ion record. It runs where the readers run: the production
-container, the Mac wheel or the analysis venv with `pip install pyhepmc` (2.16.1, wheels for
-Linux x86-64 and aarch64 and for macOS arm64). Requires js-contrib later than 1.7.
+container, the Mac wheel or the analysis venv (pyhepmc is part of their analysis packages;
+wheels for Linux x86-64 and aarch64 and for macOS arm64). Requires js-contrib later than 1.7.
 
 ```bash
-python hadrons_to_hepmc3.py OUT/campaign --out hepmc/auau.hepmc.gz -j 8 --centrality 5   # Au+Au 0-10 %
+python hadrons_to_hepmc3.py OUT/campaign --out hepmc/auau.hepmc.gz -j 8 --centrality 5 --beams Au,Au,200   # Au+Au 0-10 %
 python hadrons_to_hepmc3.py OUT/vacuum --out hepmc/pp.hepmc.gz --parton-ymax 1          # p+p reference
-python hadrons_to_hepmc3.py OUT/campaign --out test.hepmc --events 0:20                 # a quick look
+python hadrons_to_hepmc3.py OUT/campaign --out test.hepmc --events 0:20 --one-file --beams Au,Au,200   # a quick look
 python -m jetscape.hepmc3_check test.hepmc                                             # the graph checks
 ```
+
+!!! warning "Hadrons from `hadronize.py`: give the beams with `--beams` (until the converter is fixed)"
+    The hadron files that `hadronize.py` and `run_hadronize.py` write (stage 2 of the two-stage
+    production: the hadrons made afterwards, on the CPU, from the surfaces and partons that
+    `--write-particlize` stored) do not name the collision system. This is about how the hadrons
+    were made, not about the two hydro legs (background and jet) of a jet job. The converter takes the system
+    from the hadron files only, so it writes **no beams** for them, and Rivet stops on such a
+    file with `Could not identify beam particles` and writes no `.yoda`. Until the converter also
+    reads the system from the particlize file, pass the beams yourself:
+    `--beams PROJ,TARG,SQRTS`, e.g. `--beams Au,Au,200` (Pb+Pb at the LHC: `--beams Pb,Pb,5020`).
+    Every file whose hadrons were made in the job names it and needs nothing: one-stage jobs,
+    `--hadrons-only` (two hydro legs or not), O+O, Z+jet, the 2+1D chain, the p+p vacuum
+    reference; so do the jet re-hadronizations (`rehadronize_*.py`), which copy it over.
+    `python -m jetscape.hepmc3_check FILE` shows the beams as status `4` (two per event).
 
 ## Options
 
@@ -25,7 +39,7 @@ python -m jetscape.hepmc3_check test.hepmc                                      
 | `--no-bulk` | bulk on | the jet hadrons only (the hard event, as the validation analyses use it) |
 | `--centrality PERCENT` | none | a centrality written into every event's heavy-ion record, the campaign's class (5 for 0–10 %), for Rivet's `cent=RAW` |
 | `--parton-ymax Y`, `--parton-y-mode any\|leading\|both` | off | write only events whose hardest partons pass the drivers' cut, each window's cross section scaled by the acceptance (for files made without the cut, e.g. the p+p reference) |
-| `--beams P,T,SQRTS` | from the files | e.g. `Au,Au,200`, if the files' `system` attribute does not say |
+| `--beams P,T,SQRTS` | from the files | e.g. `Au,Au,200`; needed when the hadrons were made by `hadronize.py` / `run_hadronize.py`, whose files have no `system` attribute (above) |
 | `--one-file` | one file per window | all pT-hat windows in one file (Rivet then sees one cross section) |
 | `-j N` | 1 | output files written in parallel |
 | `--parts P` | 1 | every file split into P files of consecutive events (`_partK`), to spread one window over the workers |

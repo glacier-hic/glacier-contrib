@@ -226,7 +226,7 @@ from the environment:
 
 ```bash
 HADRON_DIR=/path/to/campaign MAX_EVENTS=200 MAX_OVERSAMPLES=100 \
-  jupyter nbconvert --to notebook --execute contribs/PyJetscape/example/analysis/tutorials/jet_fastjet.ipynb
+  jupyter nbconvert --to notebook --execute ~/js-analysis/analysis/tutorials/jet_fastjet.ipynb
 ```
 
 ## 7. Worked examples: the Z+jet campaign analyses
@@ -276,7 +276,7 @@ the jets" with very small errors, since both share everything else. In short (ro
 DATA=/data/zjet_c00     # the campaign: gpu0/, gpu1/ with <stem>_hadrons_*.h5
 PP=/data/zjet_pp        # the pp reference of run_prod_vacuum.py
 ANA=/data/ana_c00       # the outputs (private)
-cd contribs/PyJetscape/example/analysis/zjet
+cd ~/js-analysis/analysis/zjet
 ./get_hepdata.sh                                                    # CMS's HEPData, once
 python zjet_jets_map.py "$DATA/gpu*/*_hadrons_jet_frag.h5" $ANA/jets_py/pbpb --files 0:13   # map, in slices
 python zjet_jets_map.py "$PP/*_hadrons_jet_frag.h5" $ANA/jets_py/pp
@@ -306,7 +306,7 @@ depletion near the Z. Here the model's twin makes the exact answer available:
 | 4 | strict | one Z per background, one oversample: an experiment's statistics, to compare the errors |
 
 ```bash
-cd contribs/PyJetscape/example/analysis/zjet          # DATA, PP, ANA as in the Z+jet block
+cd ~/js-analysis/analysis/zjet                        # DATA, PP, ANA as in the Z+jet block
 python qa.py map "$DATA/gpu*/*_hadrons_jet_frag.h5" $ANA/qa_py/pbpb --jobs 8      # QA, both analyses
 python qa.py map "$PP/*_hadrons_jet_frag.h5" $ANA/qa_py/pp
 python qa.py plot --pbpb $ANA/qa_py/pbpb --pp $ANA/qa_py/pp --outdir $ANA/figures --tag _c00
@@ -338,10 +338,10 @@ builds on the Z–hadron pools and the jets at R = 0.4, and its final stage is
 [`dijet/deta.py`](https://github.com/jhputschke/js-analysis/blob/main/analysis/dijet/deta.py):
 
 ```bash
-RUNS=contribs/PyJetscape/example/analysis/runs    # data/ and figures/ per campaign (git-ignored)
+RUNS=~/js-analysis/analysis/runs                  # data/ and figures/ per campaign (git-ignored)
 OPT="--pools $RUNS/zjet_c00/data/mix/pbpb --vacuum-pools $RUNS/zjet_pp/data/mix/vacuum \
    --jets $RUNS/zjet_c00/data/jets_r04 --pp-jets $RUNS/zjet_pp/data/jets_r04 --run zjet_c00"
-python contribs/PyJetscape/example/analysis/dijet/deta.py $OPT --tag _c00
+python ~/js-analysis/analysis/dijet/deta.py $OPT --tag _c00
 ```
 
 It reports the model's truth (wake + fragments), the wake alone, the experiment-like full event,

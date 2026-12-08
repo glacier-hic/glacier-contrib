@@ -23,10 +23,11 @@ flowchart TD
 |---|---|---|---|---|
 | **runs on** | Linux with an NVIDIA GPU (Docker); HPC clusters (Apptainer); without a GPU for analysis and hadronization | Apple Silicon Mac (M1 or later), macOS 26 or later | any computer with Python 3.10 or later | Linux (x86_64, aarch64), Apple Silicon Mac |
 | **hydro on** | the NVIDIA GPU (CUDA) | the Mac's GPU (Metal) | no simulation | CUDA, Metal, or MUSIC on the CPU |
-| **you need** | Docker with the NVIDIA Container Toolkit, or Apptainer | uv (one command) | a js-contrib checkout, or one `pip install` | conda, compilers (the env brings them), CUDA toolkit or Xcode with its Metal toolchain |
+| **you need** | Docker with the NVIDIA Container Toolkit, or Apptainer | uv (one command) | Python 3.10 or later; the setup script of js-analysis, or one `pip install` | conda, compilers (the env brings them), CUDA toolkit or Xcode with its Metal toolchain |
 | **productions** | yes | yes | no | yes |
 | **your own scripts, notebooks, Python modules** | yes | yes | reading files only | yes |
 | **analysis** (HDF5, uproot, FastJet, Jupyter) | yes | yes | yes | yes |
+| **the analyses** ([js-analysis](https://github.com/jhputschke/js-analysis)) | clone on the host into the mounted folder, at `/work/js-analysis` | clone next to the examples, `~/xscape/js-analysis` | the clone the venv is made from | a clone, pointed at the tree with `env/use_tree.sh` |
 | **ROOT / PyROOT** | no (uproot reads ROOT files) | no (uproot reads ROOT files) | optional, next to it | yes |
 | **change C++, bindings, `jetscape`** | no | no | no | yes |
 | **FNO hydro with PyTorch** | no PyTorch in the image | no PyTorch in the environment | no | yes |
@@ -61,6 +62,15 @@ uproot, awkward, FastJet, the notebooks and pelicanfs for files on the OSDF. It 
 no X-SCAPE build and no conda. It can't run X-SCAPE, so no productions and no
 re-hadronization. ROOT can be added next to it from conda.
 
+!!! info "The analyses are in their own repository"
+    The physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb, the
+    ROOT readers and the Rivet analyses) live in
+    [js-analysis](https://github.com/jhputschke/js-analysis), split from js-contrib with their
+    history. Whichever setup you use, clone it and run the analyses from the clone: the
+    analysis venv, the Mac wheel and the production container all carry the analysis packages,
+    and a source build points it at its tree
+    ([Analysis environment](analysis-env.md#the-three-environments)).
+
 **[Source build](source.md)** (the `js_fno` conda environment). X-SCAPE (branch `contrib`) and
 its external packages built from source, with js-contrib in the tree. This is the setup for
 changing C++ (X-SCAPE modules, MUSIC4GPU, iSS, 3dMCGlauber), the PyJetscape bindings or the
@@ -74,9 +84,39 @@ hydro, and ROOT output. On Linux with an NVIDIA GPU, the dev container
     `XSCAPE` or `JETSCAPE_BUILD`, and those variables point the ready-made setups at the wrong
     tree.
 
+## Two folders of yours: the examples and the analyses
+
+Whichever setup you pick, you work in two folders, one for running and one for analysing. The
+quick starts make both:
+
+| | the examples | the analyses |
+|---|---|---|
+| comes from | js-contrib: installed with the image and the wheel, copied out with `xscape-examples` | [js-analysis](https://github.com/jhputschke/js-analysis), its own repository: `git clone` |
+| where | container `work/examples` (`/work/examples` inside), Mac `~/xscape/examples`; source build: `external_packages/js-contrib/contribs/PyJetscape/example` of the tree | container `work/js-analysis` (`/work/js-analysis` inside), Mac `~/xscape/js-analysis`; analysis venv and source build: any clone |
+| for | **running** X-SCAPE | **analysing** the files a run writes |
+| holds | the production drivers (`prod_AuAu_0_10_jet/run_prod_jet.py`, ...) and `run_jobs.sh`, the user XMLs (`config/`), the Pythonic examples (`pythonic/oo_workflow.py`), Python modules (`python_modules/`) | the physics analyses (R<sub>AA</sub>, the jet wake, Z+jet, bulk and flow, O+O, Pb+Pb) and their notebooks, the ROOT readers, the Rivet analyses, `env/` (the analysis venv), `analysis/tutorials/first_event.py` |
+| needs | X-SCAPE (container, wheel or source build), usually a GPU | only the `jetscape` readers: any setup, no GPU |
+
+What links them is the `jetscape` package, which is part of the environment, not of either
+folder: the examples run events with it, js-analysis reads their files with it. In the quick
+start, `examples/pythonic/oo_workflow.py` writes the event to `out_oo/`, and
+js-analysis's `analysis/tutorials/first_event.py` reads it from there.
+
+- **Why a copy of the examples:** many of them write next to themselves (a production's
+  `out/`, the seed registry, the notebooks' outputs), and you edit them (the XMLs, the scripts).
+  In the image the tree is read-only; in the wheel the installed files belong to the
+  environment, which an update replaces. Each release gets its own copy.
+- **A few notebooks among the examples read outputs too** (`pythonic/oo_workflow.ipynb`,
+  `oo_analysis.ipynb`, `prod_AuAu_0_10_jet/jet_wake.ipynb`, `prod_OO_isr/oo_isr_overview.ipynb`):
+  each checks the run of its own example or production; the physics analyses are js-analysis's.
+
 ## Next steps
 
 - Install one of the four setups: [container](container.md), [Mac](mac.md),
   [analysis environment](analysis-env.md), [source build](source.md).
+- Clone [js-analysis](https://github.com/jhputschke/js-analysis) for the analyses: each page
+  says where it goes in that setup ([container](container.md#7-the-analyses-js-analysis-and-analysis-without-a-gpu),
+  [Mac](mac.md#step-6-get-the-analyses-js-analysis-and-analyse-the-event), [analysis environment](analysis-env.md#1-make-the-venv),
+  [source build](source.md#7-the-analyses-js-analysis)).
 - Then [run your first event](../run/first-event.md).
 - Working with Claude Code or another AI assistant: [AI assistants](../reference/ai-assistants.md).

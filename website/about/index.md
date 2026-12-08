@@ -6,8 +6,10 @@ in development). It plays the same role for X-SCAPE as
 [fastjet-contrib](https://fastjet.hepforge.org/contrib/) does for FastJet. The framework and
 its physics modules stay in X-SCAPE. js-contrib adds what is needed to run them at scale and
 to use the results: GPU hydrodynamics, Python bindings and a Python layer, machine-learning
-hydro modules, HDF5 writers, the production scripts, containers and a Mac wheel, an analysis
-environment, and data sharing on the Open Science Data Federation (OSDF).
+hydro modules, HDF5 writers and the readers that analyse their files (the `jetscape` package),
+the production scripts, containers and a Mac wheel, and data sharing on the Open Science Data
+Federation (OSDF). The physics analyses built on these readers, and the analysis environment,
+are in their own repository, [js-analysis](https://github.com/jhputschke/js-analysis).
 
 The physics is the standard X-SCAPE multistage chain: a 3D Monte Carlo Glauber initial state
 with dynamical strings, PYTHIA 8 hard scatterings, MATTER + LBT jet energy loss with recoils,

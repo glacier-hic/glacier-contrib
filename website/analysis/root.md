@@ -25,7 +25,7 @@ conda gives ROOT and its Python, and the venv is made from that Python:
 conda create -n root -c conda-forge "root>=6.34"           # RNTuple needs ROOT >= 6.34
 conda activate root
 conda install -c conda-forge fastjet-cxx fastjet-contrib   # only for FastJet in C++
-./utils/analysis_env/setup_analysis_env.sh ~/.venvs/js_analysis_root --system-site-packages
+cd ~/js-analysis && env/setup_analysis_env.sh ~/.venvs/js_analysis_root --system-site-packages
 ```
 
 Then `source ~/.venvs/js_analysis_root/bin/activate` has PyROOT. For the `root` prompt and
@@ -38,12 +38,12 @@ compiled macros, `conda activate root` first: without it ACLiC does not find the
 turns every hadronized production file into one ROOT file, plus one campaign file:
 
 ```bash
-cd contribs/PyJetscape/example/prod_AuAu_0_10_jet
-python run_h5toROOT.py /path/to/campaign -j 4                        # RNTuple, next to the inputs
-python run_h5toROOT.py /path/to/campaign -j 4 --format ttree         # TTree, for ROOT < 6.34
-python run_h5toROOT.py /path/to/campaign -j 4 --out-dir root --no-x --charged --eta-max 1
-python run_h5toROOT.py /path/to/campaign --dry-run                   # the plan only
-python run_h5toROOT.py /data/c00/gpu0 /data/c00/gpu1 -j 8 --out-dir /data/root/c00   # several directories into one
+P=$(python -c 'from jetscape import paths; print(paths.examples_dir())')/prod_AuAu_0_10_jet
+python $P/run_h5toROOT.py /path/to/campaign -j 4                        # RNTuple, next to the inputs
+python $P/run_h5toROOT.py /path/to/campaign -j 4 --format ttree         # TTree, for ROOT < 6.34
+python $P/run_h5toROOT.py /path/to/campaign -j 4 --out-dir root --no-x --charged --eta-max 1
+python $P/run_h5toROOT.py /path/to/campaign --dry-run                   # the plan only
+python $P/run_h5toROOT.py /data/c00/gpu0 /data/c00/gpu1 -j 8 --out-dir /data/root/c00   # several directories into one
 ```
 
 | option | |
@@ -66,7 +66,7 @@ interrupted pass and skips what is done. The 20-file test campaign took 2 min 40
 windows and the cross sections (exit 1 on a difference):
 
 ```bash
-python root_export/check_h5_vs_root.py /path/to/campaign /path/to/root --campaign /path/to/root/c1_campaign.root
+python $P/root_export/check_h5_vs_root.py /path/to/campaign /path/to/root --campaign /path/to/root/c1_campaign.root
 ```
 
 ### What is in the files
@@ -204,7 +204,7 @@ for (long e : r.select_events()) {          // hadronized events, flagged ones l
 ### The macros
 
 ```bash
-cd contribs/PyJetscape/example/analysis_root
+cd ~/js-analysis/analysis_root
 root -l -b -q 'read_hadrons.C+("/path/to/campaign")'                       # per event
 root -l -b -q 'read_hadrons.C+("/path/to/campaign", -1, true)'             # dsigma/dX [mb]
 root -l -b -q 'hadron_distributions.C+("/path/to/campaign", -1, false, true, 1.0, "out.root", 8)'
@@ -292,7 +292,8 @@ with `jets_main.cxx`, a `main` that calls it.
 
     ```bash
     conda activate root                         # the env with ROOT and fastjet-cxx
-    AR=/path/to/js-contrib/contribs/PyJetscape/example/analysis_root
+    cd js-contrib/docs/analysis_snippets        # jets_fastjet.C: a js-contrib checkout (or download it)
+    AR=~/js-analysis/analysis_root
     root -l -b -q \
       -e "gSystem->AddIncludePath(\"-I$AR -I$CONDA_PREFIX/include\"); gSystem->Load(\"libfastjet\"); gSystem->Load(\"libfastjettools\")" \
       'jets_fastjet.C+("/path/to/campaign")'
@@ -301,7 +302,7 @@ with `jets_main.cxx`, a `main` that calls it.
 === "g++"
 
     ```bash
-    cd docs/analysis_snippets                   # jets_main.cxx includes jets_fastjet.C; AR as in the ACLiC tab
+    cd js-contrib/docs/analysis_snippets        # jets_main.cxx includes jets_fastjet.C; AR as in the ACLiC tab
     g++ -O2 -std=c++17 -I$AR jets_main.cxx $(root-config --cflags --libs) \
         $(fastjet-config --cxxflags) $(fastjet-config --libs) -lROOTNTuple -o jets
     ./jets /path/to/campaign
@@ -334,8 +335,8 @@ for both:
 
 ```bash
 # DATA (the campaign), PP (the pp reference) and ANA (the outputs) as on the FastJet page
-cd contribs/PyJetscape/example/analysis_root/zjet && make     # root-config and fastjet-config on PATH
-P=../../prod_AuAu_0_10_jet
+cd ~/js-analysis/analysis_root/zjet && make     # root-config and fastjet-config on PATH
+P=$(python -c 'from jetscape import paths; print(paths.examples_dir())')/prod_AuAu_0_10_jet
 python $P/run_h5toROOT.py $DATA/gpu0 $DATA/gpu1 -j 8 --out-dir $ANA/root/pbpb \
     --campaign-file $ANA/root/pbpb/zjet_c00_campaign.root
 python $P/run_h5toROOT.py $PP --out-dir $ANA/root/pp --campaign-file $ANA/root/pp/zjet_pp_campaign.root
@@ -368,7 +369,7 @@ FastJet, so both routes use the same FastJet. Options and details:
 | `fastjet/ClusterSequenceArea.hh: No such file` (ACLiC) | `gSystem->AddIncludePath("-I$CONDA_PREFIX/include")`, or install `fastjet-cxx` |
 | `Error: You can only make one query at a time` | `fastjet-config --cxxflags --libs`: call it twice |
 | ROOT's C++ notebook kernel dies at start | `pip install metakernel` in the env; deactivate other venvs first |
-| `run_h5toROOT.py`: `KeyError: 'seed'` | O+O hadron files made in the job: convert them as in [O+O](oo.md#13-root) |
+| `run_h5toROOT.py`: `not ready (hadrons missing ...: bulk_jet)` | O+O hadron files made in the job: `--tags bulk_bg,jet_frag` ([O+O](oo.md#13-root)) |
 
 ## Next steps
 

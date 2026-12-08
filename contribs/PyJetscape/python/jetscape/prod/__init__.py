@@ -1,5 +1,5 @@
-"""jetscape.prod -- what the production drivers of contribs/PyJetscape/example share (GLACIER
-step 4(c)): options (their command-line options and checks), bulk (the hydro grid and medium),
+"""jetscape.prod -- what the production drivers of contribs/PyJetscape/example share (from
+js-contrib v1.9): options (their command-line options and checks), bulk (the hydro grid and medium),
 hard (pTHat windows, triggers, guns), xmledit (job-XML editing, --xml-set), hadronization (the
 in-job and re-hadronization blocks).  The drivers import these modules; none loads another by its
 file path.

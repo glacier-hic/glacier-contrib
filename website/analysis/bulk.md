@@ -6,7 +6,7 @@
     [note on the analysis section](index.md).
 
 The bulk tools in
-[`example/analysis/bulk/`](https://github.com/jhputschke/js-analysis/tree/main/analysis/bulk)
+[`analysis/bulk/`](https://github.com/jhputschke/js-analysis/tree/main/analysis/bulk) of js-analysis
 compute, per event, the charged multiplicity Nch, the mean transverse momentum [pT] and the
 two-particle flow vₙ{2} with an η gap. They do it for the full event, for its parts, and as
 the paired difference to the jet-free background, with class averages and jackknife errors.
@@ -22,6 +22,8 @@ Like the other readers they need only the [analysis environment](../install/anal
 Charged hadrons (`hadrons_h5.CHARGED`, which includes e and μ), 0.2 < pT < 3 GeV by default.
 Each event is evaluated for four **compositions**:
 
+<div class="names-first" markdown>
+
 | composition | hadrons |
 |---|---|
 | `full` | `bulk_jet` + `jet_frag` + `extra_frag`: the whole event |
@@ -29,8 +31,12 @@ Each event is evaluated for four **compositions**:
 | `bulk_jet` | the bulk with every wake |
 | `bulk_bg` | the jet-free twin |
 
+</div>
+
 A missing part is empty: without extras `full` = `no_extras`; minimum-bias files have no
 `jet_frag`.
+
+<div class="names-first" markdown>
 
 | per event | definition |
 |---|---|
@@ -38,6 +44,10 @@ A missing part is empty: without extras `full` = `no_extras`; minimum-bias files
 | `pt` | [pT] = ΣpT / N in that window, per oversample, then the mean over the oversamples |
 | `pt_var` | the variance of [pT] over the oversamples (one sample's noise) |
 | `c`, `w` | the two-subevent pair sum Re(Qₙᴬ Qₙᴮ*) and its pair count Mᴬ Mᴮ, means over the oversamples; A: −η_flow < η < −Δη/2, B: Δη/2 < η < η_flow (default 0.5 < \(|\eta|\) < 0.8, \(|\Delta\eta| > 1\)) |
+
+</div>
+
+<div class="names-first" markdown>
 
 | per class | definition |
 |---|---|
@@ -49,8 +59,12 @@ A missing part is empty: without extras `full` = `no_extras`; minimum-bias files
 | `c2`, `c3` | ⟨⟨2⟩⟩ₙ = Σ c / Σ w (multiplicity-weighted) |
 | `v2`, `v3` | vₙ{2, \(|\Delta\eta| > 1\)} = √⟨⟨2⟩⟩ₙ (NaN if ⟨⟨2⟩⟩ₙ ≤ 0) |
 
+</div>
+
 And the **paired differences** to the background, `delta_full`, `delta_no_extras` and
 `delta_bulk_jet` (composition − `bulk_bg`, over the events that have both):
+
+<div class="names-first" markdown>
 
 | | definition |
 |---|---|
@@ -58,6 +72,8 @@ And the **paired differences** to the background, `delta_full`, `delta_no_extras
 | `dpt` | ⟨[pT] − [pT]_bg⟩ |
 | `dc2`, `dc3` | ⟨⟨2⟩⟩ₙ − ⟨⟨2⟩⟩ₙ,bg: the change of the correlator; it adds up, and it exists where vₙ{2} does not |
 | `dv2`, `dv3` | vₙ{2} − vₙ{2}_bg |
+
+</div>
 
 **The flow vector's kick.** The extras also move each event's flow vector in a random
 direction. Per paired difference the tools give `kick{n}` = √⟨|ΔVₙ|²⟩, measured as
@@ -106,13 +122,15 @@ Each event also records N_coll, the number of extras and their summed E and pT (
 ## 3. The command line
 
 ```bash
-cd contribs/PyJetscape/example/analysis/bulk
+cd ~/js-analysis/analysis/bulk
 python bulk_obs.py out_had/                                  # every production file in it
 python bulk_obs.py "OUTBASE/gpu*/*_hadrons_bulk_jet.h5" --ncoll-classes 0 10 30 50 100 \
        --out bulk.json --table bulk_events.npz
 python bulk_obs.py out_had/ --eta-max 0.5 --flow-eta-max 2.4 --eta-gap 2 --harmonics 2 3 4
 python bulk_obs.py out_had/ --workers 8                     # 8 processes, the same results
 ```
+
+<div class="names-first" markdown>
 
 | option | default | |
 |---|---|---|
@@ -131,6 +149,8 @@ python bulk_obs.py out_had/ --workers 8                     # 8 processes, the s
 | `--table` | | the per-event table, `.npz` |
 | `--quiet` | | no table on the screen |
 | `--workers` | 1 | processes for the per-event pass (0: all CPUs); the same results as with one |
+
+</div>
 
 **In parallel.** The per-event pass is the slow part; `--workers N` (in Python
 `event_table(..., workers=N)`) reads the events in N processes, in contiguous chunks cut where
@@ -164,7 +184,7 @@ class, per composition and per difference, every quantity as (value, jackknife e
 
 ```python
 import sys
-sys.path.insert(0, "contribs/PyJetscape/example/analysis/bulk")
+sys.path.insert(0, "/path/to/js-analysis/analysis/bulk")
 from flow import Cuts, event_table, select, class_averages
 from jetscape.hadrons_h5 import HadronFileReader
 
@@ -186,12 +206,13 @@ Minimum bias, correlated legs, a few oversamples, then the paired differences pe
 class:
 
 ```bash
-cd contribs/PyJetscape/example/prod_AuAu_0_10_jet
+cd prod_AuAu_0_10_jet      # in your copy of the examples (xscape-examples; source build: contribs/PyJetscape/example)
 TAG_PREFIX=PbPb_0_10_seed ./run_jobs.sh -j 4 --campaign mb_x 20 30 0 out_mb_x \
     --user-xml ../config/PbPb_0_10_jet.xml --grid ../config/grid_PbPb.yaml \
     --hard none --extra-hard --hadrons-only --oversample 10 --correlated
-cd ../analysis/bulk
-python bulk_obs.py ../../prod_AuAu_0_10_jet/out_mb_x --ncoll-classes 0 50 100 --out mb_x.json
+OUT=$PWD/out_mb_x
+cd ~/js-analysis/analysis/bulk
+python bulk_obs.py $OUT --ncoll-classes 0 50 100 --out mb_x.json
 # delta_bulk_jet/dc2, dpt, rdnch: the extras' wakes;  delta_full: + their fragments
 ```
 
@@ -220,6 +241,8 @@ once into `../runs/hepdata/`; `v2pt.py` holds the estimators and the data reader
 python extra_hard_hists.py --prod /path/to/campaign --out hists.npz --workers 12
 ```
 
+<div class="names-first" markdown>
+
 | | |
 |---|---|
 | `--prod` | the campaign directory (its `*_hadrons_bulk_jet.h5`) |
@@ -228,6 +251,8 @@ python extra_hard_hists.py --prod /path/to/campaign --out hists.npz --workers 12
 | [`v2pt.py`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/v2pt.py) | v₂(p_T) from the sums, the event-plane resolution, the HEPData tables |
 | [`extra_hard_bulk_jets.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/extra_hard_bulk_jets.ipynb) | the figures and ratios (numpy + matplotlib), and v₂(p_T) against ALICE and CMS |
 | [`extra_hard_bulk_jets_hist.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/bulk/extra_hard_bulk_jets_hist.ipynb) | the same with `hist` + mplhep: a jackknife `block` axis, rebinning, a `Mean` profile |
+
+</div>
 
 ## Not yet
 

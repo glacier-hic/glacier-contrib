@@ -79,6 +79,24 @@ droplets out of the liquefier during a run.
 
 ::: jetscape.hadronizer
 
+### The hadronization and the converters
+
+The second stage and the converters of the productions (from js-contrib v1.9 in the package;
+the scripts `hadronize.py`, `run_h5toROOT.py` and `root_export/hadrons_to_root.py` of
+`prod_AuAu_0_10_jet` run them with the same options).
+
+::: jetscape.hadronize
+    options:
+      members: [parse_args, main, background_samples, production_key, open_input]
+
+::: jetscape.h5_to_root
+    options:
+      members: [main, find_stems, convert_stem, write_campaign]
+
+::: jetscape.root_out
+    options:
+      members: [load_columns, write_root, write_uproot, have_pyroot, export_level, main]
+
 ::: jetscape.pair_h5
 
 ::: jetscape.surface_replay

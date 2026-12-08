@@ -72,8 +72,8 @@ campaign with `js_osdf.py download <campaign> --what h5` ([Data on the OSDF](../
     pT̂ windows and `pthat_bin_sigma(k)`. Jobs written before 2026-11-22 lack the marker; add it
     once (the folder's `docs/README_OO.md`, §2), or read them as in §5 (or with
     [`Hadrons`][jetscape.hadrons_h5.Hadrons] / [`HadronFile`][jetscape.hadrons_h5.HadronFile] /
-    [`HadronArray`][jetscape.hadron_array.HadronArray]). `run_h5toROOT.py`, made for the Au+Au
-    pairs, still refuses them: convert them to ROOT as in §13.
+    [`HadronArray`][jetscape.hadron_array.HadronArray]). `run_h5toROOT.py` converts them with
+    `--tags bulk_bg,jet_frag` (they have no `bulk_jet`): §13.
 
 ## 3. The per-event record
 
@@ -356,22 +356,25 @@ With the default outputs:
   container or an X-SCAPE build:
 
 ```bash
-contribs/PyJetscape/example/prod_AuAu_0_10_jet/run_hadronize.py /work/OO_c1 -j 8 --tags bulk_bg --oversample 100
+EX=$(python -c 'from jetscape import paths; print(paths.examples_dir())')   # js-contrib's examples, in any setup
+python $EX/prod_AuAu_0_10_jet/run_hadronize.py /work/OO_c1 -j 8 --tags bulk_bg --oversample 100
 ```
 
 `hadronize.py` refuses `jet_frag` on these files: the O+O jet hadrons are made in the job.
 
 ## 13. ROOT
 
-`run_h5toROOT.py` and `HadronFileReader.h` expect the Au+Au layout (they stop on O+O with
-`KeyError: 'seed'`). For O+O, convert each tag with the single-file converter and write the event
-record next to it:
+`run_h5toROOT.py` converts an O+O campaign with `--tags bulk_bg,jet_frag` (the jobs make no
+`bulk_jet`; without the option it reports them "not ready"), and `check_h5_vs_root.py` checks the
+result; the C++ `HadronFileReader.h` expects the Au+Au layout. Or convert each tag with the
+single-file converter and write the event record next to it:
 
 ```python
 import glob, subprocess, sys
 import h5py, hdf5plugin, numpy as np, uproot
 
-CONV = "contribs/PyJetscape/example/prod_AuAu_0_10_jet/root_export/hadrons_to_root.py"
+from jetscape import paths
+CONV = str(paths.examples_dir() / "prod_AuAu_0_10_jet/root_export/hadrons_to_root.py")
 for jf in sorted(glob.glob("/path/to/OO_c1/**/*_hadrons_jet_frag.h5", recursive=True)):
     stem = jf[: -len("_hadrons_jet_frag.h5")]
     for tag in ("bulk_bg", "jet_frag"):                     # one ntuple per tag, one entry per sample

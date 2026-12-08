@@ -5,7 +5,7 @@ files) per job, P at a time.
     xscape-run-jobs [-j P] [--mps] [--stagger S] [--campaign NAME] [--dry-run]
                     NJOBS EVENTS_PER_JOB FIRST_SEED [OUTDIR] [driver args...]
 
-This is what the productions' run_jobs.sh did in bash (GLACIER step 4(d)); the three
+This is what the productions' run_jobs.sh did in bash up to js-contrib v1.8; the three
 run_jobs.sh (prod_AuAu_0_10, prod_AuAu_0_10_jet, prod_OO_isr) are thin wrappers over it with
 the same options, messages and files:
 

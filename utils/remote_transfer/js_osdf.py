@@ -86,7 +86,7 @@ import transfer_core as core  # noqa: E402
 #: as (xscape-osdf in the macOS wheel)
 CMD = "./js_osdf.py" if sys.argv[0].endswith(".py") else os.path.basename(sys.argv[0])
 
-ENV = core.Env("js_osdf", ("pelicanfs>=1.4", "google-crc32c>=1.5", "h5py>=3.0"),
+ENV = core.Env("js_osdf", ("pelicanfs>=1.4", "aiowebdav2<1", "google-crc32c>=1.5", "h5py>=3.0"),
                "JS_OSDF_ENV")
 DEFAULT_NAMESPACE = "/fno4hic"
 OSDF = "osg-htc.org"
