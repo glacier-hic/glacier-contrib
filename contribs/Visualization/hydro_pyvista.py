@@ -80,9 +80,9 @@ _THIS_DIR   = os.path.dirname(os.path.abspath(__file__))            # …/contri
 _CONTRIBS   = os.path.dirname(_THIS_DIR)                            # …/contribs
 _PYJETSCAPE = os.path.join(_CONTRIBS, "PyJetscape")
 _REPO_ROOT  = os.path.dirname(os.path.dirname(os.path.dirname(_CONTRIBS)))  # …/X-SCAPE
-# GLACIER's glacier/python/python when js-contrib sits in a glacier tree (glacier/external/
+# GLACIER's glacier/python when js-contrib sits in a glacier tree (glacier/external/
 # xscape/external_packages/js-contrib), else js-contrib's own contribs/PyJetscape (up to v1.9)
-_GLACIER_PY = os.path.join(os.path.dirname(os.path.dirname(_REPO_ROOT)), "python", "python")
+_GLACIER_PY = os.path.join(os.path.dirname(os.path.dirname(_REPO_ROOT)), "python")
 sys.path.insert(0, _GLACIER_PY if os.path.isdir(_GLACIER_PY) else os.path.join(_PYJETSCAPE, "python"))
 
 # Feature layout returned by bulk_info_to_numpy / EvolutionHistory.to_numpy.

@@ -19,11 +19,11 @@ def _load():
         if name in _sys.modules:
             return _sys.modules[name]
     # contribs/FastHydro/python/fasthydro/showers.py -> contribs/PyJetscape/python/jetscape/
-    # (js-contrib up to v1.9), or GLACIER's glacier/python/python/pyglacier/ (js-contrib in
+    # (js-contrib up to v1.9), or GLACIER's glacier/python/pyglacier/ (js-contrib in
     # glacier/external/xscape/external_packages/js-contrib)
     # (GLACIER's first: in a glacier tree js-contrib's own copy is not the one in use)
     contribs = _pl.Path(__file__).resolve().parents[3]
-    src = contribs.parents[4] / "python" / "python" / "pyglacier" / "showers.py"
+    src = contribs.parents[4] / "python" / "pyglacier" / "showers.py"
     if not src.is_file():
         src = contribs / "PyJetscape" / "python" / "jetscape" / "showers.py"
     if not src.is_file():
