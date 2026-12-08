@@ -102,36 +102,39 @@ GPU, Matter, iColored and iSS), and its analysis with js-analysis's
 === "Mac, Apple Silicon (wheel)"
 
     ```bash
-    setopt interactivecomments
     curl -LsSf https://raw.githubusercontent.com/jhputschke/xscape-macos/main/install.sh | sh
-    source ~/.venvs/xscape-1.9/bin/activate                # the line the script printed
-    git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
+    source ~/.venvs/xscape-1.9/bin/activate
+    git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
     xscape-examples ~/xscape/examples
     cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
     cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
     ```
 
-    The first line lets zsh, the Mac's shell, skip the comments (`# ...`) when you paste: without
-    it, zsh hands them to the command and the clone fails
-    ([Mac: pasting commands](install/mac.md#pasting-commands-into-the-terminal-zsh)).
-    The script installs uv, the environment of the latest release and the LBT tables, then runs
-    the self-test; the event runs on the Mac's GPU in under a minute. `git` comes with the
+    The script installs uv, the environment of the latest release and the LBT tables, runs the
+    self-test and prints the `source` line; the clone of the analyses is needed once; the event
+    runs on the Mac's GPU in under a minute. These lines have no comments on purpose: zsh, the Mac's shell, hands a pasted `# ...` on to the command ([Mac: pasting commands](install/mac.md#pasting-commands-into-the-terminal-zsh)). `git` comes with the
     Command Line Tools, which macOS offers to install the first time; without them, download
     js-analysis instead ([Mac, step 6](install/mac.md#step-6-get-the-analyses-js-analysis-and-analyse-the-event)).
 
     ??? note "The installation by hand"
 
         ```bash
-        setopt interactivecomments
-        curl -LsSf https://astral.sh/uv/install.sh | sh        # once; then open a new Terminal
-        VER=1.9                                                # latest: github.com/jhputschke/xscape-macos/releases
+        curl -LsSf https://astral.sh/uv/install.sh | sh
+        ```
+
+        Then, in a new Terminal window (so that `uv` is found); `VER` is the latest release on
+        [the Releases page](https://github.com/jhputschke/xscape-macos/releases), `xscape-fetch-data lbt`
+        fetches the LBT tables (240 MB) and `xscape-selftest` checks the environment:
+
+        ```bash
+        VER=1.9
         mkdir -p ~/xscape && cd ~/xscape
         curl -LO https://github.com/jhputschke/xscape-macos/releases/download/v$VER/xscape-$VER-cp313.lock.txt
         uv venv --managed-python ~/.venvs/xscape-$VER --python 3.13
         source ~/.venvs/xscape-$VER/bin/activate
         uv pip sync xscape-$VER-cp313.lock.txt
-        xscape-fetch-data lbt                                  # the LBT tables (240 MB download)
-        xscape-selftest                                        # checks the environment
+        xscape-fetch-data lbt
+        xscape-selftest
         ```
 
         Then the last four lines of the block above.

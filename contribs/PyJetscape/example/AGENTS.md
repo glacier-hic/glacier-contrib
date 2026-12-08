@@ -51,8 +51,10 @@ apptainer exec --nv --pwd /work/examples/pythonic --bind "$WORK:/work" xscape_pr
 `xscape-run`, `xscape-prodwizard`, `xscape-jobmon`, `xscape-h5-inspect`, `xscape-osdf`,
 `xscape-selftest`, `xscape-fetch-data`; `xscape-utils DIR` copies js-contrib's `utils/`. The
 wheel has no ROOT, PyTorch or SMASH. The user's Terminal runs zsh, which hands a pasted
-`# comment` on to the command unless `setopt interactivecomments` is on: give a Mac user commands
-without trailing comments, or with `setopt interactivecomments` as the first line.
+`# comment` on to the command unless `interactivecomments` is on, and then runs nothing of the
+pasted block (`zsh: number expected`): give a Mac user commands without comments (a `setopt` as
+the block's first line comes too late), or have them add `setopt interactivecomments` to
+`~/.zshrc` once.
 
 ## 2. First check: one event
 

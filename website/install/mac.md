@@ -44,15 +44,18 @@ download.
 
 ### Pasting commands into the Terminal (zsh)
 
-The commands on this site carry comments (`# ...`). The Mac's shell, zsh, hands a pasted
-comment on to the command unless its option `interactivecomments` is on: `git clone` then
-stops with `zsh: number expected` or `Too many arguments`, a script with
-`unrecognized arguments`. The blocks below start with `setopt interactivecomments`, which turns
-it on for that Terminal window. To keep it for every new window, once:
+Most commands on this site carry comments (`# ...`). The Mac's shell, zsh, hands a pasted
+comment on to the command unless its option `interactivecomments` is on: a pasted block then
+stops with `zsh: number expected` (or `Too many arguments`, `unrecognized arguments`) and runs
+nothing. Turn the option on once, then open a new Terminal window:
 
 ```bash
 echo 'setopt interactivecomments' >> ~/.zshrc
 ```
+
+For the window you are in, paste `setopt interactivecomments` on its own; as the first line of a
+longer block it comes too late (zsh reads the whole pasted block first). The installation and
+first-event blocks below have no comments, so they work either way.
 
 ## Install with one command
 
@@ -73,13 +76,15 @@ the line that activates the environment. Then, line by line, the analyses, your 
 and its analysis (steps 5 and 6):
 
 ```bash
-setopt interactivecomments
-source ~/.venvs/xscape-1.9/bin/activate       # the line it printed; in every new Terminal window
-git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses (once)
+source ~/.venvs/xscape-1.9/bin/activate
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
 xscape-examples ~/xscape/examples
 cd ~/xscape/examples/pythonic && python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
 cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
+
+The `source` line is the one the script printed; it is needed in every new Terminal window. The
+clone of the analyses is needed once.
 
 Options go after `sh -s --`, for example
 `... | sh -s -- --version 1.9 --examples ~/xscape/examples`:
@@ -112,8 +117,10 @@ Homebrew, `brew install uv` works too.
 
 ## Step 2: create the environment from the lock file
 
+`VER` is the latest release on the [Releases page](https://github.com/jhputschke/xscape-macos/releases).
+
 ```bash
-VER=1.9                       # the latest: github.com/jhputschke/xscape-macos/releases
+VER=1.9
 mkdir -p ~/xscape && cd ~/xscape
 curl -LO https://github.com/jhputschke/xscape-macos/releases/download/v$VER/xscape-$VER-cp313.lock.txt
 uv venv --managed-python ~/.venvs/xscape-$VER --python 3.13
@@ -168,7 +175,7 @@ inside a virtual machine or a container, so run natively in Terminal.
 
 ```bash
 xscape-examples ~/xscape/examples
-xscape-utils ~/xscape/utils          # optional: js-contrib's utils/, to read or adapt
+xscape-utils ~/xscape/utils
 cd ~/xscape/examples/pythonic
 python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
 ```
@@ -176,6 +183,7 @@ python oo_workflow.py --events 1 --outdir ~/xscape/out_oo
 `xscape-examples` copies every example into a directory of yours: the production scripts, the
 Pythonic examples (`pythonic/`), the toy Python modules (`python_modules/`), the production
 notebooks and the user XMLs. The examples write next to themselves, so they run from this copy.
+`xscape-utils` (optional) copies js-contrib's `utils/`, to read or adapt.
 The analyses are not among them: [step 6](#step-6-get-the-analyses-js-analysis-and-analyse-the-event).
 `xscape-utils` does the same for js-contrib's `utils/` (`jobmon.py`, `prodwizard.py`,
 `h5_inspect.py`, `remote_transfer/`, ...); you don't need the copy to use them, they are
@@ -196,9 +204,11 @@ this environment has everything they need, so a clone next to the examples is al
 Its `analysis/tutorials/first_event.py` analyses the event of step 5:
 
 ```bash
-git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # once
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis
 cd ~/xscape/js-analysis && python analysis/tutorials/first_event.py ~/xscape/out_oo
 ```
+
+The clone is needed once (`git pull` in it updates the analyses).
 
 It prints the event's record, the medium's dN<sub>ch</sub>/dη and ⟨p<sub>T</sub>⟩ and the jets
 of the jet's hadrons ([the output of one event](../index.md#from-zero-to-an-analysed-event)).
@@ -500,7 +510,7 @@ rm ~/.local/bin/uv ~/.local/bin/uvx      # uv itself
 | symptom | cause and fix |
 |---|---|
 | `zsh: command not found: uv` | open a new Terminal window, or `source ~/.local/bin/env` |
-| `zsh: number expected`, `zsh: no matches found: (...)`, `fatal: Too many arguments`, `unrecognized arguments: # ...` after pasting a command with a comment | zsh, the Mac's shell, passes a pasted `# ...` on to the command: `setopt interactivecomments`, then paste again (`echo 'setopt interactivecomments' >> ~/.zshrc` keeps it for new windows) |
+| `zsh: number expected`, `zsh: no matches found: (...)`, `fatal: Too many arguments`, `unrecognized arguments: # ...` after pasting a command with a comment | zsh, the Mac's shell, passes a pasted `# ...` on to the command: paste `setopt interactivecomments` on its own, then the block again (as the first line of the block it comes too late); for every new window, once: `echo 'setopt interactivecomments' >> ~/.zshrc` |
 | `install.sh: this shell runs under Rosetta (x86_64)` | Terminal is set to open using Rosetta: Finder → Applications → Utilities → Terminal → Get Info → untick "Open using Rosetta" |
 | `install.sh: ... exists but is no environment` | `--venv` names a directory that is not an environment: give another directory, or `--force` to replace it |
 | `... has no wheels with a matching platform tag` | macOS older than 26, or an Intel Mac: update macOS; Intel Macs are not supported |
