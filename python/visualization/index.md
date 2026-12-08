@@ -14,19 +14,20 @@ The `contribs/Visualization` scripts render an event's medium in 3D with [PyVist
 
 On a Mac: use the analysis environment, not the xscape wheel
 
-The [Mac wheel](https://jhputschke.github.io/js-contrib/install/mac/index.md) has neither PyVista nor these scripts. To render stored files (a pair file, the [example on the OSDF](#example-data-a-pbpb-zjet-event-on-the-osdf)) on a Mac, clone js-contrib and create the [analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/index.md). Its 3D visualization stack (PyVista, VTK, imageio-ffmpeg) is installed by default; only `--no-viz` leaves it out:
+The [Mac wheel](https://jhputschke.github.io/js-contrib/install/mac/index.md) has neither PyVista nor these scripts. To render stored files (a pair file, the [example on the OSDF](#example-data-a-pbpb-zjet-event-on-the-osdf)) on a Mac, clone js-contrib (the scripts) and js-analysis (its setup script) and create the [analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/index.md) with your js-contrib clone. Its 3D visualization stack (PyVista, VTK, imageio-ffmpeg) is installed by default; only `--no-viz` leaves it out:
 
 ```bash
-git clone https://github.com/jhputschke/js-contrib.git
-cd js-contrib
-utils/analysis_env/setup_analysis_env.sh --python /opt/homebrew/bin/python3   # -> ~/.venvs/js_analysis
+git clone https://github.com/jhputschke/js-contrib.git ~/js-contrib
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # if not there yet
+~/xscape/js-analysis/env/setup_analysis_env.sh --js-contrib ~/js-contrib \
+    --python /opt/homebrew/bin/python3                     # -> ~/.venvs/js_analysis
 source ~/.venvs/js_analysis/bin/activate
-cd contribs/Visualization          # the scripts run from here
+cd ~/js-contrib/contribs/Visualization   # the scripts run from here
 ```
 
 macOS's own `python3` is 3.9, and the script needs 3.10 or later: pass a newer one with `--python`, as above with Homebrew's (with uv instead: `--uv --python "$(uv python find 3.13)"`, not tested). Tested on an M3 Max on 2026-10-29: the setup took 2.5 minutes, `check_env.py` reported off-screen rendering working, and both scripts rendered the OSDF example to `.mp4`. Live runs (`hydro_pyvista.py`, `hydro_jet_pyvista.py` without `--load`) need a [source build](https://jhputschke.github.io/js-contrib/install/source/index.md); they have not been tried with the wheel.
 
-- **For stored files** (`wake_pyvista.py`, `hydro_jet_particles_pyvista.py`) no X-SCAPE build is needed: the [analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/index.md) has PyVista, VTK, imageio and MUSIC's EoS table (`requirements_viz.txt`, skipped with `--no-viz`). The container image has a `-viz` variant with PyVista ([Production container](https://jhputschke.github.io/js-contrib/install/container/index.md)).
+- **For stored files** (`wake_pyvista.py`, `hydro_jet_particles_pyvista.py`) no X-SCAPE build is needed: the [analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/index.md) has PyVista, VTK, imageio and MUSIC's EoS table (PyJetscape's `viz` extra, skipped with `--no-viz`). The container image has a `-viz` variant with PyVista ([Production container](https://jhputschke.github.io/js-contrib/install/container/index.md)).
 - **For live runs** (`hydro_pyvista.py`, `hydro_jet_pyvista.py` without `--load`) you need a build with pyjetscape_core for the same Python; the `js_fno` conda environment of a [source build](https://jhputschke.github.io/js-contrib/install/source/index.md) has the PyVista stack. Live runs execute in the X-SCAPE build directory (default `<X-SCAPE>/build_gpu`, `--workdir` to change it); the script changes there itself.
 - **3+1D events** need the `EvolutionHistory.to_numpy_full(n_features)` binding, which returns the whole rapidity grid, `(ntau, nx, ny, neta, nf)` with the columns `e, T, vx, vy, vz, s`. It is in current `pyjetscape_core`; after pulling an older tree, rebuild it (`cmake --build build_gpu --target pyjetscape_core`).
 - `.mp4` needs `imageio-ffmpeg`; without it the scripts fall back to `.gif`. Rendering is off-screen, so headless machines work (else run under `xvfb-run`).

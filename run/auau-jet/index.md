@@ -17,7 +17,7 @@ The background leg doesn't depend on the jet. So a background can be **shared** 
 
 ## 1. Checks before a campaign
 
-The driver `run_prod_jet.py` runs one job: one seed, N events. Run these from the production folder (in the container: `/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/prod_AuAu_0_10_jet`, Docker's start directory; on a Mac: your `xscape-examples` copy), with the output under a directory you can write:
+The driver `run_prod_jet.py` runs one job: one seed, N events. Run these from the production folder (in the container: `/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/prod_AuAu_0_10_jet`, Docker's start directory; on a Mac: your `xscape-examples` copy), with the output under a directory you can write (in the container, `--outdir /work/out_val` with your directory mounted at `/work`):
 
 ```bash
 # 1. the XML and the grid, checked; the job XML written, no event
@@ -48,7 +48,7 @@ With pT̂ windows, also run the null test with the windows (`--pthat-bins … --
 ### `run_jobs.sh`
 
 ```text
-./run_jobs.sh [-j P] [--mps] [--stagger S] [--campaign NAME] NJOBS EVENTS_PER_JOB FIRST_SEED [OUTDIR] [run_prod_jet.py options]
+./run_jobs.sh [-j P] [--mps] [--stagger S] [--campaign NAME] [--dry-run] NJOBS EVENTS_PER_JOB FIRST_SEED [OUTDIR] [run_prod_jet.py options]
 ```
 
 | argument          |                                                                                                                    |
@@ -59,6 +59,7 @@ With pT̂ windows, also run the null test with the windows (`--pthat-bins … --
 | `--campaign NAME` | names the files `AuAu_0_10_jet_NAME_0001.h5`, …; without it, the start time                                        |
 | `OUTDIR`          | the output directory: the argument after FIRST_SEED (default `./out`), **not** `--outdir`. One campaign per OUTDIR |
 | after OUTDIR      | options for every job, e.g. `--write-particlize both`, `--pthat-bins …`                                            |
+| `--dry-run`       | prints every job's command and writes nothing (from v1.9)                                                          |
 
 - **Restarting:** run the same command again. Jobs whose `.json` says complete are skipped, unfinished ones are redone (in a seed-0 campaign with a new seed). The skip test looks only at file names and event counts: give every setting its own OUTDIR.
 - **Seed registry:** `seeds_used.tsv` in OUTDIR's parent, shared by the campaigns side by side there, under a lock.
@@ -154,20 +155,21 @@ python run_hadronize.py out_had -j 8 --oversample 500 --n-frag 50
 
 Inputs are directories, particlize files or quoted globs. Per production file it writes `<stem>_hadrons_bulk_jet.h5`, `<stem>_hadrons_bulk_bg.h5` and `<stem>_hadrons_jet_frag.h5` next to it.
 
-| option                               |                                                                                                                                     |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `-j P`                               | processes at once, ~1.4–1.7 GB and one core each                                                                                    |
-| `--oversample N`                     | iSS samples per jet-leg surface (default 100)                                                                                       |
-| `--n-frag K`                         | Pythia fragmentations of the partons per event                                                                                      |
-| `--oversample-bg auto`               | a background shared by N events gets N × the samples: the optimal split for jet − background under `--reuse`                        |
-| `--oversample-bg per-pthat-bin`      | for `--pthat-bins` campaigns analysed per window: M × the samples (M = `--jets-per-bin`)                                            |
-| `--correlated`                       | correlated jet/background sampling: jet − background ~8× less noisy at                                                              |
-| `--keep-bits-p B`, `--keep-bits-x B` | round momenta and positions to B mantissa bits: `12` and `8` store 58 % of the bytes with no visible effect on ensemble observables |
-| `--eta-max X`, `--charged`, `--no-x` | store only                                                                                                                          |
-| `--tags`                             | a subset of `bulk_jet,bulk_bg,jet_frag`                                                                                             |
-| `--follow`                           | keep running next to a stage 1 that is still writing; stop when its campaign is finished                                            |
-| `--dry-run`                          | show the plan only                                                                                                                  |
-| `--force`                            | redo complete files (e.g. with other settings)                                                                                      |
+| option                               |                                                                                                                                                                                                                                                           |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-j P`                               | processes at once, ~1.4–1.7 GB and one core each                                                                                                                                                                                                          |
+| `--oversample N`                     | iSS samples per jet-leg surface (default 100)                                                                                                                                                                                                             |
+| `--n-frag K`                         | Pythia fragmentations of the partons per event                                                                                                                                                                                                            |
+| `--oversample-bg auto`               | a background shared by N events gets N × the samples: the optimal split for jet − background under `--reuse`                                                                                                                                              |
+| `--oversample-bg per-pthat-bin`      | for `--pthat-bins` campaigns analysed per window: M × the samples (M = `--jets-per-bin`)                                                                                                                                                                  |
+| `--correlated`                       | correlated jet/background sampling: jet − background ~8× less noisy at                                                                                                                                                                                    |
+| `--keep-bits-p B`, `--keep-bits-x B` | round momenta and positions to B mantissa bits: `12` and `8` store 58 % of the bytes with no visible effect on ensemble observables                                                                                                                       |
+| `--eta-max X`, `--charged`, `--no-x` | store only                                                                                                                                                                                                                                                |
+| `--tags`                             | a subset of `bulk_jet,bulk_bg,jet_frag`                                                                                                                                                                                                                   |
+| `--decay-level base\|legacy`         | the jets' decay level (after v1.7): `base` (default; π⁰, η, Σ⁰, K⁰ undecayed, as iSS stores the bulk; decayed when read) or `legacy` (Pythia decays them, as up to v1.7); [Run](https://jhputschke.github.io/js-contrib/run/index.md), the box at the top |
+| `--follow`                           | keep running next to a stage 1 that is still writing; stop when its campaign is finished                                                                                                                                                                  |
+| `--dry-run`                          | show the plan only                                                                                                                                                                                                                                        |
+| `--force`                            | redo complete files (e.g. with other settings)                                                                                                                                                                                                            |
 
 Decide the hadron settings once per campaign
 
@@ -272,7 +274,7 @@ When the medium's response to the jet is not needed (inclusive jet and hadron RA
 
 ## After the campaign
 
-- **Watch and check it:** `utils/jobmon.py OUTDIR --watch`, and the deposition check `utils/check_deposition.py OUTDIR`, which flags the rare job whose jets deposited far less than the rest: [Clusters, GPUs and monitoring](https://jhputschke.github.io/js-contrib/run/clusters/#monitoring-a-campaign).
+- **Watch and check it:** `utils/jobmon.py OUTDIR --watch`, and the deposition check `utils/check_deposition.py OUTDIR` (Mac wheel: `xscape-jobmon`, `xscape-check-deposition`), which flags the rare job whose jets deposited far less than the rest: [Clusters, GPUs and monitoring](https://jhputschke.github.io/js-contrib/run/clusters/#monitoring-a-campaign).
 - **Move the files:** `--what h5` (particlize + hadron files) for the analysis, `--what pair` for FNO training: [Data on the OSDF](https://jhputschke.github.io/js-contrib/run/osdf/index.md).
 - **Analyse:** [Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/index.md) (HadronFileReader, cross-section weights, jet − background), [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/index.md), [ROOT and C++](https://jhputschke.github.io/js-contrib/analysis/root/index.md) (`run_h5toROOT.py`), [Bulk and flow](https://jhputschke.github.io/js-contrib/analysis/bulk/index.md) (Nch, [pT], vₙ{2}).
 

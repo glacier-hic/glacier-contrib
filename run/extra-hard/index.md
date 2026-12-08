@@ -1,14 +1,10 @@
-# Extra hard scatterings, small systems and minimum bias
+# Multiple hard scatterings and minimum bias
 
 Without extra options, every event of the jet production has exactly one hard scattering: the trigger. A nucleus–nucleus collision has many more, N_coll × σ(p̂T > p₀)/σ_NN of them, and at the LHC they matter: their fragments are the jet background a Pb+Pb event otherwise lacks (the fake jets, the B of Z+jet, the hard tail of the underlying event), and their wakes change the bulk (Nch, [pT], vₙ). `run_prod_jet.py --extra-hard` adds these **extras** above a threshold p₀ to every event. The same option, without a trigger, gives **minimum-bias** events, and two new inputs run **O+O and Ne+Ne at 5.36 TeV**. Everything on [Au+Au jets](https://jhputschke.github.io/js-contrib/run/auau-jet/index.md) applies; this page adds what is new. The analysis side is on [Bulk and flow](https://jhputschke.github.io/js-contrib/analysis/bulk/index.md) and in the [Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/#the-events-other-hard-scatterings) page.
 
 Work in progress
 
 The analysis scripts and notebooks for these files (bulk and flow, v₂(p_T) against data) are work in progress and need further vetting; they are meant mainly as examples of how to use the simulation outputs. See the [note on the analysis section](https://jhputschke.github.io/js-contrib/analysis/index.md).
-
-Needs the current code
-
-The option needs X-SCAPE with PythiaGun `<extraHard>` and the current js-contrib. Check an image first: `python run_prod_jet.py --help` must list `--extra-hard`. On a Mac, the [xscape wheel](https://jhputschke.github.io/js-contrib/install/mac/index.md) has it from 0.2.0. A 0.1.0 environment stops with `User XML tag <extraHard> is unrecognized`, also for the XMLs that carry the block switched off (`AuAu_MCGlauber_MUSIC_0_10_jet.xml`, `PbPb_0_10_jet.xml`, `PbPb_0_30_ZJet.xml`): install the current release next to it.
 
 ## How many extras
 

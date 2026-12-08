@@ -26,7 +26,7 @@ X-SCAPE is a C++ framework. js-contrib opens it to Python, not as a wrapper that
 | analyse hadrons and jets from the production files                                         | HadronArray, awkward, FastJet          | [Analyse](https://jhputschke.github.io/js-contrib/analysis/index.md)                         |
 | look at the medium and the shower in 3D                                                    | the PyVista scripts                    | [3D visualization](https://jhputschke.github.io/js-contrib/python/visualization/index.md)    |
 
-Python modules run in the container and with the Mac wheel as they are: no compiler is needed. PyTorch is needed only for `PyFNOHydro` and FastHydro.
+Python modules run in the container and with the Mac wheel as they are: no compiler is needed. PyTorch is needed only for `PyFNOHydro` and FastHydro, and only a [source build](https://jhputschke.github.io/js-contrib/install/source/index.md) has it (the `js_fno` environment); the container and the wheel do not.
 
 ## Next steps
 

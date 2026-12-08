@@ -151,6 +151,10 @@ The frame of the causal diffusion: 'bjorken' (the default), 'lab' or 'fluid' (th
 
 #### `gamma_relax: float`
 
+#### `n_rho_2d: int`
+
+Radial nodes of the 2D mode's table per (tau, tau_d).
+
 #### `tau_delay: float`
 
 #### `time_relax: float`
@@ -161,6 +165,8 @@ The frame of the causal diffusion: 'bjorken' (the default), 'lab' or 'fluid' (th
 
 Re-read the XML block and recompute c_diff / gamma_relax.
 
+#### `get_n_tables_2d() -> int`
+
 #### `get_peta(px: typing.SupportsFloat | typing.SupportsIndex, pz: typing.SupportsFloat | typing.SupportsIndex, eta: typing.SupportsFloat | typing.SupportsIndex) -> float`
 
 #### `get_ptau(px: typing.SupportsFloat | typing.SupportsIndex, pz: typing.SupportsFloat | typing.SupportsIndex, eta: typing.SupportsFloat | typing.SupportsIndex) -> float`
@@ -168,6 +174,18 @@ Re-read the XML block and recompute c_diff / gamma_relax.
 #### `j_delta(t: typing.SupportsFloat | typing.SupportsIndex, r: typing.SupportsFloat | typing.SupportsIndex) -> float`
 
 #### `j_smooth(t: typing.SupportsFloat | typing.SupportsIndex, r: typing.SupportsFloat | typing.SupportsIndex) -> float`
+
+#### `kernel_2d(tau: typing.SupportsFloat | typing.SupportsIndex, tau_d: typing.SupportsFloat | typing.SupportsIndex, rho: typing.SupportsFloat | typing.SupportsIndex) -> tuple[float, float]`
+
+The kernel integrated over eta_s at transverse distance rho, for a droplet made at tau_d and a query at tau (2D mode): (A, C), A = int deta' n.j, C = int deta' n.j cosh(eta'), per unit time (divided by dtau, as smearing_kernel()).
+
+#### `kernel_2d_lookup(tau: typing.SupportsFloat | typing.SupportsIndex, tau_d: typing.SupportsFloat | typing.SupportsIndex, rho: typing.SupportsFloat | typing.SupportsIndex) -> tuple[float, float]`
+
+kernel_2d() as the 2D mode uses it: interpolated from its radial table.
+
+#### `kernel_2d_moments(tau: typing.SupportsFloat | typing.SupportsIndex, tau_d: typing.SupportsFloat | typing.SupportsIndex, rho: typing.SupportsFloat | typing.SupportsIndex) -> dict`
+
+The kernel's eta'-moments at rho: a, c (cosh), b (eta'^2), bc (eta'^2 cosh), s1 (eta' sinh), per unit time.
 
 #### `kernel_frame_velocity(droplet: Droplet) -> typing.Annotated[list[float], 'FixedSize(3)']`
 
@@ -799,9 +817,13 @@ A copy.
 
 #### `strangeness() -> int`
 
-### `HadronArray(pid, pstat, p, x, mass, sample_offsets=None, info=None)`
+### `HadronArray(pid, pstat, p, x, mass, sample_offsets=None, info=None, *, parent=None, decayed=None, decayed_offsets=None, x_decay=None)`
 
 One event's hadrons, flat per field, with sample offsets. numpy only.
+
+#### `decayed = decayed`
+
+#### `decayed_offsets = None if decayed_offsets is None else np.asarray(decayed_offsets, dtype=np.int64)`
 
 #### `info = dict(info or {})`
 
@@ -810,6 +832,8 @@ One event's hadrons, flat per field, with sample offsets. numpy only.
 #### `n_samples: int`
 
 #### `p = np.asarray(p).reshape(-1, 4)`
+
+#### `parent = None if parent is None else np.asarray(parent, dtype=np.int32)`
 
 #### `pid = np.asarray(pid)`
 
@@ -823,21 +847,35 @@ Hadrons per sample, (n_samples,) int64.
 
 #### `x = None if x is None else np.asarray(x).reshape(-1, 4)`
 
+#### `x_decay = None if x_decay is None else np.asarray(x_decay).reshape(-1, 4)`
+
+#### `decayed_array() -> 'HadronArray'`
+
+The hadrons that decayed, as a HadronArray with the same samples (and units): their `parent` (a row of this array, -1 if stored) and `x_decay` (the decay vertex) come along; `to_awkward(position=True)` adds `decay_position`. Only for decayed hadrons (`parent` set).
+
+#### `decayed_to(decay_to='standard') -> 'HadronArray'`
+
+These hadrons decayed to `decay_to` (the values of `from_h5`), sample by sample: a new HadronArray with the final hadrons and the history. For an array read as stored (`from_h5(..., decay_to=None)`, a streamed file); the seeds come from `info["units"]` and the level "auto" from `info["attrs"]`, as from_h5 sets them, so the result equals `from_h5(path, decay_to=...)`. Without them each unit's position seeds its decays (reproducible, but not the readers' decays).
+
 #### `from_dict(d) -> 'HadronArray'`
 
 From a bindings hadron dict; the arrays are taken as they are (no copy). `sample_counts` (one per oversample) becomes `sample_offsets`; without it the hadrons are one sample. Other keys go to `info`.
 
-#### `from_h5(path, units=None) -> 'HadronArray'`
+#### `from_h5(path, units=None, decay_to='auto') -> 'HadronArray'`
 
 A hadron file (hadrons_h5 format: jet_frag, bulk_bg, ...) as one HadronArray: the stored fields as they are (float32, no derived columns), every sample of every unit in file order. `units`: an index array or slice of unit positions (not the recorded event numbers: `HadronFile.unit_index` maps those) to read only those units; only their rows are read from disk (since v1.6; before, the whole file). For events of a campaign by their number, with samples and a hadron selection, see `HadronFileReader.hadron_array` (new in v1.6).
 
-info: `unit_offsets` (samples of unit u: unit_offsets\[u\]:[u+1]), `units` (the file's per-unit table: event, seed, event_weight, ...), `attrs` (the file's attributes), `path`. The mass is not stored (None).
+`decay_to` (after v1.7): the decay level, as for every hadrons_h5 reader (see `hadrons_h5.check_decay_to`): "auto" (the default: a file stored at the base level, pi0, eta, Sigma0 and K0 undecayed, is decayed to "standard", cτ > 10 mm stable, with one info line per process; other files as stored), None (as stored), "base", "standard", "pi0_stable", "alice_primary", a list of pids kept stable, or a dict per file type. Decayed hadrons come with `parent`, `decayed` and `decayed_offsets`, from the same seeds as the other readers and the HepMC3 converter.
+
+info: `unit_offsets` (samples of unit u: unit_offsets\[u\]:[u+1]), `units` (the file's per-unit table: event, seed, event_weight, ...), `attrs` (the file's attributes), `path`, `decay_level` (the level applied, None: as stored). The mass is not stored (None).
 
 #### `to_awkward(position=False, charge=False, by_unit=False, charged=False, massless=False, pion_mass=False)`
 
 samples x hadrons as an awkward array of Momentum4D records over these buffers (awkward_views.to_awkward).
 
 Args: position: add the nested `position` (t, x, y, z). charge: add `charge` [e], the PDG charge (needs `particle`). by_unit: nest by `info["unit_offsets"]`: units x samples x hadrons. A unit is what the array was read by: a file's unit for `from_h5` (an event; for bulk_bg a background), an event for `HadronFileReader.hadron_array`. False: samples x hadrons, all samples in a row. charged: (`charged`, `massless` and `pion_mass` are new in v1.6) add a boolean `charged` field (pid in `hadrons_h5.CHARGED`, as `mask="charged"` of HadronFileReader). massless: E recomputed as |p| in float64 (a new array): massless particles. px, py, pz stay float32 views, so vector's `.mass` shows their rounding (~1e-4 GeV); FastJet works in float64 and sees mass 0. pion_mass: E recomputed in float64 (a new array) with the pion mass (`awkward_views.M_PION`) for the charged particles (as `charged`, leptons included) and no mass for the neutral ones: every track a pion, every neutral massless. Not together with `massless`.
+
+Decayed hadrons (after v1.7) also carry `parent` (a row of `decayed_array`'s sample, -1 if stored); `decayed_array` `.to_awkward()` gives the decayed hadrons themselves, with their own `parent` and, with `position`, the `decay_position`.
 
 Only `charge`, `charged`, `massless` and `pion_mass` add arrays; the rest are views of this array's buffers.
 
@@ -848,6 +886,26 @@ The bindings' hadron dict (pid, pstat, p, x, mass, sample_counts), the arrays th
 #### `to_hadrons(unit_offsets=None, attrs=None)`
 
 -> hadrons_h5.Hadrons (the file's units after from_h5, else all samples as one unit, unless `unit_offsets` says otherwise), for its hist/total. Hadrons computes its derived columns in float64: about 2.4x the memory of this array.
+
+### `HadronDecayer(settings: collections.abc.Sequence[str], tau0_max_mm: typing.SupportsFloat | typing.SupportsIndex)`
+
+The C++ backend of jetscape.decays: decays hadrons on libJetScape's Pythia with the given settings and records mothers. Same steps as the pythia8-module backend, so the same Pythia version, settings, seed and input order give the same output. Use it through jetscape.decays.Decayer, which picks it when pyjetscape_core is importable.
+
+#### `version: float`
+
+Pythia's version number (8.312 ...)
+
+#### `decays(pid: typing.SupportsInt | typing.SupportsIndex) -> bool`
+
+Whether Pythia decays this species under the settings and tau0 cut
+
+#### `m0(pid: typing.SupportsInt | typing.SupportsIndex) -> float`
+
+Pythia's nominal mass [GeV]
+
+#### `run(pid: typing.Annotated[numpy.typing.ArrayLike, numpy.int32], p: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], m: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], x: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], seeds: typing.Annotated[numpy.typing.ArrayLike, numpy.int64], vertices: bool = True) -> tuple`
+
+Decay the rows (all must decay), each in its own Pythia event with its own seed (seeds, one per row): returns (pid, mother, final, p, x, x_decay) for the record, inputs first; x, x_decay in fm, None without vertices
 
 ### `Hadronization()`
 
@@ -2143,9 +2201,17 @@ Empty the droplet list. FluidDynamics::ClearTask() is normally what calls this; 
 
 Append droplets from an (M, 8) array in the droplets_numpy() column order, or (M, 12) with the fluid's (vx, vy, vz, e) (droplet_fluid_numpy()) after them; with 8 columns the fluid is unknown (the fluid frame then uses the Bjorken frame). Used by the replay path.
 
+#### `boost_invariant() -> bool`
+
+Whether the hydro grid is 2+1D (the 2D mode).
+
 #### `deposit_half_width() -> float`
 
 #### `deposit_time(droplet: Droplet) -> float`
+
+#### `droplet_eta_stats() -> dict`
+
+Energy-weighted rapidity statistics of the droplets with E > 0: n, sum_e, eta_mean (the moment legs' eta_c), eta_var.
 
 #### `droplet_fluid_numpy() -> numpy.typing.NDArray[numpy.float64]`
 
@@ -2156,6 +2222,10 @@ Per droplet (droplets_numpy() order), the background fluid where it was made, (M
 Per droplet (droplets_numpy() order): the sum of its point-sampled kernel on the hydro grid, i.e. the fraction of its four-momentum the hydro would receive without normalization; -1 if it was never normalized (no grid, switched off, or it never reached a hydro step). With normalization on, the hydro receives exactly the droplet (flux > 0, or flux 0: deposited into one cell).
 
 #### `droplet_may_contribute(droplet: Droplet, tau_lo: typing.SupportsFloat | typing.SupportsIndex, tau_hi: typing.SupportsFloat | typing.SupportsIndex) -> bool`
+
+#### `droplet_weight(weight: str, eta_d: typing.SupportsFloat | typing.SupportsIndex, eta_c: typing.SupportsFloat | typing.SupportsIndex = 0.0) -> float`
+
+The weight of a droplet at eta_d (as the moment legs apply it).
 
 #### `droplets_numpy() -> numpy.typing.NDArray[numpy.float64]`
 
@@ -2195,11 +2265,29 @@ Whether each droplet is normalized on the hydro grid it is sampled on (, default
 
 Summed source current j^mu [GeV/fm^4] at a Milne point, causality-gated. This is the reference the pure-Python kernel is checked against.
 
+#### `get_source_weighted(tau: typing.SupportsFloat | typing.SupportsIndex, x: typing.SupportsFloat | typing.SupportsIndex, y: typing.SupportsFloat | typing.SupportsIndex, eta: typing.SupportsFloat | typing.SupportsIndex, weight: str, eta_c: typing.SupportsFloat | typing.SupportsIndex = 0.0, kernel_moments: bool = False) -> typing.Annotated[list[float], 'FixedSize(4)']`
+
+get_source() with each droplet times its weight in u = eta_d - eta_c: '1', 'eta', 'eta+', 'eta-', 'etaN', 'etaN+', 'etaN-' (the moment legs), or 'eta_current' (the first moment of tau J^eta, in component 3); kernel_moments: the exact source moments (2D mode).
+
 #### `normalizable_on_grid() -> bool`
 
 #### `normalization_summary() -> str`
 
+#### `normalize_active_droplets(tau: typing.SupportsFloat | typing.SupportsIndex, dtau: typing.SupportsFloat | typing.SupportsIndex) -> None`
+
+Normalize the droplets that deposit within reach of the hydro step at tau (query times tau, tau + dtau) on the grid of set_hydro_grid().
+
+#### `prepare_active_droplets(tau_lo: typing.SupportsFloat | typing.SupportsIndex, tau_hi: typing.SupportsFloat | typing.SupportsIndex) -> None`
+
 #### `query_time(tau: typing.SupportsFloat | typing.SupportsIndex, dtau: typing.SupportsFloat | typing.SupportsIndex, k: typing.SupportsInt | typing.SupportsIndex) -> float`
+
+#### `sampled_flux(droplet: Droplet, tau: typing.SupportsFloat | typing.SupportsIndex, dtau: typing.SupportsFloat | typing.SupportsIndex) -> float`
+
+What the hydro grid receives from this droplet as a fraction of its energy.
+
+#### `set_hydro_grid(nx: typing.SupportsInt | typing.SupportsIndex, ny: typing.SupportsInt | typing.SupportsIndex, x_min: typing.SupportsFloat | typing.SupportsIndex, y_min: typing.SupportsFloat | typing.SupportsIndex, dx: typing.SupportsFloat | typing.SupportsIndex, dy: typing.SupportsFloat | typing.SupportsIndex, neta: typing.SupportsInt | typing.SupportsIndex = 1, eta_min: typing.SupportsFloat | typing.SupportsIndex = 0.0, deta: typing.SupportsFloat | typing.SupportsIndex = 1.0, boost_invariant: bool = True) -> None`
+
+The hydro grid the droplets are normalized on (cell centres x_min + i dx ...). boost_invariant=True: a 2+1D hydro, neta 1, deta 1, eta_min 0 (the liquefier's 2D mode: the source per unit eta_s).
 
 #### `set_hydro_step(dtau: typing.SupportsFloat | typing.SupportsIndex) -> None`
 
@@ -2237,9 +2325,23 @@ Release MUSIC's native evolution store. FastRootBulkWriter does this after writi
 
 tau [fm/c] by which this instance keeps a checkpoint of its state in every evolution (0: off).
 
+#### `get_droplet_eta_stats() -> typing.Annotated[list[float], 'FixedSize(4)']`
+
+The event's droplets at this instance's last step: (n, sum E [GeV], mean eta_d, var eta_d), energy weighted, E > 0 only.
+
+#### `get_droplet_weight() -> str`
+
+#### `get_droplet_weight_eta_c() -> float`
+
+The eta_c of the last step.
+
 #### `get_dump_hydro_only() -> bool`
 
 Return whether is enabled (native store kept, bulk_info.data not built).
+
+#### `get_eta_moment_status() -> typing.Annotated[list[float], 'FixedSize(3)']`
+
+After a run with the solver: (steps, max |Q|, sum Q dx dy); zeros without.
 
 #### `get_freeze_out_surface() -> bool`
 
@@ -2311,9 +2413,17 @@ Whether MUSIC stores this instance's evolution frames in memory.
 
 Keep a checkpoint of this instance's state in every evolution, at the last freeze-out step whose RK step ends by tau [fm/c] (0: off), for another instance to start from (set_restart_from). music4gpu; CPU MUSIC ignores it.
 
+#### `set_droplet_weight(name: str, eta_c: str = 'event', kernel_moments: bool = True) -> bool`
+
+A 2+1D moment leg: this instance's jet source weights each droplet by a power of u = eta_d - eta_c: '1' (none), 'eta', 'eta+' (u > 0 only), 'eta-' (|u| where u < 0), 'etaN', 'etaN+', 'etaN-'; eta_c 'event' (the energy-weighted mean rapidity of the event's droplets) or a number as text. False: not understood, nothing changed. XML: , in the instance's own block.
+
 #### `set_dump_hydro_only(dump: bool) -> None`
 
 Keep this instance's native evolution store and skip building bulk_info.data. Call it AFTER JetScape.Init(): InitializeHydro() resets the flag from the XML. Needs output_evolution_to_memory = 1. Nothing may query this instance's medium (energy loss reads the first hydro only).
+
+#### `set_eta_moment_solver(leg_a: str, background: str) -> None`
+
+Opt-in second-moment solver for a moment leg C: leg A's and the background's ids ('' / 'none': off). XML: , .
 
 #### `set_freeze_out_surface(build: bool) -> None`
 

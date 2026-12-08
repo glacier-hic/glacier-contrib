@@ -16,6 +16,8 @@ Reference pages: [The Pythonic interface](https://jhputschke.github.io/js-contri
 
 > **The outputs shown** were produced on an Apple Silicon Mac, in the environment the xscape wheel 0.2.0 is built in, with the hydro on the GPU through Metal.
 
+> **Written for js-contrib 1.5: an update is coming.** The notebook runs with later releases, but on some setups its numbers differ from the ones shown: on a Linux ARM machine (NVIDIA GB10) some events start from another nucleon configuration (`$N_\text{part}$` differs), so their fluid differs too and the check at the end fails. An updated tutorial, with outputs for the current release, is in preparation ([Tutorials](https://jhputschke.github.io/js-contrib/tutorials/)).
+
 ```python
 # Setup: the tutorial helpers sit next to this notebook (_common/).
 import os, sys

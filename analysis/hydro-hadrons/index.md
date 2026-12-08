@@ -46,16 +46,20 @@ with h5py.File("AuAu_0_10_jet_c1_0001.h5", "r") as f:
     droplets = f["source/droplets"][o[i]:o[i + 1]]   # tau, x, y, eta, E, px, py, pz
     E_dep = droplets[:, 4].sum()                   # = diag/E_droplets[i]
 
-    # e -> T with MUSIC's hotQCD table (columns e, P, s, T); the venv sets MUSIC_EOS_TABLE
-    tab = np.fromfile(os.environ["MUSIC_EOS_TABLE"], dtype="<f8").reshape(-1, 4)
+    # e -> T with the file's MUSIC hotQCD table (columns e, P, s, T): EOS 9 or 91 (the current
+    # productions); the analysis venv sets MUSIC_EOS_TABLE, a source build has the build's EOS/
+    eos = str(A.get("eos", "9"))
+    name = {"9": "hrg_hotqcd_eos_binary.dat", "91": "hrg_hotqcd_eos_SMASH_binary.dat"}[eos]
+    d = os.path.dirname(os.environ.get("MUSIC_EOS_TABLE", "") or f"{os.environ['JETSCAPE_BUILD']}/EOS/hotQCD/x")
+    tab = np.fromfile(os.path.join(d, name), dtype="<f8").reshape(-1, 4)
     tab = tab[np.argsort(tab[:, 0])]
-    T = np.interp(jet[0], tab[:, 0], tab[:, 3])    # GeV; T_fo = 0.15 at e = 0.234
+    T = np.interp(jet[0], tab[:, 0], tab[:, 3])    # GeV; T_fo = 0.15 at e = 0.234 (EOS 9), 0.243 (EOS 91)
 ```
 
 - **Read frame by frame.** Each chunk is one event and one τ frame; a frame is ~2 MB.
 - **The grid** (cell centres, steps) is in the attributes; the production grid is 64 × 64 × 32, ±12.2 fm in x and y, ±4.84 in η_s, every 0.1 fm/c from τ = 0.5 fm/c.
 - **The showers** that made the droplets are in `shower/`, read with jetscape.showers (`fates`, `segments`, `to_milne`).
-- **A campaign to one τ length:** `python contribs/PyJetscape/python/jetscape/repad_h5.py FILES` grows `arr` and `arr_bg` in place (a metadata resize), for loaders that need equal shapes.
+- **A campaign to one τ length:** `python -m jetscape.repad_h5 FILES` grows `arr` and `arr_bg` in place (a metadata resize), for loaders that need equal shapes.
 - **FNO training:** FNO4d's `read_3d_data_hdf5(files, h5_key="arr"/"arr_bg", unique_bg=...)` reads many pair files lazily; `unique_bg` drops the repeated backgrounds of a reuse campaign.
 
 ### FastHydro's `PairBrowser` (optional)
@@ -74,10 +78,10 @@ More about FastHydro and its notebooks: [FastHydro](https://jhputschke.github.io
 
 ## 3. The wake in the fluid, for a whole campaign
 
-[`analysis/wake_observables.py`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/wake_observables.py) reads each pair file once and writes a small `wake_observables.h5`; the notebook makes the figures from it alone, so a new figure never needs another pass over the data:
+[`analysis/wake_observables.py`](https://github.com/jhputschke/js-analysis/blob/main/analysis/wake_observables.py) reads each pair file once and writes a small `wake_observables.h5`; the notebook makes the figures from it alone, so a new figure never needs another pass over the data:
 
 ```bash
-cd contribs/PyJetscape/example/analysis
+cd ~/js-analysis/analysis
 python wake_observables.py /path/to/campaign -j 10 -o /path/to/campaign/wake_observables.h5
 WAKE_OBS=/path/to/campaign/wake_observables.h5 jupyter lab wake_observables.ipynb
 ```
@@ -126,10 +130,12 @@ with HadronFileReader("/path/to/campaign") as r:
 
 At hadron level the wake is ``` $\langle$``bulk_jet``$\rangle - \langle$``bulk_bg``$\rangle$ ```: each event's oversample average of its jet leg minus that of its own background, then averaged over events. `HadronFileReader.jet_minus_background` does exactly that, with the right error for correlated sampling ([Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/#2-histograms-totals-and-the-wake)). The jet event is that plus the fragments (`fragments=True`). Jet-relative observables use the event's shower initiators (`info.initiators()`) as the jet axis.
 
-For a campaign, [`analysis/wake_hadrons.py`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/wake_hadrons.py) does the same in one pass and writes `wake_hadrons.h5`, which `wake_hadrons.ipynb` turns into figures together with `wake_observables.h5`:
+For a campaign, [`analysis/wake_hadrons.py`](https://github.com/jhputschke/js-analysis/blob/main/analysis/wake_hadrons.py) does the same in one pass and writes `wake_hadrons.h5`, which `wake_hadrons.ipynb` turns into figures together with `wake_observables.h5`:
+
+`wake_hadrons.py` takes `--decay-to` (after v1.7; default `auto`: base-level files decayed to `standard` as every reader does, older files read as before; [Analyse](https://jhputschke.github.io/js-contrib/analysis/index.md), the box at the top).
 
 ```bash
-cd contribs/PyJetscape/example/analysis
+cd ~/js-analysis/analysis
 python wake_hadrons.py /path/to/campaign -j 10 -o /path/to/campaign/wake_hadrons.h5
 WAKE_HAD=/path/to/campaign/wake_hadrons.h5 WAKE_OBS=/path/to/campaign/wake_observables.h5 \
   jupyter lab wake_hadrons.ipynb
@@ -140,7 +146,7 @@ WAKE_HAD=/path/to/campaign/wake_hadrons.h5 WAKE_OBS=/path/to/campaign/wake_obser
 - **Bad runs** are checked first, from the pair file, the hadron multiplicities and the logs; flagged events are not histogrammed unless `--keep-flagged`.
 - **Stored hadrons:** with files hadronized at `--eta-max`, every "all η" result is only within that cut; the script records and warns about it.
 
-**What it found** on a 285-event 0–10 % Au+Au campaign at pT̂ 10–40 GeV: the wake's hadrons carry 1.01 ± 0.13 ± 0.18 of the energy MUSIC_2 received; fragments (minus beam remnants) plus wake give 1.006 of the initial partons' energy. The wake has thermal chemistry and a harder spectrum than the background (⟨pT⟩ 0.85 against 0.54 GeV), peaks along both jets with no significant depletion behind them, and brings back 20 % of the leading leg's deposit inside R = 0.4 and 70 % inside 1.5. Details: [`analysis/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/README.md).
+**What it found** on a 285-event 0–10 % Au+Au campaign at pT̂ 10–40 GeV: the wake's hadrons carry 1.01 ± 0.13 ± 0.18 of the energy MUSIC_2 received; fragments (minus beam remnants) plus wake give 1.006 of the initial partons' energy. The wake has thermal chemistry and a harder spectrum than the background (⟨pT⟩ 0.85 against 0.54 GeV), peaks along both jets with no significant depletion behind them, and brings back 20 % of the leading leg's deposit inside R = 0.4 and 70 % inside 1.5. Details: [`analysis/README.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/README.md).
 
 Beam remnants in the fragments
 
@@ -160,7 +166,8 @@ Colorless hadronization closes colour-unpaired strings with remnant quarks of `$
 | 11      | the energy balance: initial partons = surviving partons + deposited energy                                                    |
 
 ```bash
-cd contribs/PyJetscape/example/prod_AuAu_0_10_jet
+cd prod_AuAu_0_10_jet   # in your xscape-examples copy (container /work/examples, Mac ~/xscape/examples);
+                        # in the analysis venv: cd "$(python -c 'from jetscape import paths; print(paths.examples_dir())')/prod_AuAu_0_10_jet"
 WAKE_H5=/path/to/AuAu_0_10_jet_seed0001.h5 jupyter lab jet_wake.ipynb
 ```
 
@@ -183,7 +190,7 @@ The pair files keep only e, vx, vy, vz on the output grid, with no viscous field
 It needs an X-SCAPE build with iSS and PyJetscape (as for `hadronize.py`; see [Source build](https://jhputschke.github.io/js-contrib/install/source/index.md)), and a production directory made with `run_prod_jet.py --write-particlize both` plus its reference hadrons:
 
 ```bash
-cd contribs/PyJetscape/example/hydro_hist_vs_surface
+cd hydro_hist_vs_surface      # in your copy of the examples (source build: contribs/PyJetscape/example/)
 PYTHON=$(which python) ./run_study.sh /path/to/production       # all variants, resumable
 HVS_SUMMARY=/path/to/production/hist_vs_surface/summary.npz jupyter lab hydro_hist_vs_surface.ipynb
 ```

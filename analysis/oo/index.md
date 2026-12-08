@@ -44,7 +44,7 @@ The usual production setting is **hadron files only** (`--bulk-hadrons 10 --no-p
 
 Unit i is event i; HadronFileReader for hadron-file jobs
 
-Unit i of the jet file and unit i of the bulk file are the same event. A job without a particlize file (`--no-particlize`, `--vacuum`) marks its jet file as a `--hadrons-only` job's (attribute `hadrons_only`, `units/bg_unit` = the event's own unit, as `pythonic/oo_workflow.py` does), so `HadronFileReader(OUTDIR)` reads the campaign, with the pT̂ windows and `pthat_bin_sigma(k)`. Jobs written before 2026-11-22 lack the marker; add it once (the folder's `docs/README_OO.md`, §2), or read them as in §5 (or with Hadrons / HadronFile / HadronArray). `run_h5toROOT.py`, made for the Au+Au pairs, still refuses them: convert them to ROOT as in §13.
+Unit i of the jet file and unit i of the bulk file are the same event. A job without a particlize file (`--no-particlize`, `--vacuum`) marks its jet file as a `--hadrons-only` job's (attribute `hadrons_only`, `units/bg_unit` = the event's own unit, as `pythonic/oo_workflow.py` does), so `HadronFileReader(OUTDIR)` reads the campaign, with the pT̂ windows and `pthat_bin_sigma(k)`. Jobs written before 2026-11-22 lack the marker; add it once (the folder's `docs/README_OO.md`, §2), or read them as in §5 (or with Hadrons / HadronFile / HadronArray). `run_h5toROOT.py` converts them with `--tags bulk_bg,jet_frag` (they have no `bulk_jet`): §13.
 
 ## 3. The per-event record
 
@@ -284,20 +284,22 @@ With the default outputs:
 - **`<stem>_particlize.h5`:** `surface/bg` (one unit per event), the final partons and the initiators; ParticlizeFile reads it. It is the input for more bulk hadrons later, in the container or an X-SCAPE build:
 
 ```bash
-contribs/PyJetscape/example/prod_AuAu_0_10_jet/run_hadronize.py /work/OO_c1 -j 8 --tags bulk_bg --oversample 100
+EX=$(python -c 'from jetscape import paths; print(paths.examples_dir())')   # js-contrib's examples, in any setup
+python $EX/prod_AuAu_0_10_jet/run_hadronize.py /work/OO_c1 -j 8 --tags bulk_bg --oversample 100
 ```
 
 `hadronize.py` refuses `jet_frag` on these files: the O+O jet hadrons are made in the job.
 
 ## 13. ROOT
 
-`run_h5toROOT.py` and `HadronFileReader.h` expect the Au+Au layout (they stop on O+O with `KeyError: 'seed'`). For O+O, convert each tag with the single-file converter and write the event record next to it:
+`run_h5toROOT.py` converts an O+O campaign with `--tags bulk_bg,jet_frag` (the jobs make no `bulk_jet`; without the option it reports them "not ready"), and `check_h5_vs_root.py` checks the result; the C++ `HadronFileReader.h` expects the Au+Au layout. Or convert each tag with the single-file converter and write the event record next to it:
 
 ```python
 import glob, subprocess, sys
 import h5py, hdf5plugin, numpy as np, uproot
 
-CONV = "contribs/PyJetscape/example/prod_AuAu_0_10_jet/root_export/hadrons_to_root.py"
+from jetscape import paths
+CONV = str(paths.examples_dir() / "prod_AuAu_0_10_jet/root_export/hadrons_to_root.py")
 for jf in sorted(glob.glob("/path/to/OO_c1/**/*_hadrons_jet_frag.h5", recursive=True)):
     stem = jf[: -len("_hadrons_jet_frag.h5")]
     for tag in ("bulk_bg", "jet_frag"):                     # one ntuple per tag, one entry per sample
@@ -327,7 +329,7 @@ It writes, per job, `<stem>_bulk_bg.root` and `<stem>_jet_frag.root` (one entry 
 | [`prod_OO_isr/hard_sub_compare/hard_sub_compare.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/hard_sub_compare/hard_sub_compare.ipynb) | two campaigns with and without the hard-momentum subtraction: the centrality bias, dN/dη, dE/dη and spectra of bulk and jet hadrons, energy against the parton pT; N_coll-weighted (`HSC_DIR`) |
 | [`pythonic/oo_analysis.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_analysis.ipynb)                                                   | the O+O hadron files of a public test run, streamed from the OSDF: event record, awkward views, spectra, jets with FastJet (`OO_DIR` for local copies)                                         |
 
-**The O+O physics run of the RHIC tune** (the selection bias against quenching, with its p+p reference) is run and analysed with [`analysis/OO-RHIC`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/OO-RHIC): the samples and their jobs (`oo_bias.py`), the analysis (`oo_analysis_rhic.py` and its notebook) and the tune XMLs. It is **not vetted, experimental**; the tunes it rests on and the studies (p+p hard tune, bulk tune, closure and centrality-bias tests, the reading of the O+O results, the hadronization study) are on js-contrib branch `oo_rhic_run`, not in the main branch. Its samples of 24–25 November 2026 were made with Matter + LBT, the driver's default then (`--eloss matter+lbt` reproduces them).
+**The O+O physics run of the RHIC tune** (the selection bias against quenching, with its p+p reference) is run and analysed with [`analysis/OO-RHIC`](https://github.com/jhputschke/js-analysis/tree/main/analysis/OO-RHIC): the samples and their jobs (`oo_bias.py`), the analysis (`oo_analysis_rhic.py` and its notebook) and the tune XMLs. It is **not vetted, experimental**; the tunes it rests on and the studies (p+p hard tune, bulk tune, closure and centrality-bias tests, the reading of the O+O results, the hadronization study) are on js-contrib branch `oo_rhic_run`, not in the main branch. Its samples of 24–25 November 2026 were made with Matter + LBT, the driver's default then (`--eloss matter+lbt` reproduces them). `oo_analysis_rhic.py` and `oo_bias_jets.py` take `--decay-to` (after v1.7; default `auto`: base-level files decayed to `standard` as every reader does, older files read as before; [Analyse](https://jhputschke.github.io/js-contrib/analysis/index.md), the box at the top); the level is recorded in the outputs and in `--cached`'s caches.
 
 The production itself, its options and physics notes: [`prod_OO_isr/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_OO_isr/README.md); the full analysis guide: [`docs/README_OO.md`](https://github.com/jhputschke/js-contrib/blob/main/docs/README_OO.md).
 

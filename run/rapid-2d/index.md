@@ -6,7 +6,7 @@ The 2+1D chain is in the releases after v1.6: the [production container](https:/
 
 The [one-stage Au+Au jet production](https://jhputschke.github.io/js-contrib/run/auau-one-stage/index.md) also runs on a **boost-invariant 2+1D medium**, JETSCAPE's original soft chain: TRENTo with JETSCAPE's SIMS tune ([arXiv:2011.01430](https://arxiv.org/abs/2011.01430)), free streaming (freestream-milne) to 1.46 fm/c and 2+1D MUSIC on the GPU, with the same energy loss (MATTER + LBT, JETSCAPE's AA22 settings), Colorless hadronization and outputs as the 3D chain. A 2+1D medium has one cell in ηs instead of 60, so it is made in well under a second and a job needs about a seventh of the memory: **2.3–4.5 times the jet events per hour** of the 3D chain at the same number of jobs, and about 7 times on a machine filled with jobs (below).
 
-Use it for quick studies, many jets per configuration, and comparisons with JETSCAPE's 2+1D results. The medium does not respond to the jets here; for an approximate wake on the same medium see [Wake approx. in 2+1D](https://jhputschke.github.io/js-contrib/run/wake-2d/index.md) (an exploration tool, not for physics results). It has no longitudinal structure: the medium is the same at every ηs, and iSS samples one unit of ηs around mid-rapidity (the bulk hadrons are a slice, see [`bulk_2d_vs_3d`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/AuAu-RHIC/bulk_2d_vs_3d) for dN/dη from it).
+Use it for quick studies, many jets per configuration, and comparisons with JETSCAPE's 2+1D results. The medium does not respond to the jets here; for an approximate wake on the same medium see [Wake approx. in 2+1D](https://jhputschke.github.io/js-contrib/run/wake-2d/index.md) (an exploration tool, not for physics results). It has no longitudinal structure: the medium is the same at every ηs, and iSS samples one unit of ηs around mid-rapidity (the bulk hadrons are a slice, see [`bulk_2d_vs_3d`](https://github.com/jhputschke/js-analysis/tree/main/analysis/AuAu-RHIC/bulk_2d_vs_3d) for dN/dη from it).
 
 ## The chain
 
@@ -56,6 +56,7 @@ The jobs write the medium's bulk hadrons by default, next to the jet file (`<ste
 | `--no-bulk-hadrons`                  | no bulk file: no freeze-out surface, no iSS (jets only, the cheapest)                                                                                                           |
 | `--bulk-oversample N`                | N independent bulk samples per jet event (sample 0 is the N = 1 sample; the others come from further iSS passes over the same surface); with `--bulk-only` N samples per medium |
 | `--bulk-only`                        | the medium and its bulk hadrons alone: no hard process, no energy loss, no jet file                                                                                             |
+| `--decay-level base\|legacy`         | the jets' decay level, default `base` (after v1.7; [Run](https://jhputschke.github.io/js-contrib/run/index.md), the box at the top)                                             |
 | `--bulk-eta-max X`, `--bulk-charged` | keep only hadrons with                                                                                                                                                          |
 | `--bulk-2d-ymax Y`                   | 2+1D media: the bulk file is a complete boost-invariant event at                                                                                                                |
 
@@ -66,7 +67,7 @@ python run_prod_jet_single.py --user-xml ../config/AuAu_SIMS_2d_AA22.xml --fs-gp
 ```
 
 - **Cost:** one bulk sample adds about 0.1 s per jet event on an M3 Max; with `--bulk-oversample 5` a 2+1D jet event takes about 1.1 s (a new medium every event), 1.2 s on the GB10.
-- **A complete event at |η| < 1:** the 2+1D medium is boost-invariant. For it iSS runs in its boost-invariant mode and samples the primary hadrons in |y| < Y + 2 (`--bulk-2d-ymax Y`, default 1, RHIC's usual jet acceptance), so that resonance decays fill |η| < Y from both sides; the bulk file keeps the hadrons at |η| < Y (or `--bulk-eta-max` if smaller). It is then counted as a 3D one: dN/dη at |η| < 1 directly. (Sampled only in |y| < 1, decays would empty its edges: −6.5 % at |η| < 1.) `--bulk-2d-ymax 0` gives the earlier files: the yield of one unit of ηs, emitted at ηs = 0, whose dN/dη at η = 0 is Σ pT/mT over a sample's hadrons (as in [`bulk_2d_vs_3d`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis/AuAu-RHIC/bulk_2d_vs_3d)).
+- **A complete event at |η| < 1:** the 2+1D medium is boost-invariant. For it iSS runs in its boost-invariant mode and samples the primary hadrons in |y| < Y + 2 (`--bulk-2d-ymax Y`, default 1, RHIC's usual jet acceptance), so that resonance decays fill |η| < Y from both sides; the bulk file keeps the hadrons at |η| < Y (or `--bulk-eta-max` if smaller). It is then counted as a 3D one: dN/dη at |η| < 1 directly. (Sampled only in |y| < 1, decays would empty its edges: −6.5 % at |η| < 1.) `--bulk-2d-ymax 0` gives the earlier files: the yield of one unit of ηs, emitted at ηs = 0, whose dN/dη at η = 0 is Σ pT/mT over a sample's hadrons (as in [`bulk_2d_vs_3d`](https://github.com/jhputschke/js-analysis/tree/main/analysis/AuAu-RHIC/bulk_2d_vs_3d)).
 
 #### Which rapidities iSS samples
 
@@ -83,7 +84,7 @@ iSS has two ways to sample a freeze-out surface: `hydro_mode` 2 emits every hadr
 
 `<SoftParticlization><iSS><y_LB>` and `<y_RB>` set the window of `hydro_mode` 1 in an XML (default ±5, iSS's own); the 2+1D driver sets them from `--bulk-2d-ymax`. A 3+1D run never uses them.
 
-The Au+Au RAA validation on the 2+1D medium (the 3D run's parts, seeds and statistics, 78,042 events; [results](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/index.md)), from `analysis/AuAu-RHIC`:
+The Au+Au RAA validation on the 2+1D medium (the 3D run's parts, seeds and statistics, 78,042 events; [results](https://jhputschke.github.io/js-contrib/analysis/auau-rhic/index.md)), from `analysis/AuAu-RHIC` of your [js-analysis](https://github.com/jhputschke/js-analysis) clone:
 
 ```bash
 ./run_validation.sh --out OUT --medium 2d --n-frag 10 -j 10 a b c

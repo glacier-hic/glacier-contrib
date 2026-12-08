@@ -16,7 +16,12 @@ from jetscape.hadrons_h5 import HadronFileReader
 
 r = HadronFileReader("/path/to/campaign")       # or: with HadronFileReader(...) as r:
 print(r.n_files, "files,", r.n_events, "events, tags", r.tags())
+print(r.decay_levels())                         # decay_to per file type ('auto': base-level files to standard)
 ```
+
+The decay level: `decay_to`, default `auto`
+
+Every reader on this page takes `decay_to`. The default `"auto"` decays files stored at the base level (the productions' default after v1.7: π⁰, η, Σ⁰, K⁰ undecayed) to `standard` (cτ > 10 mm stable) and says so in one info line; older files are read as stored. Other choices: `decay_to=None` (as stored), `"pi0_stable"`, a list of pids kept stable, or a dict per file type, e.g. `{"jet_frag": "standard", "bulk_jet": "base", "bulk_bg": "base"}` for wake analyses with correlated sampling. The cost and the caveats are in the [box at the top of Analyse](https://jhputschke.github.io/js-contrib/analysis/index.md).
 
 `source` can be:
 
@@ -114,7 +119,10 @@ with HadronFileReader("/path/to/campaign") as r:
     n, m = r.n_oversamples(0), r.n_frag(0)
     for ev in r.iter_jet_events(0):  # every oversample of event 0
         ...
+    ev["parent"], ev["decayed"]      # when decayed on reading: the history (below)
 ```
+
+When the reader decays (`decay_to`, [above](#1-open-a-campaign)), every event also carries the decay history: `ev["parent"]` is each final hadron's mother, a row in `ev["decayed"]` (-1: the hadron was stored), and `ev["decayed"]` holds the hadrons that decayed (`pid`, `pstat`, `p`, `x`, `x_decay` and their own `parent`).
 
 `jet_event(e, k)` pairs oversample k with fragmentation k mod `n_frag(e)`; `frag_sample=` picks another, `fragments=False` leaves them out. These are the inputs for jet finding ([Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/index.md)).
 
@@ -162,10 +170,11 @@ with HadronFileReader("/path/to/campaign") as r:
 
 Two rare failures show up in the data, not in the logs. Check for them before an analysis:
 
-- **A leg that never froze out.** Its background has ~3 times the freeze-out cells and ~11 times the hadrons of its jet leg. Compare `n_cells_bg / n_cells_jet` (particlize file's `events/`): `wake_hadrons.py`, `hadron_distributions.C` and the C++ `HadronFileReader.h` drop events where it is off by more than 20 %. In the job logs, `grep -l "Maximum allowed time reached" DIR/*.log` finds such jobs.
+- **A leg that never froze out.** Its background has ~3 times the freeze-out cells and ~11 times the hadrons of its jet leg. Compare `n_cells_bg / n_cells_jet` (particlize file's `events/`): js-analysis's `wake_hadrons.py`, `analysis_root/hadron_distributions.C` and the C++ `HadronFileReader.h` drop events where it is off by more than 20 %. In the job logs, `grep -l "Maximum allowed time reached" DIR/*.log` finds such jobs.
 - **A job whose jets lost almost no energy** (once in ~250 campaign jobs): its droplets per event fall far below the campaign's. `utils/check_deposition.py` reads every job summary and flags it (exit code 1):
 
 ```bash
+# from a js-contrib checkout (with the Mac wheel: xscape-check-deposition DIR)
 python utils/check_deposition.py /path/to/campaign              # every <stem>.json below it
 python utils/check_deposition.py /data/c1/gpu0 /data/c1/gpu1    # one campaign, two directories
 ```
@@ -179,6 +188,7 @@ For one file, one sample, or a whole small file in memory:
 ```python
 from jetscape.hadrons_h5 import HadronFile, JetEvents, Hadrons
 
+# each takes decay_to= as HadronFileReader does (default "auto")
 with HadronFile("<stem>_hadrons_bulk_jet.h5") as hf:       # random access, nothing loaded
     one = hf.sample_event(0, 17)                            # unit (event) 0, sample 17: pid, pstat, p, x
     ini = hf.initiators(0)                                  # the event's shower initiators
@@ -204,14 +214,27 @@ charged = had[js.select(had, "charged")]
 mid = abs(charged.eta) < 0.5
 ```
 
-It needs no X-SCAPE build and also reads file objects (e.g. a file streamed from the OSDF). More in [The Pythonic interface](https://jhputschke.github.io/js-contrib/python/pythonic/index.md).
+It needs no X-SCAPE build and also reads file objects (e.g. a file streamed from the OSDF).
+
+**Decay levels** (after v1.7). `from_h5` takes `decay_to` as the readers above do, default `"auto"` ([above](#1-open-a-campaign)): a base-level file comes back at `standard`, with the same decays as every other reader and the HepMC3 files. A decayed array carries the history: `to_awkward()` adds each hadron's `parent`, and `decayed_array()` holds the hadrons that decayed, nested like the final ones (with `position=True` also their `decay_position`):
+
+```python
+jet = js.HadronArray.from_h5(jet_path)                 # base level: decayed to standard ("auto")
+had = jet.to_awkward()                                  # events x hadrons, with `parent`
+dec = jet.decayed_array().to_awkward()                  # the decayed hadrons, same nesting
+prod = had[had.parent >= 0]                             # the decay products
+mother = dec[prod.parent]                               # each product's mother
+gam_pi0 = prod[(prod.pid == 22) & (mother.pid == 111)]  # photons from a pi0
+```
+
+`from_h5(path, decay_to=None)` keeps the stored hadrons; `.decayed_to("pi0_stable")` decays such an array later, to any level, with the same seeds. More in [The Pythonic interface](https://jhputschke.github.io/js-contrib/python/pythonic/index.md).
 
 ## 8. Scripts and notebooks for hadrons
 
-|                                                                                                                                                                                 | what                                                                                                                                                                                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`analysis/tutorials/hadron_distributions.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/tutorials/hadron_distributions.ipynb) | η, φ, pT of background, background + wake, fragments and the wake, in the lab and relative to the jet; checks the correlated-sampling flags (`HADRON_DIR`, `MAX_EVENTS`, `PAIRED`)                                                                                         |
-| [`analysis/wake_hadrons.py`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/wake_hadrons.py) + `wake_hadrons.ipynb`                    | one pass over a campaign: the wake per event in the jet frame, ΔR profiles, identified spectra, totals → `wake_hadrons.h5`; then the figures. See [Hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/#4-the-wake-at-hadron-level) |
+|                                                                                                                                                      | what                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`analysis/tutorials/hadron_distributions.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/tutorials/hadron_distributions.ipynb) | η, φ, pT of background, background + wake, fragments and the wake, in the lab and relative to the jet; checks the correlated-sampling flags (`HADRON_DIR`, `MAX_EVENTS`, `PAIRED`)                                                                                         |
+| [`analysis/wake_hadrons.py`](https://github.com/jhputschke/js-analysis/blob/main/analysis/wake_hadrons.py) + `wake_hadrons.ipynb`                    | one pass over a campaign: the wake per event in the jet frame, ΔR profiles, identified spectra, totals → `wake_hadrons.h5`; then the figures. See [Hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/#4-the-wake-at-hadron-level) |
 
 **Threads and memory.** `HadronFileReader` is one Python process, reading one production file at a time and only the units it needs: the four events of two seed files with 500 and 100 oversamples (~11 M hadrons) take 2.7 s. A background of 2000 oversamples is ~14 M hadrons, ~1.5 GB with the derived kinematics. For more speed, split a campaign by `events=` over processes.
 

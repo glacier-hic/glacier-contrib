@@ -251,9 +251,258 @@ Colorless's in a parsed hadronize.xml (`root`) set to `ecm`, the collision's ene
 
 A parsed hadronize.xml (`root`) with a run's settings, in place: the event count, the seed, iSS's paths (absolute, into `xscape`'s external_packages/iSS, or into `xscape` itself for an installed tree, which keeps iSS_parameters.dat and iSS_tables in its data folder; its working directory ".", where the run's music_input is), the oversample count, and the correlated sampling (`correlated_block` "DTAU,DX,DETA"; ValueError if malformed).
 
-#### `tag_attrs(tag, core, decay_attrs, *, common_seeds=False, correlated=False)`
+#### `set_base_level(root)`
 
-The tag-specific attributes of a hadron file (the generator, decayed, and for the bulk tags the hadron list, its decays and how the two legs were sampled relative to each other; for jet_frag the Pythia version).
+A parsed hadronization XML at the base level, in place: BASE_LEVEL_LINES added to (lines already there are kept, none twice). `root` is the document or the element itself. The strong decays must still happen, so Pythia's decays must be on (\_decays_on), and Hybrid must hand its recombination hadrons to Pythia ( 1 where the block sets it). -> the lines added. ValueError without or with decays off.
+
+#### `apply_decay_level(root, decay_level)`
+
+set_base_level for "base"; nothing for "legacy" / None. -> the lines added.
+
+#### `add_decay_level_option(parser, default='base', help=None)`
+
+--decay-level legacy|base on a production driver's parser (dest decay_level).
+
+#### `check_decay_level_args(prog, decay_level, *, charged=False, eta_max=None)`
+
+A driver's guards for --decay-level base (sys.exit / a note on stderr): every hadron must be stored (no --charged: the neutral parents of charged daughters would be lost); with --eta-max, parents just outside the cut lose daughters that would fall inside.
+
+#### `decay_level_attrs(tag, decay_level, decay_attrs=None)`
+
+The decay-level attributes of a hadron file: none for "legacy" (the files as before), for "base" `decay_level` (and for the jet tags `may_decay_off`, the Pythia lines). A bulk file is at the base level only when iSS decayed the SMASH list (EOS 91; the UrQMD list of EOS 9 decays eta and Sigma0): ValueError otherwise.
+
+#### `tag_attrs(tag, core, decay_attrs, *, common_seeds=False, correlated=False, decay_level='legacy')`
+
+The tag-specific attributes of a hadron file (the generator, decayed, and for the bulk tags the hadron list, its decays and how the two legs were sampled relative to each other; for jet_frag the Pythia version; with decay_level "base" the decay level, decay_level_attrs).
+
+### The hadronization and the converters
+
+The second stage and the converters of the productions (from js-contrib v1.9 in the package; the scripts `hadronize.py`, `run_h5toROOT.py` and `root_export/hadrons_to_root.py` of `prod_AuAu_0_10_jet` run them with the same options).
+
+### `jetscape.hadronize`
+
+jetscape.hadronize (until js-contrib v1.9 example/prod_AuAu_0_10_jet/hadronize.py, which stays as a thin script with the same options; run_hadronize.py runs that script per file)
+
+Hadronize what run_prod_jet.py --write-particlize stored: iSS on each leg's freeze-out surface, X-SCAPE's ColorlessHadronization on the final partons (PLAN_particlize_h5.md). No GPU, no MUSIC: only the stored inputs, the iSS tables and Pythia.
+
+```text
+conda activate js_fno
+python hadronize.py out/AuAu_0_10_jet_seed0001_particlize.h5           # all three tags
+python hadronize.py P.h5 --tags bulk_jet,bulk_bg --oversample 200
+python hadronize.py P.h5 --oversample 200 --oversample-bg auto   # reused bg: N x 200
+python hadronize.py P.h5 --oversample 200 --oversample-bg per-pthat-bin
+                                    # --pthat-bins file: M x 200, M jets per window per bg
+python hadronize.py P.h5 --tags jet_frag --n-frag 50
+python hadronize.py P.h5 --use-stored-seeds         # replay a --validate-inline job
+python hadronize.py P.h5 --check        # re-make the jet_frag file's jets, compare
+python hadronize.py S_hadrons_jet_frag.h5 --check   # a run_prod_jet.py --hadrons-only
+                                    # job's jets, from its jet file's partons/
+python hadronize.py P.h5 --diagnose-colored         # colour-flow diagnostic only
+python hadronize.py P.h5 --skip-complete            # campaigns: only what is missing
+python hadronize.py P.h5 --keep-bits-p 12 --keep-bits-x 8   # rounded p, x: 58% of the bytes
+python hadronize.py P.h5 --eta-max 2        # only hadrons at |eta| < 2: ~60% of the bytes
+python hadronize.py P.h5 --charged --no-x   # charged hadrons, no positions
+python hadronize.py P.h5 --add-initiators           # older outputs: add initiators/ only
+python hadronize.py P.h5 --keep-primaries 20  # + undecayed hadrons of 20 oversamples
+```
+
+Output, next to the input (or in --out-dir), one file per tag (jetscape.hadrons_h5):
+
+```text
+<stem>_hadrons_bulk_jet.h5   iSS on surface/jet     bulk + wake        unit = event
+<stem>_hadrons_bulk_bg.h5    iSS on surface/bg      bulk               unit = background
+<stem>_hadrons_jet_frag.h5   Colorless on partons/  jet fragments      unit = event
+<stem>_hadrons_extra_frag.h5 Colorless on the other hard scatterings' showers
+                             (run_prod_jet.py --extra-hard)      unit = event
+```
+
+With extra hard scatterings the partons are split by their shower's scattering (initiators/scatter): jet_frag gets the trigger's, with the seeds it has without extras, extra_frag the extras' (--extra-hadronize: together or one call per scattering). A minimum-bias file (run_prod_jet.py --hard none) has no jet_frag.
+
+and with --keep-primaries N, for SMASH later (jetscape.hadrons_h5, PRIMARY_TAGS):
+
+```text
+<stem>_hadrons_bulk_jet_primary.h5   bulk_jet's first N oversamples, undecayed
+<stem>_hadrons_bulk_bg_primary.h5    bulk_bg's first N oversamples, undecayed
+```
+
+A jet event is bulk_jet + jet_frag; its background is bulk_bg unit `events/bg_unit` of the particlize file (units/event in the bulk_bg file is the first event that used it). Oversamples of one event are samples of that event, not new events: average over them.
+
+pTHat windows. A run_prod_jet.py --pthat-bins file is a --reuse K*M file (K windows, M jets per window per background) with events/pthat_bin; everything above applies unchanged, one background unit per K*M events. Only the background's oversampling can take the windows into account: --oversample-bg auto gives it K\*M x --oversample (right for averages over all windows), --oversample-bg per-pthat-bin M x --oversample (right for each window on its own).
+
+Initiators. bulk_jet and jet_frag also get `initiators/`: each event's shower-initiating partons, from the particlize file's own `initiators/` (format version 2: the file is self-contained). For an older particlize file they come from the pair file's `shower/initiators` (its `pair_file`, looked up next to it); without either the outputs are written without them, with a warning. Jet-relative analyses (HadronFileReader's `info.initiators()`) then need only the particlize and hadron files, not the pair file with the hydro. --add-initiators adds the group to existing outputs without hadronizing again; `add_initiators.py` adds it to an old particlize file.
+
+Seeds. Every unit gets its own seed, derived from (--seed, the production file, tag, unit, sample), and it is recorded in `units/seed`: any unit can be regenerated alone. The production file enters through the particlize file's `file_uuid`, so the files of a campaign (which all get the same --seed) draw independent random numbers; before, event 0 of every file got the same iSS and Pythia seeds, which --correlated turns into correlated events. --legacy-seeds reproduces files made with the old scheme (`seed_scheme` attribute: absent or "legacy"). --use-stored-seeds takes the seeds a --validate-inline job recorded instead (bulk_jet: iSS, jet_frag: Pythia, one fragmentation per event), so the result must equal that job's *inline*\*.h5 exactly. --common-seeds gives each event's bulk_jet the seed of its background (bulk_bg unit), so jet and background draw the same random numbers while their sampling stays aligned; identical surfaces then give identical hadrons (PLAN_iSS_optim.md, Part B). With iSS's conventional sampling that alignment is lost at the first hadron; --correlated (implies --common-seeds) switches iSS to random numbers addressed by the cell, so the legs keep giving the same hadrons wherever their surfaces agree. Sample k of an event's bulk_jet and sample k of its background then belong together: analyse jet - background paired.
+
+Re-hadronizing the jets. The jets are hadronized here, from the particlize file's `partons/`, so a jet_frag file can always be made again: the same command (or the same --seed, --n-frag and hadronize.xml) gives the same hadrons, --seed / --n-frag other fragmentations (a fragmentation's seed does not depend on --n-frag), a copy of hadronize.xml with off the primary hadrons (with --tags jet_frag and --out-dir). --check [JET_FRAG] replays an existing jet_frag file (default: this particlize file's, in --out-dir): it takes the settings the file records (base_seed, seed_scheme, stored_seeds, n_samples, hadronize_xml, precision and selection), hadronizes its events again into a temporary file and compares pid, pstat, p and x of every fragmentation; exit 1 on a difference, nothing is written. It needs the Pythia version the file records (`pythia_version`; files before smash_ready do not record it). The input can also be the `<stem>_hadrons_jet_frag.h5` of a run_prod_jet.py --hadrons-only job (no particlize file): its `partons/` and `units/` stand in for the particlize file's, jet_frag only.
+
+The per-unit work is jetscape.hadronizer, which run_prod_jet.py --hadrons-only runs in the production job: the same code, settings and seeds. --seed-uuid UUID derives the seeds from that job's uuid (its hadron files' `source_uuid`) instead of the particlize file's, so a particlize run of the same seed reproduces a --hadrons-only job's hadrons exactly.
+
+Precision. p and x are stored as full float32 by default. --keep-bits-p / --keep-bits-x round them to that many mantissa bits (max relative error 2\*\*-(bits+1)); the setting is recorded on the datasets (jetscape.hadrons_h5.hadron_precision). Choose it once per campaign: --skip-complete keeps complete files whatever precision they have (with a warning), and HadronFileReader warns about a campaign of mixed precision.
+
+Selection. What is stored can be cut down, in all three tags, while iSS and Pythia still sample everything, so every sample and every average inside the selection is unchanged:
+
+```text
+--eta-max X   only hadrons with |eta| < X (jetscape.hadrons_h5.pseudorapidity of the
+              stored momenta); X = 2 drops ~46% of a 0-10% Au+Au bulk sample (~40% of
+              the bytes)
+--charged     only charged hadrons (|pid| in jetscape.hadrons_h5.CHARGED)
+--no-x        no positions t, x, y, z (~40% of the bytes); readers give x as empty
+              (N, 0) arrays
+```
+
+They are recorded as the files' `eta_max`, `charged_only` and `positions` attributes (jetscape.hadrons_h5.hadron_selection). Like the precision, choose them once per campaign: --skip-complete warns about complete files with another selection, HadronFileReader about a campaign that mixes them. Observables that need every hadron (the total energy balance of jet - background, neutral hadrons, space-time) need files without them.
+
+Decays and undecayed hadrons. iSS decays the resonances of either hadron list: EOS 9's UrQMD list as always, EOS 91's SMASH list with 1 (hadronize.xml; needs iSS from smash_ready on, core.ISS_DECAYS_SMASH_LIST), where the channels the pole masses close get Breit-Wigner masses for their unstable daughters; eta and Sigma0 stay stable, as in SMASH. The files record `hadron_list` (SMASH / UrQMD), `decayed` and `iss_decays`. --keep-primaries N also writes the hadrons as iSS sampled them, before any decay, for the first N oversamples of every unit: full precision, with positions and without --eta-max / --charged / --no-x, whatever those are for the decayed files (SMASH needs every hadron, its position and its mass). The decayed hadrons are the same with and without it.
+
+Settings come from hadronize.xml (../config/hadronize.xml, the file --validate-inline and --hadrons-only also use); the iSS paths are made absolute and the job's own music_input -- stored in the particlize file -- is written to iSS's working directory, so iSS reads the same EoS id and flags as it would have in the job. Colorless's eCMforHadronization (a beam remnant that closes a string carries 1/6 of it) is the collision's energy, from the job XML the production file stores (prod_user_xml: , else ), so the one hadronize.xml serves every system; --check replays the recorded XML as it is. Empty surfaces (MUSIC stopped at the grid boundary) give a unit with zero samples, which drops out of every sample average.
+
+#### `parse_args(argv=None, config_dir=None)`
+
+#### `main(argv=None, config_dir=None)`
+
+#### `background_samples(pf, oversample, spec, cap)`
+
+-> ({background unit: iSS samples}, [units that hit the cap]).
+
+`spec` None: `oversample`; a number: that; 'auto': `oversample` x the number of events in the file that use the background (`events/bg_unit`); 'per-pthat-bin' (run_prod_jet.py --pthat-bins files): `oversample` x the largest number of events that use it in one pTHat window (`events/pthat_bin`), i.e. --jets-per-bin. At most `cap`.
+
+#### `production_key(pf)`
+
+The production file's seed key: its particlize file's `file_uuid` as an integer.
+
+#### `open_input(path)`
+
+A particlize file, or a --hadrons-only jet file (JetFileInput).
+
+### `jetscape.h5_to_root`
+
+jetscape.h5_to_root (until js-contrib v1.9 example/prod_AuAu_0_10_jet/run_h5toROOT.py, which stays as a thin script with the same options)
+
+Convert a hadronized campaign to ROOT: every production file's hadron files (hadronize.py / run_hadronize.py) and the event information of its particlize file go into one ROOT file, P at a time, and a campaign file adds what needs all files (the cross sections). The run_hadronize.py counterpart for the ROOT export (root_export/README.md).
+
+```text
+./run_h5toROOT.py out_had -j 4                       # RNTuple, next to the inputs
+./run_h5toROOT.py out_had -j 4 --out-dir out_root --no-x --eta-max 1 --charged
+./run_h5toROOT.py out_had -j 4 --format ttree        # for ROOT < 6.34
+./run_h5toROOT.py out_had --dry-run                  # the plan only
+```
+
+INPUTS are directories (their `*_particlize.h5`), particlize or hadron files, or globs. run_prod_jet.py --hadrons-only jobs have no particlize file: their event record comes from the jet files' `units/` and attributes (`event_file`).
+
+Per production file `<stem>`: `<stem>_hadrons.root` with
+
+```text
+bulk_jet, bulk_bg, jet_frag   one entry per sample (oversample): event, unit, sample,
+                              bg_unit, pid[n], pstat[n], E/px/py/pz[n], t/x/y/z[n]
+                              (root_export/hadrons_to_root.py)
+extra_frag                    the same for the fragments of the event's extra hard
+                              scatterings (PythiaGun <extraHard>), when the production
+                              file has them (docs/Plans/PLAN_multi_hard.md)
+events                        one entry per event: the particlize file's event columns
+                              (pthat_bin, pthat, event_weight, bg_unit, the partons'
+                              pT and y, droplets, ...; with extras n_extra, extra_mu,
+                              extra_E, extra_pt), this file's cross section of the
+                              event's window (sigma_file_mb), the samples and seeds of
+                              its units, and its shower initiators (ini_*[n_ini]); with
+                              extras also the hard scatterings (scat_*[n_scat],
+                              particlize_h5.SCATTER_COLUMNS, the trigger's first) and
+                              the extras' initiators (xini_*[n_xini], with their
+                              scattering xini_scatter)
+windows                       one entry per pTHat window: bounds, this file's cross
+                              section, acceptance and counts (--pthat-bins runs)
+provenance                    TObjString, JSON: every attribute of the particlize and
+                              hadron files (settings, seeds, XML, EoS, precision, cut,
+                              sampling) and the converter's settings
+```
+
+and `<campaign>_campaign.root` (--campaign-file) with
+
+```text
+windows                       per pTHat window over all converted files: sigma_mb and
+                              its error (HadronFileReader.pthat_bin_sigma), acceptance,
+                              n_events (with jet-leg hadrons; n_events_produced: all)
+                              and weight_mb = sigma_mb / n_events, the weight of one
+                              event of that window in a cross-section-weighted sum
+                              over windows
+files                         one entry per production file, in HadronFileReader's
+                              order: file_index, n_events, event_offset (global event =
+                              event_offset + event), prod_seed, n_backgrounds
+provenance                    TObjString, JSON: the files (stems, ROOT files, uuids), the
+                              campaign's |eta| cut, precision and sampling, the settings
+```
+
+- **Only complete inputs.** A production file is converted once its particlize file and the hadron files of every --tags tag it has are complete; the others are reported and skipped. extra_frag belongs to the production files with extra hard scatterings (their `extra_hard` attribute), jet_frag to all but the minimum-bias ones (run_prod_jet.py --hard none: `extra_no_trigger`); the default tags add extra_frag when any input has it.
+- **Restarting.** Outputs are written to `.part` and renamed when complete; existing outputs are kept (with a warning if they were made with other settings) unless --force. Re-running the same command finishes an interrupted pass.
+- **Writer.** --writer auto (default) uses ROOT (PyROOT) for the hadron ntuples when it imports, uproot otherwise; the small tables are always written by uproot. See root_export/README.md for sizes and speeds.
+- **Memory.** ~80 B per hadron of the largest tag while it is converted: ~3.5 GB for a 15-event file at 400 oversamples.
+- **Statistics.** Oversamples of one event, and the events of one background, are not independent: see root_export/README.md.
+
+#### `main(argv=None)`
+
+#### `find_stems(inputs)`
+
+-> sorted production-file stems (paths without `_particlize.h5`).
+
+#### `convert_stem(stem, out, settings)`
+
+Write `out` for one production file. -> summary dict.
+
+#### `write_campaign(path, stems, outs, settings)`
+
+Campaign-level tables over the converted production files.
+
+### `jetscape.root_out`
+
+jetscape.root_out (until js-contrib v1.9 example/prod_AuAu_0_10_jet/root_export/hadrons_to_root.py, which stays as a thin script with the same options)
+
+One hadron file of hadronize.py (`<stem>_hadrons_<tag>.h5`) -> a ROOT file, for analyses in ROOT. Prototype of the converter compared in bench_formats.py (see README.md here).
+
+```text
+python hadrons_to_root.py RUN_hadrons_bulk_jet.h5 -o RUN_bulk_jet.root           # RNTuple
+python hadrons_to_root.py RUN_hadrons_bulk_jet.h5 -o RUN_bulk_jet.root --format ttree
+                                                    # for ROOT < 6.34
+python hadrons_to_root.py RUN_hadrons_bulk_jet.h5 -o out.root --no-x \
+       --eta-max 1 --charged                        # a small analysis export
+python hadrons_to_root.py RUN_hadrons_bulk_jet.h5 -o out.root --writer uproot  # no ROOT
+```
+
+One entry per sample (oversample), named after the tag (`bulk_jet`, `bulk_bg`, `jet_frag`, `extra_frag`):
+
+```text
+event, unit, sample, bg_unit     int       event (first event using the unit), unit,
+                                           sample k within the unit, the event's
+                                           background unit (bulk_bg: the unit itself)
+n                                int       hadrons in the sample (TTree counter)
+pid, pstat                       int[n]
+E, px, py, pz                    float[n]  GeV
+t, x, y, z                       float[n]  fm, unless --no-x
+```
+
+Oversamples of one event share one fluid, and the events of a background share it: they are not independent events. Errors have to be taken per event (`event`) or, for --correlated hadron files, per sample pair (`bg_unit`, `sample`).
+
+Writers (--writer): `root` through PyROOT (root_writers.h; TTree or RNTuple, optionally with truncated floats: Float16_t / Real32Trunc), or `uproot` (TTree or RNTuple, float32; no ROOT needed). `auto` (default) takes ROOT when PyROOT imports and uproot otherwise: the files are the same for every reader, but uproot's RNTuple is 16-24% larger (its floats are not byte-split) and ~1.2x slower to read in ROOT than ROOT's (see README.md).
+
+#### `load_columns(path, *, with_x=True, eta_max=None, charged=False, particlize=None, decay_to='auto')`
+
+A hadron file as flat columns: per sample (`soff`, `event`, `unit`, `sample`, `bg_unit`) and per hadron (`pid`, `pstat`, `E` ... `pz`, `t` ... `z`). `decay_to`: the readers' decay level (jetscape.hadrons_h5; default "auto": base-level files decayed to "standard", others as stored), applied before the cuts with the readers' seeds, so the exported hadrons are the readers' final hadrons; the decay history itself is not exported (the HepMC3 converter keeps it); `cols["decay_level"]` says what was done. `eta_max` / `charged` drop hadrons; every sample keeps its entry. `bg_unit` comes from the file's own `units/bg_unit` (run_prod_jet.py --hadrons-only), else from `particlize` (default: the file the hadron file names as its `source`, next to it).
+
+#### `write_root(out, cols, *, fmt='ttree', bits_p=0, bits_x=0, compression=505, update=False)`
+
+Write with ROOT (root_writers.h); `update`: add to the existing file `out`. -> seconds spent in ROOT.
+
+#### `write_uproot(out, cols, *, fmt='ttree', level=5, chunk_samples=None)`
+
+Write a TTree or an RNTuple with uproot (ZSTD `level`; one TTree basket or RNTuple cluster per `chunk_samples` samples, default UPROOT_CHUNK). -> seconds.
+
+#### `have_pyroot()`
+
+True if PyROOT imports and can compile the writers.
+
+#### `export_level(path, decay_to='auto')`
+
+The decay level load_columns applies to a hadron file (jetscape.hadrons_h5.check_decay_to): None (as stored) or a level; with "auto" base-level files go to "standard".
+
+#### `main(argv=None)`
 
 ### `jetscape.pair_h5`
 

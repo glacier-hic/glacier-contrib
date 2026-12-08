@@ -280,6 +280,263 @@ Returns:
 
 - `JetScapePerEvent` – The driver object after Finish() has been called.
 
+## The production drivers' shared code
+
+What the drivers of `prod_AuAu_0_10`, `prod_AuAu_0_10_jet` and `prod_OO_isr` share (from js-contrib v1.9): their common options, the medium, the hard process, the job-XML editing with `--xml-set`, and the hadronization blocks. A driver of your own imports them the same way.
+
+### `jetscape.prod`
+
+jetscape.prod -- what the production drivers of contribs/PyJetscape/example share (from js-contrib v1.9): options (their command-line options and checks), bulk (the hydro grid and medium), hard (pTHat windows, triggers, guns), xmledit (job-XML editing, --xml-set), hadronization (the in-job and re-hadronization blocks). The drivers import these modules; none loads another by its file path.
+
+XSCAPE, BUILD and MAIN_XML are the drivers' defaults (jetscape.paths: $XSCAPE, $JETSCAPE_BUILD, else the tree this package is in), looked up when used, so that importing jetscape.prod needs no X-SCAPE tree.
+
+### `jetscape.prod.options`
+
+jetscape.prod.options -- the production drivers' shared command-line options, their checks and how they reach the job XML: the HDF5 output, the energy loss's threads and start, MUSIC's active region and hydro fixes, the strings on the GPU, the environment check. Until js-contrib v1.9 in example/prod_AuAu_0_10/run_prod.py, which the drivers loaded by its path.
+
+#### `add_h5_args(p: argparse.ArgumentParser) -> None`
+
+--compression / --keep-bits for the HDF5 writers; see ../../../../docs/README_h5_optim.md.
+
+#### `add_eloss_threads_arg(p: argparse.ArgumentParser, default: int | None = None) -> None`
+
+--eloss-threads for the jet drivers (X-SCAPE ). default: what the driver runs with when neither the option nor the user XML sets it (None: X-SCAPE's 0).
+
+#### `add_active_region_arg(p: argparse.ArgumentParser) -> None`
+
+--active-region for the drivers (MUSIC4GPU ).
+
+#### `apply_active_region(a, music, main_xml: str) -> list`
+
+Put --active-region into the job XML's first block (every MUSIC instance reads it there); returns problems.
+
+#### `add_string_gpu_arg(p: argparse.ArgumentParser) -> None`
+
+--string-gpu for the drivers (MUSIC4GPU ).
+
+#### `eloss_start_rule(user_xml, main_xml: str | None = None) -> tuple`
+
+A job's energy-loss start rule, (, on), each from the user XML (a path or an ElementTree root), else from the main XML, the order X-SCAPE reads them in. tStartFromHydro 0 (the default after js-contrib v1.6): Matter, LBT and AdSCFT start at tStart; 1: at the hydro's start time (MUSIC's tau0), X-SCAPE's only rule up to v1.6.
+
+#### `apply_string_gpu(a, music, main_xml: str) -> list`
+
+Put --string-gpu into the job XML's first block (every MUSIC instance reads it there); returns problems.
+
+#### `add_hydro_fixes_arg(p: argparse.ArgumentParser) -> None`
+
+--no-hydro-fixes for the drivers (MUSIC4GPU's two conservation fixes off).
+
+#### `apply_hydro_fixes(a, music, main_xml: str) -> list`
+
+--no-hydro-fixes into the job XML's first block, and the MUSIC settings a job runs with into a.hydro (for the .json): the job XML's value, else the main XML's; a switch neither has is 0 (an X-SCAPE from before the switch). Returns problems.
+
+#### `apply_eloss_threads(a, root, main_xml: str, default: int | None = None) -> list`
+
+Put --eloss-threads into the job XML's and set a.eloss_threads to the value the job runs with; returns problems (an X-SCAPE without the setting).
+
+default: the driver's own default (see add_eloss_threads_arg), used when neither the option nor the user XML sets it. It is not a request: on an X-SCAPE without the setting the job runs serially, with a note.
+
+#### `h5_args_problems(a) -> list`
+
+Check --compression / --keep-bits before any event runs (the writer opens late).
+
+### `jetscape.prod.bulk`
+
+jetscape.prod.bulk -- the medium of the production drivers: the hydro grid (YAML, MUSIC's box, the checks), the collision system and MUSIC's freeze-out temperature from the job XML, and the one-stage drivers' medium description and 2+1D rapidity margin. Until js-contrib v1.9 in example/prod_AuAu_0_10/run_prod.py and prod_AuAu_0_10_jet/run_prod_jet_single.py.
+
+#### `load_grid_yaml(path: str)`
+
+Read the grid YAML -> (Grid with ntau = max_ntau, max_ntau, file text).
+
+#### `music_box(user_root, main_xml: str) -> dict`
+
+MUSIC's cell-centre range per axis, from the grid it inherits (Initial_profile 131 uses the initial-state lattice): n = 2\*max/step cells from -max, so the upper edge is max - step (x: -15 .. 14.7 for max 15, step 0.3).
+
+#### `collision_system(user_root, main_xml: str) -> str`
+
+'Au+Au 200 GeV, b in [0.0, 4.7] fm' from the job XML's (the main XML's defaults for tags it lacks): the `system` attribute of the output files, so a copy of the template for another system is labelled by what it runs.
+
+#### `music_freezeout_temperature(user_root, main_xml: str) -> float`
+
+of the first block [GeV] (the main XML's default if it has none).
+
+#### `medium_desc(root, ecm) -> str`
+
+The job's system: 3dMCGlauber (b range) or TRENTo (centrality, free streaming, MUSIC's dimension).
+
+### `jetscape.prod.hard`
+
+jetscape.prod.hard -- the hard process of the production drivers: PythiaGun's pTHat windows (parse, check, open, the final cross sections), the parton rapidity cut, the triggers (Z, photon), the particle guns (single, dijet), and the checks a hard-process job's options pass. Until js-contrib v1.9 in example/prod_AuAu_0_10_jet/run_prod_jet.py (check_hard_job_args: run_prod_vacuum.py's check_args).
+
+#### `parse_pthat_bins(text: str) -> list`
+
+'20-40,50-70' -> [(20.0, 40.0), (50.0, 70.0)].
+
+PythiaGun hands the edges to Pythia with one decimal (as for pTHatMin/pTHatMax), so finer edges are refused rather than silently rounded.
+
+#### `check_pthat_bins(a) -> None`
+
+--pthat-bins: parse, check against the other options, set --reuse.
+
+#### `phi_arg(v)`
+
+--pgun-phi: a number, or 'random'.
+
+#### `recoil_id(v)`
+
+--pgun2-id: 'auto' (None) or a PDG id.
+
+#### `check_pgun(a) -> None`
+
+--pgun-\*: parse --pgun-grid, check against the other options, set --reuse. For pgun-dijet a.pgun_points holds (pT1, y1, pT2, dy).
+
+#### `check_parton_ycut(a) -> None`
+
+--parton-ymax / --parton-y-mode against the other options.
+
+#### `check_trigger(a) -> None`
+
+--trigger and its cuts against the other options (that a cut has trigger Z is checked in job_xml, where the template's is known).
+
+#### `pthat_bins_text(windows) -> str`
+
+The text: 'min max min max ...'.
+
+#### `configure_pythia_gun(a, pg) -> list`
+
+This job's settings in a block, in place: the pTHat range or windows, the parton rapidity cut, the trigger and its cuts (a template's windows and cuts only with the options). Sets `a.trigger_kind` and `a.min_partons` (the block's , ) -> the problems found. Also run_prod_vacuum.py's.
+
+#### `open_pthat_bins(a, jetscape)`
+
+--pthat-bins / --parton-ymax / trigger Z / : the PythiaGun task, after checking that it runs exactly these windows, cuts and trigger.
+
+A PythiaGun without , or would refuse the XML (no default in its main XML) or, built otherwise, ignore it, so the build is checked here rather than trusted.
+
+#### `trigger_desc(a) -> str`
+
+'Z (|y_Z| < 2.4, lepton pT > 20 GeV, |eta| < 2.4)', or 'none'.
+
+#### `pthat_diag(gun, trigger='none') -> dict`
+
+The current event's window, pTHat and weight (and with trigger Z the Z), for diag/ (and events/).
+
+#### `open_pgun(a, jetscape)`
+
+--hard pgun / pgun-dijet: the gun's task, after checking that it runs the asked points (a PGun without / would ignore them) -> the task, or None.
+
+#### `open_pgun_dijet(a, jetscape, core)`
+
+--hard pgun-dijet: the PGunDiJet task, after checking that it runs what was asked.
+
+#### `pgun_diag(gun) -> dict`
+
+The current event's PGun point and parton (PGunDiJet: trigger and recoil; a Z's muons), for diag/ (and events/).
+
+#### `pthat_windows_final(gun) -> dict`
+
+Each window's final Pythia cross section etc., as file attributes.
+
+#### `check_hard_job_args(a) -> None`
+
+The options against each other (sys.exit), with run_prod_jet.py's checks.
+
+### `jetscape.prod.xmledit`
+
+jetscape.prod.xmledit -- editing the drivers' job XMLs: an element's text, set a value (creating missing elements), --xml-set PATH=VALUE with its checks. Until js-contrib v1.9 in example/prod_AuAu_0_10_jet/run_prod_jet.py (\_text, \_set, \_set_text, \_xml_path, apply_xml_set, check_xml_set); every driver's --xml-set goes through apply_xml_set and check_xml_set.
+
+#### `xml_path(root, path, create)`
+
+The element at PATH below root ('A/B[2]/C'): a tag without an index must be unique among its siblings; create: make missing plain steps (True), only a missing last step ("leaf"), or none (False). -> (element, None) or (None, problem).
+
+#### `apply_xml_set(root, settings, *, pad=True, create=True)`
+
+--xml-set PATH=VALUE on the user XML (before the driver's own settings) -> (problems, the settings applied, for check_xml_set). Every driver's --xml-set: a path must name one element (a tag that occurs more than once needs its index, A/B[2]/C), not one with child elements; missing steps are created (create True; "leaf": only the last, the parent must exist). The value is written as " VALUE " (pad), or exactly (pad False: names compared as written, the O+O driver's).
+
+#### `check_xml_set(root, settings)`
+
+After the driver's settings: every --xml-set value is still in the job XML (the driver sets some elements itself: those are refused) -> problems.
+
+#### `set_text(parent, tag, value)`
+
+As set_value, without the padding (for strings compared or used as paths verbatim).
+
+### `jetscape.prod.hadronization`
+
+jetscape.prod.hadronization -- the hadronization blocks of the production drivers: the in-job ColorlessHadronization of the vacuum and one-stage drivers (hadronize_blocks), and the re-hadronizers' minimal user XML (user_xml). Until js-contrib v1.9 in example/prod_AuAu_0_10_jet/run_prod_vacuum.py and prod_OO_isr/rehadronize_jets.py.
+
+#### `hadronize_blocks(a, ecm: float)`
+
+--hadronize-xml's with eCMforHadronization = `ecm` -> (the block as recorded, the document the module reads, the file's own value).
+
+#### `user_xml(jet_hadronization_xml, decays, lines=(), decay_level=None)`
+
+A user XML with only the job's effective , plus extra Pythia lines appended to its (and with decay_level "base" the base level's, jetscape.hadronizer.apply_decay_level).
+
+## The campaign runner
+
+What the productions' `run_jobs.sh` run (from js-contrib v1.9; also the command `xscape-run-jobs`), and `run_commands` for launchers of your own: P commands at a time, a CUDA MPS daemon, a staggered start and Ctrl-C handled as in `run_jobs.sh`.
+
+### `jetscape.jobs`
+
+jetscape.jobs -- the campaign runner: N production jobs on one GPU, one seed (and one set of files) per job, P at a time.
+
+```text
+xscape-run-jobs [-j P] [--mps] [--stagger S] [--campaign NAME] [--dry-run]
+                NJOBS EVENTS_PER_JOB FIRST_SEED [OUTDIR] [driver args...]
+```
+
+This is what the productions' run_jobs.sh did in bash up to js-contrib v1.8; the three run_jobs.sh (prod_AuAu_0_10, prod_AuAu_0_10_jet, prod_OO_isr) are thin wrappers over it with the same options, messages and files:
+
+-j P P jobs at a time (default 1), each in its own working directory (the driver's) --mps the jobs as clients of a CUDA MPS daemon started for this campaign, stopped at the end, also on Ctrl-C; its socket directory $MPS_DIR, default ${XDG_RUNTIME_DIR:-/tmp}/xscape-mps. (UNIX sockets: ~100 characters at most) --stagger S the first P jobs start S seconds apart, so their memory peaks do not coincide --campaign NAME files \_*NNNN (FIRST_SEED 0) or* \_seed; taken out of the driver arguments wherever it stands --dry-run print each job's command and stop: no files written, nothing started
+
+FIRST_SEED 0 (a campaign): every job draws its own seed (the driver's --seed 0, recorded in the seed registry), and the files are numbered 1..NJOBS under the campaign name (--campaign, else the start time), which OUTDIR/run_jobs.campaign keeps, so the same command resumes it. FIRST_SEED > 0: seeds FIRST_SEED.. as given, files named by seed. Jobs whose .json says they are complete are skipped; a failed job is logged and the others go on. OUTDIR/run_jobs.finished is written at the end (not on Ctrl-C).
+
+The driver and the file names come from the environment, as the wrappers set them: PROD_SCRIPT (the per-job driver; default prod_AuAu_0_10/run_prod.py), TAG_PREFIX (files .\*, ending in \_seed; default by the driver's name) and PROD_OUTDIR (the default OUTDIR: the driver's folder's out/).
+
+run_commands() and MpsDaemon are the part that runs any list of commands P at a time; other launchers use them too (js-analysis's oo_bias.py).
+
+Standard library only: the wrappers run this file directly (python .../jetscape/jobs.py), so that the runner does not load pyjetscape_core.
+
+#### `Usage`
+
+Bases: `SystemExit`
+
+An error of the command line: message (if any) to stderr, exit 2.
+
+#### `Command(argv: list, log: str, cwd: str | None = None, env: dict | None = None, data: dict = dict())`
+
+One job: argv, run with stdout and stderr into `log` (a path), in `cwd` with `env` (None: this process's).
+
+#### `MpsDaemon(mps_dir: str | None = None, env: dict | None = None, verbose: bool = True)`
+
+A CUDA MPS control daemon for one campaign: start() exports CUDA_MPS_PIPE_DIRECTORY and CUDA_MPS_LOG_DIRECTORY into `env` (default os.environ), so the jobs started afterwards are its clients; stop() quits it and removes the directories it made.
+
+##### `check()`
+
+None if a daemon can be started here, else the reason.
+
+##### `start() -> str | None`
+
+Start it; None on success, else the error message.
+
+#### `Campaign(script: str, prefix: str, njobs: int, events: int, seed0: int, outdir: str, campaign: str, args: list, python: str = 'python')`
+
+The jobs of one run_jobs command: names, seeds, commands.
+
+##### `tag(k: int) -> str`
+
+File stem of job k (0-based): by job number when the seed is drawn, else by seed.
+
+#### `examples_dir() -> Path`
+
+js-contrib's contribs/PyJetscape/example: jetscape.paths' when imported as part of the package (the console script), else the one next to this file (run as a file from a tree).
+
+#### `run_commands(commands, parallel: int = 1, *, stagger: float = 0, on_start=None, on_done=None, poll: float = 0.5, interrupted_note=None)`
+
+Run `commands` (Command; any iterable, taken one at a time as a slot frees up) in order, at most `parallel` at a time. on_start(i, cmd) is called just before command i starts; on_done(i, cmd, returncode) when it has finished (in the order they finish). `stagger`: the first `parallel` commands start that many seconds apart. SIGINT/SIGTERM: the running commands get SIGTERM, then Interrupted is raised (interrupted_note(n_running) is called first). Returns the return codes, in order.
+
+## Working directory, seeds and paths
+
 ### `jetscape.workdir`
 
 python/jetscape/workdir.py

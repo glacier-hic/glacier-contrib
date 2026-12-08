@@ -373,6 +373,28 @@
     
     
       <li class="md-tabs__item">
+        <a href="../../../rivet/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Rivet / HepMC
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
         <a href="../../../tutorials/" class="md-tabs__link">
           
   
@@ -1140,7 +1162,7 @@
   <span class="md-ellipsis">
     
   
-    O+O with ISR
+    ISR: O+O as example
   
 
     
@@ -1196,7 +1218,7 @@
   <span class="md-ellipsis">
     
   
-    Extra hard scatterings, O+O and Ne+Ne
+    Multiple hard scatterings and minimum bias
   
 
     
@@ -1284,6 +1306,8 @@
       
         
           
+        
+      
         
       
         
@@ -1431,6 +1455,34 @@
     
   
     Jets with FastJet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../analysis/writing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing an analysis
   
 
     
@@ -2260,6 +2312,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.HadronFileReader.decay_levels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;decay_levels
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#jetscape.hadrons_h5.HadronFileReader.duplicate_backgrounds" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2618,6 +2681,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;from_h5
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.Hadrons.decayed_to" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;decayed_to
       
     </span>
   </a>
@@ -3173,6 +3247,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#jetscape.hadron_array.HadronArray.decayed_to" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;decayed_to
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadron_array.HadronArray.decayed_array" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;decayed_array
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#jetscape.hadron_array.HadronArray.to_dict" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3586,6 +3682,844 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#decay-levels-and-hepmc3-after-v17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decay levels and HepMC3 (after v1.7)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Decay levels and HepMC3 (after v1.7)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.check_decay_to" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;check_decay_to
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.decay_for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;decay_for
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.decay_levels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;decay_levels
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.parse_decay_to" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;parse_decay_to
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.add_decay_to_option" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;add_decay_to_option
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.quiet_auto_info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;quiet_auto_info
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.decay_sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;decay_sample
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.decay_samples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;decay_samples
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;decays
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;decays">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays.Decayer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;Decayer
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;Decayer">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays.Decayer.info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;info
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays.Decayer.decay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;decay
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays.decay_seed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;decay_seed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays.hadron_seeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;hadron_seeds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays.level_settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;level_settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;hepmc3_out
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;hepmc3_out">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_out.beam_particles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;beam_particles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_out.event_to_hepmc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;event_to_hepmc
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_out.pthat_tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;pthat_tag
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_out.parton_y_keep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;parton_y_keep
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_out.convert" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;convert
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;hepmc3_check
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;hepmc3_check">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_check.check_event" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;check_event
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_check.check_file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;check_file
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-analyses-building-blocks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The analyses' building blocks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The analyses' building blocks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.read_units" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;read_units
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.unit_momenta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;unit_momenta
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.decay_level_for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;decay_level_for
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.CHARGED_ABS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;CHARGED_ABS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.samples_of" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;samples_of
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.rows_to_samples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;rows_to_samples
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.mean_over_samples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;mean_over_samples
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.kinematics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;kinematics
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;kinematics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.kinematics.pt_eta_phi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;pt_eta_phi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.kinematics.delta_phi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;delta_phi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.kinematics.wrap_dphi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;wrap_dphi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.kinematics.hist_per_event" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;hist_per_event
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;jets
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;jets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets.antikt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;antikt
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets.hard_partons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;hard_partons
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets.jet_flavour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;jet_flavour
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets.negative_partons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;negative_partons
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets.subtract_negatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;subtract_negatives
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets.has_leading_track" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;has_leading_track
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.stitching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;stitching
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;stitching">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.stitching.pooled_window_sigma" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;pooled_window_sigma
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.stitching.stitch_pieces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;stitch_pieces
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.stitching.error_groups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;error_groups
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.stitching.grouped_sum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;grouped_sum
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#surfaces-without-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Surfaces without sampling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Surfaces without sampling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.cooper_frye" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;cooper_frye
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;cooper_frye">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.cooper_frye.spectra" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;spectra
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.surface_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;surface_summary
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;surface_summary">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.surface_summary.surface_observables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;surface_observables
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-21d-wakes-response" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The 2+1D wake's η response
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The 2+1D wake's η response">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;wake2d
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;wake2d">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.Wake2D" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;Wake2D
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;Wake2D">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.Wake2D.events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;events
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.Wake2D.info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;info
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.Wake2D.event" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;event
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.hermite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;hermite
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.gram_charlier_weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;gram_charlier_weights
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.leg_coefficients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;leg_coefficients
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.leg_weight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;leg_weight
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.eta_s_of" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;eta_s_of
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.replicate_2d_surface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;replicate_2d_surface
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.fold_2d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;fold_2d
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3700,14 +4634,14 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../tutorials/" class="md-nav__link ">
+            <a href="../../../rivet/" class="md-nav__link ">
               
   
   
   <span class="md-ellipsis">
     
   
-    Tutorials
+    Rivet / HepMC
   
 
     
@@ -3726,6 +4660,140 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Rivet / HepMC
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../rivet/hepmc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HepMC3 from the hadron files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../rivet/rivet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rivet analysis examples
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../tutorials/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3811,10 +4879,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3">
         
           
-          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8_3" id="__nav_8_3_label" tabindex="0">
             
   
   
@@ -3832,8 +4900,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_3">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4230,7 +5298,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9">
         
           
           <div class="md-nav__link md-nav__container">
@@ -4252,14 +5320,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4629,6 +5697,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.HadronFileReader.decay_levels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;decay_levels
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#jetscape.hadrons_h5.HadronFileReader.duplicate_backgrounds" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4987,6 +6066,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;from_h5
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.Hadrons.decayed_to" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;decayed_to
       
     </span>
   </a>
@@ -5542,6 +6632,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#jetscape.hadron_array.HadronArray.decayed_to" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;decayed_to
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadron_array.HadronArray.decayed_array" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;decayed_array
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#jetscape.hadron_array.HadronArray.to_dict" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5955,6 +7067,844 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#decay-levels-and-hepmc3-after-v17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decay levels and HepMC3 (after v1.7)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Decay levels and HepMC3 (after v1.7)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.check_decay_to" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;check_decay_to
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.decay_for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;decay_for
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.decay_levels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;decay_levels
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.parse_decay_to" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;parse_decay_to
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.add_decay_to_option" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;add_decay_to_option
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.quiet_auto_info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;quiet_auto_info
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.decay_sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;decay_sample
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.decay_samples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;decay_samples
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;decays
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;decays">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays.Decayer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;Decayer
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;Decayer">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays.Decayer.info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;info
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays.Decayer.decay" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;decay
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays.decay_seed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;decay_seed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays.hadron_seeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;hadron_seeds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.decays.level_settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;level_settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;hepmc3_out
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;hepmc3_out">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_out.beam_particles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;beam_particles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_out.event_to_hepmc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;event_to_hepmc
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_out.pthat_tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;pthat_tag
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_out.parton_y_keep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;parton_y_keep
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_out.convert" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;convert
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;hepmc3_check
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;hepmc3_check">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_check.check_event" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;check_event
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hepmc3_check.check_file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;check_file
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-analyses-building-blocks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The analyses' building blocks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The analyses' building blocks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.read_units" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;read_units
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.unit_momenta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;unit_momenta
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.decay_level_for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;decay_level_for
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.CHARGED_ABS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;CHARGED_ABS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.samples_of" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;samples_of
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.rows_to_samples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;rows_to_samples
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.hadrons_h5.mean_over_samples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;mean_over_samples
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.kinematics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;kinematics
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;kinematics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.kinematics.pt_eta_phi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;pt_eta_phi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.kinematics.delta_phi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;delta_phi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.kinematics.wrap_dphi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;wrap_dphi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.kinematics.hist_per_event" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;hist_per_event
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;jets
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;jets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets.antikt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;antikt
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets.hard_partons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;hard_partons
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets.jet_flavour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;jet_flavour
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets.negative_partons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;negative_partons
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets.subtract_negatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;subtract_negatives
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.jets.has_leading_track" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;has_leading_track
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.stitching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;stitching
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;stitching">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.stitching.pooled_window_sigma" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;pooled_window_sigma
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.stitching.stitch_pieces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;stitch_pieces
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.stitching.error_groups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;error_groups
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.stitching.grouped_sum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;grouped_sum
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#surfaces-without-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Surfaces without sampling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Surfaces without sampling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.cooper_frye" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;cooper_frye
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;cooper_frye">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.cooper_frye.spectra" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;spectra
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.surface_summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;surface_summary
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;surface_summary">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.surface_summary.surface_observables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;surface_observables
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-21d-wakes-response" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The 2+1D wake's η response
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The 2+1D wake's η response">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;wake2d
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;wake2d">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.Wake2D" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;Wake2D
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="&nbsp;Wake2D">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.Wake2D.events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;events
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.Wake2D.info" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;info
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.Wake2D.event" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;event
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.hermite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;hermite
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.gram_charlier_weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;gram_charlier_weights
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.leg_coefficients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;leg_coefficients
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.leg_weight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;leg_weight
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.eta_s_of" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;eta_s_of
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.replicate_2d_surface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;replicate_2d_surface
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#jetscape.wake2d.fold_2d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;fold_2d
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6153,7 +8103,7 @@ awkward and FastJet's array interface:</p>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">awkward</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ak</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">jetscape</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">js</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">bulk</span> <span class="o">=</span> <span class="n">js</span><span class="o">.</span><span class="n">HadronArray</span><span class="o">.</span><span class="n">from_h5</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">stem</span><span class="si">}</span><span class="s2">_hadrons_bulk_bg.h5"</span><span class="p">)</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">bulk</span> <span class="o">=</span> <span class="n">js</span><span class="o">.</span><span class="n">HadronArray</span><span class="o">.</span><span class="n">from_h5</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">stem</span><span class="si">}</span><span class="s2">_hadrons_bulk_bg.h5"</span><span class="p">)</span>   <span class="c1"># decay_to="auto", as the readers</span>
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">had</span> <span class="o">=</span> <span class="n">bulk</span><span class="o">.</span><span class="n">to_awkward</span><span class="p">(</span><span class="n">by_unit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>             <span class="c1"># units x samples x hadrons, Momentum4D</span>
 <a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">charged</span> <span class="o">=</span> <span class="n">had</span><span class="p">[</span><span class="n">js</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">had</span><span class="p">,</span> <span class="s2">"charged"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">had</span><span class="o">.</span><span class="n">eta</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.5</span><span class="p">)]</span>
 <a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">n_ch</span> <span class="o">=</span> <span class="n">ak</span><span class="o">.</span><span class="n">num</span><span class="p">(</span><span class="n">charged</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>                 <span class="c1"># charged multiplicity per unit and sample</span>
@@ -6260,6 +8210,18 @@ later.  Sample k of a unit there is the undecayed form of sample k of the same u
 <code>bulk_jet</code> / <code>bulk_bg</code> file.  They are written at full precision with positions and
 without a selection (SMASH needs every hadron, its position and its mass from E^2 - p^2).
 The <code>decayed</code> attribute tells the two apart.</p>
+<p>Decay levels.  Files with <code>decay_level</code> "base" keep pi0, eta, Sigma0 and K0 undecayed.  The
+readers' <code>decay_to</code> defaults to "auto": such files are decayed to "standard" (stable at
+c*tau &gt; 10 mm) when read, with mother links (decay_sample), and one info line per process says
+so; files without the attribute (legacy) are read as stored, as before.  <code>decay_to</code> None
+reads every file as stored, "base" as stored with an empty decay history; "standard", a preset
+or a pid list choose the level (check_decay_to).  Scripts take <code>--decay-to</code>
+(add_decay_to_option, parse_decay_to), the tutorials the environment variable DECAY_TO.
+<code>decay_to</code> may also be a dict per file type, e.g.
+<code>{"jet_frag": "standard", "bulk_jet": "base", "bulk_bg": "base"}</code> (decay_for; "default" for
+the types not named): for charged-hadron or wake observables it keeps the bulk legs as stored
+(fast, the full paired-error gain of correlated sampling) while the jets are decayed.  Mixed
+levels are wrong for photon or pi0 observables, and the HepMC3 converter refuses them.</p>
 <p><code>p</code> and <code>x</code> are full float32 unless the writer was given <code>keep_bits</code>: then they are
 rounded to that many mantissa bits (<code>keep_mantissa_bits</code> / <code>max_rel_error</code> on the
 dataset, <code>hadron_precision</code> reads them back); pid, pstat and the offsets are always
@@ -6337,7 +8299,7 @@ background is reused.</p>
 
 
 <h3 id="jetscape.hadrons_h5.HadronFileReader" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>              <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">HadronFileReader</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">check_uuid</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></code>
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>              <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">HadronFileReader</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">check_uuid</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">decay_to</span><span class="o">=</span><span class="n">AUTO</span><span class="p">)</span></code>
 
 <a href="#jetscape.hadrons_h5.HadronFileReader" class="headerlink" title="Permanent link">¶</a></h3>
 
@@ -6467,6 +8429,25 @@ made without --pthat-bins.  All files must have the same windows.</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.hadrons_h5.HadronFileReader.decay_levels" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">decay_levels</span><span class="p">()</span></code>
+
+<a href="#jetscape.hadrons_h5.HadronFileReader.decay_levels" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>{file type: decay level} this reader applies (None: as stored); with a per-type
+<code>decay_to</code> dict the levels differ between the types.</p>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 
@@ -7005,7 +8986,7 @@ the extras' are in the extra_frag file.</p>
 
 
 <h3 id="jetscape.hadrons_h5.HadronFile" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>              <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">HadronFile</span><span class="p">(</span><span class="n">path</span><span class="p">)</span></code>
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>              <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">HadronFile</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">decay_to</span><span class="o">=</span><span class="n">AUTO</span><span class="p">)</span></code>
 
 <a href="#jetscape.hadrons_h5.HadronFile" class="headerlink" title="Permanent link">¶</a></h3>
 
@@ -7213,7 +9194,7 @@ its compound-Poisson error.</p>
 
 
 <h4 id="jetscape.hadrons_h5.Hadrons.from_h5" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">from_h5</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">from_h5</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">decay_to</span><span class="o">=</span><span class="n">AUTO</span><span class="p">)</span></code>
 
 <a href="#jetscape.hadrons_h5.Hadrons.from_h5" class="headerlink" title="Permanent link">¶</a></h4>
 
@@ -7221,7 +9202,30 @@ its compound-Poisson error.</p>
     <div class="doc doc-contents ">
 
         <p>Read a file (<code>units</code>: an index array/slice to keep only those units; only
-their rows are read from disk).</p>
+their rows are read from disk).  <code>decay_to</code>: decay the hadrons when reading
+(<code>decay_sample</code>; required for base-level files, <code>check_decay_to</code>); the
+decayed hadrons and the links are then in <code>decayed</code>, <code>decayed_offsets</code> and
+<code>parent</code>.  A dict {file type: level} picks this file's level (<code>decay_for</code>).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.hadrons_h5.Hadrons.decayed_to" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">decayed_to</span><span class="p">(</span><span class="n">decay_to</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.Hadrons.decayed_to" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>These hadrons decayed to <code>decay_to</code>, sample by sample (<code>decay_sample</code>;
+the seeds from <code>units/seed</code>): a new Hadrons with the final hadrons and the
+decayed ones in <code>decayed</code>.  A dict: the level of this file's type (decay_for).</p>
 
 
     </div>
@@ -7351,7 +9355,7 @@ their rows are read from disk).</p>
 
 
 <h3 id="jetscape.hadrons_h5.JetEvents" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>              <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">JetEvents</span><span class="p">(</span><span class="n">bulk_jet</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">jet_frag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bulk_bg</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">particlize</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">extra_frag</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>              <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">JetEvents</span><span class="p">(</span><span class="n">bulk_jet</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">jet_frag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bulk_bg</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">particlize</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">extra_frag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">decay_to</span><span class="o">=</span><span class="n">AUTO</span><span class="p">)</span></code>
 
 <a href="#jetscape.hadrons_h5.JetEvents" class="headerlink" title="Permanent link">¶</a></h3>
 
@@ -7398,7 +9402,7 @@ either only events that started a background can be looked up.</p>
 
 
 <h4 id="jetscape.hadrons_h5.JetEvents.from_stem" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">from_stem</span><span class="p">(</span><span class="n">stem</span><span class="p">)</span></code>
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">from_stem</span><span class="p">(</span><span class="n">stem</span><span class="p">,</span> <span class="n">decay_to</span><span class="o">=</span><span class="n">AUTO</span><span class="p">)</span></code>
 
 <a href="#jetscape.hadrons_h5.JetEvents.from_stem" class="headerlink" title="Permanent link">¶</a></h4>
 
@@ -7406,7 +9410,7 @@ either only events that started a background can be looked up.</p>
     <div class="doc doc-contents ">
 
         <p>The files hadronize.py writes for <code>&lt;stem&gt;_particlize.h5</code> (missing ones are
-skipped).</p>
+skipped); <code>decay_to</code> as for <code>HadronFile</code>.</p>
 
 
     </div>
@@ -8171,6 +10175,15 @@ sample_offsets (n_samples + 1,) int64; sample s is rows sample_offsets[s]:[s+1]
 <p>The same arrays go to a hadron file (to_dict() for HadronH5Writer.append_unit) and come
 back from one (from_h5: the raw fields only, no derived columns, with the units' sample
 offsets and their table in <code>info</code>).</p>
+<p>Decay levels (after v1.7).  from_h5 takes <code>decay_to</code> as every hadrons_h5 reader does
+(default "auto": a file stored at the base level is decayed to "standard" when read, older
+files are read as stored).  A decayed array also holds the decay history:</p>
+<div class="language-text highlight"><pre><span></span><code>parent          (n,)  int32    each final hadron's mother: a row in its sample's part of
+                               ``decayed`` (-1: stored, not a decay product)
+decayed         dict of pid, pstat, p, x, x_decay, parent: the hadrons that decayed
+decayed_offsets (n_samples + 1,) int64; sample s's decayed hadrons
+</code></pre></div>
+<p>None for hadrons read as stored.</p>
 
 
 
@@ -8196,7 +10209,7 @@ offsets and their table in <code>info</code>).</p>
 
 
 <h4 id="jetscape.hadron_array.HadronArray" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>              <code class="highlight language-python"><span class="n">HadronArray</span><span class="p">(</span><span class="n">pid</span><span class="p">,</span> <span class="n">pstat</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">mass</span><span class="p">,</span> <span class="n">sample_offsets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">info</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>              <code class="highlight language-python"><span class="n">HadronArray</span><span class="p">(</span><span class="n">pid</span><span class="p">,</span> <span class="n">pstat</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">mass</span><span class="p">,</span> <span class="n">sample_offsets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">info</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">decayed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">decayed_offsets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">x_decay</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 <a href="#jetscape.hadron_array.HadronArray" class="headerlink" title="Permanent link">¶</a></h4>
 
@@ -8270,7 +10283,7 @@ hadrons are one sample.  Other keys go to <code>info</code>.</p>
 
 
 <h5 id="jetscape.hadron_array.HadronArray.from_h5" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">from_h5</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'HadronArray'</span></code>
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">from_h5</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">decay_to</span><span class="o">=</span><span class="s1">'auto'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'HadronArray'</span></code>
 
 <a href="#jetscape.hadron_array.HadronArray.from_h5" class="headerlink" title="Permanent link">¶</a></h5>
 
@@ -8284,9 +10297,62 @@ recorded event numbers: <code>HadronFile.unit_index</code> maps those) to read o
 units; only their rows are read from disk (since v1.6; before, the whole file).
 For events of a campaign by their number, with samples and a hadron selection, see
 <code>HadronFileReader.hadron_array</code> (new in v1.6).</p>
+<p><code>decay_to</code> (after v1.7): the decay level, as for every hadrons_h5 reader (see
+<code>hadrons_h5.check_decay_to</code>): "auto" (the default: a file stored at the base level,
+pi0, eta, Sigma0 and K0 undecayed, is decayed to "standard", cτ &gt; 10 mm stable, with
+one info line per process; other files as stored), None (as stored), "base",
+"standard", "pi0_stable", "alice_primary", a list of pids kept stable, or a dict per
+file type.  Decayed hadrons come with <code>parent</code>, <code>decayed</code> and
+<code>decayed_offsets</code>, from the same seeds as the other readers and the HepMC3
+converter.</p>
 <p>info: <code>unit_offsets</code> (samples of unit u: unit_offsets[u]:[u+1]), <code>units</code> (the
 file's per-unit table: event, seed, event_weight, ...), <code>attrs</code> (the file's
-attributes), <code>path</code>.  The mass is not stored (None).</p>
+attributes), <code>path</code>, <code>decay_level</code> (the level applied, None: as stored).  The
+mass is not stored (None).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h5 id="jetscape.hadron_array.HadronArray.decayed_to" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">decayed_to</span><span class="p">(</span><span class="n">decay_to</span><span class="o">=</span><span class="s1">'standard'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'HadronArray'</span></code>
+
+<a href="#jetscape.hadron_array.HadronArray.decayed_to" class="headerlink" title="Permanent link">¶</a></h5>
+
+
+    <div class="doc doc-contents ">
+
+        <p>These hadrons decayed to <code>decay_to</code> (the values of <code>from_h5</code>), sample by
+sample: a new HadronArray with the final hadrons and the history.  For an array
+read as stored (<code>from_h5(..., decay_to=None)</code>, a streamed file); the seeds come
+from <code>info["units"]</code> and the level "auto" from <code>info["attrs"]</code>, as from_h5 sets
+them, so the result equals <code>from_h5(path, decay_to=...)</code>.  Without them each unit's
+position seeds its decays (reproducible, but not the readers' decays).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h5 id="jetscape.hadron_array.HadronArray.decayed_array" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">decayed_array</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="s1">'HadronArray'</span></code>
+
+<a href="#jetscape.hadron_array.HadronArray.decayed_array" class="headerlink" title="Permanent link">¶</a></h5>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The hadrons that decayed, as a HadronArray with the same samples (and units):
+their <code>parent</code> (a row of this array, -1 if stored) and <code>x_decay</code> (the decay
+vertex) come along; <code>to_awkward(position=True)</code> adds <code>decay_position</code>.  Only for
+decayed hadrons (<code>parent</code> set).</p>
 
 
     </div>
@@ -8363,6 +10429,10 @@ derived columns in float64: about 2.4x the memory of this array.</p>
         (<code>awkward_views.M_PION</code>) for the charged particles (as <code>charged</code>,
         leptons included) and no mass for the neutral ones: every track a pion,
         every neutral massless.  Not together with <code>massless</code>.</p>
+<p>Decayed hadrons (after v1.7) also carry <code>parent</code> (a row of <code>decayed_array</code>'s
+sample, -1 if stored); <code>decayed_array</code> <code>.to_awkward()</code> gives the decayed
+hadrons themselves, with their own <code>parent</code> and, with <code>position</code>, the
+<code>decay_position</code>.</p>
 <p>Only <code>charge</code>, <code>charged</code>, <code>massless</code> and <code>pion_mass</code> add arrays; the rest are views of
 this array's buffers.</p>
 
@@ -9220,6 +11290,1756 @@ silently wrong number.</p>
     <div class="doc doc-contents ">
 
         <p>-&gt; list of fate names, one per parton (see FATES); unknown codes come back as the int.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="decay-levels-and-hepmc3-after-v17">Decay levels and HepMC3 (after v1.7)<a class="headerlink" href="#decay-levels-and-hepmc3-after-v17" title="Permanent link">¶</a></h2>
+<p>The readers' <code>decay_to</code> (default <code>"auto"</code>) and the decays behind it, the HepMC3 converter and
+its graph checks: <a href="../../../analysis/">Analyse</a> (the box at the top) and
+<a href="../../../rivet/">Rivet / HepMC</a> explain them.</p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.check_decay_to" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">check_decay_to</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">attrs</span><span class="p">,</span> <span class="n">decay_to</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.check_decay_to" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>The decay level a reader applies to one file -&gt; None (as stored) or a level.
+<code>decay_to</code>: <code>"auto"</code> (the default: a file stored at the base level, <code>decay_level</code>
+"base" with pi0, eta, Sigma0 and K0 undecayed, is decayed to "standard", with one info line
+per process; other files are read as stored), None (as stored), <code>"base"</code> (as stored, with
+an empty decay history), <code>"standard"</code> (stable at c*tau0 &gt; 10 mm), a preset of
+jetscape.decays.LEVELS (<code>"pi0_stable"</code>, <code>"alice_primary"</code>, <code>"weak"</code>: also the weak strange decays and K0S, not validated), an iterable of pids kept
+stable on top of <code>"standard"</code>, or a dict per file type (<code>decay_for</code>).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.decay_for" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">decay_for</span><span class="p">(</span><span class="n">decay_to</span><span class="p">,</span> <span class="n">tag</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.decay_for" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>The decay level for the file type <code>tag</code>: <code>decay_to</code> itself, or, for a dict, its entry
+for <code>tag</code>.  A dict gives each file type its own level, e.g.
+<code>{"jet_frag": "standard", "bulk_jet": "base", "bulk_bg": "base"}</code> (keys from TAGS, and
+"default" for the types not named; a type with neither is AUTO).  Mixing levels is an
+analyst's choice: fine for charged-hadron and charged-jet observables, wrong for photons or
+pi0, where every part must be decayed.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.decay_levels" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">decay_levels</span><span class="p">(</span><span class="n">decay_to</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="n">TAGS</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.decay_levels" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>{tag: level} of <code>decay_to</code> for the file types <code>tags</code> (None: as stored; "auto":
+base-level files to "standard", others as stored).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.parse_decay_to" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">parse_decay_to</span><span class="p">(</span><span class="n">text</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.parse_decay_to" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>A decay_to from a command line or an environment variable: "auto" (the readers'
+default), "none" or "stored" (as stored, None), a level ("base", "standard", "pi0_stable",
+"alice_primary", "weak"), a comma-separated list of pids kept stable ("111,221"), or levels per
+file type ("jet_frag=standard,bulk_jet=base,bulk_bg=base", "default=" for the rest).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.add_decay_to_option" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">add_decay_to_option</span><span class="p">(</span><span class="n">parser</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.add_decay_to_option" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>--decay-to on an analysis script's argparse parser (a.decay_to, parse_decay_to).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.quiet_auto_info" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">quiet_auto_info</span><span class="p">()</span></code>
+
+<a href="#jetscape.hadrons_h5.quiet_auto_info" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>No "auto" info line in this process (a worker of a parent that has printed it).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.decay_sample" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">decay_sample</span><span class="p">(</span><span class="n">ev</span><span class="p">,</span> <span class="n">decay_to</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">unit_seed</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">tag</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.decay_sample" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>One stored sample (dict of pid, pstat, p, x[, scatter]) decayed to <code>decay_to</code>:
+the same fields for the final hadrons plus <code>parent</code> (row in <code>decayed</code> of each
+hadron's mother, -1 if it was stored) and <code>decayed</code> (pid, pstat, p, x, x_decay,
+parent: the hadrons that decayed).  None: <code>ev</code> as it is; "base": as stored, empty
+history.  Seed: jetscape.decays.decay_seed(unit_seed, k, decay_stream(tag)), every hadron
+its own (decays.hadron_seeds), so a re-read and the HepMC3 converter give the same
+decays.  Decay vertices only when the file stores positions.  A dict (per file type,
+<code>decay_for</code>) gives this sample the level of <code>tag</code>; a type it does not name is
+read as stored, with an empty history.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.decay_samples" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">decay_samples</span><span class="p">(</span><span class="n">arrays</span><span class="p">,</span> <span class="n">sample_offsets</span><span class="p">,</span> <span class="n">unit_offsets</span><span class="p">,</span> <span class="n">units</span><span class="p">,</span> <span class="n">tag</span><span class="p">,</span> <span class="n">level</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.decay_samples" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Every sample of hadrons grouped by unit (<code>arrays</code>: pid, pstat, p, x; the offsets
+and the units table of a hadron file) decayed to <code>level</code> (a resolved level, not
+"auto": <code>check_decay_to</code>), sample by sample with <code>decay_sample</code>'s seeds
+(<code>units/seed</code>).  Returns pid, pstat, p, x and <code>sample_offsets</code> of the final hadrons,
+<code>parent</code> (per final hadron, a row in its sample's part of <code>decayed</code>, -1 if stored),
+<code>decayed</code> (pid, pstat, p, x, x_decay, parent of the hadrons that decayed) and
+<code>decayed_offsets</code> (per sample).  Hadrons.decayed_to and HadronArray share it.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h3 id="jetscape.decays" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-module"></code>            <code>jetscape.decays</code>
+
+
+<a href="#jetscape.decays" class="headerlink" title="Permanent link">¶</a></h3>
+
+    <div class="doc doc-contents first">
+
+        <p>python/jetscape/decays.py</p>
+<p>Decays of stored hadrons with history, for base-level hadron files (decay-history plan,
+Phase A step 2; X-SCAPE/js-contrib branch decay_hist_hepmc3).</p>
+<p>Base-level files keep strong resonances decayed and pi0, eta, Sigma0, K0 and everything
+that decays weakly undecayed.  This module takes such hadrons to any further decay level
+and records who came from whom:</p>
+<div class="language-text highlight"><pre><span></span><code>from jetscape.decays import Decayer, decay_seed
+dec = Decayer("standard")                      # stable: c*tau &gt; 10 mm
+out = dec.decay(pid, p, x=x, pstat=pstat, seed=decay_seed(unit_seed, sample))
+out["final"]      # the hadrons stable at that level (pid, pstat, p, x, parent, origin)
+out["decayed"]    # the hadrons that decayed (pid, pstat, p, x, x_decay, parent, origin)
+</code></pre></div>
+<p>Levels (<code>Decayer(level, stable=...)</code>):</p>
+<div class="language-text highlight"><pre><span></span><code>"base"           no decays: the input as stored (tested)
+"standard"       every hadron with c*tau0 &lt; 10 mm decays, the LHC / Rivet convention
+                 (pi0, eta, Sigma0, K0 -&gt; K0S/K0L decay; K0S, Lambda, Sigma+-, Xi, Omega,
+                 pi+-, K+-, K0L stay) (tested)
+"pi0_stable"     "standard" with pi0 stable (implemented, untested)
+"alice_primary"  ALICE's primary-particle definition uses c*tau &gt; 1 cm, the same
+                 threshold as "standard"; an alias kept for the name (implemented,
+                 untested)
+</code></pre></div>
+<p><code>stable=[pid, ...]</code> adds species that stay undecayed on top of any level.  Only "base"
+and "standard" are covered by the tests; the others are labelled implemented but untested
+(<code>TESTED_LEVELS</code>).</p>
+<p>Arrays and units are those of the hadron files (hadron_array.py): p = (E, px, py, pz) in
+GeV, x = (t, x, y, z) in fm.  Per input row, its decay products and their parents:</p>
+<div class="language-text highlight"><pre><span></span><code>final   pid, pstat (n,) int32; p, x (n, 4) float64;
+        parent (n,) int32: row in "decayed" of the hadron it came from, -1 = an input
+        row that did not decay; origin (n,) int64: the input row it descends from
+decayed same fields plus x_decay (n, 4): where it decayed; parent -1 = an input row
+</code></pre></div>
+<p>Products inherit their input row's pstat, so holes (negative pstat) stay holes through
+every decay, and four-momentum is conserved in each decay.  Masses: an input hadron keeps
+its own mass sqrt(E^2 - p^2) when that is within 10 % of the PDG mass (iSS's isospin-
+averaged 0.138 GeV pi0 is kept); otherwise (e.g. after keep_bits rounding) it gets the
+PDG mass with E recomputed from p, and <code>out["n_mass_reset"]</code> counts those.</p>
+<p>Backends: the mechanics (hand hadrons to Pythia, decay, read the products back) run
+either in C++ (pyjetscape_core.HadronDecayer, src/bind_decays.cc, on libJetScape's
+Pythia; picked automatically where the core is importable) or on Pythia's Python module
+(conda's <code>pythia8</code>, or PyPI's <code>pythia8mc</code>, the <code>pythia</code> extra), so a reader-only
+install works on any machine.  Both take the same steps: with the same Pythia version,
+settings, seed and input order they give the same output.  Only the hadrons that decay at
+the chosen level are handed to Pythia.</p>
+<p>Every hadron is decayed in its own Pythia event with its own seed, hadron_seeds(sample
+seed, pid, momentum), on a SplitMix64 random engine (the same in both backends; reseeding
+costs nanoseconds).  A hadron's decay therefore depends only on itself and the sample seed:
+identical hadrons decay identically, so the two legs of correlated sampling (iSS's
+common seeds) keep their correlation through the decays, and a subset of an event (a
+selection, the jet part) decays as in the whole.</p>
+<p>Cost (GB10, 5e5 hadrons of which 1.7e5 decay at "standard"): C++ backend 0.45 s with
+decay vertices, 0.43 s without (2.6 / 2.5 us per decayed hadron); Python backend 3.7 /
+2.5 s (22 / 14 us).  The backends give bit-identical output (tests/test_decays.py).</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h4 id="jetscape.decays.Decayer" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>              <code class="highlight language-python"><span class="n">Decayer</span><span class="p">(</span><span class="n">level</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'standard'</span><span class="p">,</span> <span class="n">stable</span><span class="o">=</span><span class="p">(),</span> <span class="n">backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'auto'</span><span class="p">)</span></code>
+
+<a href="#jetscape.decays.Decayer" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Decays stored hadrons to a level, with history.  See the module docstring.</p>
+<p>backend: "auto" (the C++ core when importable, else the pythia8 module), "core",
+"pythia8", or a module object with HadronDecayer (e.g. a core built elsewhere).</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h5 id="jetscape.decays.Decayer.info" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">info</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span></code>
+
+<a href="#jetscape.decays.Decayer.info" class="headerlink" title="Permanent link">¶</a></h5>
+
+
+    <div class="doc doc-contents ">
+
+        <p>What to record next to decayed results (backend, Pythia version, settings).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h5 id="jetscape.decays.Decayer.decay" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">decay</span><span class="p">(</span><span class="n">pid</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pstat</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">vertices</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span></code>
+
+<a href="#jetscape.decays.Decayer.decay" class="headerlink" title="Permanent link">¶</a></h5>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Decay one sample's hadrons.  pid (n,), p (n, 4) [E, px, py, pz] GeV, x (n, 4)
+[t, x, y, z] fm or None (= the origin), pstat (n,) or None.  vertices=False skips
+the lifetimes and decay vertices (about twice as fast): products then take their
+input row's position and x_decay is NaN.  The two modes draw random numbers
+differently, so one seed gives different (equally valid) decays in each.  Returns {"final", "decayed",
+"n_mass_reset", **info()}.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.decays.decay_seed" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">decay_seed</span><span class="p">(</span><span class="n">unit_seed</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">sample</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">stream</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span></code>
+
+<a href="#jetscape.decays.decay_seed" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The decay seed of one sample of one unit: a SplitMix64 mix of the unit's seed (the
+hadron file's units/seed), the sample index and a stream index (several independent
+decays of one sample), mapped to Pythia's range 1 ... 9e8.  Distinct from the seeds
+that made the hadrons, deterministic, and independent of how many units a job has.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.decays.hadron_seeds" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">hadron_seeds</span><span class="p">(</span><span class="n">seed</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">pid</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span></code>
+
+<a href="#jetscape.decays.hadron_seeds" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>One Pythia seed per hadron: a SplitMix64 mix of the sample's <code>seed</code> with the hadron's
+pid and the float32 bits of its four-momentum (E, px, py, pz), mapped to 1 ... 9e8.  A
+hadron's decay then depends only on itself and the sample seed, not on the other hadrons
+or their order: identical hadrons decay identically (the two legs of correlated sampling
+keep their correlation through the decays), and a subset of an event (a selection, the
+jet part of an event) decays as in the whole.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.decays.level_settings" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">level_settings</span><span class="p">(</span><span class="n">level</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">stable</span><span class="o">=</span><span class="p">())</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span></code>
+
+<a href="#jetscape.decays.level_settings" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The Pythia settings of a decay level (also for the C++ backend and for records).</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h3 id="jetscape.hepmc3_out" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-module"></code>            <code>jetscape.hepmc3_out</code>
+
+
+<a href="#jetscape.hepmc3_out" class="headerlink" title="Permanent link">¶</a></h3>
+
+    <div class="doc doc-contents first">
+
+        <p>python/jetscape/hepmc3_out.py</p>
+<p>HepMC3 files from the hadron files (decay-history plan, step 4b; branch decay_hist_hepmc3),
+in the layout X-SCAPE's HepMC3 writers use (src/framework/JetScapeHepMCConventions.h), so
+Rivet runs on campaign data:</p>
+<div class="language-text highlight"><pre><span></span><code>from jetscape.hepmc3_out import convert
+convert("out/AuAu_0_10_jet_seed0001", "AuAu_seed0001.hepmc")      # decay_to="standard"
+
+python example/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py out/ --out campaign.hepmc
+</code></pre></div>
+<p>One GenEvent per physical event: the jet leg's bulk (bulk_jet, sample 0; in a campaign
+without a jet leg's bulk the background the event used, bulk_bg) plus the jet hadrons
+(jet_frag and extra_frag, sample 0), read through jetscape.hadrons_h5.JetEvents with
+<code>decay_to</code> (default "standard"), so the decays and their seeds are exactly the readers'.
+Sample 0 of the bulk and sample 0 of the fragments are the event's proper pair: one
+experiment-like event.  Oversampling (bulk oversamples, --n-frag fragmentations) is not
+written and will not be: an oversample is not an event, and Rivet would treat it as one
+(statistical errors too small).  Analyses that use the oversamples stay with the h5 files
+and the readers of jetscape.hadrons_h5, which average them per event.</p>
+<div class="language-text highlight"><pre><span></span><code>beams (status 4, with their nucleus mass)  -&gt;  collision vertex
+    -&gt; one hadronization vertex per source: bulk, jet, extra, holes (an incoming
+       placeholder with status 0, as in X-SCAPE's writers)
+    -&gt; primary hadrons (status 1, or 2 when they decayed)
+decayed hadron  -&gt;  its decay vertex (x_decay)  -&gt;  its daughters
+</code></pre></div>
+<p>Hadrons: status 1 final, 2 decayed; hole hadrons (pstat &lt; 0) 120 final, 121 decayed, under
+the holes vertex; hole partons (jet_frag's partons/, pstat -1) status 3 without an end vertex
+when the event has no hole hadrons (their holes were not hadronized: iColored), as JEWEL
+writes the thermal momenta its Rivet projection SubtractedJewelEvent subtracts.  A hadron's
+stored status, when it is neither 0 nor its HepMC3 status, is the attribute "js_status".
+Positions in mm (fm x 1e-12).  Weights: the event's units/event_weight (else 1), and the cross
+section of its pTHat window [pb]; a campaign with several windows gives one file per window,
+named by the window (<out>_pthat7-9.hepmc; Rivet takes one cross section per run).  An output name ending in .gz (bz2, xz) is written
+compressed (pyhepmc); Rivet and pyhepmc read it as it is (Au+Au with bulk: 2.6x smaller).
+Beams from the files' <code>system</code> attribute ("Au+Au 200 GeV, ...", "p+p 200 GeV ...") or
+<code>beams=("Au", "Au", 200.0)</code>.</out></p>
+<p>Heavy-ion record (GenHeavyIon, for Rivet's centrality options): what the files store per
+event -- impact_parameter [fm] (units/glauber_b: O+O ISR jobs), Ncoll (the event record's
+n_coll, else units/glauber_ncoll); the total N_part (units/glauber_npart) is the event
+attribute "js_npart", since GenHeavyIon only has the projectile/target split.  Fields not
+stored stay -1.  <code>centrality</code> [%] writes one value into every event (a label for the
+campaign's class, e.g. 5 for 0-10 %, for Rivet's cent=RAW; not a per-event measurement).</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.hepmc3_out.beam_particles" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">beam_particles</span><span class="p">(</span><span class="n">system</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">beams</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#jetscape.hepmc3_out.beam_particles" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The two beams as (pid, (px, py, pz, E)) from <code>beams</code> = (projectile, target,
+sqrt(s_NN) GeV) or a <code>system</code> string ("Au+Au 200 GeV, ...", "p+p 5.02 TeV"); None if
+neither gives one.  Nucleus pid 100ZZZAAA0, mass A u (the proton's own), energy A
+sqrt(s_NN) / 2 per beam.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.hepmc3_out.event_to_hepmc" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">event_to_hepmc</span><span class="p">(</span><span class="n">ev</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">number</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">beams</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">hole_partons</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">cross_section</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">heavy_ion</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#jetscape.hepmc3_out.event_to_hepmc" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>One event (a JetEvents.jet_event dict: pid, pstat, p [E, px, py, pz], origin, and with
+decays parent, decayed, decayed_origin) as a pyhepmc.GenEvent in the layout of the
+module docstring.  <code>hole_partons</code>: (n, 4) momenta [E, px, py, pz] written as status 3;
+<code>cross_section</code>: (value, error) [pb]; <code>heavy_ion</code>: dict of GenHeavyIon fields
+(impact_parameter [fm], Ncoll, centrality [%], ...; "Npart": the event attribute
+js_npart).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.hepmc3_out.pthat_tag" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">pthat_tag</span><span class="p">(</span><span class="n">window</span><span class="p">)</span></code>
+
+<a href="#jetscape.hepmc3_out.pthat_tag" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>"pthat7-9" of the window (7, 9); "pthat5.5-7" of (5.5, 7).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.hepmc3_out.parton_y_keep" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">parton_y_keep</span><span class="p">(</span><span class="n">reader</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">ymax</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">'any'</span><span class="p">)</span></code>
+
+<a href="#jetscape.hepmc3_out.parton_y_keep" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Per global event whether its hardest partons pass the rapidity cut of the drivers'
+--parton-ymax / --parton-y-mode (the jet file's units/parton_y_lead, parton_y_sub):
+"any" (either), "leading" or "both".</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.hepmc3_out.convert" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">convert</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">out</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">decay_to</span><span class="o">=</span><span class="s1">'standard'</span><span class="p">,</span> <span class="n">events</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bulk</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">beams</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">per_pthat_bin</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">centrality</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">parton_ymax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">parton_y_mode</span><span class="o">=</span><span class="s1">'any'</span><span class="p">,</span> <span class="n">jobs</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">parts</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">progress</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#jetscape.hepmc3_out.convert" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Write the events of <code>source</code> (anything HadronFileReader takes: a stem, a directory,
+a glob or a list) to HepMC3 file(s) <code>out</code> -&gt; the paths written.  <code>decay_to</code> as for
+the readers ("standard" by default; None or "base" writes the stored hadrons);
+<code>events</code>: global events (None: all); <code>bulk</code>: include the jet leg's bulk hadrons;
+<code>beams</code>: (projectile, target, sqrt(s_NN) GeV), default from the files' <code>system</code> (the
+hadron files', else the particlize or pair file's: <code>_collision_system</code>; a warning
+when none has it);
+<code>per_pthat_bin</code>: with several pTHat windows one file per window, named by the window
+(<out>_pthat7-9.hepmc for 7 &lt; pTHat &lt; 9 GeV), so the files of campaigns with different
+window sets that share a window carry the same name;
+<code>centrality</code>: a fixed centrality [%] written into every event (the campaign's class);
+<code>parton_ymax</code>, <code>parton_y_mode</code>: write only the events whose hardest partons pass the
+drivers' rapidity cut (--parton-ymax / --parton-y-mode; for files made without it, such as
+the p+p reference) and scale each window's cross section by its acceptance, kept / all,
+as the jobs that apply the cut do, so cross section / sum of weights stays sigma / N;
+<code>jobs</code>: worker processes, one output file each at a time (the files are independent);
+<code>parts</code>: split every output file into this many files of consecutive events
+(<out>_pthat7-9_part0.hepmc, ...), e.g. to spread one window over several workers.  Each
+part carries the window's full cross section: in Rivet they are equivalent runs of one
+window (rivet-merge -e; merge_pthat_windows.py does it by the window in the name).</out></out></p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h3 id="jetscape.hepmc3_check" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-module"></code>            <code>jetscape.hepmc3_check</code>
+
+
+<a href="#jetscape.hepmc3_check" class="headerlink" title="Permanent link">¶</a></h3>
+
+    <div class="doc doc-contents first">
+
+        <p>python/jetscape/hepmc3_check.py</p>
+<p>Graph checks for HepMC3 files in the decay-history layout (jetscape.hepmc3_out, X-SCAPE's
+HepMC3 writers): allowed statuses, final particles without children and decayed ones with,
+every final particle reaching a hadronization vertex, four-momentum conserved in every
+decay, holes never status 1 or 2, beams massive and attached.</p>
+<div class="language-text highlight"><pre><span></span><code>python -m jetscape.hepmc3_check FILE.hepmc       # exit 1 on a failure
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.hepmc3_check.check_event" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">check_event</span><span class="p">(</span><span class="n">evt</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">0.0001</span><span class="p">)</span></code>
+
+<a href="#jetscape.hepmc3_check.check_event" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>-&gt; (problems, status counts) of one pyhepmc.GenEvent.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.hepmc3_check.check_file" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">check_file</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">max_events</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
+
+<a href="#jetscape.hepmc3_check.check_file" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>-&gt; (number of events, problems as (event number, text)); prints a summary.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="the-analyses-building-blocks">The analyses' building blocks<a class="headerlink" href="#the-analyses-building-blocks" title="Permanent link">¶</a></h2>
+<p>What the analyses of <a href="https://github.com/jhputschke/js-analysis">js-analysis</a> are made of (from
+js-contrib v1.9): the hadrons of a file's events as arrays at a decay level, their kinematics,
+jets with the medium's holes subtracted, and the weights and errors of pT̂ windows. A worked
+example: <a href="../../../analysis/writing/">Writing an analysis</a>.</p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.read_units" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">read_units</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">decay_to</span><span class="o">=</span><span class="n">AUTO</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.read_units" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>The hadrons of the first <code>n</code> units (events) of an open hadron file <code>f</code>, at a decay
+level (<code>decay_to</code> as <code>HadronFileReader</code>'s) -&gt; dict: <code>p</code> (float64, E px py pz),
+<code>pid</code>, <code>pstat</code>, <code>sample_offsets</code> (n_samples + 1, from 0), <code>unit_offsets</code> (n + 1,
+from 0), <code>counts</code> (hadrons per unit) and <code>level</code> (None: as stored).  Decayed with
+<code>decay_samples</code>, the seeds and positions of every reader and of the HepMC3 converter,
+so the same hadrons.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.unit_momenta" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">unit_momenta</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">charged</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">with_pid</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">decay_to</span><span class="o">=</span><span class="n">AUTO</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.unit_momenta" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Momenta (E, px, py, pz) and particles per unit of the first <code>n</code> units, at the decay
+level of <code>read_units</code> -&gt; (p, counts) or (p, counts, pid).  <code>charged</code>: the charged
+particles only (a file written with --charged holds nothing else; one with all hadrons is
+filtered by species), so that counts mean the same for both kinds of file.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.decay_level_for" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">decay_level_for</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">decay_to</span><span class="o">=</span><span class="n">AUTO</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.decay_level_for" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>The level <code>read_units</code> applies to the open hadron file <code>f</code> (h5py.File) -&gt; None
+(as stored) or a level, as <code>check_decay_to</code> decides (<code>"auto"</code> on a file not stored
+at the base level, and None, answer without reading the attributes).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="jetscape.hadrons_h5.CHARGED_ABS" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">CHARGED_ABS</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="nb">sorted</span><span class="p">({</span><span class="nb">abs</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">CHARGED</span><span class="p">}))</span></code>
+
+<a href="#jetscape.hadrons_h5.CHARGED_ABS" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.samples_of" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">samples_of</span><span class="p">(</span><span class="n">so</span><span class="p">,</span> <span class="n">uo</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.samples_of" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>The oversamples (fragmentations, --n-frag) of the first <code>n</code> units, from the files'
+<code>sample_offsets</code> <code>so</code> and <code>unit_offsets</code> <code>uo</code> -&gt; samples per unit, number of
+samples, the unit of each sample, particles per sample, and per particle its sample and
+whether that is its unit's first.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.rows_to_samples" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">rows_to_samples</span><span class="p">(</span><span class="n">unit</span><span class="p">,</span> <span class="n">nsu</span><span class="p">,</span> <span class="n">uo</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.rows_to_samples" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Rows tagged with a unit index, copied to every sample of that unit -&gt; (row index,
+sample index).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="jetscape.hadrons_h5.mean_over_samples" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jetscape</span><span class="o">.</span><span class="n">hadrons_h5</span><span class="o">.</span><span class="n">mean_over_samples</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">unit_of</span><span class="p">,</span> <span class="n">cs</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span></code>
+
+<a href="#jetscape.hadrons_h5.mean_over_samples" class="headerlink" title="Permanent link">¶</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+        <p>Per-sample observable rows <code>v</code> averaged into their unit's row (<code>unit_of</code>,
+<code>cs</code>: <code>samples_of</code>'s).  Samples without any hadron (Pythia could not hadronize
+them with any seed) are left out of the average; a unit with no hadronized sample
+contributes zero.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h3 id="jetscape.kinematics" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-module"></code>            <code>jetscape.kinematics</code>
+
+
+<a href="#jetscape.kinematics" class="headerlink" title="Permanent link">¶</a></h3>
+
+    <div class="doc doc-contents first">
+
+        <p>Kinematics of particle arrays for the analyses: transverse momentum, pseudorapidity and
+azimuth of rows (E, px, py, pz), azimuthal differences and per-event histograms.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.kinematics.pt_eta_phi" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">pt_eta_phi</span><span class="p">(</span><span class="n">p</span><span class="p">)</span></code>
+
+<a href="#jetscape.kinematics.pt_eta_phi" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>pT, eta and phi of momenta <code>p</code> = (N, 4) [E, px, py, pz].  eta clips |p| -+ pz at
+1e-12 (|eta| up to ~15 along the beam); <code>jetscape.hadrons_h5.pseudorapidity</code>, the
+writer's cut, clips at 1e-300: the two differ only for particles along the beam.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.kinematics.delta_phi" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">delta_phi</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span></code>
+
+<a href="#jetscape.kinematics.delta_phi" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>|phi_a - phi_b| folded into [0, pi].</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.kinematics.wrap_dphi" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">wrap_dphi</span><span class="p">(</span><span class="n">dphi</span><span class="p">,</span> <span class="n">lo</span><span class="o">=-</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span></code>
+
+<a href="#jetscape.kinematics.wrap_dphi" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Angles into [lo, lo + 2 pi).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.kinematics.hist_per_event" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">hist_per_event</span><span class="p">(</span><span class="n">ev</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">edges</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">w</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#jetscape.kinematics.hist_per_event" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Histograms of <code>x</code> in <code>edges</code>, one row per event: (n, len(edges) - 1), entries of
+event <code>ev</code> with weight <code>w</code> (default 1); values outside the edges are dropped.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h3 id="jetscape.jets" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-module"></code>            <code>jetscape.jets</code>
+
+
+<a href="#jetscape.jets" class="headerlink" title="Permanent link">¶</a></h3>
+
+    <div class="doc doc-contents first">
+
+        <p>Jets of particle arrays for the analyses: anti-kT per event (FastJet), the medium's holes and
+their subtraction in the jet cone, the hard partons and the quark/gluon tag of a jet, and the
+leading-track requirement.  FastJet and awkward are imported only when jets are clustered.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.jets.antikt" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">antikt</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">ev</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">ptmin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">full</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code>
+
+<a href="#jetscape.jets.antikt" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>anti-kT jets per event of the particles <code>p</code> (rows E, px, py, pz) with event index
+<code>ev</code> (<code>n</code> events) -&gt; (event, pt, eta, phi) per jet, with <code>full</code> also (px, py).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.jets.hard_partons" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">hard_partons</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span></code>
+
+<a href="#jetscape.jets.hard_partons" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Per event the outgoing partons of the hard scattering of an open jet file <code>h</code>
+(initiators/, pstat 1000: the showers' initiators after ISR) -&gt; rows (event, pid, eta,
+phi).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.jets.jet_flavour" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">jet_flavour</span><span class="p">(</span><span class="n">je</span><span class="p">,</span> <span class="n">jeta</span><span class="p">,</span> <span class="n">jphi</span><span class="p">,</span> <span class="n">hard</span><span class="p">,</span> <span class="n">R</span><span class="p">)</span></code>
+
+<a href="#jetscape.jets.jet_flavour" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Per jet 1 (quark or antiquark) or 2 (gluon) from the nearest hard outgoing parton
+(<code>hard_partons</code>) of its event within dR &lt; R; 0 when none is that close.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.jets.negative_partons" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">negative_partons</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span></code>
+
+<a href="#jetscape.jets.negative_partons" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Per event the medium's holes (partons/, pstat -1) of an open jet file <code>h</code> and the
+copies of their colour partners (hadronization_input/ entries with the hole's
+three-momentum) -&gt; rows (event, E, px, py, pz).  iColored hadronizes the recoils and the
+partners but drops the holes, so the jet's hadrons hold recoil + partner; subtracting
+hole + partner in the cone leaves recoil - hole (JETSCAPE's balance).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.jets.subtract_negatives" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">subtract_negatives</span><span class="p">(</span><span class="n">je</span><span class="p">,</span> <span class="n">jeta</span><span class="p">,</span> <span class="n">jphi</span><span class="p">,</span> <span class="n">jx</span><span class="p">,</span> <span class="n">jy</span><span class="p">,</span> <span class="n">neg</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">frac</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span></code>
+
+<a href="#jetscape.jets.subtract_negatives" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>pT of each jet after subtracting <code>frac</code> x the transverse momenta of the event's
+negative partons (holes + partner copies, <code>negative_partons</code>) or negative hadrons
+inside dR &lt; R of the jet axis.  <code>neg</code>: rows (event, E, px, py, pz).  Vectorised over the
+(jet, negative) pairs of the same event: the sum a loop over the jets gives, at a cost
+linear in the pairs.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.jets.has_leading_track" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">has_leading_track</span><span class="p">(</span><span class="n">je</span><span class="p">,</span> <span class="n">jeta</span><span class="p">,</span> <span class="n">jphi</span><span class="p">,</span> <span class="n">ev_c</span><span class="p">,</span> <span class="n">pt_c</span><span class="p">,</span> <span class="n">eta_c</span><span class="p">,</span> <span class="n">phi_c</span><span class="p">,</span> <span class="n">R</span><span class="p">,</span> <span class="n">lead</span><span class="p">)</span></code>
+
+<a href="#jetscape.jets.has_leading_track" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Whether a particle above <code>lead</code> GeV (rows: event <code>ev_c</code>, <code>pt_c</code>, <code>eta_c</code>,
+<code>phi_c</code>; typically the charged hadrons of the same sample) lies within dR &lt; R of each
+jet axis (jets: event <code>je</code>, <code>jeta</code>, <code>jphi</code>).</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h3 id="jetscape.stitching" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-module"></code>            <code>jetscape.stitching</code>
+
+
+<a href="#jetscape.stitching" class="headerlink" title="Permanent link">¶</a></h3>
+
+    <div class="doc doc-contents first">
+
+        <p>pT-hat windows for the analyses: the windows' cross sections pooled over production files,
+event weights for windows that may overlap, and weighted sums with their errors per error group
+(the events sharing a reused hydro event) and per event.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.stitching.pooled_window_sigma" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">pooled_window_sigma</span><span class="p">(</span><span class="n">files</span><span class="p">)</span></code>
+
+<a href="#jetscape.stitching.pooled_window_sigma" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The pT-hat windows of a set of production files -&gt; (windows, sigma, index).
+<code>files</code>: per file (its windows as (lo, hi) pairs, Pythia's cross section per window, its
+accepted events per window), in file order.  <code>windows</code>: the union, sorted; <code>sigma</code>:
+per window sum_f sigma_f N_f / sum_f N_f (N_f the file's accepted events); <code>index</code>: per
+file the position of each of its windows in <code>windows</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.stitching.stitch_pieces" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">stitch_pieces</span><span class="p">(</span><span class="n">wins</span><span class="p">,</span> <span class="n">win</span><span class="p">,</span> <span class="n">pthat</span><span class="p">,</span> <span class="n">sigma</span><span class="p">,</span> <span class="n">extra</span><span class="o">=</span><span class="p">())</span></code>
+
+<a href="#jetscape.stitching.stitch_pieces" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Weights for samples whose pTHat windows may overlap (narrow windows inside wide ones).
+Every window is cut at all window edges (and at <code>extra</code>), into pieces j.  A window k with
+N_k events estimates the piece's cross section as sigma_k n_kj / N_k (n_kj of its events
+fall in j); the windows covering j are combined weighted by n_kj, and each event in j gets
+sigma_j / n_j (n_j = all events in j).  Without overlaps every event keeps sigma_k / N_k
+exactly.  <code>wins</code>: the windows; <code>win</code>, <code>pthat</code>: per event its window index and pTHat;
+<code>sigma</code>: per window.  Returns the weights, the piece index per event, the pieces, per
+event the rule group (the widest window containing its piece), the rule groups' windows and
+their indices in <code>wins</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.stitching.error_groups" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">error_groups</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span></code>
+
+<a href="#jetscape.stitching.error_groups" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Dense error-group ids of per-event keys (rows, e.g. (file, medium)) -&gt; (ids, number of
+groups): events with equal keys form one group.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.stitching.grouped_sum" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">grouped_sum</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">gidx</span><span class="p">,</span> <span class="n">ng</span><span class="p">)</span></code>
+
+<a href="#jetscape.stitching.grouped_sum" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Column sums of weighted per-event rows <code>x</code> (events x bins) -&gt; (sum, error per error
+group, error per event): the contributions summed per group (<code>gidx</code>, <code>ng</code> groups: the
+events sharing one reused medium), then added in quadrature over the groups; with one event
+per group both errors are the per-event one.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="surfaces-without-sampling">Surfaces without sampling<a class="headerlink" href="#surfaces-without-sampling" title="Permanent link">¶</a></h2>
+<p>A smooth Cooper–Frye integral over a stored freeze-out surface, without sampling noise, and the
+surface's volume and flow summaries (in the package from js-contrib v1.9; <code>wake_2d_smooth.py</code>,
+<code>music_cpu_gpu_hadrons.py</code> and the validation studies use them).</p>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<h3 id="jetscape.cooper_frye" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-module"></code>            <code>jetscape.cooper_frye</code>
+
+
+<a href="#jetscape.cooper_frye" class="headerlink" title="Permanent link">¶</a></h3>
+
+    <div class="doc doc-contents first">
+
+        <p>jetscape.cooper_frye -- hadron spectra without sampling noise: a smooth Cooper-Frye integral over a
+freeze-out surface (until js-contrib v1.9 example/liquefier_frame_test/smooth_cf.py, which keeps
+its command line for the frame study and imports this module; the 2+1D wake's
+prod_AuAu_0_10_jet/wake_2d_smooth.py uses it too).</p>
+<p>spectra(cells, yc): per species (direct pi+, K+, p), dN/(dy pT dpT) on PT_GRID within
+|y - y_c| &lt; y_half (default Y_HALF) of one surface's cells within |eta - y_c| &lt; eta_cut (default
+ETA_CUT).</p>
+<p>The integrand is iSS's (emissionfunction.cpp, the surface fields as iSS receives them from
+X-SCAPE: particlize_h5.SURFACE_COLUMNS):</p>
+<div class="language-text highlight"><pre><span></span><code>dN/dy d^2pT = g / (2 pi)^3 sum_cells tau f0(p.u / T) (pt da0 + px da1 + py da2 + pz da3 / tau)
+</code></pre></div>
+<p>with pt = mT cosh(y - eta), pz = mT sinh(y - eta), p.u = pt u0 - px u1 - py u2 - pz u3.
+Simplifications, the same in every frame (so they cancel in frame comparisons): Boltzmann f0
+(the phi integral then analytic: I0 and I1), the ideal part only (no shear or bulk delta f),
+direct (thermal) hadrons only (no resonance decays), mu = 0.  Units: dN/(dy pT dpT) per event
+[GeV^-2], the surface's da [fm^3] converted with hbar c.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.cooper_frye.spectra" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">spectra</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span> <span class="n">yc</span><span class="p">,</span> <span class="n">chunk</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s1">'auto'</span><span class="p">,</span> <span class="n">y_half</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">eta_cut</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ny</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pt_grid</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#jetscape.cooper_frye.spectra" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>(species, pT) dN/(dy pT dpT) averaged over |y - yc| &lt; y_half (default Y_HALF), one surface
+(N, 32), its cells within |eta - yc| &lt; eta_cut (default ETA_CUT); ny Gauss-Legendre points
+in y (default NY), pt_grid the pT values (default PT_GRID).</p>
+<p>With pt = mT cosh(y - eta), pz = mT sinh(y - eta) the integrand per cell is
+    tau exp(a - mT c) [mT g0 I0e(a) + pT g1 I1e(a)],   a = pT u_perp / T,
+    c = (cosh u0 - sinh u3) / T,  g0 = cosh da0 + sinh da3 / tau,  g1 = da_perp
+(I0e, I1e the scaled Bessels): the Bessels depend on neither the species nor y, so they
+are computed once per cell and pT, and the sum over cells is a matrix-vector product.
+backend "torch" (float64 on the GPU; "auto" when CUDA is there) or "numpy"; the two
+agree with each other and with the loop before (Bessels per species and y) to ~1e-12 in
+the wake (jet - background).  A 1e6-cell surface: ~0.5-1 s with torch on a GB10, ~4.5 s
+with numpy, ~30 s before.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<h3 id="jetscape.surface_summary" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-module"></code>            <code>jetscape.surface_summary</code>
+
+
+<a href="#jetscape.surface_summary" class="headerlink" title="Permanent link">¶</a></h3>
+
+    <div class="doc doc-contents first">
+
+        <p>jetscape.surface_summary -- volume and flow summaries of a freeze-out surface (the cells of
+particlize_h5.SURFACE_COLUMNS): the volume, its distributions in tau, eta and the radial flow, the
+mean radial flow and viscous fields at mid-rapidity.  Until js-contrib v1.9 in
+example/hydro_hist_vs_surface/analyze.py, which production's prod_AuAu_0_10_jet/
+music_cpu_gpu_hadrons.py loaded by its path.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.surface_summary.surface_observables" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">surface_observables</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">deta</span><span class="p">)</span></code>
+
+<a href="#jetscape.surface_summary.surface_observables" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Volume and flow summaries of one surface (N, 32) (SURFACE_COLUMNS).</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="the-21d-wakes-response">The 2+1D wake's η response<a class="headerlink" href="#the-21d-wakes-response" title="Permanent link">¶</a></h2>
+<p>The moment legs' weights and the rebuilt η<sub>s</sub> distribution of the wake on a 2+1D medium
+(<a href="../../../analysis/wake-2d/">The wake in 2+1D</a>).</p>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<h3 id="jetscape.wake2d" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-module"></code>            <code>jetscape.wake2d</code>
+
+
+<a href="#jetscape.wake2d" class="headerlink" title="Permanent link">¶</a></h3>
+
+    <div class="doc doc-contents first">
+
+        <p>jetscape.wake2d -- the eta response of the 2+1D wake: weights for the moment legs.</p>
+<p>run_prod_wake_2d.py runs, per jet event, 2+1D jet legs whose droplets are weighted by powers
+of u = eta_d - eta_c (eta_c the event's energy-weighted mean droplet rapidity).  In linear
+response on a boost-invariant background the legs give the eta_s moments of the 3D wake
+about eta_c at every transverse point (G(k), the response to a longitudinal mode k, is even
+in k):</p>
+<div class="language-text highlight"><pre><span></span><code>M0 = A - bg                                  (exact)
+M1 = B+ - B-                                 (exact)
+M2 = (C - bg) + sigma_r^2 M0                 (calibrated: sigma_r the hydro's spreading)
+M2 = C - bg                                  (solver: leg C ran X-SCAPE's linearized
+                                              eta-momentum solver)
+M3 = (D+ - D-) + 3 sigma_r^2 M1              (--moments 3)
+</code></pre></div>
+<p>and the eta_s distribution is rebuilt with one Gram-Charlier basis per event around eta_c, a
+Gaussian g of variance sigma^2 = sigma_r^2 + eta_var (eta_var: the droplets' energy-weighted
+variance), x = u / sigma, He_n the Hermite polynomials:</p>
+<div class="language-text highlight"><pre><span></span><code>dT(eta_s) = g(u) [ M0 + a1 He1(x) + a2 He2(x) / 2 + a3 He3(x) / 6 ],
+a1 = M1 / sigma,  a2 = M2 / sigma^2 - M0,  a3 = M3 / sigma^3 - 3 M1 / sigma
+</code></pre></div>
+<p>i.e. dT = sum_n M_n w_n(eta_s) with the weights of <code>gram_charlier_weights</code>.  The
+rebuild is linear in the moment fields, so it acts on each leg's emission alone: a hadron of
+leg L made at eta_s (atanh(z / t) of its production point; the decay products keep their
+primary's, iSS decay_vertex_at_production) carries the weight <code>leg_weight</code> (L, eta_s),
+the background's hadrons the subtracted ones.  The weighted sum over all files of an event is
+its eta-resolved wake; with iSS's correlated sampling, sample k of every leg pairs with
+sample k of the background, and the weighted differences are low-noise.</p>
+<div class="language-text highlight"><pre><span></span><code>from jetscape.wake2d import Wake2D
+with Wake2D(stem) as w:                       # &lt;stem&gt;_hadrons_&lt;tag&gt;.h5
+    for e in w.events():
+        for k in range(w.n_samples(e)):
+            ev = w.event(e, k)                # ev["wake"]: pid, p, x, eta_s, weight, tag
+            ...                               # ev["frag"]: the jet's hadrons (unweighted)
+</code></pre></div>
+<p>Each weight is per unit eta_s: summing the weights of an event's wake hadrons in a bin gives
+the eta-resolved wake's yield there (the boost-invariant sampling window must cover the
+weights' support, eta_c +- 3 sigma, plus the thermal spread; run_prod_wake_2d.py samples
+|y| &lt; Y + 2).</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h4 id="jetscape.wake2d.Wake2D" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>              <code class="highlight language-python"><span class="n">Wake2D</span><span class="p">(</span><span class="n">stem</span><span class="p">,</span> <span class="n">sigma_r</span><span class="o">=</span><span class="n">SIGMA_R_DEFAULT</span><span class="p">,</span> <span class="n">m2</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+
+<a href="#jetscape.wake2d.Wake2D" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>The hadron files of one run_prod_wake_2d.py job, combined per event with the weights.</p>
+<p><code>stem</code>: the job's output stem (<code>&lt;stem&gt;_hadrons_&lt;tag&gt;.h5</code>).  <code>sigma_r</code>: the
+longitudinal response width (default <code>SIGMA_R_DEFAULT</code>).</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h5 id="jetscape.wake2d.Wake2D.events" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">events</span><span class="p">()</span></code>
+
+<a href="#jetscape.wake2d.Wake2D.events" class="headerlink" title="Permanent link">¶</a></h5>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The recorded event numbers (units/unit of bulk_jet).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h5 id="jetscape.wake2d.Wake2D.info" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">info</span><span class="p">(</span><span class="n">event</span><span class="p">)</span></code>
+
+<a href="#jetscape.wake2d.Wake2D.info" class="headerlink" title="Permanent link">¶</a></h5>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The event's units/ row of bulk_jet (eta_c, eta_var, bg_unit, pthat, ...).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h5 id="jetscape.wake2d.Wake2D.event" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <code class="highlight language-python"><span class="n">event</span><span class="p">(</span><span class="n">event</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span></code>
+
+<a href="#jetscape.wake2d.Wake2D.event" class="headerlink" title="Permanent link">¶</a></h5>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Sample <code>k</code> of <code>event</code>: <code>wake</code> (every leg's and the background's hadrons with
+their weights: pid, p, x, eta_s, weight, tag index into <code>tags</code>) and <code>frag</code> (the
+jet's hadrons, fragmentation k mod F, unweighted), and the event's info.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.wake2d.hermite" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">hermite</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span></code>
+
+<a href="#jetscape.wake2d.hermite" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The probabilists' Hermite polynomial He_n(x), n &lt;= 3.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.wake2d.gram_charlier_weights" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">gram_charlier_weights</span><span class="p">(</span><span class="n">eta_s</span><span class="p">,</span> <span class="n">eta_c</span><span class="p">,</span> <span class="n">sigma2</span><span class="p">,</span> <span class="n">n_max</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span></code>
+
+<a href="#jetscape.wake2d.gram_charlier_weights" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The weights w_0 .. w_{n_max} with dT(eta_s) = sum_n M_n w_n(eta_s) (see the module
+docstring): -&gt; list of arrays (per unit eta_s).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.wake2d.leg_coefficients" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">leg_coefficients</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="n">sigma_r</span><span class="o">=</span><span class="n">SIGMA_R_DEFAULT</span><span class="p">,</span> <span class="n">n_max</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">m2</span><span class="o">=</span><span class="s1">'calibrated'</span><span class="p">)</span></code>
+
+<a href="#jetscape.wake2d.leg_coefficients" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>How the hadrons of <code>tag</code> enter the rebuild: {n: c} with weight sum_n c w_n.  The
+background's are minus the legs it is subtracted from (A and C; B+ - B- and D+ - D-
+need none).  <code>m2</code> 'calibrated': M2 = (C - bg) + sigma_r^2 M0; 'solver' (leg C ran
+X-SCAPE's second-moment solver): M2 = C - bg, sigma_r then only the basis width (and
+the hydro term of M3).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.wake2d.leg_weight" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">leg_weight</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="n">eta_s</span><span class="p">,</span> <span class="n">eta_c</span><span class="p">,</span> <span class="n">eta_var</span><span class="p">,</span> <span class="n">sigma_r</span><span class="o">=</span><span class="n">SIGMA_R_DEFAULT</span><span class="p">,</span> <span class="n">n_max</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">m2</span><span class="o">=</span><span class="s1">'calibrated'</span><span class="p">)</span></code>
+
+<a href="#jetscape.wake2d.leg_weight" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The weight of hadrons of leg <code>tag</code> (or 'bulk_bg') made at <code>eta_s</code> in an event
+with <code>eta_c</code> and droplet variance <code>eta_var</code> (<code>m2</code>: see leg_coefficients).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.wake2d.eta_s_of" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">eta_s_of</span><span class="p">(</span><span class="n">x</span><span class="p">)</span></code>
+
+<a href="#jetscape.wake2d.eta_s_of" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>The space-time rapidity of production points x = (t, x, y, z).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.wake2d.replicate_2d_surface" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">replicate_2d_surface</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span> <span class="n">tag</span><span class="p">,</span> <span class="n">eta_c</span><span class="p">,</span> <span class="n">eta_var</span><span class="p">,</span> <span class="n">sigma_r</span><span class="o">=</span><span class="n">SIGMA_R_DEFAULT</span><span class="p">,</span> <span class="n">n_max</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">n_sigma</span><span class="o">=</span><span class="mf">8.0</span><span class="p">,</span> <span class="n">n_eta</span><span class="o">=</span><span class="mi">161</span><span class="p">,</span> <span class="n">m2</span><span class="o">=</span><span class="s1">'calibrated'</span><span class="p">)</span></code>
+
+<a href="#jetscape.wake2d.replicate_2d_surface" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>A boost-invariant leg's surface (N, 32) (particlize_h5.SURFACE_COLUMNS, eta = 0) as an
+eta_s-resolved one: its cells at n_eta values of eta_s in eta_c +- n_sigma sigma, each
+with d sigma_mu times leg_weight(tag, eta_s) d eta_s (the Milne components of u and d
+sigma do not depend on eta_s on a boost-invariant surface).  A smooth Cooper-Frye
+integral over it (e.g. liquefier_frame_test/smooth_cf.py) is the leg's part of the
+rebuilt wake without sampling noise; the sum over the legs and the background is the
+wake.  Each part holds the whole bulk (~40 times the wake), so the weights' moments must
+vanish to ~1e-5 on the grid for the bulk to cancel: hence the wide default range (8
+sigma: the Gaussian's tail is then ~1e-14).  -&gt; (N * n_eta, 32) float64.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="jetscape.wake2d.fold_2d" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">fold_2d</span><span class="p">(</span><span class="n">spectra</span><span class="p">,</span> <span class="n">delta</span><span class="p">,</span> <span class="n">tag</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">eta_c</span><span class="p">,</span> <span class="n">eta_var</span><span class="p">,</span> <span class="n">sigma_r</span><span class="o">=</span><span class="n">SIGMA_R_DEFAULT</span><span class="p">,</span> <span class="n">n_max</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">n_sigma</span><span class="o">=</span><span class="mf">8.0</span><span class="p">,</span> <span class="n">n_eta</span><span class="o">=</span><span class="mi">321</span><span class="p">,</span> <span class="n">m2</span><span class="o">=</span><span class="s1">'calibrated'</span><span class="p">)</span></code>
+
+<a href="#jetscape.wake2d.fold_2d" class="headerlink" title="Permanent link">¶</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>A boost-invariant leg's part of the rebuilt wake from its emission per unit eta_s:
+<code>spectra</code> (len(delta), ...) at y - eta_s = <code>delta</code> (ascending), folded with the leg's
+weights, wake(y) = int d eta_s leg_weight(tag, eta_s) spectra(y - eta_s), on <code>y</code> -&gt;
+(len(y), ...).  The same discrete weights for every leg, so the bulk (in every part)
+cancels in the sum; outside <code>delta</code> the emission is taken as 0.</p>
 
 
     </div>

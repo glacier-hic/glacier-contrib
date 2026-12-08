@@ -20,7 +20,7 @@ conda gives ROOT and its Python, and the venv is made from that Python:
 conda create -n root -c conda-forge "root>=6.34"           # RNTuple needs ROOT >= 6.34
 conda activate root
 conda install -c conda-forge fastjet-cxx fastjet-contrib   # only for FastJet in C++
-./utils/analysis_env/setup_analysis_env.sh ~/.venvs/js_analysis_root --system-site-packages
+cd ~/js-analysis && env/setup_analysis_env.sh ~/.venvs/js_analysis_root --system-site-packages
 ```
 
 Then `source ~/.venvs/js_analysis_root/bin/activate` has PyROOT. For the `root` prompt and compiled macros, `conda activate root` first: without it ACLiC does not find the system headers (`'assert.h' file not found`). Details: [Analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/index.md).
@@ -30,31 +30,32 @@ Then `source ~/.venvs/js_analysis_root/bin/activate` has PyROOT. For the `root` 
 [`run_h5toROOT.py`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/prod_AuAu_0_10_jet/run_h5toROOT.py) turns every hadronized production file into one ROOT file, plus one campaign file:
 
 ```bash
-cd contribs/PyJetscape/example/prod_AuAu_0_10_jet
-python run_h5toROOT.py /path/to/campaign -j 4                        # RNTuple, next to the inputs
-python run_h5toROOT.py /path/to/campaign -j 4 --format ttree         # TTree, for ROOT < 6.34
-python run_h5toROOT.py /path/to/campaign -j 4 --out-dir root --no-x --charged --eta-max 1
-python run_h5toROOT.py /path/to/campaign --dry-run                   # the plan only
-python run_h5toROOT.py /data/c00/gpu0 /data/c00/gpu1 -j 8 --out-dir /data/root/c00   # several directories into one
+P=$(python -c 'from jetscape import paths; print(paths.examples_dir())')/prod_AuAu_0_10_jet
+python $P/run_h5toROOT.py /path/to/campaign -j 4                        # RNTuple, next to the inputs
+python $P/run_h5toROOT.py /path/to/campaign -j 4 --format ttree         # TTree, for ROOT < 6.34
+python $P/run_h5toROOT.py /path/to/campaign -j 4 --out-dir root --no-x --charged --eta-max 1
+python $P/run_h5toROOT.py /path/to/campaign --dry-run                   # the plan only
+python $P/run_h5toROOT.py /data/c00/gpu0 /data/c00/gpu1 -j 8 --out-dir /data/root/c00   # several directories into one
 ```
 
-| option                               |                                                                                                                             |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `-j N`                               | files in parallel; ~80 B per hadron of the largest tag each (~3.5 GB for a 15-event file at 400 oversamples)                |
-| `--format {rntuple,ttree}`           | RNTuple (default): 0.9 × the HDF5 size, ~1.8 times faster to read than a TTree; needs ROOT ≥ 6.34 to read                   |
-| `--writer {auto,root,uproot}`        | `auto`: ROOT if PyROOT imports (16–24 % smaller files), else uproot                                                         |
-| `--out-dir DIR`                      | where the ROOT files go (default: next to the inputs)                                                                       |
-| `--no-x`, `--charged`, `--eta-max X` | leave out positions (40 % of the bytes), neutral hadrons, (                                                                 |
-| `--tags`                             | a subset of `bulk_jet,bulk_bg,jet_frag,extra_frag` (default: all a file has; `extra_frag` only with extra hard scatterings) |
-| `--campaign-file NAME` / `none`      | the campaign file's name, or none                                                                                           |
-| `--force`                            | redo files already converted                                                                                                |
+| option                               |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-j N`                               | files in parallel; ~80 B per hadron of the largest tag each (~3.5 GB for a 15-event file at 400 oversamples)                                                                                                                                                                                                                                                                                                                                                                                        |
+| `--format {rntuple,ttree}`           | RNTuple (default): 0.9 × the HDF5 size, ~1.8 times faster to read than a TTree; needs ROOT ≥ 6.34 to read                                                                                                                                                                                                                                                                                                                                                                                           |
+| `--writer {auto,root,uproot}`        | `auto`: ROOT if PyROOT imports (16–24 % smaller files), else uproot                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `--out-dir DIR`                      | where the ROOT files go (default: next to the inputs)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `--no-x`, `--charged`, `--eta-max X` | leave out positions (40 % of the bytes), neutral hadrons, (                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `--tags`                             | a subset of `bulk_jet,bulk_bg,jet_frag,extra_frag` (default: all a file has; `extra_frag` only with extra hard scatterings)                                                                                                                                                                                                                                                                                                                                                                         |
+| `--campaign-file NAME` / `none`      | the campaign file's name, or none                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `--decay-to LEVEL`                   | the decay level of the exported hadrons, as for the Python readers (default `auto`: files stored at the base level, with π⁰, η, Σ⁰ and K⁰ undecayed, are decayed to `standard`, cτ > 10 mm stable; older files as stored); `stored` keeps the stored hadrons; also `pi0_stable`, a pid list, or per file type. The ROOT files hold the final hadrons only, not the decay history (that is in the HepMC3 files of `hadrons_to_hepmc3.py`); the provenance records the level per tag (`decay_levels`) |
+| `--force`                            | redo files already converted                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 A file is converted once its particlize file and every tag's hadron file are complete (hadrons-only jobs: their hadron files). Outputs are written to `.part` and renamed, so rerunning finishes an interrupted pass and skips what is done. The 20-file test campaign took 2 min 40 s at `-j 4`.
 
 **Check a conversion** against the HDF5 files, every hadron bit for bit, the event record, the windows and the cross sections (exit 1 on a difference):
 
 ```bash
-python root_export/check_h5_vs_root.py /path/to/campaign /path/to/root --campaign /path/to/root/c1_campaign.root
+python $P/root_export/check_h5_vs_root.py /path/to/campaign /path/to/root --campaign /path/to/root/c1_campaign.root
 ```
 
 ### What is in the files
@@ -125,7 +126,7 @@ TTree and RNTuple read the same way. `ROOT::EnableImplicitMT(n)` runs it on n th
 
 ### `HadronFileReader.h`
 
-[`analysis_root/HadronFileReader.h`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis_root/HadronFileReader.h) is the header-only C++ counterpart of the Python reader. It finds an event's entries in the three ntuples and returns their hadrons as `std::vector<Hadron>`:
+[`analysis_root/HadronFileReader.h`](https://github.com/jhputschke/js-analysis/blob/main/analysis_root/HadronFileReader.h) is the header-only C++ counterpart of the Python reader. It finds an event's entries in the three ntuples and returns their hadrons as `std::vector<Hadron>`:
 
 | call                   | the hadrons of                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------- |
@@ -161,7 +162,7 @@ for (long e : r.select_events()) {          // hadronized events, flagged ones l
 ### The macros
 
 ```bash
-cd contribs/PyJetscape/example/analysis_root
+cd ~/js-analysis/analysis_root
 root -l -b -q 'read_hadrons.C+("/path/to/campaign")'                       # per event
 root -l -b -q 'read_hadrons.C+("/path/to/campaign", -1, true)'             # dsigma/dX [mb]
 root -l -b -q 'hadron_distributions.C+("/path/to/campaign", -1, false, true, 1.0, "out.root", 8)'
@@ -173,7 +174,7 @@ root -l -b -q 'hadron_distributions.C+("/path/to/campaign", -1, false, true, 1.0
 | `read_hadrons.ipynb`     | the same, one step per cell, in ROOT's C++ notebook kernel (`HADRON_DIR`, `HADRON_OUT`, `MAX_SAMPLES`); needs `pip install metakernel` in the env                                                                                                                                 |
 | `hadron_distributions.C` | η, φ, pT of every source and of the wake, with RDataFrame, multithreaded; with extra hard scatterings a source `extra`, and `full` includes it. Arguments: `dir, window = -1, xsec = false, charged = true, eta_cut = 1.0, out, threads = 1, keep_flagged = false, extras = true` |
 
-`hadron_distributions.C` reproduces `HadronFileReader.hist` / `jet_minus_background` on the HDF5 files bin for bin: a 285-event campaign takes 21 s with 8 threads, against ~6 min in Python. Its errors are those of independent sampling; for the paired error of correlated files use the Python `jet_minus_background`. Full reference: [`analysis_root/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis_root/README.md).
+`hadron_distributions.C` reproduces `HadronFileReader.hist` / `jet_minus_background` on the HDF5 files bin for bin: a 285-event campaign takes 21 s with 8 threads, against ~6 min in Python. Its errors are those of independent sampling; for the paired error of correlated files use the Python `jet_minus_background`. Full reference: [`analysis_root/README.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis_root/README.md).
 
 ## 5. FastJet in C++
 
@@ -241,7 +242,8 @@ The file is in [`docs/analysis_snippets/`](https://github.com/jhputschke/js-cont
 
 ```bash
 conda activate root                         # the env with ROOT and fastjet-cxx
-AR=/path/to/js-contrib/contribs/PyJetscape/example/analysis_root
+cd js-contrib/docs/analysis_snippets        # jets_fastjet.C: a js-contrib checkout (or download it)
+AR=~/js-analysis/analysis_root
 root -l -b -q \
   -e "gSystem->AddIncludePath(\"-I$AR -I$CONDA_PREFIX/include\"); gSystem->Load(\"libfastjet\"); gSystem->Load(\"libfastjettools\")" \
   'jets_fastjet.C+("/path/to/campaign")'
@@ -250,7 +252,7 @@ root -l -b -q \
 **g++:**
 
 ```bash
-cd docs/analysis_snippets                   # jets_main.cxx includes jets_fastjet.C; AR as in the ACLiC tab
+cd js-contrib/docs/analysis_snippets        # jets_main.cxx includes jets_fastjet.C; AR as in the ACLiC tab
 g++ -O2 -std=c++17 -I$AR jets_main.cxx $(root-config --cflags --libs) \
     $(fastjet-config --cxxflags) $(fastjet-config --libs) -lROOTNTuple -o jets
 ./jets /path/to/campaign
@@ -264,7 +266,7 @@ g++ -O2 -std=c++17 -I$AR jets_main.cxx $(root-config --cflags --libs) \
 
 ## 6. The Z+jet analyses in C++
 
-[`analysis_root/zjet/`](https://github.com/jhputschke/js-contrib/tree/main/contribs/PyJetscape/example/analysis_root/zjet) holds the C++ map steps of the Z+jet analyses ([Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/#7-worked-examples-the-zjet-campaign-analyses)). Each has a Python twin and agrees with it value for value; the final stage is the same Python for both:
+[`analysis_root/zjet/`](https://github.com/jhputschke/js-analysis/tree/main/analysis_root/zjet) holds the C++ map steps of the Z+jet analyses ([Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/#7-worked-examples-the-zjet-campaign-analyses)). Each has a Python twin and agrees with it value for value; the final stage is the same Python for both:
 
 | program         | map step                                                                                                 | output per production file                        |
 | --------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
@@ -274,8 +276,8 @@ g++ -O2 -std=c++17 -I$AR jets_main.cxx $(root-config --cflags --libs) \
 
 ```bash
 # DATA (the campaign), PP (the pp reference) and ANA (the outputs) as on the FastJet page
-cd contribs/PyJetscape/example/analysis_root/zjet && make     # root-config and fastjet-config on PATH
-P=../../prod_AuAu_0_10_jet
+cd ~/js-analysis/analysis_root/zjet && make     # root-config and fastjet-config on PATH
+P=$(python -c 'from jetscape import paths; print(paths.examples_dir())')/prod_AuAu_0_10_jet
 python $P/run_h5toROOT.py $DATA/gpu0 $DATA/gpu1 -j 8 --out-dir $ANA/root/pbpb \
     --campaign-file $ANA/root/pbpb/zjet_c00_campaign.root
 python $P/run_h5toROOT.py $PP --out-dir $ANA/root/pp --campaign-file $ANA/root/pp/zjet_pp_campaign.root
@@ -288,20 +290,20 @@ python check_cxx.py jets $ANA/jets_py/pbpb $ANA/jets_cxx/pbpb | tail -1      # a
 
 With extra hard scatterings all three take them into the full event by default and keep the trigger's truth as it is; `zjets` also writes B's jets per oversample (`bgx_*`: `bulk_bg` + the event's extras), `zhadron_pools` the extras' density (`R_extra`), `zqa` their histograms. `--extras 0` gives the outputs of files without extras ([Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/#with-the-events-other-hard-scatterings)).
 
-`zjets` took 0.12 s per Pb+Pb oversample on the test set, at ~0.35 GB per process. `make FASTJET_PY=<the fastjet wheel's package directory>` builds against the pip `fastjet` wheel instead of a system FastJet, so both routes use the same FastJet. Options and details: [`analysis_root/zjet/README.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis_root/zjet/README.md).
+`zjets` took 0.12 s per Pb+Pb oversample on the test set, at ~0.35 GB per process. `make FASTJET_PY=<the fastjet wheel's package directory>` builds against the pip `fastjet` wheel instead of a system FastJet, so both routes use the same FastJet. Options and details: [`analysis_root/zjet/README.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis_root/zjet/README.md).
 
 ## 7. Troubleshooting
 
-| symptom                                                               | cause and fix                                                                                                            |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| ROOT can't open an RNTuple                                            | ROOT < 6.34: convert with `--format ttree`                                                                               |
-| `ValueError: cannot convert <RecordArray …> into np.ndarray` (uproot) | `events` read with `library="np"`; read it as awkward                                                                    |
-| `UnboundLocalError: … 'low'` (uproot)                                 | a TTree with truncated floats written by ROOT ≥ 6.38: write those with ROOT < 6.38, or without `--bits-*`                |
-| `'assert.h' file not found` (ACLiC)                                   | `conda activate` the ROOT env before compiling                                                                           |
-| `fastjet/ClusterSequenceArea.hh: No such file` (ACLiC)                | `gSystem->AddIncludePath("-I$CONDA_PREFIX/include")`, or install `fastjet-cxx`                                           |
-| `Error: You can only make one query at a time`                        | `fastjet-config --cxxflags --libs`: call it twice                                                                        |
-| ROOT's C++ notebook kernel dies at start                              | `pip install metakernel` in the env; deactivate other venvs first                                                        |
-| `run_h5toROOT.py`: `KeyError: 'seed'`                                 | O+O hadron files made in the job: convert them as in [O+O](https://jhputschke.github.io/js-contrib/analysis/oo/#13-root) |
+| symptom                                                               | cause and fix                                                                                                                     |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| ROOT can't open an RNTuple                                            | ROOT < 6.34: convert with `--format ttree`                                                                                        |
+| `ValueError: cannot convert <RecordArray …> into np.ndarray` (uproot) | `events` read with `library="np"`; read it as awkward                                                                             |
+| `UnboundLocalError: … 'low'` (uproot)                                 | a TTree with truncated floats written by ROOT ≥ 6.38: write those with ROOT < 6.38, or without `--bits-*`                         |
+| `'assert.h' file not found` (ACLiC)                                   | `conda activate` the ROOT env before compiling                                                                                    |
+| `fastjet/ClusterSequenceArea.hh: No such file` (ACLiC)                | `gSystem->AddIncludePath("-I$CONDA_PREFIX/include")`, or install `fastjet-cxx`                                                    |
+| `Error: You can only make one query at a time`                        | `fastjet-config --cxxflags --libs`: call it twice                                                                                 |
+| ROOT's C++ notebook kernel dies at start                              | `pip install metakernel` in the env; deactivate other venvs first                                                                 |
+| `run_h5toROOT.py`: `not ready (hadrons missing ...: bulk_jet)`        | O+O hadron files made in the job: `--tags bulk_bg,jet_frag` ([O+O](https://jhputschke.github.io/js-contrib/analysis/oo/#13-root)) |
 
 ## Next steps
 

@@ -289,6 +289,6 @@ All checks pass.
 ## Next steps
 
 - The same wake in hadrons: tutorial 07.
-- The campaign-level analysis of the wake: `analysis/wake_observables.py` and its notebook ([Hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/#3-the-wake-in-the-fluid-for-a-whole-campaign)).
+- The campaign-level analysis of the wake: [`analysis/wake_observables.py`](https://github.com/jhputschke/js-analysis/blob/main/analysis/wake_observables.py) of js-analysis and its notebook ([Hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/#3-the-wake-in-the-fluid-for-a-whole-campaign)).
 - Movies of the wake in 3D: [3D visualization](https://jhputschke.github.io/js-contrib/python/visualization/) and tutorial 15.
 - How the droplets reach the fluid: [The physics](https://jhputschke.github.io/js-contrib/about/physics/), section 5.

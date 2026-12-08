@@ -150,7 +150,7 @@ dn, err = h.hist(h.eta, np.linspace(-1, 1, 5), mask=h.charged)   # averaged per 
 import awkward as ak
 import jetscape as js
 
-bulk = js.HadronArray.from_h5(f"{stem}_hadrons_bulk_bg.h5")
+bulk = js.HadronArray.from_h5(f"{stem}_hadrons_bulk_bg.h5")   # decay_to="auto", as the readers
 had = bulk.to_awkward(by_unit=True)             # units x samples x hadrons, Momentum4D
 charged = had[js.select(had, "charged") & (abs(had.eta) < 0.5)]
 n_ch = ak.num(charged, axis=-1)                 # charged multiplicity per unit and sample
@@ -255,6 +255,8 @@ scatterings/offsets    (U + 1,) int64   particlize_h5: scatter, pthat, code, x, 
 
 Undecayed hadrons. `bulk_jet_primary` and `bulk_bg_primary` (PRIMARY_TAGS) hold iSS's hadrons as sampled, before any decay, for the first N oversamples of each unit (hadronize.py --keep-primaries N), in their own files with this layout: input for an afterburner (SMASH) later. Sample k of a unit there is the undecayed form of sample k of the same unit in the `bulk_jet` / `bulk_bg` file. They are written at full precision with positions and without a selection (SMASH needs every hadron, its position and its mass from E^2 - p^2). The `decayed` attribute tells the two apart.
 
+Decay levels. Files with `decay_level` "base" keep pi0, eta, Sigma0 and K0 undecayed. The readers' `decay_to` defaults to "auto": such files are decayed to "standard" (stable at c\*tau > 10 mm) when read, with mother links (decay_sample), and one info line per process says so; files without the attribute (legacy) are read as stored, as before. `decay_to` None reads every file as stored, "base" as stored with an empty decay history; "standard", a preset or a pid list choose the level (check_decay_to). Scripts take `--decay-to` (add_decay_to_option, parse_decay_to), the tutorials the environment variable DECAY_TO. `decay_to` may also be a dict per file type, e.g. `{"jet_frag": "standard", "bulk_jet": "base", "bulk_bg": "base"}` (decay_for; "default" for the types not named): for charged-hadron or wake observables it keeps the bulk legs as stored (fast, the full paired-error gain of correlated sampling) while the jets are decayed. Mixed levels are wrong for photon or pi0 observables, and the HepMC3 converter refuses them.
+
 `p` and `x` are full float32 unless the writer was given `keep_bits`: then they are rounded to that many mantissa bits (`keep_mantissa_bits` / `max_rel_error` on the dataset, `hadron_precision` reads them back); pid, pstat and the offsets are always exact. Rounding is for campaign storage: e.g. `keep_bits={"p": 12, "x": 8}` keeps 58% of the bytes, with relative errors \<= 1.2e-4 (p) and 2e-3 (x). The inputs (particlize file + `units/seed`) reproduce the exact hadrons at any time.
 
 `eta_max` (writer argument, file attribute) keeps only hadrons with pseudorapidity |eta| < eta_max, for campaign storage too: at |eta| < 2 about half of a 0-10% Au+Au bulk event. Every sample keeps its place (possibly empty), so the per-sample averages inside the cut are unchanged; outside it the file has no hadrons, which is not zero hadrons. `charged_only` keeps only the charged hadrons (CHARGED), `positions=False` leaves out `x` (~40% of the bytes). Readers then give `x` as (N, 0) arrays: nothing to use, and nothing silently zero. `hadron_eta_max` and `hadron_selection` read it back.
@@ -278,7 +280,7 @@ A whole campaign
 
 `HadronFileReader` reads the files of many production files (one per seed) as one data set, the way the hydro files of a campaign are read side by side rather than merged: events get a global index, `jet_event`/`background_event` work across seeds, and `hist`/`total`/`jet_minus_background` accumulate event by event over all files, with the background re-evaluated per event (jet-relative observables) and correct errors when a background is reused.
 
-### `jetscape.hadrons_h5.HadronFileReader(source, *, check_uuid=True)`
+### `jetscape.hadrons_h5.HadronFileReader(source, *, check_uuid=True, decay_to=AUTO)`
 
 The hadron files of a whole campaign, read as one data set.
 
@@ -312,6 +314,10 @@ The campaign's pTHat windows, a (K, 2) array [GeV], or None if its files were ma
 #### `correlated`
 
 True if every file's bulk_jet and bulk_bg were sampled correlated (hadronize.py --correlated).
+
+#### `decay_levels()`
+
+{file type: decay level} this reader applies (None: as stored); with a per-type `decay_to` dict the levels differ between the types.
 
 #### `duplicate_backgrounds()`
 
@@ -418,7 +424,7 @@ This event's shower-initiating partons, as a (K, 11) array, columns `shower, pid
 
 This event's hard scatterings, (S, 8) in particlize_h5.SCATTER_COLUMNS order (the trigger's first, scatter 0); None without extra hard scatterings.
 
-### `jetscape.hadrons_h5.HadronFile(path)`
+### `jetscape.hadrons_h5.HadronFile(path, decay_to=AUTO)`
 
 A hadron file opened for random access: single samples are read from disk, so a campaign-sized file is never loaded whole.
 
@@ -462,9 +468,13 @@ dndy, err = h.hist(h.y, np.linspace(-1, 1, 11), mask=h.species("charged"))
 
 `hist` / `total` return the average over the selected units of the per-sample quantity, i.e. sum of weights divided by the number of samples in those units, and its compound-Poisson error.
 
-#### `from_h5(path, units=None)`
+#### `from_h5(path, units=None, decay_to=AUTO)`
 
-Read a file (`units`: an index array/slice to keep only those units; only their rows are read from disk).
+Read a file (`units`: an index array/slice to keep only those units; only their rows are read from disk). `decay_to`: decay the hadrons when reading (`decay_sample`; required for base-level files, `check_decay_to`); the decayed hadrons and the links are then in `decayed`, `decayed_offsets` and `parent`. A dict {file type: level} picks this file's level (`decay_for`).
+
+#### `decayed_to(decay_to)`
+
+These hadrons decayed to `decay_to`, sample by sample (`decay_sample`; the seeds from `units/seed`): a new Hadrons with the final hadrons and the decayed ones in `decayed`. A dict: the level of this file's type (decay_for).
 
 #### `unit_index(unit)`
 
@@ -490,7 +500,7 @@ Sample-averaged histogram over `units` (default all), and its error. `values` ma
 
 Sample-averaged sum over hadrons (default: count), and its error.
 
-### `jetscape.hadrons_h5.JetEvents(bulk_jet=None, jet_frag=None, bulk_bg=None, particlize=None, extra_frag=None)`
+### `jetscape.hadrons_h5.JetEvents(bulk_jet=None, jet_frag=None, bulk_bg=None, particlize=None, extra_frag=None, decay_to=AUTO)`
 
 The hadron files of one production file, combined per event.
 
@@ -502,9 +512,9 @@ with JetEvents.from_stem("out/AuAu_0_10_jet_seed0001") as je:
 
 `jet_event` concatenates the bulk hadrons and the fragments and adds an `origin` array (`ORIGIN`: 0 bulk, 1 jet fragment). The fragmentation used for oversample `k` is `frag_sample` if given, else `k mod n_frag` -- with `--n-frag` equal to `--oversample` every oversample gets its own. The background an event used comes from the particlize file (`events/bg_unit`), or for run_prod_jet.py --hadrons-only files from the jet files' `units/bg_unit`, which is what makes `--reuse` work; without either only events that started a background can be looked up.
 
-#### `from_stem(stem)`
+#### `from_stem(stem, decay_to=AUTO)`
 
-The files hadronize.py writes for `<stem>_particlize.h5` (missing ones are skipped).
+The files hadronize.py writes for `<stem>_particlize.h5` (missing ones are skipped); `decay_to` as for `HadronFile`.
 
 #### `n_oversamples(event)`
 
@@ -710,7 +720,18 @@ sample_offsets (n_samples + 1,) int64; sample s is rows sample_offsets[s]:[s+1]
 
 The same arrays go to a hadron file (to_dict() for HadronH5Writer.append_unit) and come back from one (from_h5: the raw fields only, no derived columns, with the units' sample offsets and their table in `info`).
 
-#### `HadronArray(pid, pstat, p, x, mass, sample_offsets=None, info=None)`
+Decay levels (after v1.7). from_h5 takes `decay_to` as every hadrons_h5 reader does (default "auto": a file stored at the base level is decayed to "standard" when read, older files are read as stored). A decayed array also holds the decay history:
+
+```text
+parent          (n,)  int32    each final hadron's mother: a row in its sample's part of
+                               ``decayed`` (-1: stored, not a decay product)
+decayed         dict of pid, pstat, p, x, x_decay, parent: the hadrons that decayed
+decayed_offsets (n_samples + 1,) int64; sample s's decayed hadrons
+```
+
+None for hadrons read as stored.
+
+#### `HadronArray(pid, pstat, p, x, mass, sample_offsets=None, info=None, *, parent=None, decayed=None, decayed_offsets=None, x_decay=None)`
 
 One event's hadrons, flat per field, with sample offsets. numpy only.
 
@@ -722,11 +743,21 @@ Hadrons per sample, (n_samples,) int64.
 
 From a bindings hadron dict; the arrays are taken as they are (no copy). `sample_counts` (one per oversample) becomes `sample_offsets`; without it the hadrons are one sample. Other keys go to `info`.
 
-##### `from_h5(path, units=None) -> 'HadronArray'`
+##### `from_h5(path, units=None, decay_to='auto') -> 'HadronArray'`
 
 A hadron file (hadrons_h5 format: jet_frag, bulk_bg, ...) as one HadronArray: the stored fields as they are (float32, no derived columns), every sample of every unit in file order. `units`: an index array or slice of unit positions (not the recorded event numbers: `HadronFile.unit_index` maps those) to read only those units; only their rows are read from disk (since v1.6; before, the whole file). For events of a campaign by their number, with samples and a hadron selection, see `HadronFileReader.hadron_array` (new in v1.6).
 
-info: `unit_offsets` (samples of unit u: unit_offsets\[u\]:[u+1]), `units` (the file's per-unit table: event, seed, event_weight, ...), `attrs` (the file's attributes), `path`. The mass is not stored (None).
+`decay_to` (after v1.7): the decay level, as for every hadrons_h5 reader (see `hadrons_h5.check_decay_to`): "auto" (the default: a file stored at the base level, pi0, eta, Sigma0 and K0 undecayed, is decayed to "standard", cτ > 10 mm stable, with one info line per process; other files as stored), None (as stored), "base", "standard", "pi0_stable", "alice_primary", a list of pids kept stable, or a dict per file type. Decayed hadrons come with `parent`, `decayed` and `decayed_offsets`, from the same seeds as the other readers and the HepMC3 converter.
+
+info: `unit_offsets` (samples of unit u: unit_offsets\[u\]:[u+1]), `units` (the file's per-unit table: event, seed, event_weight, ...), `attrs` (the file's attributes), `path`, `decay_level` (the level applied, None: as stored). The mass is not stored (None).
+
+##### `decayed_to(decay_to='standard') -> 'HadronArray'`
+
+These hadrons decayed to `decay_to` (the values of `from_h5`), sample by sample: a new HadronArray with the final hadrons and the history. For an array read as stored (`from_h5(..., decay_to=None)`, a streamed file); the seeds come from `info["units"]` and the level "auto" from `info["attrs"]`, as from_h5 sets them, so the result equals `from_h5(path, decay_to=...)`. Without them each unit's position seeds its decays (reproducible, but not the readers' decays).
+
+##### `decayed_array() -> 'HadronArray'`
+
+The hadrons that decayed, as a HadronArray with the same samples (and units): their `parent` (a row of this array, -1 if stored) and `x_decay` (the decay vertex) come along; `to_awkward(position=True)` adds `decay_position`. Only for decayed hadrons (`parent` set).
 
 ##### `to_dict() -> dict`
 
@@ -741,6 +772,8 @@ The bindings' hadron dict (pid, pstat, p, x, mass, sample_counts), the arrays th
 samples x hadrons as an awkward array of Momentum4D records over these buffers (awkward_views.to_awkward).
 
 Args: position: add the nested `position` (t, x, y, z). charge: add `charge` [e], the PDG charge (needs `particle`). by_unit: nest by `info["unit_offsets"]`: units x samples x hadrons. A unit is what the array was read by: a file's unit for `from_h5` (an event; for bulk_bg a background), an event for `HadronFileReader.hadron_array`. False: samples x hadrons, all samples in a row. charged: (`charged`, `massless` and `pion_mass` are new in v1.6) add a boolean `charged` field (pid in `hadrons_h5.CHARGED`, as `mask="charged"` of HadronFileReader). massless: E recomputed as |p| in float64 (a new array): massless particles. px, py, pz stay float32 views, so vector's `.mass` shows their rounding (~1e-4 GeV); FastJet works in float64 and sees mass 0. pion_mass: E recomputed in float64 (a new array) with the pion mass (`awkward_views.M_PION`) for the charged particles (as `charged`, leptons included) and no mass for the neutral ones: every track a pion, every neutral massless. Not together with `massless`.
+
+Decayed hadrons (after v1.7) also carry `parent` (a row of `decayed_array`'s sample, -1 if stored); `decayed_array` `.to_awkward()` gives the decayed hadrons themselves, with their own `parent` and, with `position`, the `decay_position`.
 
 Only `charge`, `charged`, `massless` and `pion_mass` add arrays; the rest are views of this array's buffers.
 
@@ -970,3 +1003,393 @@ Space-like points (`|z| > t`, which the framework does produce for partons creat
 #### `fates(partons)`
 
 -> list of fate names, one per parton (see FATES); unknown codes come back as the int.
+
+## Decay levels and HepMC3 (after v1.7)
+
+The readers' `decay_to` (default `"auto"`) and the decays behind it, the HepMC3 converter and its graph checks: [Analyse](https://jhputschke.github.io/js-contrib/analysis/index.md) (the box at the top) and [Rivet / HepMC](https://jhputschke.github.io/js-contrib/rivet/index.md) explain them.
+
+### `jetscape.hadrons_h5.check_decay_to(path, attrs, decay_to)`
+
+The decay level a reader applies to one file -> None (as stored) or a level. `decay_to`: `"auto"` (the default: a file stored at the base level, `decay_level` "base" with pi0, eta, Sigma0 and K0 undecayed, is decayed to "standard", with one info line per process; other files are read as stored), None (as stored), `"base"` (as stored, with an empty decay history), `"standard"` (stable at c\*tau0 > 10 mm), a preset of jetscape.decays.LEVELS (`"pi0_stable"`, `"alice_primary"`, `"weak"`: also the weak strange decays and K0S, not validated), an iterable of pids kept stable on top of `"standard"`, or a dict per file type (`decay_for`).
+
+### `jetscape.hadrons_h5.decay_for(decay_to, tag)`
+
+The decay level for the file type `tag`: `decay_to` itself, or, for a dict, its entry for `tag`. A dict gives each file type its own level, e.g. `{"jet_frag": "standard", "bulk_jet": "base", "bulk_bg": "base"}` (keys from TAGS, and "default" for the types not named; a type with neither is AUTO). Mixing levels is an analyst's choice: fine for charged-hadron and charged-jet observables, wrong for photons or pi0, where every part must be decayed.
+
+### `jetscape.hadrons_h5.decay_levels(decay_to, tags=TAGS)`
+
+{tag: level} of `decay_to` for the file types `tags` (None: as stored; "auto": base-level files to "standard", others as stored).
+
+### `jetscape.hadrons_h5.parse_decay_to(text)`
+
+A decay_to from a command line or an environment variable: "auto" (the readers' default), "none" or "stored" (as stored, None), a level ("base", "standard", "pi0_stable", "alice_primary", "weak"), a comma-separated list of pids kept stable ("111,221"), or levels per file type ("jet_frag=standard,bulk_jet=base,bulk_bg=base", "default=" for the rest).
+
+### `jetscape.hadrons_h5.add_decay_to_option(parser)`
+
+--decay-to on an analysis script's argparse parser (a.decay_to, parse_decay_to).
+
+### `jetscape.hadrons_h5.quiet_auto_info()`
+
+No "auto" info line in this process (a worker of a parent that has printed it).
+
+### `jetscape.hadrons_h5.decay_sample(ev, decay_to, *, unit_seed, k, tag)`
+
+One stored sample (dict of pid, pstat, p, x[, scatter]) decayed to `decay_to`: the same fields for the final hadrons plus `parent` (row in `decayed` of each hadron's mother, -1 if it was stored) and `decayed` (pid, pstat, p, x, x_decay, parent: the hadrons that decayed). None: `ev` as it is; "base": as stored, empty history. Seed: jetscape.decays.decay_seed(unit_seed, k, decay_stream(tag)), every hadron its own (decays.hadron_seeds), so a re-read and the HepMC3 converter give the same decays. Decay vertices only when the file stores positions. A dict (per file type, `decay_for`) gives this sample the level of `tag`; a type it does not name is read as stored, with an empty history.
+
+### `jetscape.hadrons_h5.decay_samples(arrays, sample_offsets, unit_offsets, units, tag, level)`
+
+Every sample of hadrons grouped by unit (`arrays`: pid, pstat, p, x; the offsets and the units table of a hadron file) decayed to `level` (a resolved level, not "auto": `check_decay_to`), sample by sample with `decay_sample`'s seeds (`units/seed`). Returns pid, pstat, p, x and `sample_offsets` of the final hadrons, `parent` (per final hadron, a row in its sample's part of `decayed`, -1 if stored), `decayed` (pid, pstat, p, x, x_decay, parent of the hadrons that decayed) and `decayed_offsets` (per sample). Hadrons.decayed_to and HadronArray share it.
+
+### `jetscape.decays`
+
+python/jetscape/decays.py
+
+Decays of stored hadrons with history, for base-level hadron files (decay-history plan, Phase A step 2; X-SCAPE/js-contrib branch decay_hist_hepmc3).
+
+Base-level files keep strong resonances decayed and pi0, eta, Sigma0, K0 and everything that decays weakly undecayed. This module takes such hadrons to any further decay level and records who came from whom:
+
+```text
+from jetscape.decays import Decayer, decay_seed
+dec = Decayer("standard")                      # stable: c*tau > 10 mm
+out = dec.decay(pid, p, x=x, pstat=pstat, seed=decay_seed(unit_seed, sample))
+out["final"]      # the hadrons stable at that level (pid, pstat, p, x, parent, origin)
+out["decayed"]    # the hadrons that decayed (pid, pstat, p, x, x_decay, parent, origin)
+```
+
+Levels (`Decayer(level, stable=...)`):
+
+```text
+"base"           no decays: the input as stored (tested)
+"standard"       every hadron with c*tau0 < 10 mm decays, the LHC / Rivet convention
+                 (pi0, eta, Sigma0, K0 -> K0S/K0L decay; K0S, Lambda, Sigma+-, Xi, Omega,
+                 pi+-, K+-, K0L stay) (tested)
+"pi0_stable"     "standard" with pi0 stable (implemented, untested)
+"alice_primary"  ALICE's primary-particle definition uses c*tau > 1 cm, the same
+                 threshold as "standard"; an alias kept for the name (implemented,
+                 untested)
+```
+
+`stable=[pid, ...]` adds species that stay undecayed on top of any level. Only "base" and "standard" are covered by the tests; the others are labelled implemented but untested (`TESTED_LEVELS`).
+
+Arrays and units are those of the hadron files (hadron_array.py): p = (E, px, py, pz) in GeV, x = (t, x, y, z) in fm. Per input row, its decay products and their parents:
+
+```text
+final   pid, pstat (n,) int32; p, x (n, 4) float64;
+        parent (n,) int32: row in "decayed" of the hadron it came from, -1 = an input
+        row that did not decay; origin (n,) int64: the input row it descends from
+decayed same fields plus x_decay (n, 4): where it decayed; parent -1 = an input row
+```
+
+Products inherit their input row's pstat, so holes (negative pstat) stay holes through every decay, and four-momentum is conserved in each decay. Masses: an input hadron keeps its own mass sqrt(E^2 - p^2) when that is within 10 % of the PDG mass (iSS's isospin- averaged 0.138 GeV pi0 is kept); otherwise (e.g. after keep_bits rounding) it gets the PDG mass with E recomputed from p, and `out["n_mass_reset"]` counts those.
+
+Backends: the mechanics (hand hadrons to Pythia, decay, read the products back) run either in C++ (pyjetscape_core.HadronDecayer, src/bind_decays.cc, on libJetScape's Pythia; picked automatically where the core is importable) or on Pythia's Python module (conda's `pythia8`, or PyPI's `pythia8mc`, the `pythia` extra), so a reader-only install works on any machine. Both take the same steps: with the same Pythia version, settings, seed and input order they give the same output. Only the hadrons that decay at the chosen level are handed to Pythia.
+
+Every hadron is decayed in its own Pythia event with its own seed, hadron_seeds(sample seed, pid, momentum), on a SplitMix64 random engine (the same in both backends; reseeding costs nanoseconds). A hadron's decay therefore depends only on itself and the sample seed: identical hadrons decay identically, so the two legs of correlated sampling (iSS's common seeds) keep their correlation through the decays, and a subset of an event (a selection, the jet part) decays as in the whole.
+
+Cost (GB10, 5e5 hadrons of which 1.7e5 decay at "standard"): C++ backend 0.45 s with decay vertices, 0.43 s without (2.6 / 2.5 us per decayed hadron); Python backend 3.7 / 2.5 s (22 / 14 us). The backends give bit-identical output (tests/test_decays.py).
+
+#### `Decayer(level: str = 'standard', stable=(), backend: str = 'auto')`
+
+Decays stored hadrons to a level, with history. See the module docstring.
+
+backend: "auto" (the C++ core when importable, else the pythia8 module), "core", "pythia8", or a module object with HadronDecayer (e.g. a core built elsewhere).
+
+##### `info() -> dict`
+
+What to record next to decayed results (backend, Pythia version, settings).
+
+##### `decay(pid, p, x=None, pstat=None, seed: int = 1, vertices: bool = True) -> dict`
+
+Decay one sample's hadrons. pid (n,), p (n, 4) [E, px, py, pz] GeV, x (n, 4) [t, x, y, z] fm or None (= the origin), pstat (n,) or None. vertices=False skips the lifetimes and decay vertices (about twice as fast): products then take their input row's position and x_decay is NaN. The two modes draw random numbers differently, so one seed gives different (equally valid) decays in each. Returns {"final", "decayed", "n_mass_reset", \*\*info()}.
+
+#### `decay_seed(unit_seed: int, sample: int = 0, stream: int = 0) -> int`
+
+The decay seed of one sample of one unit: a SplitMix64 mix of the unit's seed (the hadron file's units/seed), the sample index and a stream index (several independent decays of one sample), mapped to Pythia's range 1 ... 9e8. Distinct from the seeds that made the hadrons, deterministic, and independent of how many units a job has.
+
+#### `hadron_seeds(seed: int, pid, p) -> np.ndarray`
+
+One Pythia seed per hadron: a SplitMix64 mix of the sample's `seed` with the hadron's pid and the float32 bits of its four-momentum (E, px, py, pz), mapped to 1 ... 9e8. A hadron's decay then depends only on itself and the sample seed, not on the other hadrons or their order: identical hadrons decay identically (the two legs of correlated sampling keep their correlation through the decays), and a subset of an event (a selection, the jet part of an event) decays as in the whole.
+
+#### `level_settings(level: str, stable=()) -> list[str]`
+
+The Pythia settings of a decay level (also for the C++ backend and for records).
+
+### `jetscape.hepmc3_out`
+
+python/jetscape/hepmc3_out.py
+
+HepMC3 files from the hadron files (decay-history plan, step 4b; branch decay_hist_hepmc3), in the layout X-SCAPE's HepMC3 writers use (src/framework/JetScapeHepMCConventions.h), so Rivet runs on campaign data:
+
+```text
+from jetscape.hepmc3_out import convert
+convert("out/AuAu_0_10_jet_seed0001", "AuAu_seed0001.hepmc")      # decay_to="standard"
+
+python example/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py out/ --out campaign.hepmc
+```
+
+One GenEvent per physical event: the jet leg's bulk (bulk_jet, sample 0; in a campaign without a jet leg's bulk the background the event used, bulk_bg) plus the jet hadrons (jet_frag and extra_frag, sample 0), read through jetscape.hadrons_h5.JetEvents with `decay_to` (default "standard"), so the decays and their seeds are exactly the readers'. Sample 0 of the bulk and sample 0 of the fragments are the event's proper pair: one experiment-like event. Oversampling (bulk oversamples, --n-frag fragmentations) is not written and will not be: an oversample is not an event, and Rivet would treat it as one (statistical errors too small). Analyses that use the oversamples stay with the h5 files and the readers of jetscape.hadrons_h5, which average them per event.
+
+```text
+beams (status 4, with their nucleus mass)  ->  collision vertex
+    -> one hadronization vertex per source: bulk, jet, extra, holes (an incoming
+       placeholder with status 0, as in X-SCAPE's writers)
+    -> primary hadrons (status 1, or 2 when they decayed)
+decayed hadron  ->  its decay vertex (x_decay)  ->  its daughters
+```
+
+Hadrons: status 1 final, 2 decayed; hole hadrons (pstat < 0) 120 final, 121 decayed, under the holes vertex; hole partons (jet_frag's partons/, pstat -1) status 3 without an end vertex when the event has no hole hadrons (their holes were not hadronized: iColored), as JEWEL writes the thermal momenta its Rivet projection SubtractedJewelEvent subtracts. A hadron's stored status, when it is neither 0 nor its HepMC3 status, is the attribute "js_status". Positions in mm (fm x 1e-12). Weights: the event's units/event_weight (else 1), and the cross section of its pTHat window [pb]; a campaign with several windows gives one file per window, named by the window (\_pthat7-9.hepmc; Rivet takes one cross section per run). An output name ending in .gz (bz2, xz) is written compressed (pyhepmc); Rivet and pyhepmc read it as it is (Au+Au with bulk: 2.6x smaller). Beams from the files' `system` attribute ("Au+Au 200 GeV, ...", "p+p 200 GeV ...") or `beams=("Au", "Au", 200.0)`.
+
+Heavy-ion record (GenHeavyIon, for Rivet's centrality options): what the files store per event -- impact_parameter [fm] (units/glauber_b: O+O ISR jobs), Ncoll (the event record's n_coll, else units/glauber_ncoll); the total N_part (units/glauber_npart) is the event attribute "js_npart", since GenHeavyIon only has the projectile/target split. Fields not stored stay -1. `centrality` [%] writes one value into every event (a label for the campaign's class, e.g. 5 for 0-10 %, for Rivet's cent=RAW; not a per-event measurement).
+
+#### `beam_particles(system=None, beams=None)`
+
+The two beams as (pid, (px, py, pz, E)) from `beams` = (projectile, target, sqrt(s_NN) GeV) or a `system` string ("Au+Au 200 GeV, ...", "p+p 5.02 TeV"); None if neither gives one. Nucleus pid 100ZZZAAA0, mass A u (the proton's own), energy A sqrt(s_NN) / 2 per beam.
+
+#### `event_to_hepmc(ev, *, number=0, beams=None, hole_partons=None, weight=1.0, cross_section=None, heavy_ion=None)`
+
+One event (a JetEvents.jet_event dict: pid, pstat, p [E, px, py, pz], origin, and with decays parent, decayed, decayed_origin) as a pyhepmc.GenEvent in the layout of the module docstring. `hole_partons`: (n, 4) momenta [E, px, py, pz] written as status 3; `cross_section`: (value, error) [pb]; `heavy_ion`: dict of GenHeavyIon fields (impact_parameter [fm], Ncoll, centrality [%], ...; "Npart": the event attribute js_npart).
+
+#### `pthat_tag(window)`
+
+"pthat7-9" of the window (7, 9); "pthat5.5-7" of (5.5, 7).
+
+#### `parton_y_keep(reader, events, ymax, mode='any')`
+
+Per global event whether its hardest partons pass the rapidity cut of the drivers' --parton-ymax / --parton-y-mode (the jet file's units/parton_y_lead, parton_y_sub): "any" (either), "leading" or "both".
+
+#### `convert(source, out, *, decay_to='standard', events=None, bulk=True, beams=None, per_pthat_bin=True, centrality=None, parton_ymax=None, parton_y_mode='any', jobs=1, parts=1, progress=None)`
+
+Write the events of `source` (anything HadronFileReader takes: a stem, a directory, a glob or a list) to HepMC3 file(s) `out` -> the paths written. `decay_to` as for the readers ("standard" by default; None or "base" writes the stored hadrons); `events`: global events (None: all); `bulk`: include the jet leg's bulk hadrons; `beams`: (projectile, target, sqrt(s_NN) GeV), default from the files' `system` (the hadron files', else the particlize or pair file's: `_collision_system`; a warning when none has it); `per_pthat_bin`: with several pTHat windows one file per window, named by the window (\_pthat7-9.hepmc for 7 < pTHat < 9 GeV), so the files of campaigns with different window sets that share a window carry the same name; `centrality`: a fixed centrality [%] written into every event (the campaign's class); `parton_ymax`, `parton_y_mode`: write only the events whose hardest partons pass the drivers' rapidity cut (--parton-ymax / --parton-y-mode; for files made without it, such as the p+p reference) and scale each window's cross section by its acceptance, kept / all, as the jobs that apply the cut do, so cross section / sum of weights stays sigma / N; `jobs`: worker processes, one output file each at a time (the files are independent); `parts`: split every output file into this many files of consecutive events (\_pthat7-9_part0.hepmc, ...), e.g. to spread one window over several workers. Each part carries the window's full cross section: in Rivet they are equivalent runs of one window (rivet-merge -e; merge_pthat_windows.py does it by the window in the name).
+
+### `jetscape.hepmc3_check`
+
+python/jetscape/hepmc3_check.py
+
+Graph checks for HepMC3 files in the decay-history layout (jetscape.hepmc3_out, X-SCAPE's HepMC3 writers): allowed statuses, final particles without children and decayed ones with, every final particle reaching a hadronization vertex, four-momentum conserved in every decay, holes never status 1 or 2, beams massive and attached.
+
+```text
+python -m jetscape.hepmc3_check FILE.hepmc       # exit 1 on a failure
+```
+
+#### `check_event(evt, tol=0.0001)`
+
+-> (problems, status counts) of one pyhepmc.GenEvent.
+
+#### `check_file(path, max_events=None, verbose=False)`
+
+-> (number of events, problems as (event number, text)); prints a summary.
+
+## The analyses' building blocks
+
+What the analyses of [js-analysis](https://github.com/jhputschke/js-analysis) are made of (from js-contrib v1.9): the hadrons of a file's events as arrays at a decay level, their kinematics, jets with the medium's holes subtracted, and the weights and errors of pT̂ windows. A worked example: [Writing an analysis](https://jhputschke.github.io/js-contrib/analysis/writing/index.md).
+
+### `jetscape.hadrons_h5.read_units(f, n, decay_to=AUTO)`
+
+The hadrons of the first `n` units (events) of an open hadron file `f`, at a decay level (`decay_to` as `HadronFileReader`'s) -> dict: `p` (float64, E px py pz), `pid`, `pstat`, `sample_offsets` (n_samples + 1, from 0), `unit_offsets` (n + 1, from 0), `counts` (hadrons per unit) and `level` (None: as stored). Decayed with `decay_samples`, the seeds and positions of every reader and of the HepMC3 converter, so the same hadrons.
+
+### `jetscape.hadrons_h5.unit_momenta(f, n, charged=True, with_pid=False, decay_to=AUTO)`
+
+Momenta (E, px, py, pz) and particles per unit of the first `n` units, at the decay level of `read_units` -> (p, counts) or (p, counts, pid). `charged`: the charged particles only (a file written with --charged holds nothing else; one with all hadrons is filtered by species), so that counts mean the same for both kinds of file.
+
+### `jetscape.hadrons_h5.decay_level_for(f, decay_to=AUTO)`
+
+The level `read_units` applies to the open hadron file `f` (h5py.File) -> None (as stored) or a level, as `check_decay_to` decides (`"auto"` on a file not stored at the base level, and None, answer without reading the attributes).
+
+### `jetscape.hadrons_h5.CHARGED_ABS = np.asarray(sorted({abs(int(x)) for x in CHARGED}))`
+
+### `jetscape.hadrons_h5.samples_of(so, uo, n)`
+
+The oversamples (fragmentations, --n-frag) of the first `n` units, from the files' `sample_offsets` `so` and `unit_offsets` `uo` -> samples per unit, number of samples, the unit of each sample, particles per sample, and per particle its sample and whether that is its unit's first.
+
+### `jetscape.hadrons_h5.rows_to_samples(unit, nsu, uo)`
+
+Rows tagged with a unit index, copied to every sample of that unit -> (row index, sample index).
+
+### `jetscape.hadrons_h5.mean_over_samples(v, unit_of, cs, n)`
+
+Per-sample observable rows `v` averaged into their unit's row (`unit_of`, `cs`: `samples_of`'s). Samples without any hadron (Pythia could not hadronize them with any seed) are left out of the average; a unit with no hadronized sample contributes zero.
+
+### `jetscape.kinematics`
+
+Kinematics of particle arrays for the analyses: transverse momentum, pseudorapidity and azimuth of rows (E, px, py, pz), azimuthal differences and per-event histograms.
+
+#### `pt_eta_phi(p)`
+
+pT, eta and phi of momenta `p` = (N, 4) [E, px, py, pz]. eta clips |p| -+ pz at 1e-12 (|eta| up to ~15 along the beam); `jetscape.hadrons_h5.pseudorapidity`, the writer's cut, clips at 1e-300: the two differ only for particles along the beam.
+
+#### `delta_phi(a, b)`
+
+|phi_a - phi_b| folded into [0, pi].
+
+#### `wrap_dphi(dphi, lo=-np.pi / 2)`
+
+Angles into \[lo, lo + 2 pi).
+
+#### `hist_per_event(ev, x, edges, n, w=None)`
+
+Histograms of `x` in `edges`, one row per event: (n, len(edges) - 1), entries of event `ev` with weight `w` (default 1); values outside the edges are dropped.
+
+### `jetscape.jets`
+
+Jets of particle arrays for the analyses: anti-kT per event (FastJet), the medium's holes and their subtraction in the jet cone, the hard partons and the quark/gluon tag of a jet, and the leading-track requirement. FastJet and awkward are imported only when jets are clustered.
+
+#### `antikt(p, ev, n, R, ptmin=1.0, full=False)`
+
+anti-kT jets per event of the particles `p` (rows E, px, py, pz) with event index `ev` (`n` events) -> (event, pt, eta, phi) per jet, with `full` also (px, py).
+
+#### `hard_partons(h, n)`
+
+Per event the outgoing partons of the hard scattering of an open jet file `h` (initiators/, pstat 1000: the showers' initiators after ISR) -> rows (event, pid, eta, phi).
+
+#### `jet_flavour(je, jeta, jphi, hard, R)`
+
+Per jet 1 (quark or antiquark) or 2 (gluon) from the nearest hard outgoing parton (`hard_partons`) of its event within dR < R; 0 when none is that close.
+
+#### `negative_partons(h, n)`
+
+Per event the medium's holes (partons/, pstat -1) of an open jet file `h` and the copies of their colour partners (hadronization_input/ entries with the hole's three-momentum) -> rows (event, E, px, py, pz). iColored hadronizes the recoils and the partners but drops the holes, so the jet's hadrons hold recoil + partner; subtracting hole + partner in the cone leaves recoil - hole (JETSCAPE's balance).
+
+#### `subtract_negatives(je, jeta, jphi, jx, jy, neg, R, frac=1.0)`
+
+pT of each jet after subtracting `frac` x the transverse momenta of the event's negative partons (holes + partner copies, `negative_partons`) or negative hadrons inside dR < R of the jet axis. `neg`: rows (event, E, px, py, pz). Vectorised over the (jet, negative) pairs of the same event: the sum a loop over the jets gives, at a cost linear in the pairs.
+
+#### `has_leading_track(je, jeta, jphi, ev_c, pt_c, eta_c, phi_c, R, lead)`
+
+Whether a particle above `lead` GeV (rows: event `ev_c`, `pt_c`, `eta_c`, `phi_c`; typically the charged hadrons of the same sample) lies within dR < R of each jet axis (jets: event `je`, `jeta`, `jphi`).
+
+### `jetscape.stitching`
+
+pT-hat windows for the analyses: the windows' cross sections pooled over production files, event weights for windows that may overlap, and weighted sums with their errors per error group (the events sharing a reused hydro event) and per event.
+
+#### `pooled_window_sigma(files)`
+
+The pT-hat windows of a set of production files -> (windows, sigma, index). `files`: per file (its windows as (lo, hi) pairs, Pythia's cross section per window, its accepted events per window), in file order. `windows`: the union, sorted; `sigma`: per window sum_f sigma_f N_f / sum_f N_f (N_f the file's accepted events); `index`: per file the position of each of its windows in `windows`.
+
+#### `stitch_pieces(wins, win, pthat, sigma, extra=())`
+
+Weights for samples whose pTHat windows may overlap (narrow windows inside wide ones). Every window is cut at all window edges (and at `extra`), into pieces j. A window k with N_k events estimates the piece's cross section as sigma_k n_kj / N_k (n_kj of its events fall in j); the windows covering j are combined weighted by n_kj, and each event in j gets sigma_j / n_j (n_j = all events in j). Without overlaps every event keeps sigma_k / N_k exactly. `wins`: the windows; `win`, `pthat`: per event its window index and pTHat; `sigma`: per window. Returns the weights, the piece index per event, the pieces, per event the rule group (the widest window containing its piece), the rule groups' windows and their indices in `wins`.
+
+#### `error_groups(keys)`
+
+Dense error-group ids of per-event keys (rows, e.g. (file, medium)) -> (ids, number of groups): events with equal keys form one group.
+
+#### `grouped_sum(x, gidx, ng)`
+
+Column sums of weighted per-event rows `x` (events x bins) -> (sum, error per error group, error per event): the contributions summed per group (`gidx`, `ng` groups: the events sharing one reused medium), then added in quadrature over the groups; with one event per group both errors are the per-event one.
+
+## Surfaces without sampling
+
+A smooth Cooper–Frye integral over a stored freeze-out surface, without sampling noise, and the surface's volume and flow summaries (in the package from js-contrib v1.9; `wake_2d_smooth.py`, `music_cpu_gpu_hadrons.py` and the validation studies use them).
+
+### `jetscape.cooper_frye`
+
+jetscape.cooper_frye -- hadron spectra without sampling noise: a smooth Cooper-Frye integral over a freeze-out surface (until js-contrib v1.9 example/liquefier_frame_test/smooth_cf.py, which keeps its command line for the frame study and imports this module; the 2+1D wake's prod_AuAu_0_10_jet/wake_2d_smooth.py uses it too).
+
+spectra(cells, yc): per species (direct pi+, K+, p), dN/(dy pT dpT) on PT_GRID within |y - y_c| < y_half (default Y_HALF) of one surface's cells within |eta - y_c| < eta_cut (default ETA_CUT).
+
+The integrand is iSS's (emissionfunction.cpp, the surface fields as iSS receives them from X-SCAPE: particlize_h5.SURFACE_COLUMNS):
+
+```text
+dN/dy d^2pT = g / (2 pi)^3 sum_cells tau f0(p.u / T) (pt da0 + px da1 + py da2 + pz da3 / tau)
+```
+
+with pt = mT cosh(y - eta), pz = mT sinh(y - eta), p.u = pt u0 - px u1 - py u2 - pz u3. Simplifications, the same in every frame (so they cancel in frame comparisons): Boltzmann f0 (the phi integral then analytic: I0 and I1), the ideal part only (no shear or bulk delta f), direct (thermal) hadrons only (no resonance decays), mu = 0. Units: dN/(dy pT dpT) per event [GeV^-2], the surface's da [fm^3] converted with hbar c.
+
+#### `spectra(cells, yc, chunk=None, backend='auto', y_half=None, eta_cut=None, ny=None, pt_grid=None)`
+
+(species, pT) dN/(dy pT dpT) averaged over |y - yc| < y_half (default Y_HALF), one surface (N, 32), its cells within |eta - yc| < eta_cut (default ETA_CUT); ny Gauss-Legendre points in y (default NY), pt_grid the pT values (default PT_GRID).
+
+With pt = mT cosh(y - eta), pz = mT sinh(y - eta) the integrand per cell is tau exp(a - mT c) [mT g0 I0e(a) + pT g1 I1e(a)], a = pT u_perp / T, c = (cosh u0 - sinh u3) / T, g0 = cosh da0 + sinh da3 / tau, g1 = da_perp (I0e, I1e the scaled Bessels): the Bessels depend on neither the species nor y, so they are computed once per cell and pT, and the sum over cells is a matrix-vector product. backend "torch" (float64 on the GPU; "auto" when CUDA is there) or "numpy"; the two agree with each other and with the loop before (Bessels per species and y) to ~1e-12 in the wake (jet - background). A 1e6-cell surface: ~0.5-1 s with torch on a GB10, ~4.5 s with numpy, ~30 s before.
+
+### `jetscape.surface_summary`
+
+jetscape.surface_summary -- volume and flow summaries of a freeze-out surface (the cells of particlize_h5.SURFACE_COLUMNS): the volume, its distributions in tau, eta and the radial flow, the mean radial flow and viscous fields at mid-rapidity. Until js-contrib v1.9 in example/hydro_hist_vs_surface/analyze.py, which production's prod_AuAu_0_10_jet/ music_cpu_gpu_hadrons.py loaded by its path.
+
+#### `surface_observables(c, deta)`
+
+Volume and flow summaries of one surface (N, 32) (SURFACE_COLUMNS).
+
+## The 2+1D wake's η response
+
+The moment legs' weights and the rebuilt ηs distribution of the wake on a 2+1D medium ([The wake in 2+1D](https://jhputschke.github.io/js-contrib/analysis/wake-2d/index.md)).
+
+### `jetscape.wake2d`
+
+jetscape.wake2d -- the eta response of the 2+1D wake: weights for the moment legs.
+
+run_prod_wake_2d.py runs, per jet event, 2+1D jet legs whose droplets are weighted by powers of u = eta_d - eta_c (eta_c the event's energy-weighted mean droplet rapidity). In linear response on a boost-invariant background the legs give the eta_s moments of the 3D wake about eta_c at every transverse point (G(k), the response to a longitudinal mode k, is even in k):
+
+```text
+M0 = A - bg                                  (exact)
+M1 = B+ - B-                                 (exact)
+M2 = (C - bg) + sigma_r^2 M0                 (calibrated: sigma_r the hydro's spreading)
+M2 = C - bg                                  (solver: leg C ran X-SCAPE's linearized
+                                              eta-momentum solver)
+M3 = (D+ - D-) + 3 sigma_r^2 M1              (--moments 3)
+```
+
+and the eta_s distribution is rebuilt with one Gram-Charlier basis per event around eta_c, a Gaussian g of variance sigma^2 = sigma_r^2 + eta_var (eta_var: the droplets' energy-weighted variance), x = u / sigma, He_n the Hermite polynomials:
+
+```text
+dT(eta_s) = g(u) [ M0 + a1 He1(x) + a2 He2(x) / 2 + a3 He3(x) / 6 ],
+a1 = M1 / sigma,  a2 = M2 / sigma^2 - M0,  a3 = M3 / sigma^3 - 3 M1 / sigma
+```
+
+i.e. dT = sum_n M_n w_n(eta_s) with the weights of `gram_charlier_weights`. The rebuild is linear in the moment fields, so it acts on each leg's emission alone: a hadron of leg L made at eta_s (atanh(z / t) of its production point; the decay products keep their primary's, iSS decay_vertex_at_production) carries the weight `leg_weight` (L, eta_s), the background's hadrons the subtracted ones. The weighted sum over all files of an event is its eta-resolved wake; with iSS's correlated sampling, sample k of every leg pairs with sample k of the background, and the weighted differences are low-noise.
+
+```text
+from jetscape.wake2d import Wake2D
+with Wake2D(stem) as w:                       # <stem>_hadrons_<tag>.h5
+    for e in w.events():
+        for k in range(w.n_samples(e)):
+            ev = w.event(e, k)                # ev["wake"]: pid, p, x, eta_s, weight, tag
+            ...                               # ev["frag"]: the jet's hadrons (unweighted)
+```
+
+Each weight is per unit eta_s: summing the weights of an event's wake hadrons in a bin gives the eta-resolved wake's yield there (the boost-invariant sampling window must cover the weights' support, eta_c +- 3 sigma, plus the thermal spread; run_prod_wake_2d.py samples |y| < Y + 2).
+
+#### `Wake2D(stem, sigma_r=SIGMA_R_DEFAULT, m2=None)`
+
+The hadron files of one run_prod_wake_2d.py job, combined per event with the weights.
+
+`stem`: the job's output stem (`<stem>_hadrons_<tag>.h5`). `sigma_r`: the longitudinal response width (default `SIGMA_R_DEFAULT`).
+
+##### `events()`
+
+The recorded event numbers (units/unit of bulk_jet).
+
+##### `info(event)`
+
+The event's units/ row of bulk_jet (eta_c, eta_var, bg_unit, pthat, ...).
+
+##### `event(event, k=0)`
+
+Sample `k` of `event`: `wake` (every leg's and the background's hadrons with their weights: pid, p, x, eta_s, weight, tag index into `tags`) and `frag` (the jet's hadrons, fragmentation k mod F, unweighted), and the event's info.
+
+#### `hermite(n, x)`
+
+The probabilists' Hermite polynomial He_n(x), n \<= 3.
+
+#### `gram_charlier_weights(eta_s, eta_c, sigma2, n_max=2)`
+
+The weights w_0 .. w\_{n_max} with dT(eta_s) = sum_n M_n w_n(eta_s) (see the module docstring): -> list of arrays (per unit eta_s).
+
+#### `leg_coefficients(tag, sigma_r=SIGMA_R_DEFAULT, n_max=2, m2='calibrated')`
+
+How the hadrons of `tag` enter the rebuild: {n: c} with weight sum_n c w_n. The background's are minus the legs it is subtracted from (A and C; B+ - B- and D+ - D- need none). `m2` 'calibrated': M2 = (C - bg) + sigma_r^2 M0; 'solver' (leg C ran X-SCAPE's second-moment solver): M2 = C - bg, sigma_r then only the basis width (and the hydro term of M3).
+
+#### `leg_weight(tag, eta_s, eta_c, eta_var, sigma_r=SIGMA_R_DEFAULT, n_max=2, m2='calibrated')`
+
+The weight of hadrons of leg `tag` (or 'bulk_bg') made at `eta_s` in an event with `eta_c` and droplet variance `eta_var` (`m2`: see leg_coefficients).
+
+#### `eta_s_of(x)`
+
+The space-time rapidity of production points x = (t, x, y, z).
+
+#### `replicate_2d_surface(cells, tag, eta_c, eta_var, sigma_r=SIGMA_R_DEFAULT, n_max=2, n_sigma=8.0, n_eta=161, m2='calibrated')`
+
+A boost-invariant leg's surface (N, 32) (particlize_h5.SURFACE_COLUMNS, eta = 0) as an eta_s-resolved one: its cells at n_eta values of eta_s in eta_c +- n_sigma sigma, each with d sigma_mu times leg_weight(tag, eta_s) d eta_s (the Milne components of u and d sigma do not depend on eta_s on a boost-invariant surface). A smooth Cooper-Frye integral over it (e.g. liquefier_frame_test/smooth_cf.py) is the leg's part of the rebuilt wake without sampling noise; the sum over the legs and the background is the wake. Each part holds the whole bulk (~40 times the wake), so the weights' moments must vanish to ~1e-5 on the grid for the bulk to cancel: hence the wide default range (8 sigma: the Gaussian's tail is then ~1e-14). -> (N * n_eta, 32) float64.
+
+#### `fold_2d(spectra, delta, tag, y, eta_c, eta_var, sigma_r=SIGMA_R_DEFAULT, n_max=2, n_sigma=8.0, n_eta=321, m2='calibrated')`
+
+A boost-invariant leg's part of the rebuilt wake from its emission per unit eta_s: `spectra` (len(delta), ...) at y - eta_s = `delta` (ascending), folded with the leg's weights, wake(y) = int d eta_s leg_weight(tag, eta_s) spectra(y - eta_s), on `y` -> (len(y), ...). The same discrete weights for every leg, so the bulk (in every part) cancels in the sum; outside `delta` the emission is taken as 0.

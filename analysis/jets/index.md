@@ -174,16 +174,16 @@ So the array interface is ideal for the jet hadrons alone, for pp, and for subst
 
 ## 6. The notebooks
 
-| notebook                                                                                                                                                   | what                                                                                                                                                                                                                                                                           |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`jet_fastjet.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/tutorials/jet_fastjet.ipynb)                 | classic interface: the spectrum and fragmentation function of the jet hadrons alone; is the area right (tiling, πR², ghost size); ρ with and without the two hardest kT jets, random cones; the spectrum with and without ρA; embedding δpT for bkg + jet and bkg + wake + jet |
-| [`jet_fastjet_awkward.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/tutorials/jet_fastjet_awkward.ipynb) | the same with the array interface, plus exclusive jets, SoftDrop, Lund planes, energy correlators, N-subjettiness, and areas with hand-made ghosts                                                                                                                             |
+| notebook                                                                                                                        | what                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`jet_fastjet.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/tutorials/jet_fastjet.ipynb)                 | classic interface: the spectrum and fragmentation function of the jet hadrons alone; is the area right (tiling, πR², ghost size); ρ with and without the two hardest kT jets, random cones; the spectrum with and without ρA; embedding δpT for bkg + jet and bkg + wake + jet |
+| [`jet_fastjet_awkward.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/tutorials/jet_fastjet_awkward.ipynb) | the same with the array interface, plus exclusive jets, SoftDrop, Lund planes, energy correlators, N-subjettiness, and areas with hand-made ghosts                                                                                                                             |
 
 Both read `HADRON_DIR`, `MAX_EVENTS`, `MAX_OVERSAMPLES` and `PARTICLES` (`charged` or `full`) from the environment:
 
 ```bash
 HADRON_DIR=/path/to/campaign MAX_EVENTS=200 MAX_OVERSAMPLES=100 \
-  jupyter nbconvert --to notebook --execute contribs/PyJetscape/example/analysis/tutorials/jet_fastjet.ipynb
+  jupyter nbconvert --to notebook --execute ~/js-analysis/analysis/tutorials/jet_fastjet.ipynb
 ```
 
 ## 7. Worked examples: the Z+jet campaign analyses
@@ -217,7 +217,7 @@ Steps 2 and 3 are the model's version of the measured observable. Step 2 repeate
 DATA=/data/zjet_c00     # the campaign: gpu0/, gpu1/ with <stem>_hadrons_*.h5
 PP=/data/zjet_pp        # the pp reference of run_prod_vacuum.py
 ANA=/data/ana_c00       # the outputs (private)
-cd contribs/PyJetscape/example/analysis/zjet
+cd ~/js-analysis/analysis/zjet
 ./get_hepdata.sh                                                    # CMS's HEPData, once
 python zjet_jets_map.py "$DATA/gpu*/*_hadrons_jet_frag.h5" $ANA/jets_py/pbpb --files 0:13   # map, in slices
 python zjet_jets_map.py "$PP/*_hadrons_jet_frag.h5" $ANA/jets_py/pp
@@ -225,7 +225,7 @@ python zjet_jets_qa.py --pbpb $ANA/jets_py/pbpb --pp $ANA/jets_py/pp --outdir $A
 python zjet_jets.py --pbpb $ANA/jets_py/pbpb --pp $ANA/jets_py/pp --outdir $ANA/figures --tag _c00 --blocks 100
 ```
 
-The map step clusters every oversample (anti-kT, explicit ghosts on a fixed grid, ρ per jet from the kT jets in a strip `$|y - y_\text{jet}| < 1$`), embeds the fragments into `bulk_bg`, throws random cones and clusters every background sample. On the 9,600-event campaign (2 × RTX 3090 box) it took ~0.37 s per Pb+Pb oversample in one process. Read the jet QA first (subtraction, areas, response, geometry, fakes), then pp against CMS's pp, then steps 1 to 3. Full walk-through: [`ANA_Zjet.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/zjet/ANA_Zjet.md).
+The map step clusters every oversample (anti-kT, explicit ghosts on a fixed grid, ρ per jet from the kT jets in a strip `$|y - y_\text{jet}| < 1$`), embeds the fragments into `bulk_bg`, throws random cones and clusters every background sample. On the 9,600-event campaign (2 × RTX 3090 box) it took ~0.37 s per Pb+Pb oversample in one process. Read the jet QA first (subtraction, areas, response, geometry, fakes), then pp against CMS's pp, then steps 1 to 3. Full walk-through: [`ANA_Zjet.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/ANA_Zjet.md).
 
 ### Z–hadron correlations: CMS 2507.09307
 
@@ -239,7 +239,7 @@ Charged hadrons around the Z in Δφ and Δy, per Z: S (the Z with the tracks of
 | 4    | strict     | one Z per background, one oversample: an experiment's statistics, to compare the errors                         |
 
 ```bash
-cd contribs/PyJetscape/example/analysis/zjet          # DATA, PP, ANA as in the Z+jet block
+cd ~/js-analysis/analysis/zjet                        # DATA, PP, ANA as in the Z+jet block
 python qa.py map "$DATA/gpu*/*_hadrons_jet_frag.h5" $ANA/qa_py/pbpb --jobs 8      # QA, both analyses
 python qa.py map "$PP/*_hadrons_jet_frag.h5" $ANA/qa_py/pp
 python qa.py plot --pbpb $ANA/qa_py/pbpb --pp $ANA/qa_py/pp --outdir $ANA/figures --tag _c00
@@ -247,20 +247,22 @@ python mix.py --pbpb "$DATA/gpu*/*_hadrons_jet_frag.h5" --vacuum "$PP/*_hadrons_
     --pools $ANA/pools --hists '' --jobs 8 --outdir $ANA/figures --tag _c00   # all four steps
 ```
 
-One `mix.py` run writes the pools (once) and computes all four steps, the checks and the jackknife. Two details matter in the model: every hydro background has its event plane near φ = 0 (the impact parameter is always along x), so `mix.py` rotates each background by its own random angle (an exact symmetry; `--no-rotate` keeps them as produced); and steps 3 and 4 never take a partner from the Z's own background, which shares its fluid. Full walk-through: [`ANA_Zhadron.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/zjet/ANA_Zhadron.md); every mode written out: [`MIXING_MODES.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/zjet/MIXING_MODES.md); every cut of the paper and its setting in production and analysis: [`README_zjet_2507.09307.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/zjet/README_zjet_2507.09307.md).
+`qa.py map`, `mix.py`, `wake_iso.py map` and `zjet_jets_map.py` take `--decay-to` (after v1.7; default `auto`, as every reader: [Analyse](https://jhputschke.github.io/js-contrib/analysis/index.md), the box at the top); `mix.py` and `wake_iso.py` record the level with their pools and maps.
+
+One `mix.py` run writes the pools (once) and computes all four steps, the checks and the jackknife. Two details matter in the model: every hydro background has its event plane near φ = 0 (the impact parameter is always along x), so `mix.py` rotates each background by its own random angle (an exact symmetry; `--no-rotate` keeps them as produced); and steps 3 and 4 never take a partner from the Z's own background, which shares its fluid. Full walk-through: [`ANA_Zhadron.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/ANA_Zhadron.md); every mode written out: [`MIXING_MODES.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/MIXING_MODES.md); every cut of the paper and its setting in production and analysis: [`README_zjet_2507.09307.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/README_zjet_2507.09307.md).
 
 ### The η-separated dijet wake: CMS HIN-25-012
 
-CMS compared dijet–hadron correlations for dijets with a large rapidity gap (R_asym) and a small one (R_sym) to see the diffusion wake. The same analysis runs on the Z+jet campaigns with the Z as jet1 (`$|y_Z| < 1$`, pT,Z > 60 GeV) and the leading R = 0.4 jet above 30 GeV as jet2. It builds on the Z–hadron pools and the jets at R = 0.4, and its final stage is [`dijet/deta.py`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/dijet/deta.py):
+CMS compared dijet–hadron correlations for dijets with a large rapidity gap (R_asym) and a small one (R_sym) to see the diffusion wake. The same analysis runs on the Z+jet campaigns with the Z as jet1 (`$|y_Z| < 1$`, pT,Z > 60 GeV) and the leading R = 0.4 jet above 30 GeV as jet2. It builds on the Z–hadron pools and the jets at R = 0.4, and its final stage is [`dijet/deta.py`](https://github.com/jhputschke/js-analysis/blob/main/analysis/dijet/deta.py):
 
 ```bash
-RUNS=contribs/PyJetscape/example/analysis/runs    # data/ and figures/ per campaign (git-ignored)
+RUNS=~/js-analysis/analysis/runs                  # data/ and figures/ per campaign (git-ignored)
 OPT="--pools $RUNS/zjet_c00/data/mix/pbpb --vacuum-pools $RUNS/zjet_pp/data/mix/vacuum \
    --jets $RUNS/zjet_c00/data/jets_r04 --pp-jets $RUNS/zjet_pp/data/jets_r04 --run zjet_c00"
-python contribs/PyJetscape/example/analysis/dijet/deta.py $OPT --tag _c00
+python ~/js-analysis/analysis/dijet/deta.py $OPT --tag _c00
 ```
 
-It reports the model's truth (wake + fragments), the wake alone, the experiment-like full event, and closure contents that must come out flat, next to CMS's HEPData. With the Z as jet1 the comparison with CMS is a shape reference, not like for like. Full walk-through, including the map steps at R = 0.4: [`ANA_Deta.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/dijet/ANA_Deta.md).
+It reports the model's truth (wake + fragments), the wake alone, the experiment-like full event, and closure contents that must come out flat, next to CMS's HEPData. With the Z as jet1 the comparison with CMS is a shape reference, not like for like. Full walk-through, including the map steps at R = 0.4: [`ANA_Deta.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/dijet/ANA_Deta.md).
 
 ### With the event's other hard scatterings
 
@@ -273,7 +275,7 @@ A campaign made with `--extra-hard` ([Extra hard scatterings](https://jhputschke
 | QA (`qa.py map`, `zqa`), `wake_iso.py` | `extra_frag` as a source, `n_extra`, `nch*_extra`; the measured event's noise includes the extras                                                                                                                                                                                           | `--no-extras` / `--extras 0` |
 | dijet Δη (`deta.py`)                   | jet2 is the leading jet of the full event, so the fake jet2 includes the extras' jets; takes everything from the map steps                                                                                                                                                                  | via the map steps            |
 
-Map a campaign one way: pools and jet outputs with and without the extras do not combine. With `--no-extras` the outputs are exactly those of files without extras, and files without `extra_frag` give the same outputs as before, bit for bit. Minimum-bias files (`--hard none`) have no Z and are refused. B now has the scatterings above p₀ but still no minijets below it. Details: the *Extra hard scatterings* sections of [`ANA_Zjet.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/zjet/ANA_Zjet.md), [`ANA_Zhadron.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/zjet/ANA_Zhadron.md) and [`ANA_Deta.md`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/analysis/dijet/ANA_Deta.md).
+Map a campaign one way: pools and jet outputs with and without the extras do not combine. With `--no-extras` the outputs are exactly those of files without extras, and files without `extra_frag` give the same outputs as before, bit for bit. Minimum-bias files (`--hard none`) have no Z and are refused. B now has the scatterings above p₀ but still no minijets below it. Details: the *Extra hard scatterings* sections of [`ANA_Zjet.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/ANA_Zjet.md), [`ANA_Zhadron.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/ANA_Zhadron.md) and [`ANA_Deta.md`](https://github.com/jhputschke/js-analysis/blob/main/analysis/dijet/ANA_Deta.md).
 
 Results not public yet
 

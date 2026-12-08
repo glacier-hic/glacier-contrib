@@ -201,7 +201,7 @@ chem.round(3)
 - **The wake is harder than the bulk:** its mean `$p_T$` is about 0.8 GeV against 0.57 GeV. Its hadrons come from fluid the jet heated and pushed, which moves faster toward the surface than the surrounding medium. The flow blue-shifts their spectrum.
 - **Its chemistry is the bulk's.** The K/π and p/π ratios of the wake agree with the background's within errors: the wake freezes out at the same temperature, so it produces hadron species in the same thermal proportions. Only the flow (the `$p_T$`) differs.
 
-These are 5 events from one background. The campaign analysis (`analysis/wake_hadrons.py`, on 285 events) found the same: a wake with thermal chemistry, a harder spectrum, and energy balance within errors.
+These are 5 events from one background. The campaign analysis (js-analysis's [`analysis/wake_hadrons.py`](https://github.com/jhputschke/js-analysis/blob/main/analysis/wake_hadrons.py), on 285 events) found the same: a wake with thermal chemistry, a harder spectrum, and energy balance within errors.
 
 ### Check your result
 
@@ -229,5 +229,5 @@ All checks pass.
 ## Next steps
 
 - Jets with FastJet, and the wake's effect on them: tutorial 08 and [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/).
-- The campaign version of this analysis: `analysis/wake_hadrons.py` ([Hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/#jet-minus-background-in-hadrons)).
+- The campaign version of this analysis: js-analysis's [`analysis/wake_hadrons.py`](https://github.com/jhputschke/js-analysis/blob/main/analysis/wake_hadrons.py) ([Hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/#jet-minus-background-in-hadrons)).
 - Correlated sampling, in detail: [Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/#2-histograms-totals-and-the-wake).

@@ -120,14 +120,14 @@ print("Au+Au:", AUAU, "| p+p:", PP)
 Au+Au: ../../data/auau_stats | p+p: ../../data/pp_ref
 ```
 
-`HadronFileReader.h` and the example macros live in js-contrib, in `contribs/PyJetscape/example/analysis_root/`. We copy the ones we need next to our macros: from your js-contrib (a checkout or the installed tree), or else from GitHub. Copies, because ACLiC writes its compiled library next to the macro, and an installed tree may be read-only.
+`HadronFileReader.h` and the example macros live in js-analysis, in `analysis_root/` (js-contrib keeps copies of the three we use). We copy them next to our macros: from your js-contrib (a checkout or the installed tree), or else from GitHub. Copies, because ACLiC writes its compiled library next to the macro, and an installed tree may be read-only.
 
 ```python
 import shutil
 import urllib.request
 
-ANALYSIS_ROOT = ("https://raw.githubusercontent.com/jhputschke/js-contrib/main/"
-                 "contribs/PyJetscape/example/analysis_root/")
+ANALYSIS_ROOT = ("https://raw.githubusercontent.com/jhputschke/js-analysis/main/"
+                 "analysis_root/")
 
 def analysis_root_file(name):
     """Copy analysis_root/<name> into OUT: from the local js-contrib, else from GitHub."""
@@ -885,7 +885,7 @@ All checks pass.
 
 ## Next steps
 
-- Everything about the ROOT files, the reader and the macros: [ROOT and C++](https://jhputschke.github.io/js-contrib/analysis/root/) and `analysis_root/README.md` in js-contrib.
+- Everything about the ROOT files, the reader and the macros: [ROOT and C++](https://jhputschke.github.io/js-contrib/analysis/root/) and `analysis_root/README.md` in [js-analysis](https://github.com/jhputschke/js-analysis).
 - Jets in Python, with embedding and the p+p reference: tutorial 08 and [Jets with FastJet](https://jhputschke.github.io/js-contrib/analysis/jets/).
 - The same files from Python, with uproot: tutorial 09.
 - The C++ map steps of the Z+jet analyses (FastJet, ρA, embedding): [ROOT and C++, section 6](https://jhputschke.github.io/js-contrib/analysis/root/#6-the-zjet-analyses-in-c).

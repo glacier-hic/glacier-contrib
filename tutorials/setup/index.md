@@ -55,7 +55,7 @@ Open the `http://127.0.0.1:8888/lab?token=...` line it prints.
 **Mac (xscape wheel):**
 
 ```bash
-source ~/.venvs/xscape-0.2.0/bin/activate      # the line install.sh printed
+source ~/.venvs/xscape-1.9/bin/activate        # the line install.sh printed
 jupyter lab pyjetscape-tutorials
 ```
 
@@ -68,7 +68,7 @@ source ~/.venvs/js_analysis/bin/activate
 jupyter lab pyjetscape-tutorials
 ```
 
-For VS Code or a JupyterLab of another environment, register the environment as a kernel (`setup_analysis_env.sh --kernel js_analysis`) and choose it in the notebook.
+For VS Code or a JupyterLab of another environment, register the environment as a kernel (`env/setup_analysis_env.sh --kernel js_analysis`, in your js-analysis clone) and choose it in the notebook.
 
 **Google Colab:**
 

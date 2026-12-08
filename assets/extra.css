@@ -26,6 +26,13 @@
   padding: 0.6rem 1rem;
 }
 
+/* Tables whose first column holds names (keys, options): keep each name on one line, so long
+   descriptions in the other columns don't squeeze it. Wrap such a table in
+   <div class="names-first" markdown> ... </div>. */
+.md-typeset .names-first table:not([class]) td:first-child {
+  white-space: nowrap;
+}
+
 /* ── Headings ──────────────────────────────────────────────────────── */
 .md-typeset h1 { font-size: 2.2rem; }
 .md-typeset h2 { font-size: 1.7rem; }

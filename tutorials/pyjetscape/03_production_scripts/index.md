@@ -18,6 +18,8 @@ Reference pages: [Running the productions](https://jhputschke.github.io/js-contr
 
 > **The outputs shown** were produced on an Apple Silicon Mac, in the environment the xscape wheel 0.2.0 is built in, with the hydro on the GPU through Metal.
 
+> **Written for js-contrib 1.5: an update is coming.** With later releases this notebook still runs, and its job writes the same files, but the numbers are not the ones shown here: some physics defaults changed after 1.5 (among them when the energy loss starts, and the decay level the hadrons are stored at). The droplets, their energy and the hadrons per sample differ from the outputs below; in section 4 our two events no longer match the first two of `auau_pair_mini`, which was made with the earlier release; and the check at the end fails on the numbers. An updated tutorial, with new data and outputs, is in preparation. Until then, to get the numbers shown, run it in the v1.5 setup ([Tutorials](https://jhputschke.github.io/js-contrib/tutorials/)).
+
 ```python
 # Setup: the tutorial helpers sit next to this notebook (_common/).
 import os, sys

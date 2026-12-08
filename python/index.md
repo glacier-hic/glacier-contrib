@@ -31,45 +31,49 @@ PyTorch: import it first
 
 **Container:**
 
-The production image `jhputschke/xscape-prod` has `pyjetscape_core` and the `jetscape` package on `PYTHONPATH`, plus the analysis packages (awkward, vector, FastJet, Jupyter). PyTorch is not included. Copy the examples out of the read-only image once:
+The production image `jhputschke/xscape-prod` has `pyjetscape_core` and the `jetscape` package on `PYTHONPATH`, plus the analysis packages (awkward, vector, FastJet, Jupyter). PyTorch is not included. Copy the examples out of the read-only image once, and clone the analyses next to them:
 
 ```bash
 mkdir -p work
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/work:/work" jhputschke/xscape-prod:cu126 \
   xscape-examples /work/examples
+git clone https://github.com/jhputschke/js-analysis.git work/js-analysis   # the analyses
 ```
 
 Details: [Production container](https://jhputschke.github.io/js-contrib/install/container/index.md).
 
 **Mac (xscape wheel):**
 
-The `xscape` wheel (X-SCAPE with MUSIC4GPU for Metal, and the compiled `pyjetscape_core`) and the `pyjetscape` wheel (the `jetscape` package) install into one Python environment; `import jetscape` finds the compiled core there. PyTorch is not included. Copy the examples with
+The `xscape` wheel (X-SCAPE with MUSIC4GPU for Metal, and the compiled `pyjetscape_core`) and the `pyjetscape` wheel (the `jetscape` package) install into one Python environment; `import jetscape` finds the compiled core there. PyTorch is not included. Copy the examples, and clone the analyses next to them:
 
 ```bash
 xscape-examples ~/xscape/examples
+git clone https://github.com/jhputschke/js-analysis.git ~/xscape/js-analysis   # the analyses
 ```
 
 Details: [Mac (xscape wheel)](https://jhputschke.github.io/js-contrib/install/mac/index.md).
 
 **Source build:**
 
-Build X-SCAPE (branch `contrib`) with js-contrib and the bindings. `-DUSE_MUSIC=ON` and `-DUSE_3DGlauber=ON` are required (the bindings use MUSIC's wrapper, iColoredHadronization and iMATTER):
+Build X-SCAPE (branch `contrib`) with js-contrib and the bindings into `build_gpu`, where jetscape.paths looks. `-DUSE_MUSIC=ON` and `-DUSE_3DGlauber=ON` are required (the bindings use MUSIC's wrapper, iColoredHadronization and iMATTER); add `-DUSE_CUDA=ON` or `-DUSE_METAL=ON` for MUSIC on the GPU:
 
 ```bash
-cmake .. -DUSE_MUSIC=ON -DUSE_ISS=ON -DUSE_3DGlauber=ON \
-         -DUSE_JS_CONTRIB=ON -DUSE_JS_PYJETSCAPE=ON
-make -j pyjetscape_core
-pip install -e ../external_packages/js-contrib/contribs/PyJetscape   # or "...PyJetscape[fno,root]"
+conda activate js_fno                  # its install script installed PyJetscape (editable)
+cd X-SCAPE
+cmake -S . -B build_gpu -DCMAKE_BUILD_TYPE=Release -DUSE_MUSIC=ON -DUSE_ISS=ON \
+  -DUSE_3DGlauber=ON -DUSE_JS_CONTRIB=ON -DUSE_JS_PYJETSCAPE=ON
+cmake --build build_gpu -j"$(nproc)"
 python -c "import jetscape; print(jetscape.HAS_CORE)"               # True
+git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # the analyses
 ```
 
 The extension must be built for the Python you run it with. Details: [Source build (conda)](https://jhputschke.github.io/js-contrib/install/source/index.md).
 
-With only the [analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/index.md) (no X-SCAPE build) you can read and analyse every production file, but not run events.
+With only the [analysis environment](https://jhputschke.github.io/js-contrib/install/analysis-env/index.md) (no X-SCAPE build) you can read and analyse every production file, but not run events. The physics analyses themselves are not part of the package: they are in [js-analysis](https://github.com/jhputschke/js-analysis), which you clone in any of these setups ([Choose your setup](https://jhputschke.github.io/js-contrib/install/index.md)); the building blocks they share are in the `jetscape` package ([Writing an analysis](https://jhputschke.github.io/js-contrib/analysis/writing/index.md)).
 
 ## A first event from Python
 
-This runs one O+O event through the whole chain (3D MC-Glauber, Pythia with initial-state radiation, MUSIC, Matter, hadronization) with the user XML of the Pythonic example, `pythonic/oo_workflow.xml` in the copied examples, and prints what the jet left behind:
+This runs one O+O event through the whole chain (3D MC-Glauber, Pythia with initial-state radiation, MUSIC, Matter, hadronization) with the user XML of the Pythonic example and prints what the jet left behind. Save it as `my_first.py` in `pythonic/` of your examples, next to `oo_workflow.xml`:
 
 ```python
 import numpy as np
@@ -85,7 +89,28 @@ with js.JobDir("out_first", "oo_workflow.xml") as job:          # a private work
                   f"{len(jet)} jet hadrons")
 ```
 
-On an M3 Max (Metal) this takes about 16 s and prints a line like `event 0: 17 final partons, leading parton pT 9.2 GeV, 116 jet hadrons`.
+Run it there:
+
+**Container:**
+
+```bash
+docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/work:/work" \
+  -w /work/examples/pythonic jhputschke/xscape-prod:cu126 python my_first.py
+```
+
+**Mac (xscape wheel):**
+
+```bash
+cd ~/xscape/examples/pythonic && python my_first.py
+```
+
+**Source build:**
+
+```bash
+cd X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example/pythonic && python my_first.py
+```
+
+On a GB10 (v1.9, CUDA) it took a few seconds and printed `event 0: 8 final partons, leading parton pT 19.8 GeV, 87 jet hadrons`; another GPU gives slightly different numbers.
 
 - `js.JobDir(out_dir, user_xml)` copies the XML to `out_dir/`, points its relative paths at the X-SCAPE build, and runs inside `out_dir/work/<name>`, because MUSIC, 3dMCGlauber and iSS read and write files in the current directory. Write your own outputs to absolute paths.
 - `js.per_event(...)` as a context manager runs `Init()` on entry and `Finish()` on exit; `driver.events()` yields once per event, after the event ran and before its memory is freed.

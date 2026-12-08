@@ -8,7 +8,8 @@ The Pythonic interface is the layer of PyJetscape you will use most. It runs X-S
 import fastjet
 import jetscape as js
 
-with js.per_event("jetscape_main.xml", "my_user.xml") as driver:
+with js.JobDir("out_quick", "oo_workflow.xml") as job, \
+     js.per_event(job.main_xml, job.user_xml) as driver:     # a working directory of its own
     for i in driver.events():
         partons = driver.energy_loss_manager.final_parton_array()   # numpy records
         jet = driver.hadronization_manager.hadron_array()          # HadronArray
@@ -19,7 +20,7 @@ with js.per_event("jetscape_main.xml", "my_user.xml") as driver:
         print(i, len(partons), "partons;", jets.pt.tolist())
 ```
 
-The complete worked example is [`example/pythonic/oo_workflow.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_workflow.ipynb): three O+O events through the whole chain, the hadrons written to files and read back, spectra with errors, FastJet. Its simulation half is the script `oo_workflow.py` (`--xml`, `--events`, `--seed`, `--outdir`), a template for a production of your own.
+Run it in `pythonic/` of your copy of the examples (`xscape-examples`), where `oo_workflow.xml` is, as on [Python](https://jhputschke.github.io/js-contrib/python/#a-first-event-from-python); with v1.9 it prints `0 8 partons; [[11.9..., 15.2...]]` and two more events (the jets' pT per sample). The complete worked example is [`example/pythonic/oo_workflow.ipynb`](https://github.com/jhputschke/js-contrib/blob/main/contribs/PyJetscape/example/pythonic/oo_workflow.ipynb): three O+O events through the whole chain, the hadrons written to files and read back, spectra with errors, FastJet. Its simulation half is the script `oo_workflow.py` (`--xml`, `--events`, `--seed`, `--outdir`), a template for a production of your own.
 
 **Requirements.** The bound classes need the compiled pyjetscape_core. Records and HadronArray need only numpy (they also work on files without a build); to_awkward() needs `awkward` and `vector`, select() needs `particle`, jets need the `fastjet` Python package, and the hadron files need `h5py`. All are in the container image, the Mac wheel's environment and the analysis environment; awkward and vector are imported only when used.
 
@@ -197,6 +198,27 @@ h.info["units"]["seed"]                                      # the per-unit tabl
 a = h.to_awkward(by_unit=True)                               # units x samples x hadrons
 first = js.HadronArray.from_h5("x_hadrons_bulk_bg.h5", units=[0])
 ```
+
+**Decay levels** (after v1.7). `from_h5` decays as every hadron reader does: `decay_to="auto"` (the default) gives files stored at the base level (π⁰, η, Σ⁰, K⁰ undecayed, the productions' default) at `standard`, cτ > 10 mm stable, and reads older files as stored; `None`, `"base"`, `"pi0_stable"`, a list of pids or a dict per file type choose otherwise ([Analyse](https://jhputschke.github.io/js-contrib/analysis/index.md), the box at the top). The decay history comes along:
+
+```python
+jet = js.HadronArray.from_h5(jet_path)                 # base level: decayed to standard ("auto")
+had = jet.to_awkward()                                  # events x hadrons, with `parent`
+dec = jet.decayed_array().to_awkward()                  # the decayed hadrons, same nesting
+prod = had[had.parent >= 0]                             # the decay products
+mother = dec[prod.parent]                               # each product's mother
+gam_pi0 = prod[(prod.pid == 22) & (mother.pid == 111)]  # photons from a pi0
+stored = js.HadronArray.from_h5(jet_path, decay_to=None)   # as stored
+pi0 = stored.decayed_to("pi0_stable")                       # decayed later, the same seeds
+```
+
+| member (after v1.7)                          |                                                                                                                                                                |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from_h5(path, units=None, decay_to="auto")` | the hadrons at the chosen level; `info["decay_level"]` says which                                                                                              |
+| `h.parent`, `h.decayed`, `h.decayed_offsets` | the history: each hadron's mother (a row of its sample's decayed hadrons, -1 if stored), the decayed hadrons, their offsets per sample; None if read as stored |
+| `h.decayed_to(level)`                        | an array read as stored, decayed; equals `from_h5(path, decay_to=level)`                                                                                       |
+| `h.decayed_array()`                          | the decayed hadrons as a HadronArray with the same samples, with their own `parent` and `x_decay`                                                              |
+| `to_awkward(...)`                            | adds `parent` for decayed arrays; for `decayed_array()` with `position=True` also `decay_position`                                                             |
 
 For whole campaigns, with event-averaged histograms and compound-Poisson errors, use hadrons_h5.HadronFileReader and Hadrons: [Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/index.md).
 

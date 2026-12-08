@@ -571,3 +571,4 @@ All checks pass.
 - The same hadrons in ROOT: tutorials 09 and 10, and [ROOT and C++](https://jhputschke.github.io/js-contrib/analysis/root/).
 - The wake in hadrons with correlated sampling: tutorial 07 and [Hydro and hadrons together](https://jhputschke.github.io/js-contrib/analysis/hydro-hadrons/#4-the-wake-at-hadron-level).
 - Everything the reader does: [Hadrons](https://jhputschke.github.io/js-contrib/analysis/hadrons/).
+- A whole analysis in one short script (the hadrons at a decay level, the pT̂ windows' weights, errors per event): [Writing an analysis](https://jhputschke.github.io/js-contrib/analysis/writing/), from js-contrib v1.9.
