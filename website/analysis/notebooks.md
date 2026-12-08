@@ -9,9 +9,9 @@ Every notebook sits next to the code or the production it belongs to; this page 
 Those under `analysis/` and `analysis_root/` are in [js-analysis](https://github.com/jhputschke/js-analysis)
 (run them from your clone); those under `prod_*/`, `pythonic/` and the validation studies are
 js-contrib's examples (in the container and the Mac wheel, your `xscape-examples` copy).
-Each one reads its inputs from environment variables (the defaults are in its first code cell),
-so the same notebook runs on the shipped example files, on your own run or on a downloaded
-campaign. Most are committed with their outputs, so they can be read on GitHub before running
+Each one reads its inputs from environment variables, listed in its first code cell; set them
+(most have no usable default, and the notebook stops with the variable's name), so the same
+notebook runs on your own run or on a downloaded campaign. Most are committed with their outputs, so they can be read on GitHub before running
 anything.
 
 ## Running a notebook

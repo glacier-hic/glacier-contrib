@@ -139,9 +139,9 @@ mkdir -p prod
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/prod:/work" $IMG \
   python run_prod_jet.py --events 2 --seed 1 --write-particlize both --outdir /work/out
 
-# a campaign: 20 jobs x 25 events, unique seeds, 4 jobs at a time on the GPU
+# a campaign: 20 jobs x 25 events, unique seeds, 4 jobs at a time on the GPU (its own OUTDIR)
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/prod:/work" $IMG \
-  ./run_jobs.sh -j 4 --campaign test 20 25 0 /work/out
+  ./run_jobs.sh -j 4 --campaign test 20 25 0 /work/out_test --write-particlize both
 
 # O+O with initial-state radiation (another directory: -w)
 docker run --rm --gpus all --user "$(id -u):$(id -g)" -v "$PWD/prod:/work" \
@@ -363,9 +363,12 @@ apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu126-<date>-<com
 W=$SCRATCH/xscape; mkdir -p $W
 EX=/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example
 
-# 1 productions (more in BuildContainerProd.md: SLURM arrays, several GPUs)
+# 1 productions (more in BuildContainerProd.md: SLURM arrays, several GPUs): stage 1 on the GPU,
+#   stage 2 (the hadrons) on the CPU
 apptainer exec --nv --pwd $EX/prod_AuAu_0_10_jet --bind $W:/work xscape_prod.sif \
-  python run_prod_jet.py --events 2 --seed 1 --outdir /work/out
+  python run_prod_jet.py --events 2 --seed 1 --write-particlize both --outdir /work/out
+apptainer exec --pwd $EX/prod_AuAu_0_10_jet --bind $W:/work xscape_prod.sif \
+  python run_hadronize.py /work/out -j 4 --oversample 500 --n-frag 50
 
 # 2 the examples, a script of your own
 apptainer exec --bind $W:/work xscape_prod.sif xscape-examples /work/examples

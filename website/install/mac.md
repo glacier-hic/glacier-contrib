@@ -268,9 +268,9 @@ cd ~/xscape/examples/prod_AuAu_0_10_jet
 # Au+Au 0-10 % with a jet: 2 events (about 40 s on an M3 Max)
 python run_prod_jet.py --events 2 --seed 1 --write-particlize both --outdir ~/xscape/prod/out
 
-# a campaign: 20 jobs x 25 events, unique seeds, 3 jobs at a time on the GPU
+# a campaign: 20 jobs x 25 events, unique seeds, 3 jobs at a time on the GPU (its own OUTDIR)
 OMP_NUM_THREADS=5 OMP_WAIT_POLICY=passive KMP_BLOCKTIME=0 \
-  ./run_jobs.sh -j 3 --campaign test 20 25 0 ~/xscape/prod/out
+  ./run_jobs.sh -j 3 --campaign test 20 25 0 ~/xscape/prod/out_test --write-particlize both
 
 # stage 2 (hadronization) on the CPU
 python run_hadronize.py ~/xscape/prod/out -j 4 --oversample 500 --n-frag 50
@@ -305,9 +305,9 @@ examples, `run_jobs.sh`) and estimates the duration, disk and memory; it never s
 ```bash
 xscape-prodwizard --preset auau_jet --machine mac_wheel --events 300 --campaign test
 xscape-prodwizard --preset oo_hadrons --machine mac_wheel --events 1000 --save launch_oo.sh
-xscape-jobmon ~/xscape/examples/prod_AuAu_0_10_jet/out/test --tui     # while it runs
-xscape-check-deposition ~/xscape/examples/prod_AuAu_0_10_jet/out/test
-xscape-upload-follow ~/xscape/examples/prod_AuAu_0_10_jet/out AuAu_test --follow   # to the OSDF
+xscape-jobmon ~/xscape/prod/out_test --tui                # the campaign above, while it runs
+xscape-check-deposition ~/xscape/prod/out_test
+xscape-upload-follow ~/xscape/prod/out_test AuAu_test --follow   # its finished jobs, to the OSDF
 ```
 
 `mac_wheel` takes the environment from `$VIRTUAL_ENV` (default `~/.venvs/xscape`) and the

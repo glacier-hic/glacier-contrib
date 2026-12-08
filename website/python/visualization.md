@@ -45,7 +45,7 @@ The output is a GIF or MP4 movie, a ParaView time series, or an interactive wind
 
 - **For stored files** (`wake_pyvista.py`, `hydro_jet_particles_pyvista.py`) no X-SCAPE build is
   needed: the [analysis environment](../install/analysis-env.md) has PyVista, VTK, imageio and
-  MUSIC's EoS table (`requirements_viz.txt`, skipped with `--no-viz`). The container image has a
+  MUSIC's EoS table (PyJetscape's `viz` extra, skipped with `--no-viz`). The container image has a
   `-viz` variant with PyVista ([Production container](../install/container.md)).
 - **For live runs** (`hydro_pyvista.py`, `hydro_jet_pyvista.py` without `--load`) you need a
   build with [`pyjetscape_core`][jetscape.pyjetscape_core] for the same Python; the `js_fno` conda environment of a

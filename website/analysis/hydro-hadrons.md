@@ -62,10 +62,14 @@ with h5py.File("AuAu_0_10_jet_c1_0001.h5", "r") as f:
     droplets = f["source/droplets"][o[i]:o[i + 1]]   # tau, x, y, eta, E, px, py, pz
     E_dep = droplets[:, 4].sum()                   # = diag/E_droplets[i]
 
-    # e -> T with MUSIC's hotQCD table (columns e, P, s, T); the venv sets MUSIC_EOS_TABLE
-    tab = np.fromfile(os.environ["MUSIC_EOS_TABLE"], dtype="<f8").reshape(-1, 4)
+    # e -> T with the file's MUSIC hotQCD table (columns e, P, s, T): EOS 9 or 91 (the current
+    # productions); the analysis venv sets MUSIC_EOS_TABLE, a source build has the build's EOS/
+    eos = str(A.get("eos", "9"))
+    name = {"9": "hrg_hotqcd_eos_binary.dat", "91": "hrg_hotqcd_eos_SMASH_binary.dat"}[eos]
+    d = os.path.dirname(os.environ.get("MUSIC_EOS_TABLE", "") or f"{os.environ['JETSCAPE_BUILD']}/EOS/hotQCD/x")
+    tab = np.fromfile(os.path.join(d, name), dtype="<f8").reshape(-1, 4)
     tab = tab[np.argsort(tab[:, 0])]
-    T = np.interp(jet[0], tab[:, 0], tab[:, 3])    # GeV; T_fo = 0.15 at e = 0.234
+    T = np.interp(jet[0], tab[:, 0], tab[:, 3])    # GeV; T_fo = 0.15 at e = 0.234 (EOS 9), 0.243 (EOS 91)
 ```
 
 - **Read frame by frame.** Each chunk is one event and one τ frame; a frame is ~2 MB.
@@ -260,7 +264,7 @@ It needs an X-SCAPE build with iSS and PyJetscape (as for `hadronize.py`; see
 `run_prod_jet.py --write-particlize both` plus its reference hadrons:
 
 ```bash
-cd contribs/PyJetscape/example/hydro_hist_vs_surface
+cd hydro_hist_vs_surface      # in your copy of the examples (source build: contribs/PyJetscape/example/)
 PYTHON=$(which python) ./run_study.sh /path/to/production       # all variants, resumable
 HVS_SUMMARY=/path/to/production/hist_vs_surface/summary.npz jupyter lab hydro_hist_vs_surface.ipynb
 ```

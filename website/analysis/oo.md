@@ -72,8 +72,8 @@ campaign with `js_osdf.py download <campaign> --what h5` ([Data on the OSDF](../
     pT̂ windows and `pthat_bin_sigma(k)`. Jobs written before 2026-11-22 lack the marker; add it
     once (the folder's `docs/README_OO.md`, §2), or read them as in §5 (or with
     [`Hadrons`][jetscape.hadrons_h5.Hadrons] / [`HadronFile`][jetscape.hadrons_h5.HadronFile] /
-    [`HadronArray`][jetscape.hadron_array.HadronArray]). `run_h5toROOT.py`, made for the Au+Au
-    pairs, still refuses them: convert them to ROOT as in §13.
+    [`HadronArray`][jetscape.hadron_array.HadronArray]). `run_h5toROOT.py` converts them with
+    `--tags bulk_bg,jet_frag` (they have no `bulk_jet`): §13.
 
 ## 3. The per-event record
 
@@ -364,9 +364,10 @@ python $EX/prod_AuAu_0_10_jet/run_hadronize.py /work/OO_c1 -j 8 --tags bulk_bg -
 
 ## 13. ROOT
 
-`run_h5toROOT.py` and `HadronFileReader.h` expect the Au+Au layout (they stop on O+O with
-`KeyError: 'seed'`). For O+O, convert each tag with the single-file converter and write the event
-record next to it:
+`run_h5toROOT.py` converts an O+O campaign with `--tags bulk_bg,jet_frag` (the jobs make no
+`bulk_jet`; without the option it reports them "not ready"), and `check_h5_vs_root.py` checks the
+result; the C++ `HadronFileReader.h` expects the Au+Au layout. Or convert each tag with the
+single-file converter and write the event record next to it:
 
 ```python
 import glob, subprocess, sys

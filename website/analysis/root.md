@@ -292,6 +292,7 @@ with `jets_main.cxx`, a `main` that calls it.
 
     ```bash
     conda activate root                         # the env with ROOT and fastjet-cxx
+    cd js-contrib/docs/analysis_snippets        # jets_fastjet.C: a js-contrib checkout (or download it)
     AR=~/js-analysis/analysis_root
     root -l -b -q \
       -e "gSystem->AddIncludePath(\"-I$AR -I$CONDA_PREFIX/include\"); gSystem->Load(\"libfastjet\"); gSystem->Load(\"libfastjettools\")" \
@@ -301,7 +302,7 @@ with `jets_main.cxx`, a `main` that calls it.
 === "g++"
 
     ```bash
-    cd docs/analysis_snippets                   # jets_main.cxx includes jets_fastjet.C; AR as in the ACLiC tab
+    cd js-contrib/docs/analysis_snippets        # jets_main.cxx includes jets_fastjet.C; AR as in the ACLiC tab
     g++ -O2 -std=c++17 -I$AR jets_main.cxx $(root-config --cflags --libs) \
         $(fastjet-config --cxxflags) $(fastjet-config --libs) -lROOTNTuple -o jets
     ./jets /path/to/campaign
@@ -368,7 +369,7 @@ FastJet, so both routes use the same FastJet. Options and details:
 | `fastjet/ClusterSequenceArea.hh: No such file` (ACLiC) | `gSystem->AddIncludePath("-I$CONDA_PREFIX/include")`, or install `fastjet-cxx` |
 | `Error: You can only make one query at a time` | `fastjet-config --cxxflags --libs`: call it twice |
 | ROOT's C++ notebook kernel dies at start | `pip install metakernel` in the env; deactivate other venvs first |
-| `run_h5toROOT.py`: `KeyError: 'seed'` | O+O hadron files made in the job: convert them as in [O+O](oo.md#13-root) |
+| `run_h5toROOT.py`: `not ready (hadrons missing ...: bulk_jet)` | O+O hadron files made in the job: `--tags bulk_bg,jet_frag` ([O+O](oo.md#13-root)) |
 
 ## Next steps
 

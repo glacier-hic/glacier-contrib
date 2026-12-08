@@ -99,7 +99,7 @@ smeared binary-collision density, what a hard process follows), `ncoll_mc`, `npa
 Run from the X-SCAPE build directory; the framework resolves several paths relative to it.
 
 ```bash
-cd $XSCAPE_BUILD
+cd X-SCAPE/build_gpu                         # the build directory
 C=../external_packages/js-contrib/contribs/FastHydro
 export OMP_WAIT_POLICY=passive OMP_NUM_THREADS=8    # idle OpenMP threads otherwise spin
 
@@ -147,7 +147,7 @@ stored evolution (Cornelius, in C++). **One run particlizes one leg**, chosen wi
 `<SoftParticlization><hydro_id>`; `run_particlize.py` sets it:
 
 ```bash
-cd $XSCAPE_BUILD
+cd X-SCAPE/build_gpu                         # the build directory
 C=../external_packages/js-contrib/contribs/FastHydro
 python $C/example/run_particlize.py --leg jet --events 10 --out-dir out_particlize
 python $C/example/run_particlize.py --leg bg  --events 10 --out-dir out_particlize --oversample 200

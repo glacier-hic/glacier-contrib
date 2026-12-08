@@ -183,8 +183,11 @@ sed -e 's#<projectile>Au</projectile>#<projectile>Pb</projectile>#' \
 diff $T/AuAu_MCGlauber_MUSIC_0_10_jet.xml xml/PbPb_0_10_jet.xml     # 8 lines must differ
 ```
 
-The result is already in `example/config/` as `PbPb_0_10_jet.xml`, with `grid_PbPb.yaml`;
-use them as they are or as a start for another system.
+`config/PbPb_0_10_jet.xml` (with `grid_PbPb.yaml`) was made with this recipe before 2026-12-02.
+It keeps the earlier 3dMCGlauber string parameters, as the other LHC XMLs do, and extra hard
+scatterings above 15 GeV; today's template gives the RHIC bulk tune and 10 GeV. For the LHC
+files' extras threshold add `-e 's#<pTHatMin>10</pTHatMin>#<pTHatMin>15</pTHatMin>#'` (then 9
+lines differ). Use the shipped file as it is, or the recipe as a start for another system.
 
 **What the driver checks** (it refuses an XML that breaks the two-stage setup, before any
 event): exactly two `<Hydro><MUSIC>` blocks, `MUSIC_1` (background) and `MUSIC_2` (jet leg), all
@@ -265,14 +268,16 @@ The campaign is the Au+Au one with the XML (and the grid) passed after OUTDIR:
 === "SLURM"
 
     ```bash
+    # from the folder holding xml/ and the .sif; the scripts are utils/ of a js-contrib checkout
+    JSC=~/js-contrib                       # your js-contrib checkout on the cluster
     # stage 1: ~16 GB per job, so fewer jobs per GPU than for Au+Au
     SIF=$PWD/xscape_prod.sif CAMPAIGN=PbPb_c1 P=5 BINDS="$PWD/xml:/xml" \
       EXTRA_ARGS="--user-xml /xml/PbPb_0_10_jet.xml --grid /xml/grid_PbPb.yaml --pthat-bins 40-60,60-80,80-100 --jets-per-bin 5 --parton-ymax 0.6 --write-particlize both" \
-      sbatch --array=0-19 --cpus-per-task=20 --mem=96G utils/slurm_prod_array.sh
+      sbatch --array=0-19 --cpus-per-task=20 --mem=96G $JSC/utils/slurm_prod_array.sh
     # stage 2
     SIF=$PWD/xscape_prod.sif CAMPAIGN=PbPb_c1 \
       HAD_ARGS="--oversample 200 --n-frag 50 --keep-bits-p 12 --keep-bits-x 8" \
-      sbatch --array=0-19 --mem=48G utils/slurm_hadronize.sh
+      sbatch --array=0-19 --mem=48G $JSC/utils/slurm_hadronize.sh
     ```
 
 - **Memory:** plan ~16 GB per job, 4–5 jobs on 96 GB; measure events/h with a short sweep of

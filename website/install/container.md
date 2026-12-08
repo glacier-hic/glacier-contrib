@@ -358,9 +358,11 @@ apptainer pull xscape_prod.sif docker://jhputschke/xscape-prod:cu126-<date>-<com
 W=$SCRATCH/xscape; mkdir -p $W
 EX=/opt/X-SCAPE/external_packages/js-contrib/contribs/PyJetscape/example
 
-# a production
+# a production: stage 1 on the GPU, stage 2 (the hadrons) on the CPU
 apptainer exec --nv --pwd $EX/prod_AuAu_0_10_jet --bind $W:/work xscape_prod.sif \
-  python run_prod_jet.py --events 2 --seed 1 --outdir /work/out
+  python run_prod_jet.py --events 2 --seed 1 --write-particlize both --outdir /work/out
+apptainer exec --pwd $EX/prod_AuAu_0_10_jet --bind $W:/work xscape_prod.sif \
+  python run_hadronize.py /work/out -j 4 --oversample 500 --n-frag 50
 
 # a script of your own
 apptainer exec --nv --pwd /work/examples/pythonic --bind $W:/work xscape_prod.sif \

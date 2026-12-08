@@ -136,7 +136,7 @@ python run_prod_oo_isr.py --vacuum --user-xml ../config/pp200_isr_vacuum.xml \
        --pythia-line "SigmaProcess:alphaSvalue = 0.13" \
        --pythia-line "MultipartonInteractions:alphaSvalue = 0.13" \
        --store-hadronization-input --eloss-threads 0
-./run_jobs.sh -j 16 40 2100 0 out_pp --vacuum --user-xml ../config/pp200_isr_vacuum.xml \
+TAG_PREFIX=pp_isr_vacuum_seed ./run_jobs.sh -j 16 40 2100 0 out_pp --vacuum --user-xml ../config/pp200_isr_vacuum.xml \
        --pthat-bins 5-7,7-9,9-11,11-15,15-20,20-30,30-60 --eloss-threads 0
 python run_prod_oo_isr.py --vacuum --events 20 --seed 1 --pthat-bins 10-20,20-40
             # O+O (the default XML) without a medium: the vacuum reference of the same system

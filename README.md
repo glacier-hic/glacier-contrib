@@ -278,24 +278,24 @@ To only analyse production files, without X-SCAPE, use js-analysis's
 ### Path A — via X-SCAPE CMake (recommended)
 
 ```bash
-# 1. Fetch js-contrib into X-SCAPE
-cd X-SCAPE
-./external_packages/get_js_contrib.sh
+# 1. Fetch js-contrib into X-SCAPE (the script clones next to itself)
+cd X-SCAPE/external_packages
+./get_js_contrib.sh
+cd ..
 
-# 2. Rebuild with desired contribs in addition to other physics modules
-cd build
-cmake .. -DUSE_JS_CONTRIB=ON -DUSE_JS_FNO_HYDRO=ON ...  # or -DUSE_JS_PYJETSCAPE=ON
-make -j$(nproc)
+# 2. Build with the contribs you need, in build_gpu (where jetscape.paths and the drivers look)
+cmake -S . -B build_gpu -DUSE_MUSIC=ON -DUSE_ISS=ON -DUSE_3DGlauber=ON \
+  -DUSE_JS_CONTRIB=ON -DUSE_JS_PYJETSCAPE=ON ...      # or -DUSE_JS_FNO_HYDRO=ON, ...
+cmake --build build_gpu -j$(nproc)
 ```
 
 ```bash
-# For example to use FNO and new Python Interface, but w/o jet energy loss modudels,
-# but they can be attached to use the FNO hydro history for jet quenching
-cd build
-cmake .. -DUSE_MUSIC=ON -DUSE_ISS=ON -DUSE_PYTHON=ON -USE_ROOT=ON \
-          -DUSE_JS_CONTRIB=ON -DUSE_JS_FNO_HYDRO=ON -DUSE_JS_PYJETSCAPE=ON \
-          -DCMAKE_PREFIX_PATH=$(python -c "import torch; print(torch.utils.cmake_prefix_path)")
-make -j$(nproc)
+# For example the FNO hydro (LibTorch) and the Python interface, with ROOT; the jet energy-loss
+# modules can be attached to use the FNO hydro history for jet quenching
+cmake -S . -B build_gpu -DUSE_MUSIC=ON -DUSE_ISS=ON -DUSE_3DGlauber=ON -DUSE_ROOT=ON \
+  -DUSE_JS_CONTRIB=ON -DUSE_JS_FNO_HYDRO=ON -DUSE_JS_PYJETSCAPE=ON \
+  -DCMAKE_PREFIX_PATH=$(python -c "import torch; print(torch.utils.cmake_prefix_path)")
+cmake --build build_gpu -j$(nproc)
 ```
 
 After building `pyjetscape_core`, make the `jetscape` Python package importable

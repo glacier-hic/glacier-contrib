@@ -24,7 +24,7 @@ from jetscape.hadrons_h5 import HadronFileReader
 
 r = HadronFileReader("/path/to/campaign")       # or: with HadronFileReader(...) as r:
 print(r.n_files, "files,", r.n_events, "events, tags", r.tags())
-print(r.decay_levels())                         # the decay level applied per file type
+print(r.decay_levels())                         # decay_to per file type ('auto': base-level files to standard)
 ```
 
 !!! note "The decay level: `decay_to`, default `auto`"

@@ -79,15 +79,17 @@ from jetscape import pyjetscape_core as core  # the bound C++ classes: core.JetE
 
 === "Source build"
 
-    Build X-SCAPE (branch `contrib`) with js-contrib and the bindings. `-DUSE_MUSIC=ON` and
-    `-DUSE_3DGlauber=ON` are required (the bindings use MUSIC's wrapper, iColoredHadronization
-    and iMATTER):
+    Build X-SCAPE (branch `contrib`) with js-contrib and the bindings into `build_gpu`, where
+    [`jetscape.paths`][jetscape.paths] looks. `-DUSE_MUSIC=ON` and `-DUSE_3DGlauber=ON` are
+    required (the bindings use MUSIC's wrapper, iColoredHadronization and iMATTER); add
+    `-DUSE_CUDA=ON` or `-DUSE_METAL=ON` for MUSIC on the GPU:
 
     ```bash
-    cmake .. -DUSE_MUSIC=ON -DUSE_ISS=ON -DUSE_3DGlauber=ON \
-             -DUSE_JS_CONTRIB=ON -DUSE_JS_PYJETSCAPE=ON
-    make -j pyjetscape_core
-    pip install -e ../external_packages/js-contrib/contribs/PyJetscape   # or "...PyJetscape[fno,root]"
+    conda activate js_fno                  # its install script installed PyJetscape (editable)
+    cd X-SCAPE
+    cmake -S . -B build_gpu -DCMAKE_BUILD_TYPE=Release -DUSE_MUSIC=ON -DUSE_ISS=ON \
+      -DUSE_3DGlauber=ON -DUSE_JS_CONTRIB=ON -DUSE_JS_PYJETSCAPE=ON
+    cmake --build build_gpu -j"$(nproc)"
     python -c "import jetscape; print(jetscape.HAS_CORE)"               # True
     git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # the analyses
     ```

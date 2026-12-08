@@ -181,11 +181,13 @@ of `-v`. More, with Jupyter and Apptainer: [Production container](container.md#7
 
 ## An X-SCAPE source build
 
-A [source build](source.md)'s conda environment (`js_fno`, `fno_env_mlx`) does not install the
-`jetscape` package: the analyses take it, with the drivers and the build, from one X-SCAPE tree.
+A [source build](source.md)'s install script installs its tree's `jetscape` package into the
+conda environment (`js_fno`, `fno_env_mlx`) as an editable package (B below, already done), so
+the analyses run in it as they are. To use another tree in a shell (a second tree, a glacier
+tree, a worktree), A points that shell at it:
 
-**A. `use_tree.sh`, per shell (recommended).** It points the current shell at one tree and
-installs nothing:
+**A. `use_tree.sh`, per shell.** It points the current shell at one tree, in front of the
+installed one, and installs nothing:
 
 ```bash
 conda activate js_fno
@@ -200,8 +202,8 @@ tree, a worktree); it works in bash and zsh. The analysis packages come from tha
 add missing ones with conda, not pip, which may replace the numpy the tree's `pyjetscape_core`
 is built against.
 
-**B. Installed once, editable.** With one tree you always use, PyJetscape can be installed into
-the conda env instead (only its Python files; the compiled core stays in the tree):
+**B. Installed once, editable** (what the install script did for its tree; for another tree, or
+after `JS_FNO_NO_EDITABLE=1`). Only its Python files; the compiled core stays in the tree:
 
 ```bash
 conda activate js_fno
@@ -269,6 +271,7 @@ for**, with `--system-site-packages`.
     cd js-analysis
     conda env create -f env/environment.yml    # env "js_analysis"
     conda activate js_analysis
+    pip install --no-deps -e /path/to/js-contrib/contribs/PyJetscape   # the readers (a js-contrib checkout)
     python env/check_env.py /path/to/out
     ```
 
@@ -318,9 +321,12 @@ jupyter notebook jet_wake.ipynb                                         # js-con
 The notebooks name the kernel they were saved with. If Jupyter asks, choose
 "Python 3 (ipykernel)": started from the activated venv, that is the venv. For a Jupyter
 elsewhere (VS Code, a JupyterLab of another env), register the venv with `--kernel js_analysis`
-and choose that kernel. The notebooks read `out/` by default; point them elsewhere with
-`WAKE_H5=/path/to/<stem>.h5` (`jet_wake.ipynb`) or `HADRON_DIR=/path/to/out` (the `analysis/`
-notebooks).
+and choose that kernel. The notebooks take their inputs from environment variables:
+`jet_wake.ipynb` reads `out/AuAu_0_10_jet_seed0001.h5` next to it unless `WAKE_H5` names
+another pair file; js-analysis's need theirs set: `HADRON_DIR=/path/to/out` (the
+`analysis/tutorials` notebooks), `WAKE_HAD=.../wake_hadrons.h5` and `WAKE_OBS=.../wake_observables.h5`
+(`wake_hadrons.ipynb`, `wake_observables.ipynb`); each stops with the variable's name when it is
+missing.
 
 **Headless machines:** the visualization renders off-screen and `check_env.py` tests that it
 works. If it fails on a machine without a display, run under `xvfb-run` (Linux,

@@ -182,7 +182,7 @@ fi
 
 if [ "$DRY" = 0 ] && [ -n "$PROD_W" ] && ! docker run --rm --entrypoint test "$IMAGE" -f "$PROD_W/$PROD_SCRIPT"; then
   echo "$IMAGE has no $PROD_W/$PROD_SCRIPT (needs js-contrib 8765281 or later," \
-       "e.g. xscape-prod:cu124-v1.6)" >&2
+       "e.g. xscape-prod:cu124-v1.9)" >&2
   exit 1
 fi
 if [ "$DRY" = 0 ] && [ -n "$STAGGER" ] && ! docker run --rm --entrypoint grep "$IMAGE" -q -e '--stagger)' \

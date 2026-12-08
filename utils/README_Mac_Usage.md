@@ -528,7 +528,7 @@ production container.
 | example | needs |
 |---|---|
 | `python_fno_test.py` | torch, the FNO hydro |
-| `python_fast_bulk_root_writer.py`, `validate_h5_vs_root.py`, `analysis_root/`, `run_h5toROOT.py` | ROOT (PyROOT) |
+| `python_fast_bulk_root_writer.py`, `validate_h5_vs_root.py`, js-analysis's `analysis_root/` | ROOT (PyROOT); `run_h5toROOT.py` writes the ROOT files with uproot instead |
 | `music_cpu_gpu_hydro.py` | a CPU MUSIC build next to the GPU one |
 | `hadro_compare/run_hadro_compare.sh` | two builds |
 | the movie step of js-analysis's `analysis/zjet/test/make_data.sh` | js-contrib's Visualization contrib |

@@ -104,12 +104,14 @@ Rivet, are in `RHIC/AuAu200_eloss_validation_hepmc/`
 | `pp_PP19_nfrag10/` | PP19 with its 5–9 GeV extension: 24 files, 288,000 p+p events, 10 fragmentations per event | 2.3 GB | `PP19_ROOT` |
 | `pp_pythia8/default/`, `pp_pythia8/detroit/` | Pythia 8 Monash and STAR's Detroit tune: 8 files and 160,000 events each | 137 MB, 123 MB | `PYTHIA_REFS` (= `pp_pythia8`) |
 
-From the js-contrib checkout's root ([Data on the OSDF](../run/osdf.md) has more on the tool) (`utils/remote_transfer/js_osdf.py` makes its own Python environment on
-its first run; in the Mac wheel the same command is `xscape-osdf`):
+With js-contrib's OSDF tool, found through `jetscape.paths` in any setup
+([Data on the OSDF](../run/osdf.md) has more on it; it makes its own Python environment on its
+first run; in the Mac wheel the same command is `xscape-osdf`), then from your js-analysis clone:
 
 ```bash
-python utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation --to /data      # everything, 7.7 GB
-python utils/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation/pp_pythia8 --to /data   # or one folder
+U=$(python -c 'from jetscape import paths; print(paths.utils_dir())')   # js-contrib's utils/
+python $U/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation --to /data      # everything, 7.7 GB
+python $U/remote_transfer/js_osdf.py download RHIC/AuAu200_eloss_validation/pp_pythia8 --to /data/AuAu200_eloss_validation   # or one folder
 V=/data/AuAu200_eloss_validation
 export AUAU_RUN1=$V/AuAu_0_10_AA22_nfrag10 PP19_ROOT=$V/pp_PP19_nfrag10 PYTHIA_REFS=$V/pp_pythia8
 cd ~/js-analysis/analysis/AuAu-RHIC

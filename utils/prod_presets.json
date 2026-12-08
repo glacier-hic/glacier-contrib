@@ -1,8 +1,8 @@
 {
   "_about": "Presets of utils/prodwizard.py: the productions and the machines, with the launch settings and rates measured on them. mem_peak_gb: the machine-wide peak measured at that setting (idle included); without it the plan uses vmhwm_gb (a job's measured peak resident memory, max over jobs) per job + 6 GB on a workstation and mem_gb_per_job, the conservative figure for SLURM requests (VmHWM + page cache); a SLURM --mem is computed from it unless the machine's setting gives mem_gb (a fixed node share). Rates are events/h for the whole machine (per GPU for slurm machines), [low, high]. 'measured' says whether the rate was measured with the current image at this setting; every number names its source. Update these when a new benchmark is made.",
   "images": {
-    "auau": "jhputschke/xscape-prod:cu124-v1.6",
-    "auau_tag": "cu124-v1.6 (js-contrib v1.6, 2026-12-02; amd64; cu126-v1.6 for arm64 and R560+ drivers)",
+    "auau": "jhputschke/xscape-prod:cu124-v1.9",
+    "auau_tag": "cu124-v1.9 (js-contrib v1.9; amd64; cu126-v1.9 for arm64 and R560+ drivers)",
     "zjet": "jhputschke/xscape-prod@sha256:2ca82bc4cd389f47a7b4cb40dd4d84cfdace941bd75ac29cd7b0e6d0983fc3fa",
     "zjet_tag": "cu124-zjet (2026-10-16; TAG_PREFIX support)",
     "source": "docs/README_2stage.md section 1, REPORT_ZJET_BENCH_3090.md"

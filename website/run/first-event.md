@@ -259,7 +259,7 @@ with `./prod` mounted at `/data`: OUTDIR is then `/data/out`.
 !!! note "A first look at the hydro pair"
     `arr - arr_bg` is the jet's effect on the medium and nothing else: both legs start from the
     same initial condition and are bit-identical until the first droplet deposits. With h5py:
-    `f["arr"][0] - f["arr_bg"][0]` for event 0 (channels energy density, vx, vy, vz). More in
+    `f["arr"][0] - f["arr_bg"][0]` for event 0 (after `import hdf5plugin`: the files are Blosc-compressed) (channels energy density, vx, vy, vz). More in
     [Hydro and hadrons together](../analysis/hydro-hadrons.md).
 
 ## Next steps

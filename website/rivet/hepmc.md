@@ -8,9 +8,9 @@ container, the Mac wheel or the analysis venv (pyhepmc is part of their analysis
 wheels for Linux x86-64 and aarch64 and for macOS arm64). Requires js-contrib later than 1.7.
 
 ```bash
-python hadrons_to_hepmc3.py OUT/campaign --out hepmc/auau.hepmc.gz -j 8 --centrality 5   # Au+Au 0-10 %
+python hadrons_to_hepmc3.py OUT/campaign --out hepmc/auau.hepmc.gz -j 8 --centrality 5 --beams Au,Au,200   # Au+Au 0-10 %
 python hadrons_to_hepmc3.py OUT/vacuum --out hepmc/pp.hepmc.gz --parton-ymax 1          # p+p reference
-python hadrons_to_hepmc3.py OUT/campaign --out test.hepmc --events 0:20                 # a quick look
+python hadrons_to_hepmc3.py OUT/campaign --out test.hepmc --events 0:20 --one-file --beams Au,Au,200   # a quick look
 python -m jetscape.hepmc3_check test.hepmc                                             # the graph checks
 ```
 

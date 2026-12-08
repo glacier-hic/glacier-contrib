@@ -40,7 +40,8 @@ with js-contrib's OSDF tool and start at step 2
 ```bash
 # 1. HepMC3 files (in the environment with jetscape and pyhepmc: container, Mac wheel or analysis venv)
 EX=$(python -c 'from jetscape import paths; print(paths.examples_dir())')   # js-contrib's examples, in any setup
-python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py OUT/campaign --out ~/hepmc/auau.hepmc.gz -j 8 --centrality 5
+python $EX/prod_AuAu_0_10_jet/hadrons_to_hepmc3.py OUT/campaign --out ~/hepmc/auau.hepmc.gz -j 8 --centrality 5 \
+    --beams Au,Au,200          # the beams: a two-stage campaign's hadron files don't name the system
 
 # 2. Rivet in its own conda environment, once
 conda create -n rivet -c conda-forge --override-channels rivet yoda python=3.12
@@ -49,6 +50,7 @@ conda activate rivet
 # 3. An analysis per pT-hat file, then the windows merged (rivet_ana is in js-analysis)
 git clone https://github.com/jhputschke/js-analysis.git ~/js-analysis   # once, if not there yet
 cd ~/js-analysis/rivet_ana && rivet-build RivetXSCAPE.so XSCAPE_HEPMC_TEST.cc && export RIVET_ANALYSIS_PATH=$PWD
+mkdir -p yoda
 for f in ~/hepmc/*.hepmc.gz; do
   rivet -q -a XSCAPE_HEPMC_TEST "$f" -o "yoda/$(basename "$f" .hepmc.gz).yoda"
 done
