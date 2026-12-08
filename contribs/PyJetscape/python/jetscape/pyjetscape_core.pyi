@@ -29,7 +29,7 @@ from jetscape.pythonic import per_event
 import numpy
 import numpy.typing
 import typing
-__all__: list[str] = ['Afterburner', 'CausalLiquefier', 'Droplet', 'ERROR', 'EVOLVING', 'EvolutionHistory', 'FINAL_PARTON_COLUMNS', 'FINISHED', 'FastRootBulkWriter', 'FluidCellInfo', 'FluidDynamics', 'FourVector', 'FreestreamMilneWrapper', 'HADRONIZATION_HAS_SAMPLES', 'HAS_FREESTREAM', 'HAS_GZIP_READER', 'HAS_NEXT_TASK_NUMBER', 'HAS_ROOT', 'Hadron', 'HadronArray', 'Hadronization', 'HadronizationManager', 'HardProcess', 'HydroStatus', 'ICOLORED_HAS_COLOUR_AUDIT', 'ICOLORED_HAS_COLOUR_CLOSURE', 'ICOLORED_HAS_INPUT_RECORD', 'INITIALIZED', 'ISS_DECAYS_SMASH_LIST', 'InitialState', 'IsrJet', 'IsrManager', 'IsrShowerPSG', 'JetEnergyLoss', 'JetEnergyLossManager', 'JetScape', 'JetScapeEventHeader', 'JetScapeModuleBase', 'JetScapeParticleBase', 'JetScapePerEvent', 'JetScapeReaderAscii', 'JetScapeReaderAsciiGZ', 'JetScapeSignalManager', 'JetScapeTask', 'JetScapeWriter', 'LiquefierBase', 'MUSIC_BACKEND', 'MpiMusic', 'Mt19937', 'NOT_START', 'PGUN_HAS_DIJET', 'PGUN_HAS_POINTS', 'PGUN_HAS_RANDOM_PHI', 'PYTHIA_GUN_HAS_EXTRA_HARD', 'PYTHIA_GUN_HAS_PARTON_Y_CUT', 'PYTHIA_GUN_HAS_PTHAT_BINS', 'PYTHIA_GUN_HAS_Z_TRIGGER', 'PYTHIA_ISR_GUN_HAS_PARTON_Y_CUT', 'PYTHIA_ISR_GUN_HAS_PTHAT_BINS', 'PYTHIA_VERSION', 'Parameter', 'Parton', 'PartonShower', 'PartonShowerGenerator', 'PartonShowerGeneratorDefault', 'Photon', 'PreequilibriumDynamics', 'QCD_STRING_COLUMNS', 'SCATTER_COLUMNS', 'SOFT_HAS_PRIMARIES', 'SOFT_HAS_SAMPLE_CELLS', 'SURFACE_CELL_COLUMNS', 'ShowerNode', 'SoftParticlization', 'SurfaceCellInfo', 'TrentoInitial', 'Vertex', 'create_module', 'extra_hard_info', 'hadronization_hadrons_numpy', 'hadronization_input_numpy', 'hadronization_samples_numpy', 'hadronize_input', 'hadronize_partons', 'hard_partons_numpy', 'hard_process_info', 'iMATTER', 'initial_state_info', 'isr_hard_momentum', 'jet_hadronization_colour_audit', 'jet_hadronization_colour_totals', 'jet_hadronization_last_random_seed', 'jet_hadronization_set_colour_closure', 'load_xml', 'make_hadron', 'make_parton', 'make_photon', 'module', 'next_task_number', 'per_event', 'pgun_dijet', 'pgun_points', 'pythia_gun_bins', 'pythia_gun_trigger', 'random_seed', 'register_module', 'registered_modules', 'select', 'set_next_task_number', 'set_writer_output_file', 'soft_hadrons_numpy', 'soft_last_random_seed', 'soft_primaries_numpy', 'soft_sample_cells', 'soft_set_compact_output', 'soft_set_next_random_seed', 'soft_set_number_of_samples', 'to_awkward', 'unregister_module', 'xml_add_user_blocks']
+__all__: list[str] = ['Afterburner', 'CausalLiquefier', 'Droplet', 'ERROR', 'EVOLVING', 'EvolutionHistory', 'FINAL_PARTON_COLUMNS', 'FINISHED', 'FastRootBulkWriter', 'FluidCellInfo', 'FluidDynamics', 'FourVector', 'FreestreamMilneWrapper', 'HADRONIZATION_HAS_SAMPLES', 'HAS_FREESTREAM', 'HAS_GZIP_READER', 'HAS_NEXT_TASK_NUMBER', 'HAS_ROOT', 'Hadron', 'HadronArray', 'HadronDecayer', 'Hadronization', 'HadronizationManager', 'HardProcess', 'HydroStatus', 'ICOLORED_HAS_COLOUR_AUDIT', 'ICOLORED_HAS_COLOUR_CLOSURE', 'ICOLORED_HAS_INPUT_RECORD', 'INITIALIZED', 'ISS_DECAYS_SMASH_LIST', 'InitialState', 'IsrJet', 'IsrManager', 'IsrShowerPSG', 'JetEnergyLoss', 'JetEnergyLossManager', 'JetScape', 'JetScapeEventHeader', 'JetScapeModuleBase', 'JetScapeParticleBase', 'JetScapePerEvent', 'JetScapeReaderAscii', 'JetScapeReaderAsciiGZ', 'JetScapeSignalManager', 'JetScapeTask', 'JetScapeWriter', 'LiquefierBase', 'MUSIC_BACKEND', 'MpiMusic', 'Mt19937', 'NOT_START', 'PGUN_HAS_DIJET', 'PGUN_HAS_POINTS', 'PGUN_HAS_RANDOM_PHI', 'PYTHIA_GUN_HAS_EXTRA_HARD', 'PYTHIA_GUN_HAS_PARTON_Y_CUT', 'PYTHIA_GUN_HAS_PTHAT_BINS', 'PYTHIA_GUN_HAS_Z_TRIGGER', 'PYTHIA_ISR_GUN_HAS_PARTON_Y_CUT', 'PYTHIA_ISR_GUN_HAS_PTHAT_BINS', 'PYTHIA_VERSION', 'Parameter', 'Parton', 'PartonShower', 'PartonShowerGenerator', 'PartonShowerGeneratorDefault', 'Photon', 'PreequilibriumDynamics', 'QCD_STRING_COLUMNS', 'SCATTER_COLUMNS', 'SOFT_HAS_PRIMARIES', 'SOFT_HAS_SAMPLE_CELLS', 'SURFACE_CELL_COLUMNS', 'ShowerNode', 'SoftParticlization', 'SurfaceCellInfo', 'TrentoInitial', 'Vertex', 'create_module', 'extra_hard_info', 'hadronization_hadrons_numpy', 'hadronization_input_numpy', 'hadronization_samples_numpy', 'hadronize_input', 'hadronize_partons', 'hard_partons_numpy', 'hard_process_info', 'iMATTER', 'initial_state_info', 'isr_hard_momentum', 'jet_hadronization_colour_audit', 'jet_hadronization_colour_totals', 'jet_hadronization_last_random_seed', 'jet_hadronization_set_colour_closure', 'load_xml', 'make_hadron', 'make_parton', 'make_photon', 'module', 'next_task_number', 'per_event', 'pgun_dijet', 'pgun_points', 'pythia_gun_bins', 'pythia_gun_trigger', 'random_seed', 'register_module', 'registered_modules', 'select', 'set_next_task_number', 'set_writer_output_file', 'soft_hadrons_numpy', 'soft_last_random_seed', 'soft_primaries_numpy', 'soft_sample_cells', 'soft_set_compact_output', 'soft_set_next_random_seed', 'soft_set_number_of_samples', 'to_awkward', 'unregister_module', 'xml_add_user_blocks']
 class Mt19937:
     """
     A task's std::mt19937 engine (JetScapeModuleBase.GetMt19937Generator()).
@@ -1965,6 +1965,11 @@ class LiquefierBase:
     """
     Column order of droplet_fluid_numpy(): (vx, vy, vz, e).
     """
+    @staticmethod
+    def droplet_weight(weight: str, eta_d: typing.SupportsFloat | typing.SupportsIndex, eta_c: typing.SupportsFloat | typing.SupportsIndex = 0.0) -> float:
+        """
+        The weight of a droplet at eta_d (as the moment legs apply it).
+        """
     def ClearTask(self) -> None:
         """
         Empty the droplet list. FluidDynamics::ClearTask() is normally what calls this; a Python hydro that overrides Clear() must call it itself, or droplets accumulate across events.
@@ -1977,10 +1982,18 @@ class LiquefierBase:
         """
         Append droplets from an (M, 8) array in the droplets_numpy() column order, or (M, 12) with the fluid's (vx, vy, vz, e) (droplet_fluid_numpy()) after them; with 8 columns the fluid is unknown (the fluid frame then uses the Bjorken frame). Used by the replay path.
         """
+    def boost_invariant(self) -> bool:
+        """
+        Whether the hydro grid is 2+1D (the 2D mode).
+        """
     def deposit_half_width(self) -> float:
         ...
     def deposit_time(self, droplet: Droplet) -> float:
         ...
+    def droplet_eta_stats(self) -> dict:
+        """
+        Energy-weighted rapidity statistics of the droplets with E > 0: n, sum_e, eta_mean (the moment legs' eta_c), eta_var.
+        """
     def droplet_fluid_numpy(self) -> numpy.typing.NDArray[numpy.float64]:
         """
         Per droplet (droplets_numpy() order), the background fluid where it was made, (M, 4) = (vx, vy, vz, e): lab Cartesian velocity and energy density [GeV/fm^3]; e < 0: not looked up.
@@ -2032,12 +2045,30 @@ class LiquefierBase:
         """
         Summed source current j^mu [GeV/fm^4] at a Milne point, causality-gated. This is the reference the pure-Python kernel is checked against.
         """
+    def get_source_weighted(self, tau: typing.SupportsFloat | typing.SupportsIndex, x: typing.SupportsFloat | typing.SupportsIndex, y: typing.SupportsFloat | typing.SupportsIndex, eta: typing.SupportsFloat | typing.SupportsIndex, weight: str, eta_c: typing.SupportsFloat | typing.SupportsIndex = 0.0, kernel_moments: bool = False) -> typing.Annotated[list[float], "FixedSize(4)"]:
+        """
+        get_source() with each droplet times its weight in u = eta_d - eta_c: '1', 'eta', 'eta+', 'eta-', 'etaN', 'etaN+', 'etaN-' (the moment legs), or 'eta_current' (the first moment of tau J^eta, in component 3); kernel_moments: the exact source moments (2D mode).
+        """
     def normalizable_on_grid(self) -> bool:
         ...
     def normalization_summary(self) -> str:
         ...
+    def normalize_active_droplets(self, tau: typing.SupportsFloat | typing.SupportsIndex, dtau: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        """
+        Normalize the droplets that deposit within reach of the hydro step at tau (query times tau, tau + dtau) on the grid of set_hydro_grid().
+        """
+    def prepare_active_droplets(self, tau_lo: typing.SupportsFloat | typing.SupportsIndex, tau_hi: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
     def query_time(self, tau: typing.SupportsFloat | typing.SupportsIndex, dtau: typing.SupportsFloat | typing.SupportsIndex, k: typing.SupportsInt | typing.SupportsIndex) -> float:
         ...
+    def sampled_flux(self, droplet: Droplet, tau: typing.SupportsFloat | typing.SupportsIndex, dtau: typing.SupportsFloat | typing.SupportsIndex) -> float:
+        """
+        What the hydro grid receives from this droplet as a fraction of its energy.
+        """
+    def set_hydro_grid(self, nx: typing.SupportsInt | typing.SupportsIndex, ny: typing.SupportsInt | typing.SupportsIndex, x_min: typing.SupportsFloat | typing.SupportsIndex, y_min: typing.SupportsFloat | typing.SupportsIndex, dx: typing.SupportsFloat | typing.SupportsIndex, dy: typing.SupportsFloat | typing.SupportsIndex, neta: typing.SupportsInt | typing.SupportsIndex = 1, eta_min: typing.SupportsFloat | typing.SupportsIndex = 0.0, deta: typing.SupportsFloat | typing.SupportsIndex = 1.0, boost_invariant: bool = True) -> None:
+        """
+        The hydro grid the droplets are normalized on (cell centres x_min + i dx ...). boost_invariant=True: a 2+1D hydro, neta 1, deta 1, eta_min 0 (the liquefier's 2D mode: the source per unit eta_s).
+        """
     def set_hydro_step(self, dtau: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
     def set_late_hydro_step(self, dtau_late: typing.SupportsFloat | typing.SupportsIndex, tau_switch: typing.SupportsFloat | typing.SupportsIndex) -> None:
@@ -2061,6 +2092,8 @@ class CausalLiquefier(LiquefierBase):
     @typing.overload
     def __init__(self, dtau: typing.SupportsFloat | typing.SupportsIndex, dx: typing.SupportsFloat | typing.SupportsIndex, dy: typing.SupportsFloat | typing.SupportsIndex, deta: typing.SupportsFloat | typing.SupportsIndex) -> None:
         ...
+    def get_n_tables_2d(self) -> int:
+        ...
     def get_peta(self, px: typing.SupportsFloat | typing.SupportsIndex, pz: typing.SupportsFloat | typing.SupportsIndex, eta: typing.SupportsFloat | typing.SupportsIndex) -> float:
         ...
     def get_ptau(self, px: typing.SupportsFloat | typing.SupportsIndex, pz: typing.SupportsFloat | typing.SupportsIndex, eta: typing.SupportsFloat | typing.SupportsIndex) -> float:
@@ -2069,6 +2102,18 @@ class CausalLiquefier(LiquefierBase):
         ...
     def j_smooth(self, t: typing.SupportsFloat | typing.SupportsIndex, r: typing.SupportsFloat | typing.SupportsIndex) -> float:
         ...
+    def kernel_2d(self, tau: typing.SupportsFloat | typing.SupportsIndex, tau_d: typing.SupportsFloat | typing.SupportsIndex, rho: typing.SupportsFloat | typing.SupportsIndex) -> tuple[float, float]:
+        """
+        The kernel integrated over eta_s at transverse distance rho, for a droplet made at tau_d and a query at tau (2D mode): (A, C), A = int deta' n.j, C = int deta' n.j cosh(eta'), per unit time (divided by dtau, as smearing_kernel()).
+        """
+    def kernel_2d_lookup(self, tau: typing.SupportsFloat | typing.SupportsIndex, tau_d: typing.SupportsFloat | typing.SupportsIndex, rho: typing.SupportsFloat | typing.SupportsIndex) -> tuple[float, float]:
+        """
+        kernel_2d() as the 2D mode uses it: interpolated from its radial table.
+        """
+    def kernel_2d_moments(self, tau: typing.SupportsFloat | typing.SupportsIndex, tau_d: typing.SupportsFloat | typing.SupportsIndex, rho: typing.SupportsFloat | typing.SupportsIndex) -> dict:
+        """
+        The kernel's eta'-moments at rho: a, c (cosh), b (eta'^2), bc (eta'^2 cosh), s1 (eta' sinh), per unit time.
+        """
     def kernel_frame_velocity(self, droplet: Droplet) -> typing.Annotated[list[float], "FixedSize(3)"]:
         """
         The kernel frame's velocity relative to the Bjorken flow at the droplet (0 for lab and bjorken).
@@ -2160,6 +2205,14 @@ class CausalLiquefier(LiquefierBase):
     def gamma_relax(self) -> float:
         ...
     @property
+    def n_rho_2d(self) -> int:
+        """
+        Radial nodes of the 2D mode's table per (tau, tau_d).
+        """
+    @n_rho_2d.setter
+    def n_rho_2d(self, arg1: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    @property
     def tau_delay(self) -> float:
         ...
     @tau_delay.setter
@@ -2207,9 +2260,23 @@ class MpiMusic(FluidDynamics):
         """
         tau [fm/c] by which this instance keeps a checkpoint of its state in every evolution (0: off).
         """
+    def get_droplet_eta_stats(self) -> typing.Annotated[list[float], "FixedSize(4)"]:
+        """
+        The event's droplets at this instance's last step: (n, sum E [GeV], mean eta_d, var eta_d), energy weighted, E > 0 only.
+        """
+    def get_droplet_weight(self) -> str:
+        ...
+    def get_droplet_weight_eta_c(self) -> float:
+        """
+        The eta_c of the last step.
+        """
     def get_dump_hydro_only(self) -> bool:
         """
         Return whether <dump_hydro_only> is enabled (native store kept, bulk_info.data not built).
+        """
+    def get_eta_moment_status(self) -> typing.Annotated[list[float], "FixedSize(3)"]:
+        """
+        After a run with the solver: (steps, max |Q|, sum Q dx dy); zeros without.
         """
     def get_freeze_out_surface(self) -> bool:
         """
@@ -2299,9 +2366,17 @@ class MpiMusic(FluidDynamics):
         """
         Keep a checkpoint of this instance's state in every evolution, at the last freeze-out step whose RK step ends by tau [fm/c] (0: off), for another instance to start from (set_restart_from).  music4gpu; CPU MUSIC ignores it.
         """
+    def set_droplet_weight(self, name: str, eta_c: str = 'event', kernel_moments: bool = True) -> bool:
+        """
+        A 2+1D moment leg: this instance's jet source weights each droplet by a power of u = eta_d - eta_c: '1' (none), 'eta', 'eta+' (u > 0 only), 'eta-' (|u| where u < 0), 'etaN', 'etaN+', 'etaN-'; eta_c 'event' (the energy-weighted mean rapidity of the event's droplets) or a number as text.  False: not understood, nothing changed.  XML: <droplet_weight>, <droplet_weight_eta_c> in the instance's own block.
+        """
     def set_dump_hydro_only(self, dump: bool) -> None:
         """
         Keep this instance's native evolution store and skip building bulk_info.data.  Call it AFTER JetScape.Init(): InitializeHydro() resets the flag from the XML.  Needs output_evolution_to_memory = 1. Nothing may query this instance's medium (energy loss reads the first hydro only).
+        """
+    def set_eta_moment_solver(self, leg_a: str, background: str) -> None:
+        """
+        Opt-in second-moment solver for a moment leg C: leg A's and the background's ids ('' / 'none': off).  XML: <eta_moment_leg>, <eta_moment_background>.
         """
     def set_freeze_out_surface(self, build: bool) -> None:
         """
@@ -2944,32 +3019,6 @@ class HardProcess(JetScapeModuleBase):
         The hard partons as HARD_PARTON_DTYPE records (pid, E px py pz, pt, y), hardest
         first (hard_partons_numpy).
         """
-class HadronDecayer:
-    """
-    The C++ backend of jetscape.decays: decays hadrons on libJetScape's Pythia with the given
-    settings and records mothers.  Same steps as the pythia8-module backend, so the same
-    Pythia version, settings, seed and input order give the same output.  Use it through
-    jetscape.decays.Decayer, which picks it when pyjetscape_core is importable.
-    """
-    def __init__(self, settings: collections.abc.Sequence[str], tau0_max_mm: typing.SupportsFloat) -> None:
-        ...
-    def decays(self, pid: typing.SupportsInt) -> bool:
-        """
-        Whether Pythia decays this species under the settings and tau0 cut
-        """
-    def m0(self, pid: typing.SupportsInt) -> float:
-        """
-        Pythia's nominal mass [GeV]
-        """
-    def run(self, pid: typing.Annotated[numpy.typing.ArrayLike, numpy.int32], p: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], m: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], x: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], seed: typing.SupportsInt, vertices: bool = True) -> tuple:
-        """
-        Decay the rows (all must decay): returns (pid, mother, final, p, x, x_decay) for the record, inputs first; x, x_decay in fm, None without vertices
-        """
-    @property
-    def version(self) -> float:
-        """
-        Pythia's version number (8.312 ...)
-        """
 class Hadronization(JetScapeModuleBase):
     """
             A jet hadronization task: the container a HadronizationManager runs (Add()
@@ -3427,6 +3476,32 @@ class JetScapeReaderAsciiGZ:
         """
     def __init__(self, file_name: str) -> None:
         ...
+class HadronDecayer:
+    """
+    The C++ backend of jetscape.decays: decays hadrons on libJetScape's Pythia with the given
+    settings and records mothers.  Same steps as the pythia8-module backend, so the same
+    Pythia version, settings, seed and input order give the same output.  Use it through
+    jetscape.decays.Decayer, which picks it when pyjetscape_core is importable.
+    """
+    def __init__(self, settings: collections.abc.Sequence[str], tau0_max_mm: typing.SupportsFloat | typing.SupportsIndex) -> None:
+        ...
+    def decays(self, pid: typing.SupportsInt | typing.SupportsIndex) -> bool:
+        """
+        Whether Pythia decays this species under the settings and tau0 cut
+        """
+    def m0(self, pid: typing.SupportsInt | typing.SupportsIndex) -> float:
+        """
+        Pythia's nominal mass [GeV]
+        """
+    def run(self, pid: typing.Annotated[numpy.typing.ArrayLike, numpy.int32], p: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], m: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], x: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], seeds: typing.Annotated[numpy.typing.ArrayLike, numpy.int64], vertices: bool = True) -> tuple:
+        """
+        Decay the rows (all must decay), each in its own Pythia event with its own seed (seeds, one per row): returns (pid, mother, final, p, x, x_decay) for the record, inputs first; x, x_decay in fm, None without vertices
+        """
+    @property
+    def version(self) -> float:
+        """
+        Pythia's version number (8.312 ...)
+        """
 class JetScapeSignalManager:
     """
             Singleton signal/pointer manager for the JETSCAPE framework.
