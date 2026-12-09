@@ -16,7 +16,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "glacier-contrib"
-version = "1.0.0.dev0"
+version = "1.0.0"
 description = "GLACIER's contribs: FastHydro (a fast 3+1D hydro and the CausalLiquefier jet source) and PyFNOHydro (an FNO hydro module)"
 readme = "README.md"
 requires-python = ">=3.10"
