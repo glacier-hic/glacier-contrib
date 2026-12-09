@@ -1,9 +1,10 @@
 # glacier-contrib
 
-The contribs of [GLACIER](https://github.com/glacier-hic/glacier), the GPU-accelerated
-distribution of the [JETSCAPE](https://github.com/JETSCAPE/JETSCAPE) /
-[X-SCAPE](https://github.com/JETSCAPE/X-SCAPE) heavy-ion event generator: contributions in
-their own repository that plug into the framework, as
+The contribs of [GLACIER](https://github.com/glacier-hic/glacier), which builds on the
+[JETSCAPE](https://github.com/JETSCAPE/JETSCAPE) / [X-SCAPE](https://github.com/JETSCAPE/X-SCAPE)
+framework with the hydrodynamics and liquefier on the GPU, much faster particlization, Python
+bindings of the whole framework and machine-learning integration: contributions in their own
+repository that plug into the framework, as
 [fastjet-contrib](https://fastjet.hepforge.org/contrib/) does for FastJet. Up to its release
 v1.9 this repository was **js-contrib**, which also held what is now GLACIER itself (the Python
 package, the productions, the tools, the images, the site); that is the tag
