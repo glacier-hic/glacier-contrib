@@ -59,7 +59,7 @@ needs 3.10 or later, so pass a newer one. The venv has its own js-contrib clone,
 scripts:
 
 ```bash
-git clone https://github.com/glacier-hic/glacier-analysis.git js-analysis && cd js-analysis
+git clone https://github.com/glacier-hic/glacier-analysis.git && cd glacier-analysis
 env/setup_analysis_env.sh --python /opt/homebrew/bin/python3   # -> ~/.venvs/js_analysis
 source ~/.venvs/js_analysis/bin/activate
 cd ~/.venvs/js_analysis/src/js-contrib/contribs/Visualization
