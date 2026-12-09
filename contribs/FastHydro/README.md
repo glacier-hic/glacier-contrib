@@ -902,5 +902,5 @@ All additive; **no X-SCAPE core changes**.
 
 GPL-3.0-or-later. `python/fast_data/liquefier/` is a port of X-SCAPE's GPLv3
 `src/liquefier/CausalLiquefier.cc` and `src/framework/LiquefierBase.cc`; see
-[NOTICE](NOTICE), which also records an **open licensing question** — js-contrib has no
+[NOTICE](NOTICE), which also records an **open licensing question** — glacier-contrib has no
 top-level LICENSE file — worth settling with the maintainer before publishing.

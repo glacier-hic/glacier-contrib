@@ -1,6 +1,6 @@
 # FnoHydro — Fourier Neural Operator Hydrodynamics for JETSCAPE
 
-FnoHydro is a js-contrib module that replaces the MUSIC hydrodynamics solver in
+FnoHydro is a glacier-contrib module that replaces the MUSIC hydrodynamics solver in
 a JETSCAPE simulation with a pre-trained [Fourier Neural Operator
 (FNO)](https://arxiv.org/abs/2010.08895) model.  After training the FNO on
 MUSIC-generated QGP evolution data, the model produces hydrodynamic
@@ -63,7 +63,7 @@ their size.  Download them from one of the following sources:
 #   https://zenodo.org/records/16647726
 
 # Option 2 — Copy from a local JETSCAPE-FNO checkout
-cp /path/to/JETSCAPE-FNO/fno_hydro/models/*.pt  <js-contrib-build>/models/
+cp /path/to/JETSCAPE-FNO/fno_hydro/models/*.pt  <build>/models/
 ```
 
 Place or symlink the `.pt` files so that the paths in your XML configuration
@@ -75,9 +75,12 @@ file resolve correctly (see [XML Configuration](#xml-configuration) below).
 
 ### Path A — via X-SCAPE CMake
 
-This is the recommended approach when you are already building X-SCAPE.
+This is the recommended approach when you are already building X-SCAPE. In a glacier
+checkout, `tools/glacier fetch` and `tools/glacier build --preset cuda-fno` (in the `js_fno`
+environment; build tree `build_fno`) do all three steps.
 
-**Step 1**: Download js-contrib into X-SCAPE's `external_packages/`:
+**Step 1**: Download glacier-contrib into X-SCAPE's `external_packages/` (the folder keeps the
+name `js-contrib`):
 
 ```bash
 cd /path/to/X-SCAPE/external_packages
@@ -116,18 +119,18 @@ X-SCAPE build directory.
 ### Path B — Standalone Build
 
 Use this when you have an existing JETSCAPE/X-SCAPE installation and want to
-build js-contrib independently.
+build glacier-contrib independently.
 
 **Step 1**: Build and install (or locate the build directory of) X-SCAPE or
 JETSCAPE so that `JetScapeTargets.cmake` and `JetScapeConfig.cmake` exist
 inside the build tree.  If you built X-SCAPE with the js-contrib export patch,
 these files are in `<xscape-build>/`.
 
-**Step 2**: Clone js-contrib:
+**Step 2**: Clone glacier-contrib:
 
 ```bash
-git clone https://github.com/glacier-hic/glacier-contrib.git js-contrib
-cd js-contrib
+git clone https://github.com/glacier-hic/glacier-contrib.git
+cd glacier-contrib
 mkdir build && cd build
 ```
 

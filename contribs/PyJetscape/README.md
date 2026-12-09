@@ -8,6 +8,6 @@ Its production drivers are glacier's `production/`, its examples `examples/`, it
 
 - `PyFNOHydro` and the FNO's tensor helpers: [`../PyFNOHydro`](../PyFNOHydro/README.md)
   (`pip install glacier-contrib[fno]`).
-- The analyses: [js-analysis](https://github.com/glacier-hic/glacier-analysis).
+- The analyses: [glacier-analysis](https://github.com/glacier-hic/glacier-analysis).
 - The last copy in this repository is js-contrib's release
   [v1.9](https://github.com/glacier-hic/glacier-contrib/tree/v1.9/contribs/PyJetscape).

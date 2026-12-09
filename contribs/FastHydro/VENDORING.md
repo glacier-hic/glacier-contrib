@@ -20,7 +20,7 @@ Record the reason there if it ever happens.
 
 ## Why vendor at all
 
-js-contrib must be usable without an FNO4d checkout. The tree is small — 19 files, ~380 KB —
+glacier-contrib must be usable without an FNO4d checkout. The tree is small — 19 files, ~380 KB —
 so the cost of carrying it is far below the cost of a cross-repo runtime dependency.
 
 **This contribution is the home of `fast_data` for X-SCAPE purposes.** FNO4d keeps its copy

@@ -157,8 +157,7 @@ on CUDA and on Metal.
   in pyglacier's README.
 
 **`ModuleNotFoundError: No module named 'jetscape'` or `'pyglacier'`**
-: The contribs import `pyglacier` (GLACIER). Use them with a GLACIER checkout or installation;
-  with js-contrib v1.9 use this repository's tag `v1.9`.
+: The contribs import `pyglacier` (GLACIER). Use them with a GLACIER checkout or installation.
 
 **`Environment 'js_fno' exists already`**
 : The install scripts don't replace an environment silently. Remove it
