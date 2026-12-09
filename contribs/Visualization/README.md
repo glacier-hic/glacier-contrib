@@ -33,7 +33,7 @@ it and colours the hadrons by species, jet leg or pT.
 - [`config/`](config/) — bundled example MUSIC configs (`OO_one_event.xml`,
   `OO_one_event_jet.xml`).
 - The design plan, `PlanVisualization.md`, is retired; it is in the
-  [git history](https://github.com/jhputschke/js-contrib/blob/ece9d53/contribs/Visualization/PlanVisualization.md).
+  [git history](https://github.com/glacier-hic/glacier-contrib/blob/ece9d53/contribs/Visualization/PlanVisualization.md).
 
 ## Environment
 
@@ -47,7 +47,7 @@ another env: `pip install pyvista imageio imageio-ffmpeg`.
 
 For `wake_pyvista.py` and `hydro_jet_particles_pyvista.py` on stored files, no X-SCAPE
 build is needed: the venv of
-[js-analysis `env/`](https://github.com/jhputschke/js-analysis/blob/main/env/README.md)
+[js-analysis `env/`](https://github.com/glacier-hic/glacier-analysis/blob/main/env/README.md)
 has everything, including MUSIC's EoS tables (EOS 9 and 91). Its visualization stack
 (`requirements_viz.txt`) is installed by default; `--no-viz` leaves it out. Live runs need
 the build.
@@ -59,7 +59,7 @@ needs 3.10 or later, so pass a newer one. The venv has its own js-contrib clone,
 scripts:
 
 ```bash
-git clone https://github.com/jhputschke/js-analysis.git && cd js-analysis
+git clone https://github.com/glacier-hic/glacier-analysis.git && cd js-analysis
 env/setup_analysis_env.sh --python /opt/homebrew/bin/python3   # -> ~/.venvs/js_analysis
 source ~/.venvs/js_analysis/bin/activate
 cd ~/.venvs/js_analysis/src/js-contrib/contribs/Visualization
@@ -232,7 +232,7 @@ python hydro_jet_particles_pyvista.py --file <pair>.h5 --event 1   # after hadro
 Options: `--no-z` (no Z overlay), `--z-color` (default lime), `--z-arrow` (arrow length in fm,
 default 6; 0: none). Files without a Z are drawn exactly as before. The hadron-level Z–hadron
 wake (angles to the Z, as CMS and ATLAS measure it) is in
-js-analysis's [`analysis/zjet/zjet_wake.ipynb`](https://github.com/jhputschke/js-analysis/blob/main/analysis/zjet/zjet_wake.ipynb).
+js-analysis's [`analysis/zjet/zjet_wake.ipynb`](https://github.com/glacier-hic/glacier-analysis/blob/main/analysis/zjet/zjet_wake.ipynb).
 
 ## Hadrons after freeze-out
 

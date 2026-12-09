@@ -81,7 +81,7 @@ This is the recommended approach when you are already building X-SCAPE.
 
 ```bash
 cd /path/to/X-SCAPE/external_packages
-./get_js_contrib.sh        # clones https://github.com/jhputschke/js-contrib
+./get_js_contrib.sh        # clones https://github.com/glacier-hic/glacier-contrib
 ```
 
 **Step 2**: Obtain libtorch and note its prefix path:
@@ -126,7 +126,7 @@ these files are in `<xscape-build>/`.
 **Step 2**: Clone js-contrib:
 
 ```bash
-git clone https://github.com/jhputschke/js-contrib.git
+git clone https://github.com/glacier-hic/glacier-contrib.git
 cd js-contrib
 mkdir build && cd build
 ```

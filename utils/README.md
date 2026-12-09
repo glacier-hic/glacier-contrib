@@ -1,6 +1,6 @@
 # utils/ has moved
 
-js-contrib's tools are GLACIER's now, in the [glacier repository](https://github.com/jhputschke/glacier):
+js-contrib's tools are GLACIER's now, in the [glacier repository](https://github.com/glacier-hic/glacier):
 
 - `tools/`: environments (`conda_install/`), productions (`prodwizard.py`, `launch_2gpu.sh`,
   the Slurm scripts, `zjet/`), monitoring (`jobmon.py`, `check_deposition.py`), files
@@ -9,4 +9,4 @@ js-contrib's tools are GLACIER's now, in the [glacier repository](https://github
 - `packaging/macos/`: the Mac wheel and its guide.
 
 The last copy in this repository is js-contrib's release
-[v1.9](https://github.com/jhputschke/js-contrib/tree/v1.9/utils).
+[v1.9](https://github.com/glacier-hic/glacier-contrib/tree/v1.9/utils).

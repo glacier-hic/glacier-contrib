@@ -1,19 +1,19 @@
 # glacier-contrib
 
-The contribs of [GLACIER](https://github.com/jhputschke/glacier), the GPU-accelerated
+The contribs of [GLACIER](https://github.com/glacier-hic/glacier), the GPU-accelerated
 distribution of the [JETSCAPE](https://github.com/JETSCAPE/JETSCAPE) /
 [X-SCAPE](https://github.com/JETSCAPE/X-SCAPE) heavy-ion event generator: contributions in
 their own repository that plug into the framework, as
 [fastjet-contrib](https://fastjet.hepforge.org/contrib/) does for FastJet. Up to its release
 v1.9 this repository was **js-contrib**, which also held what is now GLACIER itself (the Python
 package, the productions, the tools, the images, the site); that is the tag
-[`v1.9`](https://github.com/jhputschke/js-contrib/tree/v1.9) and its
-[release notes](https://github.com/jhputschke/glacier/blob/main/docs/notes/RELEASE_v1.9.md).
+[`v1.9`](https://github.com/glacier-hic/glacier-contrib/tree/v1.9) and its
+[release notes](https://github.com/glacier-hic/glacier/blob/main/docs/notes/RELEASE_v1.9.md).
 
-> **Documentation:** <https://jhputschke.github.io/glacier/>, with a page per contrib
-> ([FastHydro](https://jhputschke.github.io/glacier/python/fasthydro/),
-> [Live PyTorch FNO hydro](https://jhputschke.github.io/glacier/python/fno/),
-> [3D visualization](https://jhputschke.github.io/glacier/python/visualization/)).
+> **Documentation:** <https://glacier-hic.github.io/glacier/>, with a page per contrib
+> ([FastHydro](https://glacier-hic.github.io/glacier/python/fasthydro/),
+> [Live PyTorch FNO hydro](https://glacier-hic.github.io/glacier/python/fno/),
+> [3D visualization](https://glacier-hic.github.io/glacier/python/visualization/)).
 
 | contrib | what it is | build |
 |---|---|---|
@@ -36,7 +36,7 @@ pip install -e ".[fno]"     # + PyTorch: PyFNOHydro, FastHydro's torch solver
 
 The Python contribs need `pyglacier`'s compiled core (`pyjetscape_core`) for anything that runs
 X-SCAPE; FastHydro's readers and `fast_data` work without it. FnoHydro is built with X-SCAPE
-(GLACIER's [Source build](https://jhputschke.github.io/glacier/install/source/)).
+(GLACIER's [Source build](https://glacier-hic.github.io/glacier/install/source/)).
 
 ## Tests
 
@@ -54,8 +54,8 @@ change.
 | `contribs/PyJetscape` (the `jetscape` package, the drivers, the examples) | glacier's `python/` (`pyglacier`; `import jetscape` still works), `production/`, `examples/` |
 | `utils/` | glacier's `tools/` and `packaging/` |
 | `website/`, `docs/`, `tutorials/` | glacier's `docs/site/`, `docs/notes/`, `tutorials/` |
-| the analyses | [js-analysis](https://github.com/jhputschke/js-analysis) |
-| the images `jhputschke/xscape-prod`, the Mac wheels on xscape-macos | GLACIER's images `ghcr.io/jhputschke/glacier-prod` and the glacier releases |
+| the analyses | [js-analysis](https://github.com/glacier-hic/glacier-analysis) |
+| the images `jhputschke/xscape-prod`, the Mac wheels on xscape-macos | GLACIER's images `ghcr.io/glacier-hic/glacier-prod` and the glacier releases |
 
 ## Contributing
 
