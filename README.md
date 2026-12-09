@@ -25,9 +25,11 @@ package, the productions, the tools, the images, the site); that is the tag
 
 ## Installing
 
-GLACIER's manifest pins a commit of this repository: `tools/glacier fetch` in a glacier
-checkout puts it in `external/xscape/external_packages/js-contrib`, and the `js_fno`
-environment's install script installs it (editable). By hand, from this checkout, next to
+GLACIER's manifest pins a commit of this repository, and a glacier checkout installs it:
+`tools/glacier fetch` puts it in `external/xscape/external_packages/js-contrib` (X-SCAPE's name
+for the folder: its CMake option `USE_JS_CONTRIB` builds the C++ contribs from there), and
+GLACIER's source-build install script (`tools/conda_install`, whose conda environment is called
+`js_fno` by default) installs it there (editable). By hand, from this checkout, next to
 `pyglacier` (GLACIER's `python/`):
 
 ```bash
