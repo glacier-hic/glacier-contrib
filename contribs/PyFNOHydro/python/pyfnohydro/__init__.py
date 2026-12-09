@@ -1,6 +1,6 @@
 """
 pyfnohydro -- PyFNOHydro, a hydro module backed by a PyTorch FNO model, and the FNO's tensor
-helpers: glacier-contrib's contribs/PyFNOHydro (pip install glacier-contrib[fno]).
+helpers: glacier-contrib's contribs/PyFNOHydro (pip install -e ".[fno]" in a glacier-contrib clone).
 
 Up to GLACIER step 6.7 this was pyglacier.fno_hydro and part of pyglacier.utils (jetscape's in
 js-contrib up to v1.9); those names still forward here, with a DeprecationWarning.

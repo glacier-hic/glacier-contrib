@@ -6,7 +6,7 @@ js-contrib's PyJetscape (up to v1.9) and `pyglacier.fno_hydro` in GLACIER's deve
 old names still forward here, with a `DeprecationWarning`.
 
 ```bash
-pip install "glacier-contrib[fno]"        # pyfnohydro with PyTorch (from a glacier-contrib checkout: pip install -e ".[fno]")
+pip install -e ".[fno]"        # in a clone of glacier-contrib: pyfnohydro with PyTorch (glacier-contrib is not on PyPI)
 ```
 
 ```python

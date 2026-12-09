@@ -25,14 +25,22 @@ package, the productions, the tools, the images, the site); that is the tag
 
 ## Installing
 
-GLACIER's manifest pins a commit of this repository, and a glacier checkout installs it:
-`tools/glacier fetch` puts it in `external/xscape/external_packages/js-contrib` (X-SCAPE's name
-for the folder: its CMake option `USE_JS_CONTRIB` builds the C++ contribs from there), and
-GLACIER's source-build install script (`tools/conda_install`, whose conda environment is called
-`js_fno` by default) installs it there (editable). By hand, from this checkout, next to
-`pyglacier` (GLACIER's `python/`):
+**GLACIER's productions don't need glacier-contrib.** The build presets compile X-SCAPE without it
+(`USE_JS_CONTRIB=OFF`), and no production driver imports it. It is needed only for FastHydro,
+PyFNOHydro (the live PyTorch FNO hydro), the C++ FnoHydro and the Visualization scripts.
+
+| setup | glacier-contrib |
+|---|---|
+| production image | included: FastHydro and PyFNOHydro on `PYTHONPATH` (the image has no PyTorch) |
+| analysis venv (glacier-analysis's `env/`) | the Visualization scripts, cloned into the venv's glacier checkout; FastHydro with `--with-fasthydro` |
+| source build (the conda environment, `js_fno` by default) | `tools/glacier fetch` puts it in `external/xscape/external_packages/js-contrib`: X-SCAPE's name for the folder, from which its CMake option `USE_JS_CONTRIB` (the preset `cuda-fno`) builds FnoHydro. The environment's install script installs it (editable) only if the fetch ran first; in the guide's order (environment, then fetch), install it once after the fetch: `pip install -e "external/xscape/external_packages/js-contrib[fno]"` |
+| Mac wheel | not included: clone this repository and install it into the wheel's environment, as below |
+
+glacier-contrib is not on PyPI; from a clone of this repository (branch `glacier`), into an
+environment that has `pyglacier` (GLACIER's `python/`, the Mac wheel or the image):
 
 ```bash
+git clone -b glacier https://github.com/glacier-hic/glacier-contrib.git && cd glacier-contrib
 pip install -e .            # FastHydro, PyFNOHydro's config and rebinning helpers
 pip install -e ".[fno]"     # + PyTorch: PyFNOHydro, FastHydro's torch solver
 ```

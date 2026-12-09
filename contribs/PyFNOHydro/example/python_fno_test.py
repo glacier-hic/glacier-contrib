@@ -10,7 +10,7 @@ The pipeline (Mode B — manual task list) is:
                 → HadronizationManager → Hadronization (ColorlessHadronization)
 
 Run it from the X-SCAPE build directory, with pyglacier's core built (tools/glacier build in
-a glacier checkout) and PyTorch installed (pip install glacier-contrib[fno]):
+a glacier checkout) and PyTorch installed (pip install -e ".[fno]" in a glacier-contrib clone):
     conda activate js_fno
     # from the build tree as below, or from anywhere: then the defaults come from
     # pyglacier.paths and the run gets its own working directory
