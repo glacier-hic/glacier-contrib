@@ -55,7 +55,7 @@ change.
 | `contribs/PyJetscape` (the `jetscape` package, the drivers, the examples) | glacier's `python/` (`pyglacier`; `import jetscape` still works), `production/`, `examples/` |
 | `utils/` | glacier's `tools/` and `packaging/` |
 | `website/`, `docs/`, `tutorials/` | glacier's `docs/site/`, `docs/notes/`, `tutorials/` |
-| the analyses | [js-analysis](https://github.com/glacier-hic/glacier-analysis) |
+| the analyses | [glacier-analysis](https://github.com/glacier-hic/glacier-analysis) |
 | the images `jhputschke/xscape-prod`, the Mac wheels on xscape-macos | GLACIER's images `ghcr.io/glacier-hic/glacier-prod` and the glacier releases |
 
 ## Contributing

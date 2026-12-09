@@ -2,7 +2,7 @@
 
 `PyFNOHydro`: a JETSCAPE hydro module (a Python `FluidDynamics`) backed by a PyTorch
 Fourier Neural Operator, and the FNO's data helpers. It was `jetscape.fno_hydro` in
-js-contrib's PyJetscape (up to v1.9) and `pyglacier.fno_hydro` in GLACIER until step 6.7; the
+js-contrib's PyJetscape (up to v1.9) and `pyglacier.fno_hydro` in GLACIER's development; the
 old names still forward here, with a `DeprecationWarning`.
 
 ```bash

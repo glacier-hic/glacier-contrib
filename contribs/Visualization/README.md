@@ -47,22 +47,22 @@ another env: `pip install pyvista imageio imageio-ffmpeg`.
 
 For `wake_pyvista.py` and `hydro_jet_particles_pyvista.py` on stored files, no X-SCAPE
 build is needed: the venv of
-[js-analysis `env/`](https://github.com/glacier-hic/glacier-analysis/blob/main/env/README.md)
+[glacier-analysis `env/`](https://github.com/glacier-hic/glacier-analysis/blob/main/env/README.md)
 has everything, including MUSIC's EoS tables (EOS 9 and 91). Its visualization stack
 (`requirements_viz.txt`) is installed by default; `--no-viz` leaves it out. Live runs need
 the build.
 
-**On a Mac, use the analysis environment, not the xscape wheel.** The
-[Mac wheel](https://github.com/jhputschke/xscape-macos) has neither PyVista nor these
-scripts. Clone js-analysis and create the venv; macOS's own `python3` is 3.9, and the script
-needs 3.10 or later, so pass a newer one. The venv has its own js-contrib clone, with these
-scripts:
+**On a Mac, use the analysis environment, not the Mac wheel.** The
+[Mac wheel](https://glacier-hic.github.io/glacier/install/mac/) (`glacier-macos`) has neither
+PyVista nor these scripts. Clone glacier-analysis and create the venv; macOS's own `python3` is
+3.9, and the script needs 3.10 or later, so pass a newer one. The venv has its own glacier clone,
+with glacier-contrib in it, and these scripts:
 
 ```bash
-git clone https://github.com/glacier-hic/glacier-analysis.git js-analysis && cd js-analysis
+git clone https://github.com/glacier-hic/glacier-analysis.git && cd glacier-analysis
 env/setup_analysis_env.sh --python /opt/homebrew/bin/python3   # -> ~/.venvs/js_analysis
 source ~/.venvs/js_analysis/bin/activate
-cd ~/.venvs/js_analysis/src/js-contrib/contribs/Visualization
+cd ~/.venvs/js_analysis/src/glacier/external/xscape/external_packages/js-contrib/contribs/Visualization
 ```
 
 Tested on an M3 Max on 2026-10-29: the setup took 2.5 minutes, off-screen rendering works,
@@ -232,7 +232,7 @@ python hydro_jet_particles_pyvista.py --file <pair>.h5 --event 1   # after hadro
 Options: `--no-z` (no Z overlay), `--z-color` (default lime), `--z-arrow` (arrow length in fm,
 default 6; 0: none). Files without a Z are drawn exactly as before. The hadron-level Z–hadron
 wake (angles to the Z, as CMS and ATLAS measure it) is in
-js-analysis's [`analysis/zjet/zjet_wake.ipynb`](https://github.com/glacier-hic/glacier-analysis/blob/main/analysis/zjet/zjet_wake.ipynb).
+glacier-analysis's [`analysis/zjet/zjet_wake.ipynb`](https://github.com/glacier-hic/glacier-analysis/blob/main/analysis/zjet/zjet_wake.ipynb).
 
 ## Hadrons after freeze-out
 
