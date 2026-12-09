@@ -126,7 +126,7 @@ these files are in `<xscape-build>/`.
 **Step 2**: Clone js-contrib:
 
 ```bash
-git clone https://github.com/glacier-hic/glacier-contrib.git
+git clone https://github.com/glacier-hic/glacier-contrib.git js-contrib
 cd js-contrib
 mkdir build && cd build
 ```

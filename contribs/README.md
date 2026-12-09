@@ -277,7 +277,7 @@ and `wake_pyvista.py` / `hydro_jet_particles_pyvista.py` on the stored files. It
 downloads MUSIC's hotQCD EoS table.
 
 ```bash
-git clone https://github.com/glacier-hic/glacier-analysis.git && cd js-analysis
+git clone https://github.com/glacier-hic/glacier-analysis.git js-analysis && cd js-analysis
 env/setup_analysis_env.sh                            # venv in ~/.venvs/js_analysis
 source ~/.venvs/js_analysis/bin/activate
 python env/check_env.py /path/to/out                 # opens every file of a production
