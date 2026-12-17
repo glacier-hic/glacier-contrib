@@ -28,8 +28,26 @@ print(surface_summary(surface, evo.event(0), evo.grid, eos))
 | [`python/pyfnohydro3d/eos.py`](python/pyfnohydro3d/eos.py) | `HotQcdEos`: T, P, s from e with the production's EoS (the file's `eos`, else the `<EOS>` of its MUSIC XML) |
 | [`python/pyfnohydro3d/evolution.py`](python/pyfnohydro3d/evolution.py) | `EvolutionFile`: one event at a time from glacier's hydro-evolution layout |
 | [`python/pyfnohydro3d/surface.py`](python/pyfnohydro3d/surface.py) | `surface_summary`: energy through the surface against the energy at τ<sub>0</sub>, per η<sub>s</sub> window; the open edges |
+| [`python/pyfnohydro3d/hadronize.py`](python/pyfnohydro3d/hadronize.py) | `hadronize_file`: per event, the evolution → SurfaceFinder → iSS (the production's `hadronize.xml`, decays, oversampled) → a pyglacier hadron file (tag `bulk_bg`); the surface checks per event in `units/` |
+| [`example/hadronize_evolution.py`](example/hadronize_evolution.py) | the same as a command: one hadron file per input file |
 | [`example/surface_from_file.py`](example/surface_from_file.py) | surfaces of several files side by side, saved as `.npz` with their summaries |
 | [`tests/test_pyfnohydro3d.py`](tests/test_pyfnohydro3d.py) | the EoS lookup, the file, the speed limit and the surface of a small fireball |
+
+## Hadrons
+
+```bash
+python example/hadronize_evolution.py AuAu_0_10_v1_test_0001.h5 AuAu_0_10_v1_test_0001_MV_s2_best.h5 \
+    --events 0 --oversample 100 --out-dir hadrons/
+```
+
+Per event the surface is built in memory and handed to iSS through pyglacier's `Hadronizer`
+(`core.soft_sample_cells`), as glacier's two-stage hadronization (`hadronize.py`) does: the
+production's `hadronize.xml`, iSS's resonance decays, the base decay level. A MUSIC event and
+its prediction get the same iSS seed (from the event and the production's `prod_seed`, which a
+prediction file keeps). `music_input` gives iSS the EoS and no bulk viscosity or baryon density;
+π<sup>μν</sup> is zero on the surface, so the δf terms vanish. Surfaces are not stored
+(`--save-surface DIR` for debugging). On the GB10 an event takes about 5 s at 100 samples
+(surface 3.5 s with reading, iSS 1.5 s); the hadron file about 19 MB per event.
 
 ## What is the same for MUSIC and the FNO
 
@@ -61,4 +79,12 @@ MUSIC's surface carries the energy of the hot region at τ<sub>0</sub> to 3 % (i
 on a viscous evolution). The FNO's agrees with MUSIC's to 1.5 % per unit of η<sub>s</sub> up to
 |η<sub>s</sub>| = 3 and 3.4 % at 3–4; the excess at |η<sub>s</sub>| > 4 is the grid edge, where
 the network has no neighbours, the Fourier layers wrap and vz → tanh η<sub>s</sub> ≈ 1.
-Mid-rapidity hadrons come from |η<sub>s</sub>| < 4. On the GB10 a surface takes 30 s and 2 GB.
+Mid-rapidity hadrons come from |η<sub>s</sub>| < 4. On the GB10 a surface takes 2.2 s with
+X-SCAPE from `c3d66ae` on ([glacier-hic/X-SCAPE#5](https://github.com/glacier-hic/X-SCAPE/pull/5);
+30 s before) and 2 GB.
+
+The same event hadronized (100 iSS samples each, ideal freeze-out, no afterburner):
+dN<sub>ch</sub>/dη at |η| < 0.5 is 574 (MUSIC) and 586 (FNO), 1–2 % apart at every |η| up to 4,
+as the energy through the surfaces; π<sup>+</sup> dN/dy 263 and 266, ⟨p<sub>T</sub>⟩ 0.495 and
+0.491 GeV; kaons, protons and v<sub>2</sub>{EP} (0.039, 0.042) agree within the sampling noise
+of one event.

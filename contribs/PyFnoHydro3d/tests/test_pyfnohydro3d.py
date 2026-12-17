@@ -148,3 +148,33 @@ def test_surface_of_a_fireball(eos):
 def test_asymmetric_grid_refused(eos):
     with pytest.raises(ValueError, match="symmetric"):
         PyFnoHydro3d().load(_fireball(), dict(GRID, x_min=-3.0), eos)
+
+
+def test_hadronize_file_end_to_end(tmp_path, eos):
+    """evolution file -> SurfaceFinder -> iSS -> hadron file, on the fireball (2 samples).
+    Needs the X-SCAPE build's iSS (tables, hadronize.xml): skipped without them."""
+    from pyglacier import paths as gpaths
+    core = pytest.importorskip("pyglacier.pyjetscape_core")
+    if not getattr(core, "SOFT_HAS_SAMPLE_CELLS", False):
+        pytest.skip("this pyglacier core has no soft_sample_cells")
+    try:
+        xml = gpaths.production_dir() / "config" / "hadronize.xml"
+        iss = gpaths.xscape_root() / "external_packages" / "iSS" / "iSS_tables"
+    except Exception as err:                                  # no glacier tree
+        pytest.skip(f"no glacier production tree: {err}")
+    if not (xml.exists() and iss.is_dir()):
+        pytest.skip("no hadronize.xml or iSS tables")
+    import h5py
+    from pyfnohydro3d.hadronize import TAG, hadronize_file
+    src = _file(tmp_path / "fireball.h5", [_fireball()], {"prod_seed": 11})
+    out = hadronize_file(src, tmp_path / "out" / "fireball_hadrons.h5", oversample=2,
+                         eos_table=eos.path, log=lambda *a: None)
+    with h5py.File(out, "r") as f:
+        assert f.attrs["tag"] == TAG and f.attrs["complete"]
+        assert f.attrs["T_sw"] == pytest.approx(T_SW) and f.attrs["surface_ideal"]
+        assert "EOS_to_use 91" in f.attrs["music_input"]
+        u = f["units"]
+        assert int(u["n_samples"][0]) == 2 and int(u["n_cells"][0]) > 100
+        assert u["energy_ratio"][0] > 0 and u["clipped_cells"][0] == 0
+    with pytest.raises(FileExistsError):
+        hadronize_file(src, out, oversample=2, eos_table=eos.path, log=lambda *a: None)
