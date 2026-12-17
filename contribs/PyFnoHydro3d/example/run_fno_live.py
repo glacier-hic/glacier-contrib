@@ -16,7 +16,9 @@ can be added to the user XML like in any production job: they read the FNO's med
 
 Per event the hadron file's units/ hold the time of each stage (seconds_string_stage,
 seconds_handoff, seconds_fno, seconds_surface, seconds_iss), MUSIC's tau_0, the surface
-checks; --save-handoff DIR also writes each event's FNO input frame (.npy).  The surface is
+checks; --save-handoff DIR also writes each event's FNO input frame (.npy).  The working
+directory (OUT_DIR/work/<name>: the job's XMLs, MUSIC's input) is removed after a successful
+job, as in the production drivers (--keep-workdir keeps it).  The surface is
 ideal (the FNO predicts no viscous stress).
 
 Needs pyglacier with its compiled core and the X-SCAPE build, torch, and glacier-ml-fno's
@@ -63,6 +65,9 @@ def main(argv=None):
                     help="a glacier-ml-fno checkout, used when glacierfno is not installed")
     ap.add_argument("--out-dir", default="fno_live")
     ap.add_argument("--workdir", default=None, help="default OUT_DIR/work/<output stem>")
+    ap.add_argument("--keep-workdir", action="store_true",
+                    help="keep the working directory (job XMLs, MUSIC input) after a "
+                         "successful job; it is removed otherwise, as in the production drivers")
     a = ap.parse_args(argv)
 
     try:
@@ -129,6 +134,7 @@ def main(argv=None):
     h.open(TAG, str(out), n_samples=int(a.oversample), attrs=attrs)
     print(f"FNO live: {a.events} event(s), seed {a.seed}, run {a.run}\n  workdir {workdir}"
           f"\n  -> {out}")
+    ok = False
     try:
         js.ExecInit()
         for e in range(js.GetNumberOfEvents()):
@@ -155,9 +161,16 @@ def main(argv=None):
         h.close(complete=True)
         h = None
         js.Finish()
+        ok = True
     finally:
         if h is not None:
             h.close(complete=False)
+        # as the production drivers: removed after a successful job unless --keep-workdir
+        # (OUT_DIR/work too, once empty); kept, and said so, after a failure
+        from types import SimpleNamespace
+        from pyglacier.workdir import leave_workdir
+        leave_workdir(SimpleNamespace(in_build=False, keep_workdir=a.keep_workdir,
+                                      workdir=a.workdir), str(workdir), ok)
     print(f"-> {out}")
 
 
