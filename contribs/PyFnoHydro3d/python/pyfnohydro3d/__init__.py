@@ -12,16 +12,20 @@ X-SCAPE's SurfaceFinder: glacier-contrib's contribs/PyFnoHydro3d.
 
 For the hadronic validation of the FNO: a MUSIC event and its FNO prediction go through the
 same EoS, speed limit, lattice and SurfaceFinder, so their hadrons differ only through the
-predicted (e, v).  Needs pyglacier with its compiled core; no torch (the live FNO source comes
-with glacier-ml-fno's FnoPredictor).
+predicted (e, v).  Needs pyglacier with its compiled core.  The live FNO source
+(:class:`~pyfnohydro3d.live.LiveFnoEvolution`: the evolution predicted on the GPU, no
+prediction file) and the framework module (:class:`~pyfnohydro3d.framework.FnoHydro3d`:
+the FNO as a GLACIER job's hydro, the strings deposited by its own MUSIC) also need torch and
+glacier-ml-fno's glacierfno, imported only when used.
 """
 
 from .eos import HotQcdEos, file_eos_id
 from .evolution import EvolutionFile
+from .live import LiveFnoEvolution
 from .hydro import BULK_FIELDS, V_MAX, W_MAX, PyFnoHydro3d, limit_speed
 from .smooth import flow_vectors, integrated_vn
 from .surface import edge_report, energy_flux, initial_energy, surface_summary
 
-__all__ = ["PyFnoHydro3d", "EvolutionFile", "HotQcdEos", "file_eos_id", "limit_speed",
+__all__ = ["PyFnoHydro3d", "EvolutionFile", "LiveFnoEvolution", "HotQcdEos", "file_eos_id", "limit_speed",
            "BULK_FIELDS", "W_MAX", "V_MAX", "surface_summary", "energy_flux", "initial_energy",
            "edge_report", "flow_vectors", "integrated_vn"]

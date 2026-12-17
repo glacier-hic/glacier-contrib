@@ -51,6 +51,11 @@ class EvolutionFile:
         return (v.decode() if isinstance(v, bytes) else str(v)) == "fno_prediction"
 
     @property
+    def evolution_source(self) -> str:
+        """``"fno_prediction"`` for a glacier-ml-fno prediction file, else ``"hydro"``."""
+        return "fno_prediction" if self.is_prediction else "hydro"
+
+    @property
     def label(self) -> str:
         v = self.attrs.get("hydro", "")
         return v.decode() if isinstance(v, bytes) else str(v)
@@ -62,6 +67,16 @@ class EvolutionFile:
             raise IndexError(f"event {i} of {self.nevents} in {self.path}")
         with h5py.File(self.path, "r") as f:
             return np.asarray(f[self.key][int(i)], dtype=np.float32)
+
+    def iter_events(self, rows=None):
+        """``(row, evolution, seconds)`` per event, ``seconds`` the time to read it (the
+        same interface as :class:`~pyfnohydro3d.live.LiveFnoEvolution`)."""
+        import time
+        rows = range(self.nevents) if rows is None else rows
+        for r in rows:
+            t0 = time.time()
+            ev = self.event(r)
+            yield int(r), ev, time.time() - t0
 
     def __len__(self):
         return self.nevents

@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<!-- PyFnoHydro3d: the string stage of the live FNO (pyfnohydro3d.framework.FnoHydro3d).
+
+     The <Hydro><MUSIC> settings of the model's training production, AuAu_0_10_v1
+     (production/prod_hydro, AuAu_MCGlauber_MUSIC_0_10_fast.xml, copied unchanged): 3dMCGlauber
+     strings deposited by MUSIC (InitialProfile 131) and evolved with the same EoS, viscosities,
+     string source widths and time step.  FnoHydro3d runs this MUSIC itself, from tau_0 to a few
+     steps past the FNO's first frame (pyfnohydro3d.job sets its end time), and hands the frame at
+     tau = 0.5 fm/c to the FNO exactly as the training production's writer resampled it.
+
+     pyfnohydro3d.job.prepare_job puts these settings into the job's MAIN XML, so the user XML
+     needs no MUSIC block (one there would make MUSIC a task of the job).  A model trained on
+     another production needs that production's block here. -->
+<jetscape>
+  <Hydro>
+    <MUSIC>
+      <name>MUSIC</name>
+      <MUSIC_input_file>music_input</MUSIC_input_file>
+      <EOS>91</EOS>
+      <InitialProfile>131</InitialProfile>
+      <beastMode>1</beastMode>
+      <Initial_time_tau_0>0.424</Initial_time_tau_0>
+      <output_evolution_to_file>0</output_evolution_to_file>
+      <output_evolution_to_memory>1</output_evolution_to_memory>
+      <output_evolution_every_N_timesteps>5</output_evolution_every_N_timesteps>
+      <output_momentum_anisotropy_vs_etas>0</output_momentum_anisotropy_vs_etas>
+      <surface_in_memory>1</surface_in_memory>
+      <dump_hydro_only>1</dump_hydro_only>
+      <skip_surface>1</skip_surface>
+      <freeze_out_surface>0</freeze_out_surface>
+      <shear_viscosity_eta_over_s>0.108</shear_viscosity_eta_over_s>
+      <T_dependent_Shear_to_S_ratio>3</T_dependent_Shear_to_S_ratio>
+      <shear_viscosity_3_T_kink_in_GeV>0.206</shear_viscosity_3_T_kink_in_GeV>
+      <shear_viscosity_3_at_kink>0.108</shear_viscosity_3_at_kink>
+      <shear_viscosity_3_low_T_slope_in_GeV>-1.999</shear_viscosity_3_low_T_slope_in_GeV>
+      <shear_viscosity_3_high_T_slope_in_GeV>1.999</shear_viscosity_3_high_T_slope_in_GeV>
+      <muB_dependent_Shear_to_S_ratio>0</muB_dependent_Shear_to_S_ratio>
+      <temperature_dependent_bulk_viscosity>3</temperature_dependent_bulk_viscosity>
+      <bulk_viscosity_3_max>0.092</bulk_viscosity_3_max>
+      <bulk_viscosity_3_T_peak_in_GeV>0.180</bulk_viscosity_3_T_peak_in_GeV>
+      <bulk_viscosity_3_width_in_GeV>0.067</bulk_viscosity_3_width_in_GeV>
+      <bulk_viscosity_3_lambda_asymm>-0.8</bulk_viscosity_3_lambda_asymm>
+      <Include_second_order_terms>1</Include_second_order_terms>
+      <Include_Rhob>0</Include_Rhob>
+      <Include_QS>0</Include_QS>
+      <use_eps_for_freeze_out>0</use_eps_for_freeze_out>
+      <freezeout_temperature>0.15</freezeout_temperature>
+      <eps_switch>0.12</eps_switch>
+      <Do_FreezeOut_lowtemp>1</Do_FreezeOut_lowtemp>
+      <average_surface_over_this_many_time_steps>5</average_surface_over_this_many_time_steps>
+      <Perform_CooperFrye_Freezeout>0</Perform_CooperFrye_Freezeout>
+      <string_source_sigma_x>0.207</string_source_sigma_x>
+      <string_source_sigma_eta>0.458</string_source_sigma_eta>
+      <stringPreEqFlowFactor>0.0</stringPreEqFlowFactor>
+    </MUSIC>
+  </Hydro>
+</jetscape>
