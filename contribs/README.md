@@ -14,6 +14,7 @@ held PyJetscape, which is GLACIER's `pyglacier` now; that state is the branch `m
 |---------|--------------|-----------------|
 | [FastHydro](FastHydro/README.md) | MC-Glauber initial state and a fast 3+1D Milne finite-volume hydro solver as JETSCAPE modules, with the MATTER + LBT → CausalLiquefier jet-deposition workflow; paired background/jet evolutions on an identical initial condition. | Python (`fasthydro`, `fast_data`); PyTorch for the solver |
 | [PyFNOHydro](PyFNOHydro/README.md) | A hydro module in Python backed by a PyTorch FNO: a live surrogate in place of MUSIC, and the FNO's tensor helpers. | Python (`pyfnohydro`) |
+| [PyFnoHydro3d](PyFnoHydro3d/README.md) | A 3+1D hydro module whose evolution comes from a file (MUSIC's production files or glacier-ml-fno's FNO predictions), with the freeze-out surface built by X-SCAPE's SurfaceFinder: the hadronic validation of the 3+1D FNO, MUSIC and FNO through the same freeze-out. | Python (`pyfnohydro3d`) |
 | [FnoHydro](FnoHydro/README.md) | The FNO hydro as a C++ module through LibTorch (FnoHydro: live; FnoRooIn: replay from ROOT), the bulk ROOT I/O library, and `fnoHydroRun`, a run that checks the module. | C++, built with X-SCAPE |
 | [Visualization](Visualization/README.md) | 3D PyVista rendering of the hydro evolution, resampled from Milne `(τ,x,y,η_s)` to Cartesian lab spacetime `(t,x,y,z)`, with the jet's shower and its wake: movies, ParaView VTK series, an interactive viewer. | Python scripts |
 
@@ -51,6 +52,7 @@ predicts; the model files and the XML: [FnoHydro/README.md](FnoHydro/README.md).
 |---|---|---|
 | FastHydro | numpy, scipy, h5py; PyTorch for the solver; `pyglacier`'s core for the JETSCAPE modules | yes |
 | PyFNOHydro | PyTorch, neuraloperator, a model file; `pyglacier`'s core to run in X-SCAPE | yes |
+| PyFnoHydro3d | numpy, h5py; `pyglacier`'s core (FluidDynamics, SurfaceFinder); MUSIC's hotQCD table | yes |
 | FnoHydro | an X-SCAPE build, LibTorch (PyTorch's CMake files), ROOT, a model file | the `*_build_*` scripts |
 | Visualization | pyvista (+ vtk), imageio, imageio-ffmpeg; live runs: `pyglacier`'s core | yes |
 | FNO4d training and evaluation | FNO4d's 4D neuraloperator fork, `loc_libs`; on a Mac `neuralop_mlx` + MLX | after FNO4d's `install.sh --conda` ([below](#fno4d-in-the-js_fno-environment)) |
