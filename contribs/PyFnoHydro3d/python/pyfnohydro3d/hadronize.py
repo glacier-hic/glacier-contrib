@@ -39,7 +39,7 @@ from .hydro import W_MAX, PyFnoHydro3d
 from .smooth import flow_vectors
 from .surface import surface_summary
 
-__all__ = ["hadronize_file", "music_input_text", "TAG"]
+__all__ = ["hadronize_file", "music_input_text", "sample_unit", "TAG"]
 
 #: the hadron file's tag: bulk hadrons of an event without a jet
 TAG = "bulk_bg"
@@ -62,6 +62,19 @@ def music_input_text(eos_id) -> str:
             "turn_on_baryon_diffusion 0\n")
 
 
+def sample_unit(h, tag, unit, cells, seed, n_samples, *, event, **units):
+    """iSS on one surface into ``tag``'s file of Hadronizer ``h``, with the sampling's own
+    time stored as ``units/seconds_iss`` (``h.bulk`` writes the unit in the same call, so a
+    time taken around it cannot be stored) -> (hadrons or None, seed used, seconds)."""
+    t0 = time.time()
+    had, used, _ = h.sample(cells, seed, n_samples)
+    dt = time.time() - t0
+    h.writers[tag].append_unit(had if had is not None else [], None, unit=unit, event=event,
+                               seed=used, n_cells=len(cells), seconds_iss=round(dt, 3),
+                               **units)
+    return had, used, dt
+
+
 def _version():
     import subprocess
     try:
@@ -77,7 +90,9 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
                    hadronize_xml=None, workdir=None, decay_level="base", save_surface=None,
                    smooth_cf=True, log=print):
     """Hadronize events of a hydro-evolution file (MUSIC's or an FNO prediction) into
-    ``out_path`` (an existing file is refused).
+    ``out_path`` (an existing file is refused).  ``path`` may also be an evolution object:
+    an :class:`~pyfnohydro3d.evolution.EvolutionFile` or a
+    :class:`~pyfnohydro3d.live.LiveFnoEvolution` (the FNO run live, no prediction file).
 
     ``events``: source rows (default all); ``oversample``: iSS samples per event;
     ``seed``: the base seed (per event: ``pyglacier.hadronizer.unit_seed`` with the
@@ -96,7 +111,8 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
     out_path = Path(out_path).resolve()
     if out_path.exists():
         raise FileExistsError(f"{out_path} exists")
-    evo = EvolutionFile(path)
+    evo = path if hasattr(path, "iter_events") else EvolutionFile(path)
+    path = evo.path
     eos = HotQcdEos.from_attrs(evo.attrs, eos_table=eos_table)
     rows = list(range(evo.nevents)) if events is None else [int(e) for e in events]
     xscape, build = str(gpaths.xscape_root()), str(gpaths.build_dir())
@@ -122,14 +138,14 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
     prod = int(prod_seed) if prod_seed is not None else hz.uuid_key(Path(path).name)
     common = {
         "source": Path(path).name, "source_hydro": evo.label,
-        "evolution_source": "fno_prediction" if evo.is_prediction else "hydro",
+        "evolution_source": evo.evolution_source,
         "hadronize_xml": ET.tostring(root, encoding="unicode"), "base_seed": int(seed),
         "seed_scheme": "prod_seed", "prod_seed_key": int(prod), "music_input": music_input,
         "eos": str(eos.eos_id), "eos_table": eos.path, "T_sw": float(T_sw),
         "speed_limit": f"{speed_frame}:{w_max}", "surface_lattice": str(lattice),
         "surface_ideal": True, "pyfnohydro3d": _version(),
         **hz.tag_attrs(TAG, core, decay_attrs, decay_level=decay_level)}
-    for k in ("fno_info", "source_file", "prod_campaign", "system"):
+    for k in ("fno_info", "fno_batch_size", "source_file", "prod_campaign", "system"):
         if k in evo.attrs:
             v = evo.attrs[k]
             common[f"evolution_{k}"] = v.decode() if isinstance(v, bytes) else v
@@ -152,9 +168,8 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
         hydro = PyFnoHydro3d()
         log(f"{evo}\n  {eos}; iSS oversample {oversample}, T_sw {T_sw:g} GeV, decays: "
             f"{decay_attrs['iss_decays']}\n  -> {out_path}")
-        for e in rows:
+        for e, ev, t_evo in evo.iter_events(rows):
             t0 = time.time()
-            ev = evo.event(e)
             load = hydro.load(ev, evo.grid, eos, w_max=w_max, frame=speed_frame)
             surf = hydro.surface(T_sw, lattice=lattice)
             summ = surface_summary(surf, ev, evo.grid, eos, T_sw)
@@ -162,16 +177,16 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
                 Path(save_surface).mkdir(parents=True, exist_ok=True)
                 np.save(Path(save_surface) / f"{Path(path).stem}_ev{e}_surface.npy", surf)
             t1 = time.time()
-            had, used = h.bulk(TAG, e, surf, h.seed(TAG, e), int(oversample), event=e,
-                               clipped_cells=load["clipped_cells"],
-                               clipped_cells_matter=load["clipped_cells_matter"],
-                               seconds_surface=round(t1 - t0, 2),
-                               seconds_iss=round(time.time() - t1, 2),
-                               **{k: summ[k] for k in UNIT_KEYS})
+            had, used, t_iss = sample_unit(
+                h, TAG, e, surf, h.seed(TAG, e), int(oversample), event=e,
+                clipped_cells=load["clipped_cells"],
+                clipped_cells_matter=load["clipped_cells_matter"],
+                seconds_evolution=round(t_evo, 3), seconds_surface=round(t1 - t0, 3),
+                **{k: summ[k] for k in UNIT_KEYS})
             n = 0 if had is None else int(np.sum(had["sample_counts"]))
             log(f"  event {e}: {summ['cells']} cells (energy ratio "
                 f"{summ['energy_ratio']:.3f}), {n / max(int(oversample), 1):.0f} hadrons per "
-                f"sample; surface {t1 - t0:.1f} s, iSS {time.time() - t1:.1f} s")
+                f"sample; evolution {t_evo:.1f} s, surface {t1 - t0:.1f} s, iSS {t_iss:.1f} s")
             if smooth_cf:
                 t2 = time.time()
                 fv = flow_vectors(surf, orders=SMOOTH_ORDERS)

@@ -201,3 +201,157 @@ def test_smooth_flow_vectors(eos):
     hydro.load(ev, GRID, eos)
     v2, psi2 = integrated_vn(flow_vectors(hydro.surface(T_SW), orders=(2,), eta_cut=2.0), 2)
     assert v2 > 0.01 and abs(psi2) < 0.05
+
+
+class _FakePredictor:
+    """Stands in for glacierfno's FnoPredictor (no torch): ``predict`` returns the stored
+    evolution whose initial frame is the input, after the training's crops (``cfg``)."""
+
+    def __init__(self, evolutions, cfg=None):
+        self.evolutions = [np.asarray(e, dtype=np.float32) for e in evolutions]
+        self.cfg = dict(cfg or {})
+        self.calls = []
+
+    def training_view(self, grid, shape):
+        sl = {k: slice(*self.cfg[k]) if self.cfg.get(k) else slice(None)
+              for k in ("xyslice", "etaslice", "tauslice")}
+        out = dict(grid)
+        for key, n_ax, s in (("x", 1, sl["xyslice"]), ("y", 2, sl["xyslice"]),
+                             ("eta", 3, sl["etaslice"]), ("tau", 4, sl["tauslice"])):
+            start = range(*s.indices(int(shape[n_ax])))[0]
+            out[f"{key}_min"] = grid[f"{key}_min"] + start * grid[f"d{key}"]
+        return sl, out, len(range(*sl["tauslice"].indices(int(shape[-1]))))
+
+    def _crop(self, ev):
+        sl, _, _ = self.training_view(GRID, ev.shape)
+        return ev[:, sl["xyslice"], sl["xyslice"], sl["etaslice"], sl["tauslice"]]
+
+    def predict(self, ic, *, grid, n_tau, batch_size):
+        self.calls.append((len(ic), batch_size, n_tau, dict(grid)))
+        out = []
+        for frame in ic:
+            match = [self._crop(e) for e in self.evolutions
+                     if np.array_equal(self._crop(e)[..., 0], frame)]
+            assert match, "no stored evolution starts with this frame"
+            out.append(match[0][..., :n_tau])
+        return np.stack(out)
+
+    @property
+    def info(self):
+        return {"model_dir": "/runs/FAKE/checkpoints", "checkpoint_type": "best"}
+
+
+def test_live_source_crops_batches_and_labels(tmp_path):
+    from pyfnohydro3d.live import EVOLUTION_SOURCE, LiveFnoEvolution
+    evs = [_fireball(), 0.5 * _fireball(), 2.0 * _fireball()]
+    src = _file(tmp_path / "music.h5", evs, {"prod_seed": 7})
+    fake = _FakePredictor(evs, cfg={"etaslice": [1, 8], "tauslice": [2, None]})
+    live = LiveFnoEvolution(src, fake, batch_size=2)
+    assert live.grid["neta"] == NETA - 2 and live.grid["ntau"] == NTAU - 2
+    assert live.grid["eta_min"] == pytest.approx(GRID["eta_min"] + GRID["deta"])
+    assert live.grid["tau_min"] == pytest.approx(GRID["tau_min"] + 2 * GRID["dtau"])
+    np.testing.assert_array_equal(live.initial_frame([1])[0], evs[1][:, :, :, 1:8, 2])
+    got = list(live.iter_events([2, 0, 1]))
+    assert [r for r, _, _ in got] == [2, 0, 1]
+    assert [c[0] for c in fake.calls] == [2, 1]                 # batches of 2, then 1
+    for r, ev, sec in got:
+        np.testing.assert_array_equal(ev, evs[r][:, :, :, 1:8, 2:])
+        assert sec >= 0
+    np.testing.assert_array_equal(live.event(1), evs[1][:, :, :, 1:8, 2:])
+    a = live.attrs
+    assert a["evolution_source"] == EVOLUTION_SOURCE and a["prod_seed"] == 7
+    assert a["source_file"] == str((tmp_path / "music.h5").resolve())
+    assert a["eta_min"] == live.grid["eta_min"] and "FAKE" in live.label
+
+
+def test_live_hadronization_equals_the_file_route(tmp_path, eos):
+    """The live source and the stored evolution give the same hadrons (same surface, same
+    seeds) -- the plumbing of hadronize_file for a LiveFnoEvolution.  Needs iSS."""
+    from pyglacier import paths as gpaths
+    core = pytest.importorskip("pyglacier.pyjetscape_core")
+    if not getattr(core, "SOFT_HAS_SAMPLE_CELLS", False):
+        pytest.skip("this pyglacier core has no soft_sample_cells")
+    try:
+        xml = gpaths.production_dir() / "config" / "hadronize.xml"
+        iss = gpaths.xscape_root() / "external_packages" / "iSS" / "iSS_tables"
+    except Exception as err:
+        pytest.skip(f"no glacier production tree: {err}")
+    if not (xml.exists() and iss.is_dir()):
+        pytest.skip("no hadronize.xml or iSS tables")
+    import h5py
+    from pyfnohydro3d.hadronize import hadronize_file
+    from pyfnohydro3d.live import LiveFnoEvolution
+    evs = [_fireball(), 0.8 * _fireball()]
+    src = _file(tmp_path / "music.h5", evs, {"prod_seed": 11})
+    quiet = dict(oversample=2, eos_table=eos.path, smooth_cf=False, log=lambda *a: None)
+    ref = hadronize_file(src, tmp_path / "file" / "h.h5", **quiet)
+    live = hadronize_file(LiveFnoEvolution(src, _FakePredictor(evs)),
+                          tmp_path / "live" / "h.h5", **quiet)
+    with h5py.File(ref, "r") as a, h5py.File(live, "r") as b:
+        assert b.attrs["evolution_source"] == "fno_live"
+        assert b.attrs["source"] == a.attrs["source"] == "music.h5"
+        np.testing.assert_array_equal(a["units"]["seed"][:], b["units"]["seed"][:])
+        np.testing.assert_array_equal(a["units"]["n_cells"][:], b["units"]["n_cells"][:])
+        assert "seconds_evolution" in b["units"]
+        for k in a["hadrons"]:
+            np.testing.assert_array_equal(a["hadrons"][k][:], b["hadrons"][k][:])
+
+
+def test_sample_unit_stores_the_sampling_time():
+    """units/seconds_iss is the sampling's own time (h.bulk wrote the time taken before the
+    call: 0 in every A5 file)."""
+    import time as _time
+    from pyfnohydro3d.hadronize import sample_unit
+
+    class _Writer:
+        def append_unit(self, hadrons, initiators, **units):
+            self.units = units
+
+    class _Hadronizer:
+        writers = {"bulk_bg": _Writer()}
+
+        def sample(self, cells, seed, n):
+            _time.sleep(0.05)
+            return None, seed + 1, None
+
+    h = _Hadronizer()
+    had, used, dt = sample_unit(h, "bulk_bg", 3, np.zeros((7, 32)), 11, 2, event=3, extra=1.5)
+    u = h.writers["bulk_bg"].units
+    assert had is None and used == 12 and dt >= 0.05
+    assert u["seconds_iss"] >= 0.05 and u["unit"] == 3 and u["n_cells"] == 7
+    assert u["seed"] == 12 and u["extra"] == 1.5
+
+
+def test_prepare_job_keeps_music_out_of_the_user_xml(tmp_path):
+    """The job's user XML has the module and no MUSIC; the main XML has the string stage."""
+    import xml.etree.ElementTree as ET
+    from pyglacier import paths as gpaths
+    try:
+        build = gpaths.build_dir()
+        main = gpaths.main_xml()
+    except Exception as err:
+        pytest.skip(f"no X-SCAPE build: {err}")
+    if not (Path(build) / "music_input").exists():
+        pytest.skip("no music_input in the build")
+    from pyfnohydro3d.framework import XML_NAME
+    from pyfnohydro3d.job import USER_XML, prepare_job
+    cwd = Path.cwd()
+    try:
+        m, u = prepare_job(USER_XML, tmp_path / "job", run=tmp_path / "run", events=2, seed=5)
+    finally:
+        import os
+        os.chdir(cwd)
+    ur, mr = ET.parse(u).getroot(), ET.parse(m).getroot()
+    assert ur.find("Hydro/MUSIC") is None
+    assert ur.find(f"Hydro/{XML_NAME}/run").text.strip() == str((tmp_path / "run").resolve())
+    assert ur.find("nEvents").text.strip() == "2" and ur.find("Random/seed").text.strip() == "5"
+    music = mr.find("Hydro/MUSIC")
+    assert music.find("InitialProfile").text.strip() == "131"
+    assert music.find("dump_hydro_only").text.strip() == "1"
+    stage = Path(music.find("MUSIC_input_file").text.strip())
+    assert stage.parent == tmp_path / "job"
+    assert "Total_evolution_time_tau 0.3" in stage.read_text()
+    bad = tmp_path / "bad.xml"
+    bad.write_text("<jetscape><Hydro><MUSIC/></Hydro></jetscape>")
+    with pytest.raises(ValueError, match="task of the job"):
+        prepare_job(bad, tmp_path / "job2", run=tmp_path / "run")

@@ -27,10 +27,16 @@ print(surface_summary(surface, evo.event(0), evo.grid, eos))
 | [`python/pyfnohydro3d/hydro.py`](python/pyfnohydro3d/hydro.py) | `PyFnoHydro3d` (`load`, `surface`), `limit_speed` |
 | [`python/pyfnohydro3d/eos.py`](python/pyfnohydro3d/eos.py) | `HotQcdEos`: T, P, s from e with the production's EoS (the file's `eos`, else the `<EOS>` of its MUSIC XML) |
 | [`python/pyfnohydro3d/evolution.py`](python/pyfnohydro3d/evolution.py) | `EvolutionFile`: one event at a time from glacier's hydro-evolution layout |
+| [`python/pyfnohydro3d/live.py`](python/pyfnohydro3d/live.py) | `LiveFnoEvolution`: the evolution predicted live on the GPU by glacier-ml-fno's `FnoPredictor` from each event's initial frame, no prediction file; `hadronize_file` takes it in place of a file |
+| [`python/pyfnohydro3d/framework.py`](python/pyfnohydro3d/framework.py) | `FnoHydro3d`: the FNO as GLACIER's hydro module (`<Hydro><CustomModuleFnoHydro3d>`, `register()`): the strings deposited to τ = 0.5 fm/c by its own MUSIC, then the FNO's evolution as the framework medium and its surface |
+| [`python/pyfnohydro3d/job.py`](python/pyfnohydro3d/job.py) | `prepare_job`: the job's XMLs and working directory (the string stage's MUSIC settings in the main XML, none in the user XML) |
 | [`python/pyfnohydro3d/surface.py`](python/pyfnohydro3d/surface.py) | `surface_summary`: energy through the surface against the energy at τ<sub>0</sub>, per η<sub>s</sub> window; the open edges |
 | [`python/pyfnohydro3d/hadronize.py`](python/pyfnohydro3d/hadronize.py) | `hadronize_file`: per event, the evolution → SurfaceFinder → iSS (the production's `hadronize.xml`, decays, oversampled) → a pyglacier hadron file (tag `bulk_bg`); the surface checks per event in `units/` |
 | [`python/pyfnohydro3d/smooth.py`](python/pyfnohydro3d/smooth.py) | `flow_vectors`: the smooth Cooper–Frye integral resolved in φ (direct π⁺, K⁺, p; V<sub>0</sub> is pyglacier's `cooper_frye.spectra`), v<sub>n</sub>(p<sub>T</sub>) and Ψ<sub>n</sub> without sampling noise; `integrated_vn` |
 | [`example/hadronize_evolution.py`](example/hadronize_evolution.py) | the same as a command: one hadron file per input file |
+| [`example/live_fno_hadrons.py`](example/live_fno_hadrons.py) | bulk hadrons from the best FNO run live (MV_s2, 10 samples per event); how to fetch a run's weights from the OSDF |
+| [`example/run_fno_live.py`](example/run_fno_live.py) | a GLACIER job with the FNO as the hydro: 3D MC-Glauber → FnoHydro3d → SurfaceFinder → iSS → bulk hadron file, with the time of each stage |
+| [`config/`](config) | `AuAu_0_10_fno_live.xml` (user XML: the training production's initial state, FnoHydro3d), `string_stage_AuAu_0_10_v1.xml` (the training production's MUSIC settings), `grid_AuAu_0_10_v1.yaml` (its grid) |
 | [`example/surface_from_file.py`](example/surface_from_file.py) | surfaces of several files side by side, saved as `.npz` with their summaries |
 | [`tests/test_pyfnohydro3d.py`](tests/test_pyfnohydro3d.py) | the EoS lookup, the file, the speed limit and the surface of a small fireball |
 
@@ -55,6 +61,55 @@ e<sup>inφ<sub>u</sub></sup>), so the flow vectors V<sub>n</sub>(p<sub>T</sub>) 
 No decays, Boltzmann, ideal: compare ratios between evolutions. On the GB10 an event takes about 3 s at 100 samples
 without the smooth pass (surface 1.7 s with reading and the EoS, iSS 1.5 s; X-SCAPE `0ddf8a7`), the smooth
 Cooper–Frye pass about 15 s more; the hadron file about 19 MB per event.
+
+## The FNO live
+
+`LiveFnoEvolution` runs a trained glacier-ml-fno run inside the job: each event's initial frame is
+read from a MUSIC file (only that frame), cropped as the training cropped it
+(`FnoPredictor.training_view`), and predicted on the GPU; the evolution goes straight to
+`PyFnoHydro3d`. With the batch size of `predict.py` (2) it equals the prediction file bit for bit,
+and so do the hadrons (checked on test file 0001, MV_s2 and B0_s2, 5 events). Batch size 1 moves
+single cells by up to 0.6 % in e where e > 0.3 GeV/fm³.
+
+```python
+from glacierfno.inference import FnoPredictor
+from pyfnohydro3d import LiveFnoEvolution
+from pyfnohydro3d.hadronize import hadronize_file
+
+live = LiveFnoEvolution("AuAu_0_10_v1_test_0001.h5", FnoPredictor.from_run("runs/larger_check/MV_s2"))
+hadronize_file(live, "hadrons/AuAu_0_10_v1_test_0001_MV_s2_best_live_hadrons.h5", oversample=10)
+```
+
+or `python example/live_fno_hadrons.py` (the best run and the first test file by default), or
+`example/hadronize_evolution.py FILE --fno-run RUN`. It needs torch and glacierfno (a
+glacier-ml-fno checkout with `FnoPredictor.training_view`, on the path or installed) besides
+pyglacier. On the GB10 an event takes about 1.6 s to predict (MV_s2, batch 2), then 1.9 s for
+the surface (with the EoS lookup) and 1.6 s for iSS at 10 samples. The hadron files say
+`evolution_source = fno_live`, `fno_info` and `fno_batch_size`; `units/seconds_evolution` is the
+prediction time per event.
+
+## The FNO as the hydro of a GLACIER job
+
+`FnoHydro3d` is a hydro module like MUSIC: the user XML says `<Hydro><CustomModuleFnoHydro3d>`
+(with the run) after the production's `<IS><MCGlauber>` and `<NullPreDynamics>`, and the
+automatic task list runs it. Inside, per event, it deposits the strings with its own MUSIC
+(InitialProfile 131, the settings of the model's training production, `config/string_stage_*.xml`),
+stops MUSIC a few steps after τ = 0.5 fm/c, puts that frame on the FNO grid with the production
+writer's resampling (`pyglacier.bulk_sources.event_array`), predicts the evolution and keeps it as
+its `bulk_info` (what MATTER and LBT read) and its freeze-out surface. MUSIC is not a task of the
+job: jets, iSS and writers see only the FNO, and the user XML has no MUSIC block
+(`prepare_job` puts the string stage's settings into the job's main XML).
+
+```bash
+python example/run_fno_live.py --events 5 --seed 7 --string-gpu --oversample 10 --out-dir fno_live/
+```
+
+Checked (2026-12-17, MV_s2, the seed of test file 0001 with `--task-offset 1`, which reproduces
+`run_prod.py`'s per-task seeds): with the CPU string fill the FNO's input frame equals the
+training file's frame 0 bit for bit in all 5 events, and an event predicted alone in both routes
+gives identical hadrons; `--string-gpu` changes the input frame by a median 7e-7 (at most 2e-5)
+relative. GB10 per event: string stage 0.3–0.5 s with `--string-gpu` (2.0–2.4 s with the CPU
+fill), hand-off 0.1 s, FNO 1.6 s, surface 1.7 s, iSS 1.6 s at 10 samples (2.2 s at 100).
 
 ## What is the same for MUSIC and the FNO
 
