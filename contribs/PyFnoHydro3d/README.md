@@ -111,6 +111,35 @@ gives identical hadrons; `--string-gpu` changes the input frame by a median 7e-7
 relative. GB10 per event: string stage 0.3–0.5 s with `--string-gpu` (2.0–2.4 s with the CPU
 fill), hand-off 0.1 s, FNO 1.6 s, surface 1.7 s, iSS 1.6 s at 10 samples (2.2 s at 100).
 
+### With jets: MATTER + LBT in the FNO's medium
+
+`config/AuAu_0_10_fno_live_jet.xml` is `AuAu_0_10_fno_live.xml` plus `<Hard><PythiaGun>` and
+`<Eloss>` with MATTER + LBT, both as in glacier's one-leg Au+Au jet validation
+(`production/config/AuAu_JS_tune_AA22_3d.xml`, JETSCAPE's AA22 Type 3). It has no liquefier
+and no second hydro leg: the FNO has no jet source, so the medium does not respond to the jet.
+With `<Eloss>` in the user XML, `run_fno_live.py` also hadronizes the final partons with
+Colorless (`--n-frag` times, glacier's `hadronize.xml`, as `run_prod_jet_single.py` does) into a
+second file, tag `jet_frag`, next to the bulk file:
+
+```bash
+python example/run_fno_live.py --user-xml config/AuAu_0_10_fno_live_jet.xml --pthat 30 40 \
+    --events 5 --seed 7 --string-gpu --oversample 10 --out-dir fno_jet/
+# -> fno_jet/AuAu_0_10_fno_live_jet_MV_s2_best_seed7_hadrons.h5            (bulk_bg)
+#    fno_jet/AuAu_0_10_fno_live_jet_MV_s2_best_seed7_hadrons_jet_frag.h5   (jet_frag)
+```
+
+The medium MATTER and LBT read is the prediction on the training grid (τ 0.5–11.6 fm/c,
+|x|, |y| < 12.2 fm, |η<sub>s</sub>| < 4.84); outside it they see vacuum, as outside MUSIC's
+grid. `<Eloss><tStart>` (0.6 fm/c) lies after the FNO's first frame.
+
+Checked (2026-12-17, MV_s2, 2 events, seed 7, pTHat 30–40 GeV): the task list is MCGlauber,
+PythiaGun, NullPreDynamics, CustomModuleFnoHydro3d, Matter, LBT. Per event 176–188 final
+partons, 71–76 of them holes (61 GeV), 220–300 jet hadrons per fragmentation. The same job with
+MATTER and LBT `in_vac 1` gives 5–7 final partons and no holes, and the same bulk to the bit, so
+the energy loss reads the FNO's medium, and the modules made outside the task list (iSS,
+Colorless) leave the jets' random engines alone. Not yet compared with the same jets in MUSIC's
+medium.
+
 ## What is the same for MUSIC and the FNO
 
 - **The EoS:** the production's hotQCD table fills T, P and s; the files store e, vx, vy, vz.

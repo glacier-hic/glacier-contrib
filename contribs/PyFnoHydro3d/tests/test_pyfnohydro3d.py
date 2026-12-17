@@ -355,3 +355,29 @@ def test_prepare_job_keeps_music_out_of_the_user_xml(tmp_path):
     bad.write_text("<jetscape><Hydro><MUSIC/></Hydro></jetscape>")
     with pytest.raises(ValueError, match="task of the job"):
         prepare_job(bad, tmp_path / "job2", run=tmp_path / "run")
+
+
+def test_jet_xml_is_the_live_xml_plus_matter_lbt():
+    """config/AuAu_0_10_fno_live_jet.xml: the live XML's initial state and hydro unchanged,
+    plus PythiaGun and Matter + LBT in the FNO's medium, without a liquefier or a second
+    hydro leg (the FNO has no jet source)."""
+    import xml.etree.ElementTree as ET
+    from pyfnohydro3d.framework import XML_NAME
+    from pyfnohydro3d.job import CONFIG, USER_XML
+    live = ET.parse(USER_XML).getroot()
+    jet = ET.parse(CONFIG / "AuAu_0_10_fno_live_jet.xml").getroot()
+    for tag in ("IS", "Preequilibrium", "Hydro"):
+        a, b = jet.find(tag), live.find(tag)
+        a.tail = b.tail = None                               # the whitespace after the block
+        assert ET.tostring(a) == ET.tostring(b), tag
+    assert len(jet.findall("Hydro")) == 1 and jet.find(f"Hydro/{XML_NAME}") is not None
+    assert jet.find("Hydro/MUSIC") is None and jet.find("Liquefier") is None
+    assert jet.find("Hard/PythiaGun/extraHard") is None
+    assert jet.findtext("Hard/PythiaGun/eCM").strip() == "200"
+    eloss = jet.find("Eloss")
+    assert eloss.findtext("AddLiquefier").strip() == "false"
+    assert float(eloss.findtext("tStart")) > 0.5          # after the FNO's first frame
+    assert [m.tag for m in eloss if m.tag in ("Matter", "Lbt")] == ["Matter", "Lbt"]
+    assert all(eloss.findtext(f"{m}/in_vac").strip() == "0" for m in ("Matter", "Lbt"))
+    tags = [c.tag for c in jet]
+    assert tags.index("Hydro") < tags.index("Eloss")      # the framework's order
