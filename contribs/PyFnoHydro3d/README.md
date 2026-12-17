@@ -52,8 +52,9 @@ integral (`smooth.flow_vectors`, |y| < 0.5, n = 2, 3, 4), written to `<stem>_had
 (`--no-smooth-cf` skips it, about 15 s per event): per φ the integrand's dependence is a Bessel
 function per cell (∫dφ e<sup>inφ</sup> e<sup>a cos(φ−φ<sub>u</sub>)</sup> = 2π I<sub>n</sub>(a)
 e<sup>inφ<sub>u</sub></sup>), so the flow vectors V<sub>n</sub>(p<sub>T</sub>) are sums over cells.
-No decays, Boltzmann, ideal: compare ratios between evolutions. On the GB10 an event takes about 5 s at 100 samples
-(surface 3.5 s with reading, iSS 1.5 s); the hadron file about 19 MB per event.
+No decays, Boltzmann, ideal: compare ratios between evolutions. On the GB10 an event takes about 3 s at 100 samples
+without the smooth pass (surface 1.7 s with reading and the EoS, iSS 1.5 s; X-SCAPE `0ddf8a7`), the smooth
+Cooper–Frye pass about 15 s more; the hadron file about 19 MB per event.
 
 ## What is the same for MUSIC and the FNO
 
@@ -85,9 +86,11 @@ MUSIC's surface carries the energy of the hot region at τ<sub>0</sub> to 3 % (i
 on a viscous evolution). The FNO's agrees with MUSIC's to 1.5 % per unit of η<sub>s</sub> up to
 |η<sub>s</sub>| = 3 and 3.4 % at 3–4; the excess at |η<sub>s</sub>| > 4 is the grid edge, where
 the network has no neighbours, the Fourier layers wrap and vz → tanh η<sub>s</sub> ≈ 1.
-Mid-rapidity hadrons come from |η<sub>s</sub>| < 4. On the GB10 a surface takes 2.2 s with
-X-SCAPE from `c3d66ae` on ([glacier-hic/X-SCAPE#5](https://github.com/glacier-hic/X-SCAPE/pull/5);
-30 s before) and 2 GB.
+Mid-rapidity hadrons come from |η<sub>s</sub>| < 4. On the GB10 a surface takes 0.5 s with
+X-SCAPE from `0ddf8a7` on ([glacier-hic/X-SCAPE#6](https://github.com/glacier-hic/X-SCAPE/pull/6):
+node temperatures read from the stored cells; 2.2 s with `c3d66ae`,
+[#5](https://github.com/glacier-hic/X-SCAPE/pull/5); 30 s before) and 2 GB. The surfaces of `c3d66ae`
+and `0ddf8a7` agree to float rounding, not bit for bit.
 
 The same event hadronized (100 iSS samples each, ideal freeze-out, no afterburner):
 dN<sub>ch</sub>/dη at |η| < 0.5 is 574 (MUSIC) and 586 (FNO), 1–2 % apart at every |η| up to 4,
