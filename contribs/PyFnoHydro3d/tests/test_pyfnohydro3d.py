@@ -178,3 +178,26 @@ def test_hadronize_file_end_to_end(tmp_path, eos):
         assert u["energy_ratio"][0] > 0 and u["clipped_cells"][0] == 0
     with pytest.raises(FileExistsError):
         hadronize_file(src, out, oversample=2, eos_table=eos.path, log=lambda *a: None)
+
+
+def test_smooth_flow_vectors(eos):
+    """The phi-resolved smooth Cooper-Frye: V_0 is pyglacier's spectra; a round fireball has
+    no v2, one squeezed in y flows more along x (Psi_2 = 0)."""
+    from pyglacier import cooper_frye as cf
+    from pyfnohydro3d.smooth import PT_GRID, flow_vectors, integrated_vn
+    hydro = PyFnoHydro3d()
+    hydro.load(_fireball(), GRID, eos)
+    surf = hydro.surface(T_SW)
+    fv = flow_vectors(surf, orders=(2, 3), eta_cut=2.0)
+    ref = cf.spectra(surf, 0.0, backend="numpy", y_half=0.5, eta_cut=2.0, ny=5, pt_grid=PT_GRID)
+    np.testing.assert_allclose(fv["spectra"], ref, rtol=1e-10)
+    assert integrated_vn(fv, 2)[0] < 1e-3                       # round: no v2
+    ev = _fireball()
+    y = GRID["y_min"] + GRID["dy"] * np.arange(NX)
+    ev[0] *= np.exp(-y[None, :, None, None] ** 2 / (2 * 1.0 ** 2)
+                    + y[None, :, None, None] ** 2 / (2 * 1.5 ** 2))   # narrower in y
+    gx = ev[1] / np.maximum(np.abs(ev[1]), 1e-9)
+    ev[1] = np.where(np.isfinite(gx), ev[1] * 1.5, ev[1])         # stronger flow along x
+    hydro.load(ev, GRID, eos)
+    v2, psi2 = integrated_vn(flow_vectors(hydro.surface(T_SW), orders=(2,), eta_cut=2.0), 2)
+    assert v2 > 0.01 and abs(psi2) < 0.05

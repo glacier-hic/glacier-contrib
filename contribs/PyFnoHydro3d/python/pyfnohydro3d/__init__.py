@@ -19,8 +19,9 @@ with glacier-ml-fno's FnoPredictor).
 from .eos import HotQcdEos, file_eos_id
 from .evolution import EvolutionFile
 from .hydro import BULK_FIELDS, V_MAX, W_MAX, PyFnoHydro3d, limit_speed
+from .smooth import flow_vectors, integrated_vn
 from .surface import edge_report, energy_flux, initial_energy, surface_summary
 
 __all__ = ["PyFnoHydro3d", "EvolutionFile", "HotQcdEos", "file_eos_id", "limit_speed",
            "BULK_FIELDS", "W_MAX", "V_MAX", "surface_summary", "energy_flux", "initial_energy",
-           "edge_report"]
+           "edge_report", "flow_vectors", "integrated_vn"]

@@ -37,6 +37,8 @@ def main(argv=None):
     ap.add_argument("--hadronize-xml", default=None,
                     help="default: the production's config/hadronize.xml")
     ap.add_argument("--save-surface", default=None, metavar="DIR")
+    ap.add_argument("--no-smooth-cf", action="store_true",
+                    help="skip the smooth Cooper-Frye pass (<stem>_hadrons_smoothcf.npz)")
     ap.add_argument("--out-dir", required=True)
     a = ap.parse_args(argv)
     events = None
@@ -53,7 +55,8 @@ def main(argv=None):
         hadronize_file(f, o, events=events, oversample=a.oversample, seed=a.seed,
                        T_sw=a.T_sw, w_max=a.w_max, speed_frame=a.speed_frame,
                        lattice=a.lattice, eos_table=a.eos_table,
-                       hadronize_xml=a.hadronize_xml, save_surface=a.save_surface)
+                       hadronize_xml=a.hadronize_xml, save_surface=a.save_surface,
+                       smooth_cf=not a.no_smooth_cf)
 
 
 if __name__ == "__main__":

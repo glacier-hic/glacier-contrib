@@ -25,6 +25,7 @@ vanishes.  Not a comparison with data: a comparison of the two evolutions.
 
 from __future__ import annotations
 
+import json
 import os
 import time
 import xml.etree.ElementTree as ET
@@ -35,12 +36,16 @@ import numpy as np
 from .eos import HotQcdEos
 from .evolution import EvolutionFile
 from .hydro import W_MAX, PyFnoHydro3d
+from .smooth import flow_vectors
 from .surface import surface_summary
 
 __all__ = ["hadronize_file", "music_input_text", "TAG"]
 
 #: the hadron file's tag: bulk hadrons of an event without a jet
 TAG = "bulk_bg"
+
+#: the flow harmonics of the smooth Cooper-Frye pass
+SMOOTH_ORDERS = (2, 3, 4)
 
 #: the per-event surface checks stored in units/ (the writer adds n_cells, seed)
 UNIT_KEYS = ("energy_ratio", "energy_through_surface", "energy_tau0_hot",
@@ -70,7 +75,7 @@ def _version():
 def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=0.15,
                    w_max=W_MAX, speed_frame="bjorken", lattice="grid", eos_table=None,
                    hadronize_xml=None, workdir=None, decay_level="base", save_surface=None,
-                   log=print):
+                   smooth_cf=True, log=print):
     """Hadronize events of a hydro-evolution file (MUSIC's or an FNO prediction) into
     ``out_path`` (an existing file is refused).
 
@@ -79,8 +84,10 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
     production's ``prod_seed``); ``T_sw``: the switching temperature [GeV];
     ``w_max``/``speed_frame``/``lattice``: as :meth:`PyFnoHydro3d.load` and ``surface``;
     ``hadronize_xml``: default the production's ``config/hadronize.xml``;
-    ``save_surface``: a directory to also write each surface to (debugging).
-    Returns ``out_path``."""
+    ``save_surface``: a directory to also write each surface to (debugging);
+    ``smooth_cf``: also the noise-free Cooper-Frye spectra and flow vectors of each surface
+    (:func:`pyfnohydro3d.smooth.flow_vectors`, |y| < 0.5, n = 2, 3, 4), written at the end to
+    ``<out stem>_smoothcf.npz``.  Returns ``out_path``."""
     from pyglacier import hadronizer as hz
     from pyglacier import paths as gpaths
     from pyglacier import pyjetscape_core as core
@@ -127,6 +134,9 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
             v = evo.attrs[k]
             common[f"evolution_{k}"] = v.decode() if isinstance(v, bytes) else v
 
+    smooth, smooth_path = [], out_path.with_name(out_path.stem + "_smoothcf.npz")
+    if smooth_cf and smooth_path.exists():
+        raise FileExistsError(f"{smooth_path} exists")
     cwd = os.getcwd()
     os.chdir(workdir)                     # iSS reads music_input from its working path "."
     h = None
@@ -162,9 +172,23 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
             log(f"  event {e}: {summ['cells']} cells (energy ratio "
                 f"{summ['energy_ratio']:.3f}), {n / max(int(oversample), 1):.0f} hadrons per "
                 f"sample; surface {t1 - t0:.1f} s, iSS {time.time() - t1:.1f} s")
+            if smooth_cf:
+                t2 = time.time()
+                fv = flow_vectors(surf, orders=SMOOTH_ORDERS)
+                smooth.append(fv)
+                log(f"    smooth Cooper-Frye {time.time() - t2:.1f} s")
             del ev, surf
         h.close(complete=True)
         h = None
+        if smooth_cf and smooth:
+            np.savez(smooth_path, events=np.asarray(rows), pt=smooth[0]["pt"],
+                     species=np.asarray(smooth[0]["species"]),
+                     spectra=np.stack([f["spectra"] for f in smooth]),
+                     **{f"V{n}": np.stack([f["V"][n] for f in smooth]) for n in SMOOTH_ORDERS},
+                     info=json.dumps({"source": Path(path).name, "y_half": 0.5, "eta_cut": 3.0,
+                                      "T_sw": float(T_sw), "speed_limit": f"{speed_frame}:{w_max}",
+                                      "what": "smooth Cooper-Frye: direct pi+, K+, p, Boltzmann, "
+                                              "ideal; V_n = int dphi e^{i n phi} dN/(dy pT dpT dphi)"}))
     finally:
         if h is not None:
             h.close(complete=False)

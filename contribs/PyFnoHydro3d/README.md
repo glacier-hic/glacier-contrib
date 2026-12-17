@@ -29,6 +29,7 @@ print(surface_summary(surface, evo.event(0), evo.grid, eos))
 | [`python/pyfnohydro3d/evolution.py`](python/pyfnohydro3d/evolution.py) | `EvolutionFile`: one event at a time from glacier's hydro-evolution layout |
 | [`python/pyfnohydro3d/surface.py`](python/pyfnohydro3d/surface.py) | `surface_summary`: energy through the surface against the energy at τ<sub>0</sub>, per η<sub>s</sub> window; the open edges |
 | [`python/pyfnohydro3d/hadronize.py`](python/pyfnohydro3d/hadronize.py) | `hadronize_file`: per event, the evolution → SurfaceFinder → iSS (the production's `hadronize.xml`, decays, oversampled) → a pyglacier hadron file (tag `bulk_bg`); the surface checks per event in `units/` |
+| [`python/pyfnohydro3d/smooth.py`](python/pyfnohydro3d/smooth.py) | `flow_vectors`: the smooth Cooper–Frye integral resolved in φ (direct π⁺, K⁺, p; V<sub>0</sub> is pyglacier's `cooper_frye.spectra`), v<sub>n</sub>(p<sub>T</sub>) and Ψ<sub>n</sub> without sampling noise; `integrated_vn` |
 | [`example/hadronize_evolution.py`](example/hadronize_evolution.py) | the same as a command: one hadron file per input file |
 | [`example/surface_from_file.py`](example/surface_from_file.py) | surfaces of several files side by side, saved as `.npz` with their summaries |
 | [`tests/test_pyfnohydro3d.py`](tests/test_pyfnohydro3d.py) | the EoS lookup, the file, the speed limit and the surface of a small fireball |
@@ -46,7 +47,12 @@ production's `hadronize.xml`, iSS's resonance decays, the base decay level. A MU
 its prediction get the same iSS seed (from the event and the production's `prod_seed`, which a
 prediction file keeps). `music_input` gives iSS the EoS and no bulk viscosity or baryon density;
 π<sup>μν</sup> is zero on the surface, so the δf terms vanish. Surfaces are not stored
-(`--save-surface DIR` for debugging). On the GB10 an event takes about 5 s at 100 samples
+(`--save-surface DIR` for debugging). The same surface also goes through the smooth Cooper–Frye
+integral (`smooth.flow_vectors`, |y| < 0.5, n = 2, 3, 4), written to `<stem>_hadrons_smoothcf.npz`
+(`--no-smooth-cf` skips it, about 15 s per event): per φ the integrand's dependence is a Bessel
+function per cell (∫dφ e<sup>inφ</sup> e<sup>a cos(φ−φ<sub>u</sub>)</sup> = 2π I<sub>n</sub>(a)
+e<sup>inφ<sub>u</sub></sup>), so the flow vectors V<sub>n</sub>(p<sub>T</sub>) are sums over cells.
+No decays, Boltzmann, ideal: compare ratios between evolutions. On the GB10 an event takes about 5 s at 100 samples
 (surface 3.5 s with reading, iSS 1.5 s); the hadron file about 19 MB per event.
 
 ## What is the same for MUSIC and the FNO
