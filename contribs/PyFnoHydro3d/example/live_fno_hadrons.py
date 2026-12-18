@@ -83,6 +83,8 @@ def main(argv=None):
                          "its prediction file bit for bit)")
     ap.add_argument("--device", default=None, help="default cuda:0 when available")
     ap.add_argument("--seed", type=int, default=1, help="base seed (per event with prod_seed)")
+    ap.add_argument("--no-isothermal", action="store_true", dest="no_isothermal",
+                    help="keep the SurfaceFinder's interpolated e, P, T per cell instead of the isotherm's (the files before 2026-12-17; iSS then samples some cells hotter and takes 4x longer)")
     ap.add_argument("--smooth-cf", action="store_true",
                     help="also the smooth Cooper-Frye flow vectors (<out>_smoothcf.npz)")
     ap.add_argument("--glacier-ml-fno", default=str(HOME / "Glacier/glacier-ml-fno"),
@@ -106,7 +108,7 @@ def main(argv=None):
     predictor = FnoPredictor.from_run(a.run, checkpoint=a.checkpoint, device=a.device)
     live = LiveFnoEvolution(a.input, predictor, batch_size=a.batch_size)
     hadronize_file(live, out, events=_rows(a.events), oversample=a.oversample, seed=a.seed,
-                   smooth_cf=a.smooth_cf)
+                   smooth_cf=a.smooth_cf, isothermal=not a.no_isothermal)
     print(f"-> {out}")
 
 

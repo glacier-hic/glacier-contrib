@@ -52,6 +52,7 @@ DEFAULTS = {
     "T_sw": 0.15,            # switching temperature [GeV]
     "w_max": W_MAX,          # speed limit in the local Bjorken frame (PyFnoHydro3d.load)
     "find_surface": 1,       # 0: no surface (e.g. a jet-only medium)
+    "isothermal_surface": 1,  # e, P, T of every cell at the isotherm (as MUSIC); 0: interpolated
 }
 
 
@@ -223,7 +224,10 @@ class FnoHydro3d(PyFnoHydro3d):
         t3 = time.time()
         s = self.settings
         load = self.load(evo, self.fno_grid, self.eos, w_max=float(s["w_max"]))
-        self.surface_cells = self.surface(float(s["T_sw"])) if int(s["find_surface"]) else None
+        t3b = time.time()
+        self.surface_cells = (self.surface(float(s["T_sw"]),
+                                           isothermal=bool(int(s["isothermal_surface"])))
+                              if int(s["find_surface"]) else None)
         t4 = time.time()
         mem = (f", GPU peak {gpu['gpu_fno_peak_allocated_gb']:.1f} GB" if gpu else "")
         log(f"Hydro evolution predicted in {t3 - t2:.2f} s{mem}; "
@@ -234,7 +238,8 @@ class FnoHydro3d(PyFnoHydro3d):
         self.timing = {"seconds_string_stage": round(t1 - t0, 3),
                        "seconds_handoff": round(t2 - t1, 3),
                        "seconds_fno": round(t3 - t2, 3),
-                       "seconds_surface": round(t4 - t3, 3),
+                       "seconds_load": round(t3b - t3, 3),
+                       "seconds_surface": round(t4 - t3b, 3),
                        "tau0_music": tau0_music,
                        "clipped_cells": load["clipped_cells"],
                        "clipped_cells_matter": load["clipped_cells_matter"], **gpu}

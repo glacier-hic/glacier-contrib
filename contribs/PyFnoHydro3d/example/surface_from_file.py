@@ -35,6 +35,8 @@ def main(argv=None):
     ap.add_argument("--events", default="0", help="'0', '0,2' or '0:5'")
     ap.add_argument("--T-sw", type=float, default=0.15, help="switching temperature [GeV]")
     ap.add_argument("--lattice", default="grid", choices=["grid", "default"])
+    ap.add_argument("--no-isothermal", action="store_true", dest="no_isothermal",
+                    help="keep the SurfaceFinder's interpolated e, P, T per cell instead of the isotherm's (the files before 2026-12-17; iSS then samples some cells hotter and takes 4x longer)")
     ap.add_argument("--w-max", type=float, default=W_MAX,
                     help="speed limit (default %(default)s, in the local Bjorken frame)")
     ap.add_argument("--speed-frame", default="bjorken", choices=["bjorken", "lab"])
@@ -59,7 +61,7 @@ def main(argv=None):
             t0 = time.time()
             ev = evo.event(i)
             load = hydro.load(ev, evo.grid, eos, w_max=a.w_max, frame=a.speed_frame)
-            surf = hydro.surface(a.T_sw, lattice=a.lattice)
+            surf = hydro.surface(a.T_sw, lattice=a.lattice, isothermal=not a.no_isothermal)
             summ = surface_summary(surf, ev, evo.grid, eos, a.T_sw)
             summ.update(clipped_cells=load["clipped_cells"],
                         clipped_cells_matter=load["clipped_cells_matter"],

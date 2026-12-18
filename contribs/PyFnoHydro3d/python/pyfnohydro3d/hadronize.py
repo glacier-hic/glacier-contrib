@@ -88,7 +88,7 @@ def _version():
 def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=0.15,
                    w_max=W_MAX, speed_frame="bjorken", lattice="grid", eos_table=None,
                    hadronize_xml=None, workdir=None, decay_level="base", save_surface=None,
-                   smooth_cf=True, log=print):
+                   smooth_cf=True, isothermal=True, log=print):
     """Hadronize events of a hydro-evolution file (MUSIC's or an FNO prediction) into
     ``out_path`` (an existing file is refused).  ``path`` may also be an evolution object:
     an :class:`~pyfnohydro3d.evolution.EvolutionFile` or a
@@ -102,7 +102,9 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
     ``save_surface``: a directory to also write each surface to (debugging);
     ``smooth_cf``: also the noise-free Cooper-Frye spectra and flow vectors of each surface
     (:func:`pyfnohydro3d.smooth.flow_vectors`, |y| < 0.5, n = 2, 3, 4), written at the end to
-    ``<out stem>_smoothcf.npz``.  Returns ``out_path``."""
+    ``<out stem>_smoothcf.npz``.  ``isothermal`` (default): every surface cell at the isotherm's
+    e, P and T (:meth:`PyFnoHydro3d.surface`), recorded as ``surface_isothermal``.  Returns
+    ``out_path``."""
     from pyglacier import hadronizer as hz
     from pyglacier import paths as gpaths
     from pyglacier import pyjetscape_core as core
@@ -143,6 +145,7 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
         "seed_scheme": "prod_seed", "prod_seed_key": int(prod), "music_input": music_input,
         "eos": str(eos.eos_id), "eos_table": eos.path, "T_sw": float(T_sw),
         "speed_limit": f"{speed_frame}:{w_max}", "surface_lattice": str(lattice),
+        "surface_isothermal": bool(isothermal),
         "surface_ideal": True, "pyfnohydro3d": _version(),
         **hz.tag_attrs(TAG, core, decay_attrs, decay_level=decay_level)}
     for k in ("fno_info", "fno_batch_size", "source_file", "prod_campaign", "system"):
@@ -171,7 +174,7 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
         for e, ev, t_evo in evo.iter_events(rows):
             t0 = time.time()
             load = hydro.load(ev, evo.grid, eos, w_max=w_max, frame=speed_frame)
-            surf = hydro.surface(T_sw, lattice=lattice)
+            surf = hydro.surface(T_sw, lattice=lattice, isothermal=isothermal)
             summ = surface_summary(surf, ev, evo.grid, eos, T_sw)
             if save_surface:
                 Path(save_surface).mkdir(parents=True, exist_ok=True)

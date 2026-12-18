@@ -381,3 +381,26 @@ def test_jet_xml_is_the_live_xml_plus_matter_lbt():
     assert all(eloss.findtext(f"{m}/in_vac").strip() == "0" for m in ("Matter", "Lbt"))
     tags = [c.tag for c in jet]
     assert tags.index("Hydro") < tags.index("Eloss")      # the framework's order
+
+
+def test_isothermal_surface(eos):
+    """By default every cell carries the isotherm's e, P, T (as MUSIC writes them): iSS takes
+    each cell's T from its e, so interpolated values sample some cells hotter and defeat its
+    yield cache.  isothermal=False keeps the interpolated values; the geometry is the same."""
+    ev = _fireball()
+    hydro = PyFnoHydro3d()
+    hydro.load(ev, GRID, eos)
+    iso = hydro.surface(T_SW)
+    info = dict(hydro.surface_info)
+    raw = hydro.surface(T_SW, isothermal=False)
+    assert hydro.surface_info["isothermal"] is False
+    ci, cr = columns(iso), columns(raw)
+    e_sw = eos.e_of_T(T_SW)
+    assert info["isothermal"] and info["e_sw"] == pytest.approx(e_sw)
+    assert np.all(ci["e"] == np.float32(e_sw)) and np.all(ci["T"] == np.float32(T_SW))
+    assert np.all(ci["P"] == np.float32(eos.P(e_sw)))
+    assert len(np.unique(cr["e"])) > 1                         # interpolated: they vary
+    assert info["e_cells_min"] == pytest.approx(float(cr["e"].min()))
+    keep = [k for k in ci if k not in ("e", "P", "T")]
+    for k in keep:                                             # positions, normals, flow equal
+        np.testing.assert_array_equal(ci[k], cr[k])
