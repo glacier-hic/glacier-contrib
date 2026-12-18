@@ -26,7 +26,7 @@ production/prod_jet/run_prod_jet_single.py does) into a second file (tag jet_fra
 The medium does not respond to the jet (no liquefier: the FNO has no jet source).
 
 Per event the hadron file's units/ hold the time of each stage (seconds_string_stage,
-seconds_handoff, seconds_fno, seconds_surface, seconds_iss), MUSIC's tau_0, the surface
+seconds_handoff, seconds_fno, seconds_load, seconds_surface, seconds_iss), MUSIC's tau_0, the surface
 checks; --save-handoff DIR also writes each event's FNO input frame (.npy).  The working
 directory (OUT_DIR/work/<name>: the job's XMLs, MUSIC's input) is removed after a successful
 job, as in the production drivers (--keep-workdir keeps it).  The surface is
@@ -255,7 +255,7 @@ def main(argv=None):
             tm = fno.timing
             print(f"  event {e}: string stage {tm['seconds_string_stage']:.1f} s (MUSIC tau0 "
                   f"{tm['tau0_music']:.3f}), hand-off {tm['seconds_handoff']:.1f} s, FNO "
-                  f"{tm['seconds_fno']:.1f} s, surface {tm['seconds_surface']:.1f} s, iSS "
+                  f"{tm['seconds_fno']:.1f} s, load {tm['seconds_load']:.2f} s, surface {tm['seconds_surface']:.2f} s, iSS "
                   f"{t_iss:.1f} s; {summ['cells']} cells, energy ratio "
                   f"{summ['energy_ratio']:.3f}, {n / max(a.oversample, 1):.0f} hadrons per sample"
                   + jet_msg)

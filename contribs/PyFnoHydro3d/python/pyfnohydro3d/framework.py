@@ -224,6 +224,7 @@ class FnoHydro3d(PyFnoHydro3d):
         t3 = time.time()
         s = self.settings
         load = self.load(evo, self.fno_grid, self.eos, w_max=float(s["w_max"]))
+        t3b = time.time()
         self.surface_cells = (self.surface(float(s["T_sw"]),
                                            isothermal=bool(int(s["isothermal_surface"])))
                               if int(s["find_surface"]) else None)
@@ -237,7 +238,8 @@ class FnoHydro3d(PyFnoHydro3d):
         self.timing = {"seconds_string_stage": round(t1 - t0, 3),
                        "seconds_handoff": round(t2 - t1, 3),
                        "seconds_fno": round(t3 - t2, 3),
-                       "seconds_surface": round(t4 - t3, 3),
+                       "seconds_load": round(t3b - t3, 3),
+                       "seconds_surface": round(t4 - t3b, 3),
                        "tau0_music": tau0_music,
                        "clipped_cells": load["clipped_cells"],
                        "clipped_cells_matter": load["clipped_cells_matter"], **gpu}
