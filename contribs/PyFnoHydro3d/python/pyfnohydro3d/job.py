@@ -31,7 +31,8 @@ from types import SimpleNamespace
 
 from .framework import DEFAULTS, XML_NAME
 
-__all__ = ["prepare_job", "CONFIG", "STRING_STAGE", "GRID", "USER_XML"]
+__all__ = ["prepare_job", "live_outputs", "reader_attrs", "CONFIG", "STRING_STAGE", "GRID",
+           "USER_XML"]
 
 CONFIG = Path(__file__).resolve().parents[2] / "config"
 #: the string stage of the AuAu_0_10_v1-trained models
@@ -44,6 +45,25 @@ USER_XML = CONFIG / "AuAu_0_10_fno_live.xml"
 #: MUSIC's run of the string stage [fm/c from its tau_0]: 15 steps of 0.02 from 0.424, so
 #: the stored frames reach 0.724 and the FNO's first frame (0.5) lies between two of them
 STRING_STAGE_TIME = 0.3
+
+
+def live_outputs(out_dir, stem):
+    """The hadron files of a live job, named as production/prod_jet/run_prod_jet_single.py
+    names its own: ``<stem>_hadrons_bulk_bg.h5`` (iSS on the FNO's surface, one unit per
+    event) and, with jets, ``<stem>_hadrons_jet_frag.h5`` (the jet's fragmentation, which
+    carries the event record).  With :func:`reader_attrs` and ``bg_unit`` in the jet file's
+    units, pyglacier's HadronFileReader reads a jet job as a --hadrons-only one."""
+    out_dir = Path(out_dir)
+    return out_dir / f"{stem}_hadrons_bulk_bg.h5", out_dir / f"{stem}_hadrons_jet_frag.h5"
+
+
+def reader_attrs(file_uuid, jets):
+    """The attributes that pair a live job's hadron files for HadronFileReader, as
+    run_prod_jet_single.py sets them: one ``source_uuid`` for both files; ``hadrons_only``
+    on the jet file (no particlize file: its units/ are the event record) and on the bulk
+    file of a job without jets (as --bulk-only).  Returns (bulk attrs, jet attrs)."""
+    return ({"source_uuid": str(file_uuid), "hadrons_only": not jets},
+            {"source_uuid": str(file_uuid), "hadrons_only": True})
 
 
 def _set(parent, tag, text):

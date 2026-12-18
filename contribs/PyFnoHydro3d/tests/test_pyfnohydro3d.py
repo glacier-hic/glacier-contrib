@@ -404,3 +404,53 @@ def test_isothermal_surface(eos):
     keep = [k for k in ci if k not in ("e", "P", "T")]
     for k in keep:                                             # positions, normals, flow equal
         np.testing.assert_array_equal(ci[k], cr[k])
+
+
+def test_live_outputs_read_by_hadron_file_reader(tmp_path):
+    """run_fno_live.py's files (live_outputs, reader_attrs, bg_unit in the jet file's units)
+    are a --hadrons-only job for pyglacier's HadronFileReader: it finds the events, pairs the
+    two files, and reads both tags.  Without the pairing it finds nothing."""
+    hh5 = pytest.importorskip("pyglacier.hadrons_h5")
+    from pyfnohydro3d.job import live_outputs, reader_attrs
+
+    def sample(E):
+        return dict(pid=np.array([211, -211], np.int32), pstat=np.zeros(2, np.int32),
+                    p=np.array([[E, 0.3, 0.0, 0.1], [E, 0.0, 0.4, -0.1]], np.float32),
+                    x=np.zeros((2, 4), np.float32))
+
+    n_ev, n_bulk, n_frag = 3, 4, 2
+    bulk_path, jet_path = live_outputs(tmp_path, "AuAu_live_seed1")
+    assert bulk_path.name == "AuAu_live_seed1_hadrons_bulk_bg.h5"
+    assert jet_path.name == "AuAu_live_seed1_hadrons_jet_frag.h5"
+    bulk_attrs, jet_attrs = reader_attrs("0123-uuid", jets=True)
+    assert bulk_attrs["source_uuid"] == jet_attrs["source_uuid"] == "0123-uuid"
+    assert jet_attrs["hadrons_only"] and not bulk_attrs["hadrons_only"]
+    assert reader_attrs("u", jets=False)[0]["hadrons_only"]      # as --bulk-only
+    with hh5.HadronH5Writer(str(bulk_path), tag="bulk_bg", n_samples=n_bulk,
+                            attrs=bulk_attrs) as w:
+        for e in range(n_ev):
+            w.append_unit([sample(1.0 + k + 10.0 * e) for k in range(n_bulk)], unit=e,
+                          event=e)
+    with hh5.HadronH5Writer(str(jet_path), tag="jet_frag", n_samples=n_frag,
+                            attrs=jet_attrs) as w:
+        for e in range(n_ev):
+            w.append_unit([sample(5.0)] * n_frag, unit=e, event=e, bg_unit=e,
+                          n_cells_bg=100, pthat=35.0, pthat_bin=0)
+    r = hh5.HadronFileReader(str(tmp_path), decay_to="base")
+    assert r.n_events == n_ev and set(r.tags()) == {"bulk_bg", "jet_frag"}
+    for e in range(n_ev):                                         # event e -> its own bulk
+        assert r.background_event(e, 2)["p"][0, 0] == pytest.approx(3.0 + 10.0 * e)
+    bins = np.linspace(0.0, 1.0, 3)
+    dn_bulk, _ = r.hist("bulk_bg", "pt", bins, mask="charged")
+    dn_jet, _ = r.hist("jet_frag", "pt", bins, mask="charged")
+    assert dn_bulk.sum() == pytest.approx(2.0) and dn_jet.sum() == pytest.approx(2.0)
+    r.close()
+    with h5py_open(jet_path) as f:                               # without the pairing:
+        del f.attrs["hadrons_only"]
+    with pytest.raises(FileNotFoundError):
+        hh5.HadronFileReader(str(tmp_path))
+
+
+def h5py_open(path):
+    import h5py
+    return h5py.File(path, "a")

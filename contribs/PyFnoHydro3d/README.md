@@ -102,6 +102,7 @@ job: jets, iSS and writers see only the FNO, and the user XML has no MUSIC block
 
 ```bash
 python example/run_fno_live.py --events 5 --seed 7 --string-gpu --oversample 10 --out-dir fno_live/
+# -> fno_live/AuAu_0_10_fno_live_MV_s2_best_seed7_hadrons_bulk_bg.h5
 ```
 
 Checked (2026-12-17, MV_s2, the seed of test file 0001 with `--task-offset 1`, which reproduces
@@ -124,9 +125,15 @@ second file, tag `jet_frag`, next to the bulk file:
 ```bash
 python example/run_fno_live.py --user-xml config/AuAu_0_10_fno_live_jet.xml --pthat 30 40 \
     --events 5 --seed 7 --string-gpu --oversample 10 --out-dir fno_jet/
-# -> fno_jet/AuAu_0_10_fno_live_jet_MV_s2_best_seed7_hadrons.h5            (bulk_bg)
+# -> fno_jet/AuAu_0_10_fno_live_jet_MV_s2_best_seed7_hadrons_bulk_bg.h5    (bulk_bg)
 #    fno_jet/AuAu_0_10_fno_live_jet_MV_s2_best_seed7_hadrons_jet_frag.h5   (jet_frag)
 ```
+
+The two files are named and paired as `run_prod_jet_single.py`'s (one `source_uuid`; the jet
+file `hadrons_only`, with `units/bg_unit`), so pyglacier's `HadronFileReader` reads the job as
+a `--hadrons-only` one: `HadronFileReader("fno_jet/").hist("jet_frag", "pt", bins)`, and the
+same for `bulk_bg` and `background_event`. `jet_event` needs a `bulk_jet` file, which only the
+two-stage wake route writes.
 
 The medium MATTER and LBT read is the prediction on the training grid (τ 0.5–11.6 fm/c,
 |x|, |y| < 12.2 fm, |η<sub>s</sub>| < 4.84); outside it they see vacuum, as outside MUSIC's

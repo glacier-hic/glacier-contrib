@@ -7,7 +7,7 @@ iSS (oversampled, resonance decays) -> one pyglacier hadron file (tag bulk_bg).
 
     python run_fno_live.py                                   # 5 events, MV_s2, 10 samples
     python run_fno_live.py --events 20 --seed 7 --string-gpu --out-dir fno_live/
-    # -> fno_live/AuAu_0_10_fno_live_MV_s2_best_seed7_hadrons.h5
+    # -> fno_live/AuAu_0_10_fno_live_MV_s2_best_seed7_hadrons_bulk_bg.h5
 
 The user XML (default config/AuAu_0_10_fno_live.xml) has the production's initial state and
 <Hydro><CustomModuleFnoHydro3d>; MUSIC is not in it (pyfnohydro3d.job puts the string stage's
@@ -20,10 +20,15 @@ production/prod_jet/run_prod_jet_single.py does) into a second file (tag jet_fra
 
     python run_fno_live.py --user-xml ../config/AuAu_0_10_fno_live_jet.xml --pthat 30 40 \
         --events 5 --string-gpu --out-dir fno_jet/
-    # -> fno_jet/AuAu_0_10_fno_live_jet_MV_s2_best_seed1_hadrons.h5            (bulk_bg)
+    # -> fno_jet/AuAu_0_10_fno_live_jet_MV_s2_best_seed1_hadrons_bulk_bg.h5    (bulk_bg)
     #    fno_jet/AuAu_0_10_fno_live_jet_MV_s2_best_seed1_hadrons_jet_frag.h5   (jet_frag)
 
-The medium does not respond to the jet (no liquefier: the FNO has no jet source).
+The medium does not respond to the jet (no liquefier: the FNO has no jet source).  The files
+are named and paired as production/prod_jet/run_prod_jet_single.py's (one source_uuid; the jet
+file hadrons_only, with units/bg_unit), so pyglacier's HadronFileReader reads a jet job:
+
+    from pyglacier.hadrons_h5 import HadronFileReader
+    r = HadronFileReader("fno_jet/")             # r.hist("bulk_bg" | "jet_frag", ...)
 
 Per event the hadron file's units/ hold the time of each stage (seconds_string_stage,
 seconds_handoff, seconds_fno, seconds_load, seconds_surface, seconds_iss), MUSIC's tau_0, the surface
@@ -40,6 +45,7 @@ files on the OSDF: see live_fno_hadrons.py.
 import argparse
 import sys
 import time
+import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -96,19 +102,18 @@ def main(argv=None):
         sys.path.insert(0, str(Path(a.glacier_ml_fno) / "python"))
     from pyfnohydro3d import framework
     from pyfnohydro3d.hadronize import TAG, UNIT_KEYS, music_input_text, sample_unit
-    from pyfnohydro3d.job import prepare_job
+    from pyfnohydro3d.job import live_outputs, prepare_job, reader_attrs
     from pyfnohydro3d.surface import surface_summary
 
     out_dir = Path(a.out_dir).resolve()
     stem = f"{Path(a.user_xml).stem}_{Path(a.run).name}_{a.checkpoint}_seed{a.seed}"
-    out = out_dir / f"{stem}_hadrons.h5"
+    out, out_jet = live_outputs(out_dir, stem)
     if out.exists():
         sys.exit(f"refusing to overwrite {out}")
     out_dir.mkdir(parents=True, exist_ok=True)
     workdir = Path(a.workdir).resolve() if a.workdir else out_dir / "work" / stem
 
     jets = ET.parse(a.user_xml).getroot().find("Eloss") is not None
-    out_jet = out_dir / f"{stem}_hadrons_jet_frag.h5"
     if jets and out_jet.exists():
         sys.exit(f"refusing to overwrite {out_jet}")
     if a.pthat and not jets:
@@ -180,6 +185,7 @@ def main(argv=None):
     core.set_next_task_number(n_task)
     h = hz.Hadronizer(core, iss=iss, colorless=colorless, base_seed=a.iss_seed, prod=a.seed)
     T_sw = float(fno.settings["T_sw"])
+    bulk_pair, jet_pair = reader_attrs(uuid.uuid4(), jets)
     attrs = {
         "source": Path(a.user_xml).name, "source_hydro": "FnoHydro3d (live FNO)",
         "evolution_source": "fno_framework", "job_seed": int(a.seed),
@@ -191,7 +197,7 @@ def main(argv=None):
         "eos_table": eos.path, "T_sw": T_sw, "speed_limit": f"bjorken:{fno.settings['w_max']}",
         "surface_lattice": "grid", "surface_ideal": True,
         "surface_isothermal": bool(int(fno.settings["isothermal_surface"])),
-        **hz.tag_attrs(TAG, core, decay_attrs, decay_level="base")}
+        **bulk_pair, **hz.tag_attrs(TAG, core, decay_attrs, decay_level="base")}
     h.open(TAG, str(out), n_samples=int(a.oversample), attrs=attrs)
     if jets:
         eloss = ET.parse(user_xml).getroot().find("Eloss")
@@ -206,7 +212,7 @@ def main(argv=None):
                 f"{n.tag} {n.text.strip()}" for n in m
                 if n.text and n.text.strip() and n.tag != "name") + ")"
                 for m in eloss if m.tag in ("Matter", "Lbt")) + "; the FNO's medium, no liquefier",
-            "eloss_tstart": float(eloss.findtext("tStart")),
+            "eloss_tstart": float(eloss.findtext("tStart")), **jet_pair,
             **hz.tag_attrs("jet_frag", core, {}, decay_level="base")})
         h.open("jet_frag", str(out_jet), n_samples=int(a.n_frag), attrs=jattrs,
                initiators=True, partons=True)
@@ -243,6 +249,7 @@ def main(argv=None):
                     -1, len(FINAL_PARTON_COLUMNS))
                 ini = initiators_from_manager(mgr)
                 d = pthat_diag(gun)
+                d.update(bg_unit=e, n_cells_bg=int(summ["cells"]))   # the event record
                 frags = h.fragments(e, partons,
                                     [hj.seed("jet_frag", e, s) for s in range(a.n_frag)],
                                     initiators=ini, n_showers=len(ini), **d)
