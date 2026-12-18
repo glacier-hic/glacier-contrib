@@ -54,7 +54,8 @@ def main(argv=None):
     ap.add_argument("--checkpoint", default="best", choices=["best", "last"])
     ap.add_argument("--batch-size", type=int, default=2,
                     help="events per forward pass (2 = predict.py's default)")
-    ap.add_argument("--device", default=None, help="default cuda:0 when available")
+    ap.add_argument("--device", default=None,
+                    help="default: MLX on a Mac with mlx, else cuda:0 when available")
     ap.add_argument("--out-dir", required=True)
     a = ap.parse_args(argv)
     events = None

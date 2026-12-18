@@ -454,3 +454,25 @@ def test_live_outputs_read_by_hadron_file_reader(tmp_path):
 def h5py_open(path):
     import h5py
     return h5py.File(path, "a")
+
+
+def test_framework_runs_the_mlx_backend_without_torch(monkeypatch):
+    """FnoPredictor's MLX backend (glacierfno, no PyTorch): the log line names it, and the
+    GPU-memory statistics import torch only for a CUDA device (GLACIER's Mac wheel has none)."""
+    from types import SimpleNamespace
+    from pyfnohydro3d import framework
+    assert framework._backend({"backend": "mlx", "mlx_version": "0.31.2",
+                               "torch_version": None}) == "mlx 0.31.2"
+    assert framework._backend({"torch_version": "2.11.0"}) == "torch 2.11.0"   # older glacierfno
+    monkeypatch.setitem(sys.modules, "torch", None)          # any `import torch` now fails
+    cpu = SimpleNamespace(predictor=SimpleNamespace(device=SimpleNamespace(type="cpu")))
+    assert framework.FnoHydro3d._gpu_peak_reset(cpu) == {}
+    assert framework.FnoHydro3d._gpu_peak(cpu, {}) == {}
+    try:
+        import mlx.core  # noqa: F401
+    except ImportError:
+        return
+    mlx = SimpleNamespace(predictor=SimpleNamespace(device=SimpleNamespace(type="mlx")))
+    before = framework.FnoHydro3d._gpu_peak_reset(mlx)
+    after = framework.FnoHydro3d._gpu_peak(mlx, before)
+    assert set(after) == {"gpu_fno_resident_gb", "gpu_fno_peak_allocated_gb"}

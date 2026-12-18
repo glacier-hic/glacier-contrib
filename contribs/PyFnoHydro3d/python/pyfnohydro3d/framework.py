@@ -48,7 +48,8 @@ DEFAULTS = {
     "run": "",               # a glacier-ml-fno run directory (with checkpoints/)
     "checkpoint": "best",    # best | last
     "grid": "",              # the training production's grid YAML (pyglacier grid format)
-    "device": "",            # torch device; empty: cuda:0 when available
+    "device": "",            # empty: MLX on a Mac with mlx, else cuda:0 when available (a
+                             # named device, e.g. cuda:0 or cpu, is PyTorch's)
     "T_sw": 0.15,            # switching temperature [GeV]
     "w_max": W_MAX,          # speed limit in the local Bjorken frame (PyFnoHydro3d.load)
     "find_surface": 1,       # 0: no surface (e.g. a jet-only medium)
@@ -97,6 +98,23 @@ def register():
     from pyglacier import pyjetscape_core as core
     core.register_module(XML_NAME, FnoHydro3d, "Hydro", defaults_xml())
 
+
+
+def _backend(info):
+    """'torch 2.11.0' or 'mlx 0.31.2' from FnoPredictor.info (older glacierfno: torch only)."""
+    backend = info.get("backend", "torch")
+    version = info.get(f"{backend}_version") or info.get("torch_version")
+    return f"{backend} {version}"
+
+
+def _mlx_memory(reset=False):
+    """MLX's memory figures in GB (mlx.core.get_*_memory; mlx.core.metal.* before 0.24)."""
+    import mlx.core as mx
+    mod = mx if hasattr(mx, "get_peak_memory") else mx.metal
+    if reset:
+        mod.reset_peak_memory()
+        return {"gpu_fno_resident_gb": mod.get_active_memory() / 1e9}
+    return {"gpu_fno_peak_allocated_gb": round(mod.get_peak_memory() / 1e9, 3)}
 
 class FnoHydro3d(PyFnoHydro3d):
     """The FNO as a FluidDynamics module; see the module docstring.  Keyword arguments
@@ -181,7 +199,7 @@ class FnoHydro3d(PyFnoHydro3d):
             f"  model:       {info['model_type']}, normalization {info['normalization']}, "
             f"vz target {info['vz_target']}\n"
             f"  glacierfno:  {info['glacierfno_version']} ({info['glacierfno_git']}), "
-            f"torch {info['torch_version']}, device {info['device']}\n"
+            f"{_backend(info)}, device {info['device']}\n"
             f"  grid:        {s['grid']}\n"
             f"               x {grid.x_min:g} .. {grid.x_min + (grid.nx - 1) * grid.dx:g} fm "
             f"({grid.nx}, dx {grid.dx:g}), y {grid.y_min:g} .. "
@@ -244,23 +262,29 @@ class FnoHydro3d(PyFnoHydro3d):
                        "clipped_cells": load["clipped_cells"],
                        "clipped_cells_matter": load["clipped_cells_matter"], **gpu}
 
-    # -- torch's GPU memory (what a discrete GPU must hold for the FNO) ------------------
+    # -- the FNO's GPU memory (what a discrete GPU must hold for the FNO) -----------------
     def _gpu_peak_reset(self):
-        import torch
         dev = self.predictor.device
+        if dev.type == "mlx":
+            return _mlx_memory(reset=True)
         if dev.type != "cuda":
             return {}
+        import torch                          # only here: the MLX backend runs without it
         torch.cuda.synchronize(dev)
         torch.cuda.reset_peak_memory_stats(dev)
         return {"gpu_fno_resident_gb": torch.cuda.memory_allocated(dev) / 1e9}
 
     def _gpu_peak(self, before):
         """torch's peak over the prediction: allocated (weights + activations + output) and
-        reserved by its caching allocator; resident = held between events (the weights)."""
-        import torch
+        reserved by its caching allocator; resident = held between events (the weights).
+        MLX (unified memory): its peak and active memory over the prediction."""
         dev = self.predictor.device
+        if dev.type == "mlx":
+            return {"gpu_fno_resident_gb": round(before.get("gpu_fno_resident_gb", 0.0), 3),
+                    **_mlx_memory()}
         if dev.type != "cuda":
             return {}
+        import torch
         torch.cuda.synchronize(dev)
         return {"gpu_fno_resident_gb": round(before["gpu_fno_resident_gb"], 3),
                 "gpu_fno_peak_allocated_gb": round(torch.cuda.max_memory_allocated(dev) / 1e9, 3),
