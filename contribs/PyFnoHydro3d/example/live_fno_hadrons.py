@@ -81,7 +81,8 @@ def main(argv=None):
     ap.add_argument("--batch-size", type=int, default=2,
                     help="events per forward pass (2 = predict.py's, so the evolution equals "
                          "its prediction file bit for bit)")
-    ap.add_argument("--device", default=None, help="default cuda:0 when available")
+    ap.add_argument("--device", default=None,
+                    help="default: MLX on a Mac with mlx, else cuda:0 when available")
     ap.add_argument("--seed", type=int, default=1, help="base seed (per event with prod_seed)")
     ap.add_argument("--no-isothermal", action="store_true", dest="no_isothermal",
                     help="keep the SurfaceFinder's interpolated e, P, T per cell instead of the isotherm's (the files before 2026-12-17; iSS then samples some cells hotter and takes 4x longer)")
