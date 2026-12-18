@@ -52,6 +52,7 @@ DEFAULTS = {
     "T_sw": 0.15,            # switching temperature [GeV]
     "w_max": W_MAX,          # speed limit in the local Bjorken frame (PyFnoHydro3d.load)
     "find_surface": 1,       # 0: no surface (e.g. a jet-only medium)
+    "isothermal_surface": 1,  # e, P, T of every cell at the isotherm (as MUSIC); 0: interpolated
 }
 
 
@@ -223,7 +224,9 @@ class FnoHydro3d(PyFnoHydro3d):
         t3 = time.time()
         s = self.settings
         load = self.load(evo, self.fno_grid, self.eos, w_max=float(s["w_max"]))
-        self.surface_cells = self.surface(float(s["T_sw"])) if int(s["find_surface"]) else None
+        self.surface_cells = (self.surface(float(s["T_sw"]),
+                                           isothermal=bool(int(s["isothermal_surface"])))
+                              if int(s["find_surface"]) else None)
         t4 = time.time()
         mem = (f", GPU peak {gpu['gpu_fno_peak_allocated_gb']:.1f} GB" if gpu else "")
         log(f"Hydro evolution predicted in {t3 - t2:.2f} s{mem}; "

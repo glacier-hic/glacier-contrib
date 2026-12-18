@@ -152,6 +152,16 @@ medium.
   so no MUSIC cell is changed; an FNO prediction has about 0.1 % of its hot cells past c, near
   the η edges. A lab-frame cap instead (`frame="lab"`) would give them γ ≈ 700 against
   Bjorken's cosh η ≈ 60 there.
+- **Isothermal cells** (since 2026-12-17): every surface cell carries the isotherm's e, P and T
+  (`surface(isothermal=True)`, the default; `<isothermal_surface>` in the framework module,
+  `--no-isothermal` in the examples), as MUSIC writes its own freeze-out cells. The
+  SurfaceFinder interpolates e at a point of each surface element that is not exactly on the
+  isotherm: 0.236–0.42 GeV/fm³ for e_sw = 0.243 on the FNO grid. iSS takes each cell's T from its
+  e, so those cells were sampled hotter, +0.2 to 3 % in the yields. iSS also reuses its thermal
+  integrals only while (μ, T) stays exactly the same, so it took 4× longer: 1.6 s per event and
+  call, now 0.4 s. The checks below were made with the interpolated cells; the MUSIC/FNO
+  comparisons hold, since both went through the same surface, but their absolute yields were
+  high by that much.
 - **The lattice:** by default the stored grid's own (dτ, dx, dη<sub>s</sub>), so the Cornelius
   cubes are the grid cells. The grid must be symmetric about x = y = η<sub>s</sub> = 0.
 

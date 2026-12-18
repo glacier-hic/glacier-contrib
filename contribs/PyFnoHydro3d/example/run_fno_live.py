@@ -190,6 +190,7 @@ def main(argv=None):
         "music_input": music_input_text(eos.eos_id), "eos": str(eos.eos_id),
         "eos_table": eos.path, "T_sw": T_sw, "speed_limit": f"bjorken:{fno.settings['w_max']}",
         "surface_lattice": "grid", "surface_ideal": True,
+        "surface_isothermal": bool(int(fno.settings["isothermal_surface"])),
         **hz.tag_attrs(TAG, core, decay_attrs, decay_level="base")}
     h.open(TAG, str(out), n_samples=int(a.oversample), attrs=attrs)
     if jets:

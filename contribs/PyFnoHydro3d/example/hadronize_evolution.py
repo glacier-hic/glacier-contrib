@@ -41,6 +41,8 @@ def main(argv=None):
     ap.add_argument("--w-max", type=float, default=W_MAX)
     ap.add_argument("--speed-frame", default="bjorken", choices=["bjorken", "lab"])
     ap.add_argument("--lattice", default="grid", choices=["grid", "default"])
+    ap.add_argument("--no-isothermal", action="store_true", dest="no_isothermal",
+                    help="keep the SurfaceFinder's interpolated e, P, T per cell instead of the isotherm's (the files before 2026-12-17; iSS then samples some cells hotter and takes 4x longer)")
     ap.add_argument("--eos-table", default=None)
     ap.add_argument("--hadronize-xml", default=None,
                     help="default: the production's config/hadronize.xml")
@@ -76,7 +78,7 @@ def main(argv=None):
                        T_sw=a.T_sw, w_max=a.w_max, speed_frame=a.speed_frame,
                        lattice=a.lattice, eos_table=a.eos_table,
                        hadronize_xml=a.hadronize_xml, save_surface=a.save_surface,
-                       smooth_cf=not a.no_smooth_cf)
+                       smooth_cf=not a.no_smooth_cf, isothermal=not a.no_isothermal)
 
 
 if __name__ == "__main__":

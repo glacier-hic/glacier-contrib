@@ -144,13 +144,23 @@ class PyFnoHydro3d(FluidDynamics):
         self.store_fluid_cells_from_numpy_3d(arr, list(BULK_FIELDS))
         self.set_hydro_status_finished()
         self.grid = dict(grid, nx=nx, ny=ny, neta=neta, ntau=ntau)
+        self.eos = eos
         self.load_info = {"w_max": w_max, "speed_frame": frame, "clipped_cells": clipped[0],
                           "clipped_cells_matter": clipped[1], "eos": getattr(eos, "path", None)}
         return dict(self.load_info)
 
-    def surface(self, T_sw=0.15, *, lattice="grid"):
+    def surface(self, T_sw=0.15, *, lattice="grid", isothermal=True):
         """The constant-temperature surface at ``T_sw`` [GeV]: float32 ``(N, 32)``, columns
         ``pyglacier.pyjetscape_core.SURFACE_CELL_COLUMNS`` (what iSS reads).
+
+        ``isothermal`` (default): every cell's e, P and T are the isotherm's, e_sw = e(T_sw),
+        P(e_sw) and T_sw, as MUSIC writes its freeze-out cells.  The SurfaceFinder interpolates
+        e at a point of each surface element that is not exactly on the isotherm (on the FNO
+        grid: 0.236 .. 0.42 GeV/fm^3 for e_sw = 0.243), and iSS takes each cell's T from its e
+        (regulate_surface_cells, HRG EoS): those cells were sampled hotter, +2 to 3 % in the
+        yields, and iSS recomputed every species' thermal integrals cell by cell (it reuses
+        them only while (mu, T) stays exactly the same), 4x its time.  ``False``: the
+        interpolated values, as before.  ``self.surface_info`` has the e range found.
 
         ``lattice``: ``"grid"`` (default) the stored grid's (dtau, dx, deta), so the
         Cornelius cubes are the grid cells; ``"default"`` the SurfaceFinder's own
@@ -169,6 +179,20 @@ class PyFnoHydro3d(FluidDynamics):
         # net baryon, charge and strangeness densities unset: memory garbage (seen: 1e18),
         # which iSS reads (Bn in its delta-f).  This fluid carries no charges: zero them.
         from pyglacier.pyjetscape_core import SURFACE_CELL_COLUMNS
+        cols = list(SURFACE_CELL_COLUMNS)
         for name in UNSET_COLUMNS:
-            surf[:, list(SURFACE_CELL_COLUMNS).index(name)] = 0.0
+            surf[:, cols.index(name)] = 0.0
+        ie, iP, iT = cols.index("e"), cols.index("P"), cols.index("T")
+        info = {"isothermal": bool(isothermal), "T_sw": float(T_sw)}
+        if len(surf):
+            info.update(e_cells_min=float(surf[:, ie].min()), e_cells_max=float(surf[:, ie].max()))
+        if isothermal:
+            eos = getattr(self, "eos", None)
+            if eos is None:
+                raise RuntimeError("an isothermal surface needs the EoS: load() an event first")
+            e_sw = float(eos.e_of_T(float(T_sw)))
+            P_sw = float(eos.P(e_sw))
+            surf[:, ie], surf[:, iP], surf[:, iT] = e_sw, P_sw, float(T_sw)
+            info.update(e_sw=e_sw, P_sw=P_sw)
+        self.surface_info = info
         return surf
