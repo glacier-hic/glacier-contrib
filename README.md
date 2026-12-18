@@ -27,14 +27,17 @@ package, the productions, the tools, the images, the site); that is the tag
 
 **GLACIER's productions don't need glacier-contrib.** The build presets compile X-SCAPE without it
 (`USE_JS_CONTRIB=OFF`), and no production driver imports it. It is needed only for FastHydro,
-PyFNOHydro (the live PyTorch FNO hydro), the C++ FnoHydro and the Visualization scripts.
+PyFNOHydro (the live 2+1D PyTorch FNO hydro), PyFnoHydro3d (the 3+1D FNO hydro, on CUDA with
+PyTorch or on a Mac with MLX), the C++ FnoHydro and the Visualization scripts. From GLACIER 1.3 it
+is pure Python and pip-installed, no longer in X-SCAPE's tree; its releases follow GLACIER's
+(`glacier-v1.3.0`, with the wheel `glacier_contrib-1.3.0-py3-none-any.whl` attached).
 
 | setup | glacier-contrib |
 |---|---|
-| production image | included: FastHydro and PyFNOHydro on `PYTHONPATH` (the image has no PyTorch) |
+| production image | included: pip-installed from `/opt/glacier/external/glacier-contrib` (GLACIER 1.3; before, FastHydro and PyFNOHydro on `PYTHONPATH`); the image has no PyTorch, glacier-ml-fno's image has |
 | analysis venv (glacier-analysis's `env/`) | the Visualization scripts, cloned into the venv's glacier checkout; FastHydro with `--with-fasthydro` |
-| source build (the conda environment, `js_fno` by default) | `tools/glacier fetch` puts it in `external/xscape/external_packages/js-contrib`: X-SCAPE's name for the folder, from which its CMake option `USE_JS_CONTRIB` (the preset `cuda-fno`) builds FnoHydro. The environment's install script installs it (editable) only if the fetch ran first; in the guide's order (environment, then fetch), install it once after the fetch: `pip install -e "external/xscape/external_packages/js-contrib[fno]"` |
-| Mac wheel | not included: clone this repository and install it into the wheel's environment, as below |
+| source build (the conda environment, `js_fno` by default) | `tools/glacier fetch` puts it in `external/glacier-contrib` (GLACIER 1.3 on; up to 1.2 in X-SCAPE's `external_packages/js-contrib`, which the fetch moves). The environment's install script installs it (editable) only if the fetch ran first; in the guide's order (environment, then fetch), install it once after the fetch: `pip install -e "external/glacier-contrib[fno]"` |
+| Mac wheel | included from GLACIER 1.3: its lock installs this release's wheel (PyFnoHydro3d with glacierfno on MLX: the 3+1D FNO hydro, no PyTorch); up to 1.2, clone this repository and install it as below |
 
 glacier-contrib is not on PyPI; from a clone of this repository (branch `glacier`), into an
 environment that has `pyglacier` (GLACIER's `python/`, the Mac wheel or the image):
