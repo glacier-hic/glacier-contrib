@@ -19,6 +19,19 @@ the FNO as a GLACIER job's hydro, the strings deposited by its own MUSIC) also n
 glacier-ml-fno's glacierfno, imported only when used.
 """
 
+# torch before pyglacier's compiled core (.hydro imports it), when torch is installed: the core
+# links the CUDA runtime it was built with (libcudart.so.12).  When that is a system CUDA older
+# than torch's (Ubuntu's 12.4 next to torch's 12.6 on an RTX 3090 workstation), loading the core
+# first makes the later `import torch` (the live FNO) fail with "undefined symbol:
+# cudaGetDriverEntryPointByVersion"; the other way round both run on torch's newer runtime.
+# pyglacier itself imports torch only on macOS (libtorch costs ~1 s per process); this package
+# is the FNO's, so it pays that.  A process that imported pyglacier before this package still
+# has the old order: there, import torch first.
+try:
+    import torch  # noqa: F401
+except ImportError:
+    pass
+
 from .eos import HotQcdEos, file_eos_id
 from .evolution import EvolutionFile
 from .live import LiveFnoEvolution
