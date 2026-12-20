@@ -120,6 +120,43 @@ def test_speed_limit_touches_only_superluminal_cells():
     assert np.sqrt((lab[1:] ** 2).sum(axis=0)).max() <= 0.9 + 1e-6
 
 
+def test_speed_limit_compiled_route_matches_numpy(monkeypatch):
+    """pyglacier's speed_above and the rule on flat indices change the same cells to the
+    same values as the numpy route, the Bjorken-singular cells (vz tanh(eta) >= 1) too."""
+    import pyfnohydro3d.hydro as hydro
+    if hydro._speed_above is None:
+        pytest.skip("pyglacier has no speed_above")
+    eta = GRID["eta_min"] + GRID["deta"] * np.arange(NETA)
+    rng = np.random.default_rng(7)
+    ev = _fireball()
+    ev[1:] = rng.uniform(-0.9, 0.9, ev[1:].shape).astype(np.float32)
+    ev[3, :, :, -1, :5] = 1.3                                  # singular at eta = +2
+    fast, slow = ev.copy(), ev.copy()
+    got = limit_speed(fast, eta)
+    monkeypatch.setattr(hydro, "_speed_above", None)
+    want = limit_speed(slow, eta)
+    assert got == want and got[0] > 100
+    assert fast.tobytes() == slow.tobytes()
+
+
+def test_compiled_load_matches_numpy_route(eos, monkeypatch):
+    """PyFnoHydro3d.load through store_fluid_cells_with_eos_3d (when pyglacier has it and
+    the EoS's np.interp rounding is reproduced) gives bulk_info bit for bit as the numpy
+    route."""
+    if not hasattr(PyFnoHydro3d(), "store_fluid_cells_with_eos_3d") or eos.numpy_interp_fma() is None:
+        pytest.skip("pyglacier has no store_fluid_cells_with_eos_3d")
+    ev = _fireball()
+    ev[0].flat[:5] = [np.nan, -1.0, 0.0, 1e6, eos.e[10]]
+    a = PyFnoHydro3d()
+    assert a.load(ev, GRID, eos)["fill"] == "compiled"
+    monkeypatch.setattr(type(eos), "numpy_interp_fma", lambda self: None)
+    b = PyFnoHydro3d()
+    assert b.load(ev, GRID, eos)["fill"] == "numpy"
+    da = np.array(a.get_bulk_info().data_vector_numpy())
+    db = np.array(b.get_bulk_info().data_vector_numpy())
+    assert da.tobytes() == db.tobytes()
+
+
 def test_surface_of_a_fireball(eos):
     ev = _fireball()
     hydro = PyFnoHydro3d()
@@ -143,6 +180,26 @@ def test_surface_of_a_fireball(eos):
     # the same evolution again (a second event in the same module): the same surface
     hydro.load(ev, GRID, eos)
     np.testing.assert_array_equal(hydro.surface(T_SW), surf)
+
+
+def test_surface_on_the_gpu_matches_the_cpu(eos):
+    """surface(gpu=True): the SurfaceFinder's cubes and Cornelius on the GPU (a GPU build;
+    elsewhere it says so and searches on the CPU): the same cells to float precision, the
+    same energy through the surface."""
+    from pyfnohydro3d.surface import energy_flux
+    ev = _fireball()
+    hydro = PyFnoHydro3d()
+    hydro.load(ev, GRID, eos)
+    cpu = hydro.surface(T_SW)
+    gpu = hydro.surface(T_SW, gpu=True)
+    assert hydro.surface_info["gpu"] is True
+    assert gpu.shape == cpu.shape
+    c, g = columns(cpu), columns(gpu)
+    for k in ("tau", "x", "y", "eta"):
+        np.testing.assert_allclose(g[k], c[k], rtol=0, atol=1e-5)
+    for k in ("ds0", "ds1", "ds2", "ds3"):
+        np.testing.assert_allclose(g[k], c[k], rtol=0, atol=1e-5 * np.abs(c[k]).max())
+    assert energy_flux(gpu)[0] == pytest.approx(energy_flux(cpu)[0], rel=1e-5)
 
 
 def test_asymmetric_grid_refused(eos):

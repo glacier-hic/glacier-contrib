@@ -44,6 +44,12 @@ W_MAX = 0.9
 V_MAX = 1.0 - 1e-6
 
 
+try:                                   # pyglacier's compiled speed test (glacier >= 1.4)
+    from pyglacier.pyjetscape_core import speed_above as _speed_above
+except ImportError:
+    _speed_above = None
+
+
 def _speed_report(over, e):
     return int(over.sum()), int((over & (e > 0.3)).sum())
 
@@ -64,6 +70,11 @@ def limit_speed(ev, eta=None, *, w_max=W_MAX, frame="bjorken", v_lab=V_MAX):
     ``limit_speed``)."""
     e = ev[0]
     v = ev[1:4]
+    if (frame == "bjorken" and _speed_above is not None and ev.dtype == np.float32
+            and ev.flags.c_contiguous):
+        # the same test in one compiled pass (pyglacier's speed_above, numpy's rounding),
+        # and the rule on the flat indices it returns (in C order, as a mask selects)
+        return _limit_bjorken_at(e, v, _speed_above(ev, float(v_lab)), eta, w_max)
     speed = np.sqrt((v.astype(np.float64) ** 2).sum(axis=0))
     if frame == "lab":
         over = speed > w_max
@@ -72,10 +83,14 @@ def limit_speed(ev, eta=None, *, w_max=W_MAX, frame="bjorken", v_lab=V_MAX):
         return _speed_report(over, e)
     if frame != "bjorken":
         raise ValueError(f"frame is 'bjorken' or 'lab', not {frame!r}")
-    over = speed > v_lab
+    return _limit_bjorken(ev, e, v, speed > v_lab, eta, w_max)
+
+
+def _limit_bjorken(ev, e, v, over, eta, w_max):
+    """limit_speed's Bjorken-frame rule on the cells of the mask ``over``."""
     if not over.any():
         return 0, 0
-    eta = np.broadcast_to(np.asarray(eta, dtype=np.float64)[:, None], speed.shape)[over]
+    eta = np.broadcast_to(np.asarray(eta, dtype=np.float64)[:, None], over.shape)[over]
     th, ch = np.tanh(eta), np.cosh(eta)
     vx, vy, vz = (c[over].astype(np.float64) for c in v)
     den = 1.0 - vz * th
@@ -90,6 +105,30 @@ def limit_speed(ev, eta=None, *, w_max=W_MAX, frame="bjorken", v_lab=V_MAX):
     v[1][over] = (wy / (ch * back)).astype(v.dtype)
     v[2][over] = ((wz + th) / back).astype(v.dtype)
     return _speed_report(over, e)
+
+
+def _limit_bjorken_at(e, v, idx, eta, w_max):
+    """The same rule on the cells at the flat C-order indices ``idx`` (increasing, as a mask
+    selects them) of a C-contiguous ``(4, ...)`` event: the same arithmetic on the same
+    values in the same order, without a pass over the whole grid per step."""
+    if len(idx) == 0:
+        return 0, 0
+    flat = [c.reshape(-1) for c in v]          # views of the C-contiguous event
+    eta = np.asarray(eta, dtype=np.float64)[(idx // e.shape[-1]) % e.shape[-2]]
+    th, ch = np.tanh(eta), np.cosh(eta)
+    vx, vy, vz = (c[idx].astype(np.float64) for c in flat)
+    den = 1.0 - vz * th
+    bad = den <= 1e-12
+    den = np.where(bad, 1.0, den)
+    wx, wy, wz = vx / (ch * den), vy / (ch * den), (vz - th) / den
+    w = np.sqrt(wx ** 2 + wy ** 2 + wz ** 2)
+    f = np.where(bad, 0.0, np.where(w > w_max, w_max / np.where(w > 0, w, 1.0), 1.0))
+    wx, wy, wz = wx * f, wy * f, wz * f
+    back = 1.0 + wz * th
+    flat[0][idx] = (wx / (ch * back)).astype(v.dtype)
+    flat[1][idx] = (wy / (ch * back)).astype(v.dtype)
+    flat[2][idx] = ((wz + th) / back).astype(v.dtype)
+    return int(len(idx)), int((e.reshape(-1)[idx] > 0.3).sum())
 
 
 class PyFnoHydro3d(FluidDynamics):
@@ -126,14 +165,21 @@ class PyFnoHydro3d(FluidDynamics):
                                  f"symmetric about 0, which the SurfaceFinder assumes")
         eta = float(grid["eta_min"]) + float(grid["deta"]) * np.arange(neta)
         clipped = (0, 0) if w_max is None else limit_speed(ev, eta, w_max=w_max, frame=frame)
-        e = ev[0].astype(np.float64)
-        arr = np.empty((len(BULK_FIELDS), nx, ny, neta, ntau), dtype=np.float32)
-        arr[0] = ev[0]
-        arr[1] = eos.T(e)
-        arr[2] = eos.P(e)
-        arr[3] = eos.s(e)
-        arr[4:7] = ev[1:4]
-        del e
+        # One compiled pass (pyglacier's store_fluid_cells_with_eos_3d: T, P, s as np.interp
+        # gives them, bit for bit, and the copy into bulk_info) when pyglacier has it and the
+        # EoS is a table whose np.interp rounding it reproduces; else the numpy route.
+        fma = (eos.numpy_interp_fma() if hasattr(self, "store_fluid_cells_with_eos_3d")
+               and hasattr(eos, "numpy_interp_fma") else None)
+        arr = None
+        if fma is None:
+            e = ev[0].astype(np.float64)
+            arr = np.empty((len(BULK_FIELDS), nx, ny, neta, ntau), dtype=np.float32)
+            arr[0] = ev[0]
+            arr[1] = eos.T(e)
+            arr[2] = eos.P(e)
+            arr[3] = eos.s(e)
+            arr[4:7] = ev[1:4]
+            del e
         self.clear_up_evolution_data()
         self.set_hydro_grid_info(
             tau_min=float(grid["tau_min"]), dtau=float(grid["dtau"]), ntau=int(ntau),
@@ -141,15 +187,19 @@ class PyFnoHydro3d(FluidDynamics):
             y_min=float(grid["y_min"]), dy=float(grid["dy"]), ny=int(ny),
             eta_min=float(grid["eta_min"]), deta=float(grid["deta"]), neta=int(neta),
             boost_inv=False)
-        self.store_fluid_cells_from_numpy_3d(arr, list(BULK_FIELDS))
+        if arr is None:
+            self.store_fluid_cells_with_eos_3d(ev, eos.e, eos._T, eos._P, eos._s, fma)
+        else:
+            self.store_fluid_cells_from_numpy_3d(arr, list(BULK_FIELDS))
         self.set_hydro_status_finished()
         self.grid = dict(grid, nx=nx, ny=ny, neta=neta, ntau=ntau)
         self.eos = eos
         self.load_info = {"w_max": w_max, "speed_frame": frame, "clipped_cells": clipped[0],
-                          "clipped_cells_matter": clipped[1], "eos": getattr(eos, "path", None)}
+                          "clipped_cells_matter": clipped[1], "eos": getattr(eos, "path", None),
+                          "fill": "numpy" if arr is not None else "compiled"}
         return dict(self.load_info)
 
-    def surface(self, T_sw=0.15, *, lattice="grid", isothermal=True):
+    def surface(self, T_sw=0.15, *, lattice="grid", isothermal=True, gpu=False):
         """The constant-temperature surface at ``T_sw`` [GeV]: float32 ``(N, 32)``, columns
         ``pyglacier.pyjetscape_core.SURFACE_CELL_COLUMNS`` (what iSS reads).
 
@@ -164,7 +214,12 @@ class PyFnoHydro3d(FluidDynamics):
 
         ``lattice``: ``"grid"`` (default) the stored grid's (dtau, dx, deta), so the
         Cornelius cubes are the grid cells; ``"default"`` the SurfaceFinder's own
-        (0.1 fm, 0.2 fm, 0.2), interpolating between the stored cells; or a tuple."""
+        (0.1 fm, 0.2 fm, 0.2), interpolating between the stored cells; or a tuple.
+
+        ``gpu``: the SurfaceFinder's search (the crossing cubes and Cornelius) on the GPU
+        (pyglacier's ``find_freezeout_surface(..., gpu=True)``, a GPU build): the same cubes,
+        Cornelius in float, the cells' fields interpolated on the CPU as before.  Only with
+        ``lattice="grid"``; elsewhere the SurfaceFinder says so and searches on the CPU."""
         if self.grid is None:
             raise RuntimeError("load() an event first")
         if lattice == "grid":
@@ -173,7 +228,10 @@ class PyFnoHydro3d(FluidDynamics):
             spacing = (0.0, 0.0, 0.0)
         else:
             spacing = tuple(float(v) for v in lattice)
-        self.find_freezeout_surface(float(T_sw), *map(float, spacing))
+        if gpu:
+            self.find_freezeout_surface(float(T_sw), *map(float, spacing), gpu=True)
+        else:
+            self.find_freezeout_surface(float(T_sw), *map(float, spacing))
         surf = self.surface_to_numpy()
         # X-SCAPE's SurfaceFinder (PrepareASurfaceCell, glacier X-SCAPE 2154005) leaves the
         # net baryon, charge and strangeness densities unset: memory garbage (seen: 1e18),
@@ -183,7 +241,7 @@ class PyFnoHydro3d(FluidDynamics):
         for name in UNSET_COLUMNS:
             surf[:, cols.index(name)] = 0.0
         ie, iP, iT = cols.index("e"), cols.index("P"), cols.index("T")
-        info = {"isothermal": bool(isothermal), "T_sw": float(T_sw)}
+        info = {"isothermal": bool(isothermal), "T_sw": float(T_sw), "gpu": bool(gpu)}
         if len(surf):
             info.update(e_cells_min=float(surf[:, ie].min()), e_cells_max=float(surf[:, ie].max()))
         if isothermal:

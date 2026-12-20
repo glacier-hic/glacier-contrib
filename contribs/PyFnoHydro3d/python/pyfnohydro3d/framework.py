@@ -54,6 +54,8 @@ DEFAULTS = {
     "w_max": W_MAX,          # speed limit in the local Bjorken frame (PyFnoHydro3d.load)
     "find_surface": 1,       # 0: no surface (e.g. a jet-only medium)
     "isothermal_surface": 1,  # e, P, T of every cell at the isotherm (as MUSIC); 0: interpolated
+    "surface_gpu": 0,        # 1: the SurfaceFinder's cubes and Cornelius on the GPU (float;
+                             # a GPU build); 0: on the CPU
 }
 
 
@@ -213,7 +215,8 @@ class FnoHydro3d(PyFnoHydro3d):
             f"{'GPU' if x('string_source_gpu') == '1' else 'CPU'}\n"
             f"  EoS:         {self.eos.eos_id} ({self.eos.path})\n"
             f"  freeze-out:  T_sw {float(s['T_sw']):g} GeV, speed limit {float(s['w_max']):g} "
-            f"in the local Bjorken frame, surface {'on' if int(s['find_surface']) else 'off'}")
+            f"in the local Bjorken frame, surface "
+            f"{('on the GPU' if int(s['surface_gpu']) else 'on') if int(s['find_surface']) else 'off'}")
 
     # -- one event ------------------------------------------------------------------------
     def EvolveHydro(self):
@@ -244,7 +247,8 @@ class FnoHydro3d(PyFnoHydro3d):
         load = self.load(evo, self.fno_grid, self.eos, w_max=float(s["w_max"]))
         t3b = time.time()
         self.surface_cells = (self.surface(float(s["T_sw"]),
-                                           isothermal=bool(int(s["isothermal_surface"])))
+                                           isothermal=bool(int(s["isothermal_surface"])),
+                                           gpu=bool(int(s["surface_gpu"])))
                               if int(s["find_surface"]) else None)
         t4 = time.time()
         mem = (f", GPU peak {gpu['gpu_fno_peak_allocated_gb']:.1f} GB" if gpu else "")

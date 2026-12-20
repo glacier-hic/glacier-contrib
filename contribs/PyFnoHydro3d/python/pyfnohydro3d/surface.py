@@ -75,11 +75,13 @@ def initial_energy(ev, grid, eos, T_sw=0.15):
 def edge_report(ev, eos, T_sw=0.15):
     """Hot cells (T > T_sw), counted over all frames, on the eta edges and the x/y edges,
     and in the last frame: where the surface cannot close inside the grid."""
-    T = eos.T(np.asarray(ev[0], dtype=np.float64))
-    hot = T > T_sw
-    return {"hot_eta_edges": int(hot[:, :, [0, -1], :].sum()),
-            "hot_xy_edges": int(hot[[0, -1]].sum() + hot[:, [0, -1]].sum()),
-            "hot_last_frame": int(hot[..., -1].sum())}
+    e = ev[0]                       # T only where it is counted: the same cells, the same T
+
+    def hot(part):
+        return int((eos.T(np.asarray(part, dtype=np.float64)) > T_sw).sum())
+    return {"hot_eta_edges": hot(e[:, :, [0, -1], :]),
+            "hot_xy_edges": hot(e[[0, -1]]) + hot(e[:, [0, -1]]),
+            "hot_last_frame": hot(e[..., -1])}
 
 
 def surface_summary(surface, ev, grid, eos, T_sw=0.15):

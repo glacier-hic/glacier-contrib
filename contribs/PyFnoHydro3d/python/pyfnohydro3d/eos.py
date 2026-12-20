@@ -68,6 +68,31 @@ class HotQcdEos:
     def s(self, e):
         return np.interp(np.asarray(e, dtype=np.float64), self.e, self._s)
 
+    def numpy_interp_fma(self):
+        """How this process's ``np.interp`` rounds ``slope*(x - xp[j]) + fp[j]`` on this
+        table: True fused (one FMA), False in two steps, None if pyglacier's
+        ``eos_interp_numpy_like`` is missing or matches neither (then ``PyFnoHydro3d.load``
+        keeps the numpy route).  Probed once on 30,000 values against np.interp."""
+        if not hasattr(self, "_fma"):
+            self._fma = None
+            try:
+                from pyglacier.pyjetscape_core import eos_interp_numpy_like
+            except ImportError:
+                return None
+            rng = np.random.default_rng(12345)
+            x = np.concatenate([
+                rng.uniform(self.e[0], self.e[-1], 10000),
+                np.exp(rng.uniform(np.log(max(self.e[0], 1e-12)) - 3, np.log(self.e[-1]), 20000)),
+                self.e[:: max(1, len(self.e) // 1000)], [np.nan, -1.0, 0.0, self.e[-1] * 2]])
+            x = x.astype(np.float32).astype(np.float64)    # the cells' e are float32
+            for fma in (True, False):
+                if all(np.array_equal(eos_interp_numpy_like(x, self.e, col, fma),
+                                      np.interp(x, self.e, col), equal_nan=True)
+                       for col in (self._T, self._P, self._s)):
+                    self._fma = fma
+                    break
+        return self._fma
+
     def e_of_T(self, T):
         """The energy density at temperature ``T`` [GeV] (T rises with e in the table)."""
         return float(np.interp(float(T), self._T, self.e))
