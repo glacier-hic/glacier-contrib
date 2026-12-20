@@ -228,7 +228,7 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
                 t2 = time.time()
                 fv = flow_vectors(surf, orders=SMOOTH_ORDERS)
                 smooth.append(fv)
-                log(f"    smooth Cooper-Frye {time.time() - t2:.1f} s")
+                log(f"    smooth Cooper-Frye {time.time() - t2:.1f} s ({fv['backend']})")
             del ev, surf
         h.close(complete=True)
         h = None
@@ -239,6 +239,7 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
                      **{f"V{n}": np.stack([f["V"][n] for f in smooth]) for n in SMOOTH_ORDERS},
                      info=json.dumps({"source": Path(path).name, "y_half": 0.5, "eta_cut": 3.0,
                                       "T_sw": float(T_sw), "speed_limit": f"{speed_frame}:{w_max}",
+                                      "backend": smooth[0]["backend"],
                                       "what": "smooth Cooper-Frye: direct pi+, K+, p, Boltzmann, "
                                               "ideal; V_n = int dphi e^{i n phi} dN/(dy pT dpT dphi)"}))
     finally:

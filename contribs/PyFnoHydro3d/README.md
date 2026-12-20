@@ -57,12 +57,14 @@ prediction file keeps). `music_input` gives iSS the EoS and no bulk viscosity or
 π<sup>μν</sup> is zero on the surface, so the δf terms vanish. Surfaces are not stored
 (`--save-surface DIR` for debugging). The same surface also goes through the smooth Cooper–Frye
 integral (`smooth.flow_vectors`, |y| < 0.5, n = 2, 3, 4), written to `<stem>_hadrons_smoothcf.npz`
-(`--no-smooth-cf` skips it, about 15 s per event): per φ the integrand's dependence is a Bessel
+(`--no-smooth-cf` skips it): per φ the integrand's dependence is a Bessel
 function per cell (∫dφ e<sup>inφ</sup> e<sup>a cos(φ−φ<sub>u</sub>)</sup> = 2π I<sub>n</sub>(a)
 e<sup>inφ<sub>u</sub></sup>), so the flow vectors V<sub>n</sub>(p<sub>T</sub>) are sums over cells.
-No decays, Boltzmann, ideal: compare ratios between evolutions. On the GB10 an event takes about 3 s at 100 samples
-without the smooth pass (surface 1.7 s with reading and the EoS, iSS 1.5 s; X-SCAPE `0ddf8a7`), the smooth
-Cooper–Frye pass about 15 s more; the hadron file about 19 MB per event.
+No decays, Boltzmann, ideal: compare ratios between evolutions. The sums run in PyTorch on the GPU (float64) when
+CUDA is there, else in NumPy (`flow_vectors(..., backend=...)`; the two agree to about 1e-14, the log line names the
+one that ran). On the GB10 an event takes about 3 s at 100 samples without the smooth pass (surface 1.7 s with
+reading and the EoS, iSS 1.5 s; X-SCAPE `0ddf8a7`), the smooth Cooper–Frye pass about 1 s more on the GPU
+(about 14 s in NumPy, 5 threads; 0–10 % Au+Au, 500k surface cells); the hadron file about 19 MB per event.
 
 ## The FNO live
 
