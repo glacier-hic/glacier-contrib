@@ -71,6 +71,9 @@ def main(argv=None):
     ap.add_argument("--oversample", type=int, default=10, help="iSS samples per event")
     ap.add_argument("--string-gpu", action="store_true",
                     help="fill the strings' source on the GPU (MUSIC string_source_gpu)")
+    ap.add_argument("--surface-gpu", action="store_true",
+                    help="find the freeze-out surface's cubes and Cornelius on the GPU (the "
+                         "module's <surface_gpu>; float, the same cubes; a GPU build)")
     ap.add_argument("--task-offset", type=int, default=0, metavar="N",
                     help="framework tasks to count before the job, to reproduce the per-task "
                          "seeds of another driver: 1 for production/prod_hydro/run_prod.py "
@@ -122,7 +125,7 @@ def main(argv=None):
     framework.register()
     main_xml, user_xml = prepare_job(a.user_xml, workdir, run=a.run, grid=a.grid,
                                      checkpoint=a.checkpoint, events=a.events, seed=a.seed,
-                                     string_gpu=a.string_gpu)
+                                     string_gpu=a.string_gpu, surface_gpu=a.surface_gpu)
     if jets:
         utree = ET.parse(user_xml)
         gun_xml = utree.getroot().find("Hard/PythiaGun")
@@ -191,7 +194,8 @@ def main(argv=None):
         "evolution_source": "fno_framework", "job_seed": int(a.seed),
         "job_user_xml": Path(user_xml).read_text(), "fno_info": __import__("json").dumps(
             fno.predictor.info), "fno_grid_yaml": str(a.grid),
-        "string_source_gpu": int(a.string_gpu), "task_offset": int(a.task_offset), "hadronize_xml": ET.tostring(hroot, encoding="unicode"),
+        "string_source_gpu": int(a.string_gpu), "surface_gpu": int(a.surface_gpu),
+        "task_offset": int(a.task_offset), "hadronize_xml": ET.tostring(hroot, encoding="unicode"),
         "base_seed": int(a.iss_seed), "seed_scheme": "prod_seed", "prod_seed_key": int(a.seed),
         "music_input": music_input_text(eos.eos_id), "eos": str(eos.eos_id),
         "eos_table": eos.path, "T_sw": T_sw, "speed_limit": f"bjorken:{fno.settings['w_max']}",

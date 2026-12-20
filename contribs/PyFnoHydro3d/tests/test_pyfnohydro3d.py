@@ -182,6 +182,26 @@ def test_surface_of_a_fireball(eos):
     np.testing.assert_array_equal(hydro.surface(T_SW), surf)
 
 
+def test_surface_on_the_gpu_matches_the_cpu(eos):
+    """surface(gpu=True): the SurfaceFinder's cubes and Cornelius on the GPU (a GPU build;
+    elsewhere it says so and searches on the CPU): the same cells to float precision, the
+    same energy through the surface."""
+    from pyfnohydro3d.surface import energy_flux
+    ev = _fireball()
+    hydro = PyFnoHydro3d()
+    hydro.load(ev, GRID, eos)
+    cpu = hydro.surface(T_SW)
+    gpu = hydro.surface(T_SW, gpu=True)
+    assert hydro.surface_info["gpu"] is True
+    assert gpu.shape == cpu.shape
+    c, g = columns(cpu), columns(gpu)
+    for k in ("tau", "x", "y", "eta"):
+        np.testing.assert_allclose(g[k], c[k], rtol=0, atol=1e-5)
+    for k in ("ds0", "ds1", "ds2", "ds3"):
+        np.testing.assert_allclose(g[k], c[k], rtol=0, atol=1e-5 * np.abs(c[k]).max())
+    assert energy_flux(gpu)[0] == pytest.approx(energy_flux(cpu)[0], rel=1e-5)
+
+
 def test_asymmetric_grid_refused(eos):
     with pytest.raises(ValueError, match="symmetric"):
         PyFnoHydro3d().load(_fireball(), dict(GRID, x_min=-3.0), eos)

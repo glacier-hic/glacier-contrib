@@ -199,7 +199,7 @@ class PyFnoHydro3d(FluidDynamics):
                           "fill": "numpy" if arr is not None else "compiled"}
         return dict(self.load_info)
 
-    def surface(self, T_sw=0.15, *, lattice="grid", isothermal=True):
+    def surface(self, T_sw=0.15, *, lattice="grid", isothermal=True, gpu=False):
         """The constant-temperature surface at ``T_sw`` [GeV]: float32 ``(N, 32)``, columns
         ``pyglacier.pyjetscape_core.SURFACE_CELL_COLUMNS`` (what iSS reads).
 
@@ -214,7 +214,12 @@ class PyFnoHydro3d(FluidDynamics):
 
         ``lattice``: ``"grid"`` (default) the stored grid's (dtau, dx, deta), so the
         Cornelius cubes are the grid cells; ``"default"`` the SurfaceFinder's own
-        (0.1 fm, 0.2 fm, 0.2), interpolating between the stored cells; or a tuple."""
+        (0.1 fm, 0.2 fm, 0.2), interpolating between the stored cells; or a tuple.
+
+        ``gpu``: the SurfaceFinder's search (the crossing cubes and Cornelius) on the GPU
+        (pyglacier's ``find_freezeout_surface(..., gpu=True)``, a GPU build): the same cubes,
+        Cornelius in float, the cells' fields interpolated on the CPU as before.  Only with
+        ``lattice="grid"``; elsewhere the SurfaceFinder says so and searches on the CPU."""
         if self.grid is None:
             raise RuntimeError("load() an event first")
         if lattice == "grid":
@@ -223,7 +228,10 @@ class PyFnoHydro3d(FluidDynamics):
             spacing = (0.0, 0.0, 0.0)
         else:
             spacing = tuple(float(v) for v in lattice)
-        self.find_freezeout_surface(float(T_sw), *map(float, spacing))
+        if gpu:
+            self.find_freezeout_surface(float(T_sw), *map(float, spacing), gpu=True)
+        else:
+            self.find_freezeout_surface(float(T_sw), *map(float, spacing))
         surf = self.surface_to_numpy()
         # X-SCAPE's SurfaceFinder (PrepareASurfaceCell, glacier X-SCAPE 2154005) leaves the
         # net baryon, charge and strangeness densities unset: memory garbage (seen: 1e18),
@@ -233,7 +241,7 @@ class PyFnoHydro3d(FluidDynamics):
         for name in UNSET_COLUMNS:
             surf[:, cols.index(name)] = 0.0
         ie, iP, iT = cols.index("e"), cols.index("P"), cols.index("T")
-        info = {"isothermal": bool(isothermal), "T_sw": float(T_sw)}
+        info = {"isothermal": bool(isothermal), "T_sw": float(T_sw), "gpu": bool(gpu)}
         if len(surf):
             info.update(e_cells_min=float(surf[:, ie].min()), e_cells_max=float(surf[:, ie].max()))
         if isothermal:
