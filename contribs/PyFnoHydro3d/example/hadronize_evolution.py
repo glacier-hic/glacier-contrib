@@ -16,8 +16,11 @@ predicted on the GPU from their initial frames (pyfnohydro3d.live; glacierfno im
     # -> hadrons/AuAu_0_10_v1_test_0001_MV_s2_best_live_hadrons.h5
 
 A MUSIC event and its prediction get the same hadronization and the same iSS seed (see
-pyfnohydro3d.hadronize).  Surfaces are not written unless --save-surface DIR.  An existing
-output is refused.
+pyfnohydro3d.hadronize).  Surfaces are ideal (pi^{mu nu} = Pi = 0) unless --viscous rebuilds
+them from each evolution (pyfnohydro3d.viscous; --viscous-gpu on the GPU), with MUSIC's
+eta/s(T), zeta/s(T) from the file's prod_user_xml, or the AuAu_0_10_v1 string stage when it
+records none, or --viscous-xml.  Surfaces are not written unless --save-surface DIR.  An
+existing output is refused.
 """
 
 import argparse
@@ -45,6 +48,15 @@ def main(argv=None):
                     help="keep the SurfaceFinder's interpolated e, P, T per cell instead of the isotherm's (the files before 2026-12-17; iSS then samples some cells hotter and takes 4x longer)")
     ap.add_argument("--uncorrelated-sampling", action="store_true",
                     dest="uncorrelated_sampling", help=UNCORRELATED_HELP)
+    ap.add_argument("--viscous", action="store_true",
+                    help="rebuild pi^{mu nu} and Pi on each surface from the evolution, so iSS "
+                         "applies delta f (default: ideal)")
+    ap.add_argument("--viscous-gpu", action="store_true", dest="viscous_gpu",
+                    help="--viscous on the GPU (float; a GPU build)")
+    ap.add_argument("--viscous-xml", default=None, metavar="XML",
+                    help="a jetscape XML whose <MUSIC> block gives eta/s(T), zeta/s(T) "
+                         "(default: the file's prod_user_xml, else the AuAu_0_10_v1 string "
+                         "stage)")
     ap.add_argument("--eos-table", default=None)
     ap.add_argument("--hadronize-xml", default=None,
                     help="default: the production's config/hadronize.xml")
@@ -82,7 +94,8 @@ def main(argv=None):
                        lattice=a.lattice, eos_table=a.eos_table,
                        hadronize_xml=a.hadronize_xml, save_surface=a.save_surface,
                        smooth_cf=not a.no_smooth_cf, isothermal=not a.no_isothermal,
-                       uncorrelated=a.uncorrelated_sampling)
+                       uncorrelated=a.uncorrelated_sampling, viscous=a.viscous,
+                       viscous_gpu=a.viscous_gpu, viscous_xml=a.viscous_xml)
 
 
 if __name__ == "__main__":

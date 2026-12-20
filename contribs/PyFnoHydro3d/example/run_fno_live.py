@@ -35,7 +35,9 @@ seconds_handoff, seconds_fno, seconds_load, seconds_surface, seconds_iss), MUSIC
 checks; --save-handoff DIR also writes each event's FNO input frame (.npy).  The working
 directory (OUT_DIR/work/<name>: the job's XMLs, MUSIC's input) is removed after a successful
 job, as in the production drivers (--keep-workdir keeps it).  The surface is
-ideal (the FNO predicts no viscous stress).
+ideal (the FNO predicts no viscous stress) unless --viscous rebuilds pi^{mu nu} and Pi from the
+predicted evolution (pyfnohydro3d.viscous, the training production's eta/s(T) and zeta/s(T);
+--viscous-gpu on the GPU); the file records which as surface_ideal and viscous.
 
 Needs pyglacier with its compiled core and the X-SCAPE build, torch, and glacier-ml-fno's
 glacierfno with FnoPredictor.training_view (--glacier-ml-fno, or installed).  The model's
@@ -77,6 +79,12 @@ def main(argv=None):
     ap.add_argument("--surface-gpu", action="store_true",
                     help="find the freeze-out surface's cubes and Cornelius on the GPU (the "
                          "module's <surface_gpu>; float, the same cubes; a GPU build)")
+    ap.add_argument("--viscous", action="store_true",
+                    help="rebuild pi^{mu nu} and Pi on the surface from the predicted evolution "
+                         "(the module's <viscous>; MUSIC's relaxation equations with the string "
+                         "stage's eta/s(T), zeta/s(T)), so iSS applies delta f; default: ideal")
+    ap.add_argument("--viscous-gpu", action="store_true", dest="viscous_gpu",
+                    help="--viscous on the GPU (the module's <viscous_gpu>; float; a GPU build)")
     ap.add_argument("--task-offset", type=int, default=0, metavar="N",
                     help="framework tasks to count before the job, to reproduce the per-task "
                          "seeds of another driver: 1 for production/prod_hydro/run_prod.py "
@@ -128,7 +136,8 @@ def main(argv=None):
     framework.register()
     main_xml, user_xml = prepare_job(a.user_xml, workdir, run=a.run, grid=a.grid,
                                      checkpoint=a.checkpoint, events=a.events, seed=a.seed,
-                                     string_gpu=a.string_gpu, surface_gpu=a.surface_gpu)
+                                     string_gpu=a.string_gpu, surface_gpu=a.surface_gpu,
+                                     viscous=a.viscous, viscous_gpu=a.viscous_gpu)
     if jets:
         utree = ET.parse(user_xml)
         gun_xml = utree.getroot().find("Hard/PythiaGun")
@@ -174,7 +183,8 @@ def main(argv=None):
     hz.set_base_level(hroot)
     soft = ET.tostring(hroot.find("SoftParticlization"), encoding="unicode")
     core.xml_add_user_blocks(f"<jetscape>{soft}</jetscape>")
-    Path("music_input").write_text(music_input_text(eos.eos_id))   # what iSS reads
+    bulk = fno.viscous is not None
+    Path("music_input").write_text(music_input_text(eos.eos_id, bulk))   # what iSS reads
     iss = core.create_module("iSS")
     iss.Init()
     decay_attrs = hz.iss_decay_attrs(core, eos.eos_id, hroot, str(gpaths.xscape_root()))
@@ -202,11 +212,15 @@ def main(argv=None):
         "task_offset": int(a.task_offset), "hadronize_xml": ET.tostring(hroot, encoding="unicode"),
         "base_seed": int(a.iss_seed), "seed_scheme": "prod_seed", "prod_seed_key": int(a.seed),
         "iss_sampling": sampling,
-        "music_input": music_input_text(eos.eos_id), "eos": str(eos.eos_id),
+        "music_input": music_input_text(eos.eos_id, bulk), "eos": str(eos.eos_id),
         "eos_table": eos.path, "T_sw": T_sw, "speed_limit": f"bjorken:{fno.settings['w_max']}",
-        "surface_lattice": "grid", "surface_ideal": True,
+        "surface_lattice": "grid", "surface_ideal": fno.viscous is None,
         "surface_isothermal": bool(int(fno.settings["isothermal_surface"])),
         **bulk_pair, **hz.tag_attrs(TAG, core, decay_attrs, decay_level="base")}
+    if fno.viscous is not None:
+        from pyfnohydro3d.viscous import describe
+        attrs["viscous"] = describe(fno.viscous["params"], "the job's <Hydro><MUSIC> (string "
+                                    "stage)", fno.viscous["gpu"])
     h.open(TAG, str(out), n_samples=int(a.oversample), attrs=attrs)
     if jets:
         eloss = ET.parse(user_xml).getroot().find("Eloss")
@@ -226,8 +240,10 @@ def main(argv=None):
         h.open("jet_frag", str(out_jet), n_samples=int(a.n_frag), attrs=jattrs,
                initiators=True, partons=True)
         hj = hz.Hadronizer(core, colorless=colorless, base_seed=a.hadronize_seed, prod=a.seed)
+    surface_kind = ("ideal" if fno.viscous is None else "viscous terms rebuilt"
+                    + (" on the GPU" if fno.viscous["gpu"] else ""))
     print(f"FNO live: {a.events} event(s), seed {a.seed}, run {a.run}, iSS {sampling} "
-          f"sampling\n  workdir {workdir}"
+          f"sampling, surface {surface_kind}\n  workdir {workdir}"
           f"\n  -> {out}" + (f"\n  jets: PythiaGun pTHat {pthat[0]:g}-{pthat[1]:g} GeV, "
                              f"Matter + LBT in the FNO's medium, Colorless x {a.n_frag}"
                              f"\n  -> {out_jet}" if jets else ""))
@@ -272,7 +288,9 @@ def main(argv=None):
             tm = fno.timing
             print(f"  event {e}: string stage {tm['seconds_string_stage']:.1f} s (MUSIC tau0 "
                   f"{tm['tau0_music']:.3f}), hand-off {tm['seconds_handoff']:.1f} s, FNO "
-                  f"{tm['seconds_fno']:.1f} s, load {tm['seconds_load']:.2f} s, surface {tm['seconds_surface']:.2f} s, iSS "
+                  f"{tm['seconds_fno']:.1f} s, load {tm['seconds_load']:.2f} s, surface {tm['seconds_surface']:.2f} s"
+                  + (f" (viscous {tm['seconds_viscous']:.2f} s)" if "seconds_viscous" in tm else "")
+                  + f", iSS "
                   f"{t_iss:.1f} s; {summ['cells']} cells, energy ratio "
                   f"{summ['energy_ratio']:.3f}, {n / max(a.oversample, 1):.0f} hadrons per sample"
                   + jet_msg)

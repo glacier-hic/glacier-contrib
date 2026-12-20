@@ -85,11 +85,13 @@ def iss_sampling(root, *, uncorrelated=False) -> str:
     return "correlated" if on else "conventional"
 
 
-def music_input_text(eos_id) -> str:
-    """What iSS reads from MUSIC's music_input: the EoS (its hadron list), and no bulk
-    viscosity, net baryon density or diffusion on the surface."""
+def music_input_text(eos_id, bulk=False) -> str:
+    """What iSS reads from MUSIC's music_input: the EoS (its hadron list), no net baryon
+    density or diffusion on the surface, and bulk viscosity only with ``bulk`` (the viscous
+    terms rebuilt).  iSS reads the bulk flag only with a surface file: in memory
+    (``soft_sample_cells``) it takes each cell's Pi as it is, so here it records the surface."""
     return (f"EOS_to_use {eos_id}\n"
-            "Include_Bulk_Visc_Yes_1_No_0 0\n"
+            f"Include_Bulk_Visc_Yes_1_No_0 {int(bool(bulk))}\n"
             "Include_Rhob_Yes_1_No_0 0\n"
             "turn_on_baryon_diffusion 0\n")
 
@@ -120,7 +122,8 @@ def _version():
 def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=0.15,
                    w_max=W_MAX, speed_frame="bjorken", lattice="grid", eos_table=None,
                    hadronize_xml=None, workdir=None, decay_level="base", save_surface=None,
-                   smooth_cf=True, isothermal=True, uncorrelated=False, log=print):
+                   smooth_cf=True, isothermal=True, uncorrelated=False, viscous=False,
+                   viscous_gpu=False, viscous_xml=None, log=print):
     """Hadronize events of a hydro-evolution file (MUSIC's or an FNO prediction) into
     ``out_path`` (an existing file is refused).  ``path`` may also be an evolution object:
     an :class:`~pyfnohydro3d.evolution.EvolutionFile` or a
@@ -137,7 +140,14 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
     ``<out stem>_smoothcf.npz``.  ``isothermal`` (default): every surface cell at the isotherm's
     e, P and T (:meth:`PyFnoHydro3d.surface`), recorded as ``surface_isothermal``.
     ``uncorrelated``: iSS's conventional sampling instead of hadronize.xml's (correlated since
-    2026-12); the file records the mode as ``iss_sampling``.  Returns ``out_path``."""
+    2026-12); the file records the mode as ``iss_sampling``.
+    ``viscous`` (opt-in): pi^{mu nu} and Pi rebuilt from each evolution
+    (:mod:`pyfnohydro3d.viscous`), so iSS applies delta f, with the transport parameters of
+    ``viscous_xml`` (a jetscape XML with MUSIC's block) or else of the file's
+    ``prod_user_xml`` or else of the AuAu_0_10_v1 string stage; ``viscous_gpu``: on the GPU
+    (implies ``viscous``).  The file records ``surface_ideal`` and, when rebuilt, ``viscous``
+    (method, parameters, their origin) and per unit ``seconds_viscous`` and ``viscous_gpu``.
+    The smooth Cooper-Frye pass stays ideal.  Returns ``out_path``."""
     from pyglacier import hadronizer as hz
     from pyglacier import paths as gpaths
     from pyglacier import pyjetscape_core as core
@@ -149,12 +159,18 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
     evo = path if hasattr(path, "iter_events") else EvolutionFile(path)
     path = evo.path
     eos = HotQcdEos.from_attrs(evo.attrs, eos_table=eos_table)
+    visc = visc_attr = None
+    if viscous or viscous_gpu:
+        from .viscous import describe, transport_params
+        vparams, vorigin = transport_params(evo.attrs, viscous_xml)
+        visc = {"params": vparams, "gpu": bool(viscous_gpu)}
+        visc_attr = describe(vparams, vorigin, viscous_gpu)
     rows = list(range(evo.nevents)) if events is None else [int(e) for e in events]
     xscape, build = str(gpaths.xscape_root()), str(gpaths.build_dir())
     hadronize_xml = hadronize_xml or str(gpaths.production_dir() / "config" / "hadronize.xml")
     workdir = Path(workdir or out_path.parent / f"work_{out_path.stem}").resolve()
     workdir.mkdir(parents=True, exist_ok=True)
-    music_input = music_input_text(eos.eos_id)
+    music_input = music_input_text(eos.eos_id, bulk=visc is not None)
     (workdir / "music_input").write_text(music_input)
 
     # the job XML: the production's hadronize.xml with this run's iSS paths, seed, count
@@ -180,7 +196,8 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
         "eos": str(eos.eos_id), "eos_table": eos.path, "T_sw": float(T_sw),
         "speed_limit": f"{speed_frame}:{w_max}", "surface_lattice": str(lattice),
         "surface_isothermal": bool(isothermal),
-        "surface_ideal": True, "pyfnohydro3d": _version(), "iss_sampling": sampling,
+        "surface_ideal": visc is None, "pyfnohydro3d": _version(), "iss_sampling": sampling,
+        **({"viscous": visc_attr} if visc is not None else {}),
         **hz.tag_attrs(TAG, core, decay_attrs, decay_level=decay_level)}
     for k in ("fno_info", "fno_batch_size", "source_file", "prod_campaign", "system"):
         if k in evo.attrs:
@@ -204,11 +221,17 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
         h.open(TAG, str(out_path), n_samples=int(oversample), attrs=common)
         hydro = PyFnoHydro3d()
         log(f"{evo}\n  {eos}; iSS oversample {oversample}, T_sw {T_sw:g} GeV, decays: "
-            f"{decay_attrs['iss_decays']}\n  -> {out_path}")
+            f"{decay_attrs['iss_decays']}\n  surface: "
+            + ("ideal" if visc is None else
+               f"viscous terms rebuilt from the evolution{' on the GPU' if viscous_gpu else ''}"
+               f" (parameters from {vorigin})") + f"\n  -> {out_path}")
         for e, ev, t_evo in evo.iter_events(rows):
             t0 = time.time()
             load = hydro.load(ev, evo.grid, eos, w_max=w_max, frame=speed_frame)
-            surf = hydro.surface(T_sw, lattice=lattice, isothermal=isothermal)
+            surf = hydro.surface(T_sw, lattice=lattice, isothermal=isothermal, viscous=visc)
+            vunit = ({} if visc is None else
+                     {"seconds_viscous": round(hydro.surface_info["seconds_viscous"], 3),
+                      "viscous_gpu": int(hydro.surface_info["viscous_backend"] == "gpu")})
             summ = surface_summary(surf, ev, evo.grid, eos, T_sw)
             if save_surface:
                 Path(save_surface).mkdir(parents=True, exist_ok=True)
@@ -219,7 +242,7 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
                 clipped_cells=load["clipped_cells"],
                 clipped_cells_matter=load["clipped_cells_matter"],
                 seconds_evolution=round(t_evo, 3), seconds_surface=round(t1 - t0, 3),
-                **{k: summ[k] for k in UNIT_KEYS})
+                **vunit, **{k: summ[k] for k in UNIT_KEYS})
             n = 0 if had is None else int(np.sum(had["sample_counts"]))
             log(f"  event {e}: {summ['cells']} cells (energy ratio "
                 f"{summ['energy_ratio']:.3f}), {n / max(int(oversample), 1):.0f} hadrons per "

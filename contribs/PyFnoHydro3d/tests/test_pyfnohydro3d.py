@@ -473,6 +473,13 @@ def test_prepare_job_keeps_music_out_of_the_user_xml(tmp_path):
     stage = Path(music.find("MUSIC_input_file").text.strip())
     assert stage.parent == tmp_path / "job"
     assert "Total_evolution_time_tau 0.3" in stage.read_text()
+    assert ur.find(f"Hydro/{XML_NAME}/viscous") is None          # off by default
+    try:
+        _, uv = prepare_job(USER_XML, tmp_path / "jobv", run=tmp_path / "run", viscous_gpu=True)
+    finally:
+        os.chdir(cwd)
+    mod = ET.parse(uv).getroot().find(f"Hydro/{XML_NAME}")
+    assert mod.findtext("viscous").strip() == "1" and mod.findtext("viscous_gpu").strip() == "1"
     bad = tmp_path / "bad.xml"
     bad.write_text("<jetscape><Hydro><MUSIC/></Hydro></jetscape>")
     with pytest.raises(ValueError, match="task of the job"):
@@ -598,3 +605,127 @@ def test_framework_runs_the_mlx_backend_without_torch(monkeypatch):
     before = framework.FnoHydro3d._gpu_peak_reset(mlx)
     after = framework.FnoHydro3d._gpu_peak(mlx, before)
     assert set(after) == {"gpu_fno_resident_gb", "gpu_fno_peak_allocated_gb"}
+
+
+# -- the opt-in viscous terms (pyfnohydro3d.viscous; glacier with X-SCAPE's HistoryViscous) --
+
+def _need_viscous():
+    from pyfnohydro3d import viscous
+    if not viscous.available():
+        pytest.skip("this pyglacier has no viscous_history / fill_viscous_from_history")
+    return viscous
+
+
+@pytest.fixture(scope="module")
+def eos_visc(tmp_path_factory):
+    """As ``eos`` but with c_s^2 = 0.3: the bulk relaxation time diverges at 1/3."""
+    T = np.linspace(0.01, 0.6, 4000)
+    e = 0.243 * (T / 0.15) ** 4
+    P = 0.3 * e
+    s = (e + P) / T
+    path = tmp_path_factory.mktemp("eos_visc") / "hrg_hotqcd_eos_SMASH_binary.dat"
+    np.stack([e, P, s, T], axis=1).astype("<f8").tofile(path)
+    return HotQcdEos(path)
+
+
+def test_viscous_transport_parameters_and_their_origin():
+    """From a given XML, from the file's prod_user_xml, else the AuAu_0_10_v1 string stage;
+    MUSIC's parametrization 3 only; the framework route reads the same tags."""
+    viscous = _need_viscous()
+    from pyfnohydro3d.job import STRING_STAGE
+    p, origin = viscous.transport_params({})
+    assert origin == str(STRING_STAGE)
+    assert p["shear_at_kink"] == pytest.approx(0.108) and p["bulk_max"] == pytest.approx(0.092)
+    assert p["shear_T_kink"] == pytest.approx(0.206) and p["bulk_lambda_asymm"] == -0.8
+    assert viscous.transport_params({"prod_user_xml": STRING_STAGE.read_bytes()}) == \
+        (p, "prod_user_xml")
+    assert viscous.transport_params({}, STRING_STAGE) == (p, str(STRING_STAGE))
+    other = STRING_STAGE.read_text().replace(
+        "<bulk_viscosity_3_max>0.092<", "<bulk_viscosity_3_max>0.05<")
+    assert viscous.transport_params({"prod_user_xml": other})[0]["bulk_max"] == 0.05
+    with pytest.raises(ValueError, match="parametrization"):
+        viscous.transport_params({"prod_user_xml": "<MUSIC><EOS>91</EOS></MUSIC>"})
+    import xml.etree.ElementTree as ET
+    music = ET.parse(STRING_STAGE).getroot().find("Hydro/MUSIC")
+    assert viscous.params_from_xml_reader(lambda t: music.findtext(t) or "") == p
+    d = __import__("json").loads(viscous.describe(p, "here", True))
+    assert d["params"] == p and d["params_from"] == "here" and d["gpu_requested"] is True
+
+
+def test_viscous_surface(eos_visc):
+    """surface(viscous=...): the ideal surface's cells and fields, plus pi^{mu nu} (transverse
+    to u, traceless) and Pi (< 0 in an expansion); on the GPU the same to float precision."""
+    viscous = _need_viscous()
+    params, _ = viscous.transport_params({})
+    ev = _fireball()
+    hydro = PyFnoHydro3d()
+    hydro.load(ev, GRID, eos_visc)
+    ideal = hydro.surface(T_SW)
+    assert hydro.surface_info["viscous"] is False
+    surf = hydro.surface(T_SW, viscous={"params": params, "gpu": False})
+    info = hydro.surface_info
+    assert info["viscous"] is True and info["viscous_backend"] == "cpu"
+    assert info["seconds_viscous"] >= 0
+    np.testing.assert_array_equal(surf[:, :21], ideal[:, :21])
+    c = columns(surf)
+    pi = np.stack([surf[:, 21:31][:, k] for k in range(10)])
+    assert np.isfinite(surf).all() and np.abs(pi).max() > 0
+    assert np.mean(c["Pi"] < 0) > 0.9
+    u = np.stack([c["u0"], c["u1"], c["u2"], c["u3"]])
+    idx = {(0, 0): 0, (0, 1): 1, (0, 2): 2, (0, 3): 3, (1, 1): 4, (1, 2): 5, (1, 3): 6,
+           (2, 2): 7, (2, 3): 8, (3, 3): 9}
+    P = np.empty((4, 4, len(surf)))
+    for (m, n), k in idx.items():
+        P[m, n] = P[n, m] = pi[k]
+    g = np.array([1.0, -1.0, -1.0, -1.0])
+    scale = np.abs(pi).max()
+    assert np.abs(np.einsum("m,mi,mni->ni", g, u, P)).max() < 1e-3 * scale   # u_mu pi^{mu nu}
+    assert np.abs(np.einsum("m,mmi->i", g, P)).max() < 1e-3 * scale          # pi^mu_mu
+    gpu = hydro.surface(T_SW, viscous={"params": params, "gpu": True})
+    if hydro.surface_info["viscous_backend"] == "gpu":
+        np.testing.assert_array_equal(gpu[:, :21], ideal[:, :21])
+        np.testing.assert_allclose(gpu[:, 21:], surf[:, 21:], rtol=0,
+                                   atol=1e-4 * np.abs(surf[:, 21:]).max())
+
+
+def test_hadronize_file_viscous(tmp_path, eos_visc):
+    """hadronize_file(viscous=True): the file says so (surface_ideal False, viscous with the
+    parameters and their origin) and its units have the rebuild's time; a prod_user_xml
+    without MUSIC's parametrization 3 is refused unless viscous_xml gives one."""
+    viscous = _need_viscous()
+    from pyglacier import paths as gpaths
+    core = pytest.importorskip("pyglacier.pyjetscape_core")
+    if not getattr(core, "SOFT_HAS_SAMPLE_CELLS", False):
+        pytest.skip("this pyglacier core has no soft_sample_cells")
+    try:
+        xml = gpaths.production_dir() / "config" / "hadronize.xml"
+        iss = gpaths.xscape_root() / "external_packages" / "iSS" / "iSS_tables"
+    except Exception as err:
+        pytest.skip(f"no glacier production tree: {err}")
+    if not (xml.exists() and iss.is_dir()):
+        pytest.skip("no hadronize.xml or iSS tables")
+    import json
+    import h5py
+    from pyfnohydro3d.hadronize import hadronize_file
+    from pyfnohydro3d.job import STRING_STAGE
+    src = _file(tmp_path / "fireball.h5", [_fireball()], {"prod_seed": 11})
+    quiet = {"oversample": 2, "eos_table": eos_visc.path, "log": lambda *a: None,
+             "smooth_cf": False}
+    with pytest.raises(ValueError, match="parametrization"):
+        hadronize_file(src, tmp_path / "bad.h5", viscous=True, **quiet)
+    out = hadronize_file(src, tmp_path / "out" / "visc_hadrons.h5", viscous=True,
+                         viscous_xml=STRING_STAGE, **quiet)
+    with h5py.File(out, "r") as f:
+        assert f.attrs["complete"] and not f.attrs["surface_ideal"]
+        assert "Include_Bulk_Visc_Yes_1_No_0 1" in f.attrs["music_input"]
+        d = json.loads(f.attrs["viscous"])
+        assert d["params"] == viscous.transport_params({})[0]
+        assert d["params_from"] == str(STRING_STAGE) and d["gpu_requested"] is False
+        u = f["units"]
+        assert u["seconds_viscous"][0] >= 0 and int(u["viscous_gpu"][0]) == 0
+        assert int(u["n_cells"][0]) > 100
+    ideal = hadronize_file(src, tmp_path / "out" / "ideal_hadrons.h5", **quiet)
+    with h5py.File(ideal, "r") as f:
+        assert f.attrs["surface_ideal"] and "viscous" not in f.attrs
+        assert "Include_Bulk_Visc_Yes_1_No_0 0" in f.attrs["music_input"]
+        assert "seconds_viscous" not in f["units"]
