@@ -39,7 +39,8 @@ from .hydro import W_MAX, PyFnoHydro3d
 from .smooth import flow_vectors
 from .surface import surface_summary
 
-__all__ = ["hadronize_file", "music_input_text", "sample_unit", "TAG"]
+__all__ = ["hadronize_file", "iss_sampling", "music_input_text", "sample_unit", "TAG",
+           "UNCORRELATED_HELP"]
 
 #: the hadron file's tag: bulk hadrons of an event without a jet
 TAG = "bulk_bg"
@@ -51,6 +52,37 @@ SMOOTH_ORDERS = (2, 3, 4)
 UNIT_KEYS = ("energy_ratio", "energy_through_surface", "energy_tau0_hot",
              "energy_eta_0_1", "energy_eta_1_3", "energy_eta_3_4", "energy_eta_4_inf",
              "tau_max", "hot_eta_edges", "hot_last_frame", "uu_dev_max")
+
+
+#: --uncorrelated-sampling's help, as glacier's drivers give it
+UNCORRELATED_HELP = (
+    "iSS's conventional sampling (one random stream in the order of the draws, the sampling "
+    "loop on one thread; <correlated_sampling> 0), the default before 2026-12, instead of "
+    "hadronize.xml's correlated sampling (random numbers addressed by the cell: the sampling "
+    "on the job's threads, the same hadrons at any thread count). The same distributions, "
+    "other draws: use it to continue a campaign begun with it. The hadron files record the "
+    "mode (iss_sampling)")
+
+
+def iss_sampling(root, *, uncorrelated=False) -> str:
+    """How iSS samples in a parsed hadronize.xml (``root``), the mode the hadron files record
+    as ``iss_sampling``: "correlated" (``<correlated_sampling>`` 1, hadronize.xml's default
+    since 2026-12) or "conventional".  ``uncorrelated``: set ``<correlated_sampling>`` 0
+    first (--uncorrelated-sampling).  The same as glacier's ``iss_sampling_mode`` and
+    ``set_uncorrelated_sampling``, here so that an older pyglacier works too."""
+    iss = root.find("SoftParticlization/iSS")
+    if iss is None:
+        raise ValueError("no <SoftParticlization><iSS> in the hadronize XML")
+    node = iss.find("correlated_sampling")
+    if uncorrelated:
+        if node is None:
+            node = ET.SubElement(iss, "correlated_sampling")
+        node.text = "0"
+    try:
+        on = node is not None and node.text is not None and int(float(node.text.strip())) != 0
+    except ValueError:
+        on = False
+    return "correlated" if on else "conventional"
 
 
 def music_input_text(eos_id) -> str:
@@ -88,7 +120,7 @@ def _version():
 def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=0.15,
                    w_max=W_MAX, speed_frame="bjorken", lattice="grid", eos_table=None,
                    hadronize_xml=None, workdir=None, decay_level="base", save_surface=None,
-                   smooth_cf=True, isothermal=True, log=print):
+                   smooth_cf=True, isothermal=True, uncorrelated=False, log=print):
     """Hadronize events of a hydro-evolution file (MUSIC's or an FNO prediction) into
     ``out_path`` (an existing file is refused).  ``path`` may also be an evolution object:
     an :class:`~pyfnohydro3d.evolution.EvolutionFile` or a
@@ -103,8 +135,9 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
     ``smooth_cf``: also the noise-free Cooper-Frye spectra and flow vectors of each surface
     (:func:`pyfnohydro3d.smooth.flow_vectors`, |y| < 0.5, n = 2, 3, 4), written at the end to
     ``<out stem>_smoothcf.npz``.  ``isothermal`` (default): every surface cell at the isotherm's
-    e, P and T (:meth:`PyFnoHydro3d.surface`), recorded as ``surface_isothermal``.  Returns
-    ``out_path``."""
+    e, P and T (:meth:`PyFnoHydro3d.surface`), recorded as ``surface_isothermal``.
+    ``uncorrelated``: iSS's conventional sampling instead of hadronize.xml's (correlated since
+    2026-12); the file records the mode as ``iss_sampling``.  Returns ``out_path``."""
     from pyglacier import hadronizer as hz
     from pyglacier import paths as gpaths
     from pyglacier import pyjetscape_core as core
@@ -129,6 +162,7 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
     root = tree.getroot()
     hz.configure_hadronize_xml(root, xscape=xscape, seed=seed, n_events=len(rows),
                                oversample=oversample, keep_primaries=0)
+    sampling = iss_sampling(root, uncorrelated=uncorrelated)
     if decay_level == "base":
         hz.set_base_level(root)
     job_xml, main_xml = workdir / "hadronize_job.xml", workdir / "jetscape_main.xml"
@@ -146,7 +180,7 @@ def hadronize_file(path, out_path, *, events=None, oversample=100, seed=1, T_sw=
         "eos": str(eos.eos_id), "eos_table": eos.path, "T_sw": float(T_sw),
         "speed_limit": f"{speed_frame}:{w_max}", "surface_lattice": str(lattice),
         "surface_isothermal": bool(isothermal),
-        "surface_ideal": True, "pyfnohydro3d": _version(),
+        "surface_ideal": True, "pyfnohydro3d": _version(), "iss_sampling": sampling,
         **hz.tag_attrs(TAG, core, decay_attrs, decay_level=decay_level)}
     for k in ("fno_info", "fno_batch_size", "source_file", "prod_campaign", "system"):
         if k in evo.attrs:

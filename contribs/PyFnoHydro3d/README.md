@@ -49,7 +49,9 @@ python example/hadronize_evolution.py AuAu_0_10_v1_test_0001.h5 AuAu_0_10_v1_tes
 
 Per event the surface is built in memory and handed to iSS through pyglacier's `Hadronizer`
 (`core.soft_sample_cells`), as glacier's two-stage hadronization (`hadronize.py`) does: the
-production's `hadronize.xml`, iSS's resonance decays, the base decay level. A MUSIC event and
+production's `hadronize.xml` (correlated sampling since 2026-12; `--uncorrelated-sampling`, here and
+in `run_fno_live.py`, for the conventional one; the files record it as `iss_sampling`), iSS's
+resonance decays, the base decay level. A MUSIC event and
 its prediction get the same iSS seed (from the event and the production's `prod_seed`, which a
 prediction file keeps). `music_input` gives iSS the EoS and no bulk viscosity or baryon density;
 π<sup>μν</sup> is zero on the surface, so the δf terms vanish. Surfaces are not stored
