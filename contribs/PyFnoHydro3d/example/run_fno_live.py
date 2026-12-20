@@ -57,6 +57,7 @@ BEST_RUN = HOME / "Glacier/glacier-ml-fno/workflow_torch/runs/larger_check/MV_s2
 
 
 def main(argv=None):
+    from pyfnohydro3d.hadronize import UNCORRELATED_HELP, iss_sampling
     from pyfnohydro3d.job import GRID, USER_XML
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--user-xml", default=str(USER_XML))
@@ -69,6 +70,8 @@ def main(argv=None):
                     help="iSS's base seed; per event with the job seed (pyglacier unit_seed), "
                          "as hadronize_evolution.py's --seed with a file's prod_seed")
     ap.add_argument("--oversample", type=int, default=10, help="iSS samples per event")
+    ap.add_argument("--uncorrelated-sampling", action="store_true",
+                    dest="uncorrelated_sampling", help=UNCORRELATED_HELP)
     ap.add_argument("--string-gpu", action="store_true",
                     help="fill the strings' source on the GPU (MUSIC string_source_gpu)")
     ap.add_argument("--surface-gpu", action="store_true",
@@ -167,6 +170,7 @@ def main(argv=None):
     hroot = tree.getroot()
     hz.configure_hadronize_xml(hroot, xscape=str(gpaths.xscape_root()), seed=a.iss_seed,
                                n_events=a.events, oversample=a.oversample, keep_primaries=0)
+    sampling = iss_sampling(hroot, uncorrelated=a.uncorrelated_sampling)
     hz.set_base_level(hroot)
     soft = ET.tostring(hroot.find("SoftParticlization"), encoding="unicode")
     core.xml_add_user_blocks(f"<jetscape>{soft}</jetscape>")
@@ -197,6 +201,7 @@ def main(argv=None):
         "string_source_gpu": int(a.string_gpu), "surface_gpu": int(a.surface_gpu),
         "task_offset": int(a.task_offset), "hadronize_xml": ET.tostring(hroot, encoding="unicode"),
         "base_seed": int(a.iss_seed), "seed_scheme": "prod_seed", "prod_seed_key": int(a.seed),
+        "iss_sampling": sampling,
         "music_input": music_input_text(eos.eos_id), "eos": str(eos.eos_id),
         "eos_table": eos.path, "T_sw": T_sw, "speed_limit": f"bjorken:{fno.settings['w_max']}",
         "surface_lattice": "grid", "surface_ideal": True,
@@ -207,7 +212,7 @@ def main(argv=None):
         eloss = ET.parse(user_xml).getroot().find("Eloss")
         jattrs = {k: v for k, v in attrs.items() if k not in (
             "hadronize_xml", "base_seed", "decay_level", "may_decay_off", "generator",
-            "decayed", "hadron_list", "iss_decays")}
+            "decayed", "hadron_list", "iss_decays", "iss_sampling")}
         jattrs.update({
             "hadronize_xml": had_text, "base_seed": int(a.hadronize_seed),
             "legs": ["jet"], "x_had": "none", "medium_responds_to_jet": False,
@@ -221,7 +226,8 @@ def main(argv=None):
         h.open("jet_frag", str(out_jet), n_samples=int(a.n_frag), attrs=jattrs,
                initiators=True, partons=True)
         hj = hz.Hadronizer(core, colorless=colorless, base_seed=a.hadronize_seed, prod=a.seed)
-    print(f"FNO live: {a.events} event(s), seed {a.seed}, run {a.run}\n  workdir {workdir}"
+    print(f"FNO live: {a.events} event(s), seed {a.seed}, run {a.run}, iSS {sampling} "
+          f"sampling\n  workdir {workdir}"
           f"\n  -> {out}" + (f"\n  jets: PythiaGun pTHat {pthat[0]:g}-{pthat[1]:g} GeV, "
                              f"Matter + LBT in the FNO's medium, Colorless x {a.n_frag}"
                              f"\n  -> {out_jet}" if jets else ""))

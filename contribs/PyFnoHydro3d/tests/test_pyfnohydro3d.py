@@ -230,11 +230,37 @@ def test_hadronize_file_end_to_end(tmp_path, eos):
         assert f.attrs["tag"] == TAG and f.attrs["complete"]
         assert f.attrs["T_sw"] == pytest.approx(T_SW) and f.attrs["surface_ideal"]
         assert "EOS_to_use 91" in f.attrs["music_input"]
+        assert f.attrs["iss_sampling"] == "correlated"     # hadronize.xml's default
         u = f["units"]
         assert int(u["n_samples"][0]) == 2 and int(u["n_cells"][0]) > 100
         assert u["energy_ratio"][0] > 0 and u["clipped_cells"][0] == 0
     with pytest.raises(FileExistsError):
         hadronize_file(src, out, oversample=2, eos_table=eos.path, log=lambda *a: None)
+
+
+def test_iss_sampling_mode_and_opt_out():
+    """hadronize.xml samples correlated (since 2026-12); --uncorrelated-sampling sets
+    <correlated_sampling> 0, also where the block has none; the mode is what the files record."""
+    import xml.etree.ElementTree as ET
+    from pyfnohydro3d.hadronize import iss_sampling
+    xml = "<jetscape><SoftParticlization><iSS>{}</iSS></SoftParticlization></jetscape>"
+    on = ET.fromstring(xml.format("<correlated_sampling>1</correlated_sampling>"))
+    assert iss_sampling(on) == "correlated"
+    assert iss_sampling(on, uncorrelated=True) == "conventional"
+    assert on.findtext("SoftParticlization/iSS/correlated_sampling") == "0"
+    bare = ET.fromstring(xml.format(""))
+    assert iss_sampling(bare) == "conventional"        # X-SCAPE's default
+    assert iss_sampling(bare, uncorrelated=True) == "conventional"
+    assert bare.findtext("SoftParticlization/iSS/correlated_sampling") == "0"
+    with pytest.raises(ValueError):
+        iss_sampling(ET.fromstring("<jetscape/>"))
+    try:                                   # the production's hadronize.xml, when there is one
+        from pyglacier import paths as gpaths
+        prod = gpaths.production_dir() / "config" / "hadronize.xml"
+    except Exception:
+        return
+    if prod.exists():
+        assert iss_sampling(ET.parse(prod).getroot()) == "correlated"
 
 
 def test_smooth_flow_vectors(eos):

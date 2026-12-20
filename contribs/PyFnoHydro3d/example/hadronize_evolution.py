@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))   # when not installed
 
 from pyfnohydro3d import W_MAX  # noqa: E402
-from pyfnohydro3d.hadronize import hadronize_file  # noqa: E402
+from pyfnohydro3d.hadronize import UNCORRELATED_HELP, hadronize_file  # noqa: E402
 from pyfnohydro3d.live import LiveFnoEvolution  # noqa: E402
 
 
@@ -43,6 +43,8 @@ def main(argv=None):
     ap.add_argument("--lattice", default="grid", choices=["grid", "default"])
     ap.add_argument("--no-isothermal", action="store_true", dest="no_isothermal",
                     help="keep the SurfaceFinder's interpolated e, P, T per cell instead of the isotherm's (the files before 2026-12-17; iSS then samples some cells hotter and takes 4x longer)")
+    ap.add_argument("--uncorrelated-sampling", action="store_true",
+                    dest="uncorrelated_sampling", help=UNCORRELATED_HELP)
     ap.add_argument("--eos-table", default=None)
     ap.add_argument("--hadronize-xml", default=None,
                     help="default: the production's config/hadronize.xml")
@@ -79,7 +81,8 @@ def main(argv=None):
                        T_sw=a.T_sw, w_max=a.w_max, speed_frame=a.speed_frame,
                        lattice=a.lattice, eos_table=a.eos_table,
                        hadronize_xml=a.hadronize_xml, save_surface=a.save_surface,
-                       smooth_cf=not a.no_smooth_cf, isothermal=not a.no_isothermal)
+                       smooth_cf=not a.no_smooth_cf, isothermal=not a.no_isothermal,
+                       uncorrelated=a.uncorrelated_sampling)
 
 
 if __name__ == "__main__":
