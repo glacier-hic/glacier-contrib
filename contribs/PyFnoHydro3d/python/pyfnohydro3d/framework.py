@@ -22,7 +22,10 @@ writes the job's XMLs.  Per event:
 4. the evolution becomes this module's ``bulk_info`` (the medium jets read, as MUSIC's
    would be) and its freeze-out surface is found by X-SCAPE's SurfaceFinder.
 
-The surface is ideal (the FNO predicts no viscous stress).  ``timing`` holds the time of each
+The surface is ideal (the FNO predicts no viscous stress) unless ``<viscous>`` 1 rebuilds
+pi^{mu nu} and Pi from the predicted evolution with the string stage's (the training
+production's) eta/s(T) and zeta/s(T) (:mod:`pyfnohydro3d.viscous`; ``<viscous_gpu>`` 1 on
+the GPU).  ``timing`` holds the time of each
 stage of the last event, ``handoff`` its input frame.
 """
 
@@ -56,6 +59,10 @@ DEFAULTS = {
     "isothermal_surface": 1,  # e, P, T of every cell at the isotherm (as MUSIC); 0: interpolated
     "surface_gpu": 0,        # 1: the SurfaceFinder's cubes and Cornelius on the GPU (float;
                              # a GPU build); 0: on the CPU
+    "viscous": 0,            # 1: pi^{mu nu} and Pi rebuilt from the predicted evolution
+                             # (pyfnohydro3d.viscous; MUSIC's transport parameters from the
+                             # job's <Hydro><MUSIC>); 0: an ideal surface
+    "viscous_gpu": 0,        # 1: that rebuild on the GPU (float; a GPU build); 0: the CPU
 }
 
 
@@ -118,6 +125,12 @@ def _mlx_memory(reset=False):
         return {"gpu_fno_resident_gb": mod.get_active_memory() / 1e9}
     return {"gpu_fno_peak_allocated_gb": round(mod.get_peak_memory() / 1e9, 3)}
 
+def _viscous_text(v):
+    p = v["params"]
+    return (f"eta/s kink {p.get('shear_at_kink', 0):g} at {p.get('shear_T_kink', 0):g} GeV, "
+            f"zeta/s max {p.get('bulk_max', 0):g} at {p.get('bulk_T_peak', 0):g} GeV")
+
+
 class FnoHydro3d(PyFnoHydro3d):
     """The FNO as a FluidDynamics module; see the module docstring.  Keyword arguments
     override the XML (for a hand-built pipeline)."""
@@ -136,6 +149,7 @@ class FnoHydro3d(PyFnoHydro3d):
         self.fno_grid = None
         self.n_tau = None
         self.surface_cells = None
+        self.viscous = None
         self.evolution = None
         self.handoff = None
         self.timing = {}
@@ -174,6 +188,12 @@ class FnoHydro3d(PyFnoHydro3d):
         self.predictor.check_grid(self.fno_grid)   # tau and eta axes of the training
         eos_id = self.get_xml_element_int(["Hydro", "MUSIC", "EOS"])
         self.eos = HotQcdEos.from_attrs({"eos": str(eos_id)})
+        self.viscous = None
+        if int(s["viscous"]) or int(s["viscous_gpu"]):     # <viscous_gpu> implies <viscous>
+            from .viscous import params_from_xml_reader
+            params = params_from_xml_reader(lambda t: self.get_xml_element_text(
+                ["Hydro", "MUSIC", t], False))
+            self.viscous = {"params": params, "gpu": bool(int(s["viscous_gpu"]))}
 
         self._report_init(grid)
 
@@ -216,7 +236,10 @@ class FnoHydro3d(PyFnoHydro3d):
             f"  EoS:         {self.eos.eos_id} ({self.eos.path})\n"
             f"  freeze-out:  T_sw {float(s['T_sw']):g} GeV, speed limit {float(s['w_max']):g} "
             f"in the local Bjorken frame, surface "
-            f"{('on the GPU' if int(s['surface_gpu']) else 'on') if int(s['find_surface']) else 'off'}")
+            f"{('on the GPU' if int(s['surface_gpu']) else 'on') if int(s['find_surface']) else 'off'}"
+            + (f", viscous terms rebuilt from the evolution"
+               f"{' on the GPU' if self.viscous['gpu'] else ''} ({_viscous_text(self.viscous)})"
+               if self.viscous and int(s['find_surface']) else ", ideal (no viscous terms)"))
 
     # -- one event ------------------------------------------------------------------------
     def EvolveHydro(self):
@@ -248,13 +271,17 @@ class FnoHydro3d(PyFnoHydro3d):
         t3b = time.time()
         self.surface_cells = (self.surface(float(s["T_sw"]),
                                            isothermal=bool(int(s["isothermal_surface"])),
-                                           gpu=bool(int(s["surface_gpu"])))
+                                           gpu=bool(int(s["surface_gpu"])),
+                                           viscous=self.viscous)
                               if int(s["find_surface"]) else None)
         t4 = time.time()
         mem = (f", GPU peak {gpu['gpu_fno_peak_allocated_gb']:.1f} GB" if gpu else "")
         log(f"Hydro evolution predicted in {t3 - t2:.2f} s{mem}; "
             + (f"freeze-out surface at T = {float(s['T_sw']):g} GeV: "
-               f"{len(self.surface_cells)} cells ({t4 - t3:.2f} s)"
+               f"{len(self.surface_cells)} cells ({t4 - t3:.2f} s"
+               + (f", of it the viscous terms {self.surface_info['seconds_viscous']:.2f} s on "
+                  f"the {self.surface_info['viscous_backend'].upper()}" if self.viscous else "")
+               + ")"
                if self.surface_cells is not None else f"medium stored ({t4 - t3:.2f} s)"))
         self.handoff, self.evolution = ic, evo
         self.timing = {"seconds_string_stage": round(t1 - t0, 3),
@@ -265,6 +292,10 @@ class FnoHydro3d(PyFnoHydro3d):
                        "tau0_music": tau0_music,
                        "clipped_cells": load["clipped_cells"],
                        "clipped_cells_matter": load["clipped_cells_matter"], **gpu}
+        if self.viscous and self.surface_cells is not None:
+            si = self.surface_info
+            self.timing.update(seconds_viscous=round(si["seconds_viscous"], 3),
+                               viscous_gpu=int(si["viscous_backend"] == "gpu"))
 
     # -- the FNO's GPU memory (what a discrete GPU must hold for the FNO) -----------------
     def _gpu_peak_reset(self):

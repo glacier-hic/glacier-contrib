@@ -15,7 +15,8 @@ anything MUSIC reaches: it only reins in predicted cells at or past the speed of
 Cornelius lattice (by default
 the stored grid itself, whose nodes are then the cube corners: no interpolation), same
 SurfaceFinder.  The stored fields hold no viscous stress, so the surface is ideal (pi^{mu nu}
-and Pi zero).
+and Pi zero) unless ``surface(viscous=...)`` rebuilds them from the evolution
+(:mod:`pyfnohydro3d.viscous`, opt-in).
 """
 
 from __future__ import annotations
@@ -199,7 +200,7 @@ class PyFnoHydro3d(FluidDynamics):
                           "fill": "numpy" if arr is not None else "compiled"}
         return dict(self.load_info)
 
-    def surface(self, T_sw=0.15, *, lattice="grid", isothermal=True, gpu=False):
+    def surface(self, T_sw=0.15, *, lattice="grid", isothermal=True, gpu=False, viscous=None):
         """The constant-temperature surface at ``T_sw`` [GeV]: float32 ``(N, 32)``, columns
         ``pyglacier.pyjetscape_core.SURFACE_CELL_COLUMNS`` (what iSS reads).
 
@@ -219,7 +220,13 @@ class PyFnoHydro3d(FluidDynamics):
         ``gpu``: the SurfaceFinder's search (the crossing cubes and Cornelius) on the GPU
         (pyglacier's ``find_freezeout_surface(..., gpu=True)``, a GPU build): the same cubes,
         Cornelius in float, the cells' fields interpolated on the CPU as before.  Only with
-        ``lattice="grid"``; elsewhere the SurfaceFinder says so and searches on the CPU."""
+        ``lattice="grid"``; elsewhere the SurfaceFinder says so and searches on the CPU.
+
+        ``viscous`` (opt-in; default None: pi^{mu nu} = Pi = 0): ``{"params": transport
+        parameters, "gpu": bool}``, pi^{mu nu} and Pi rebuilt from the loaded evolution
+        (:func:`pyfnohydro3d.viscous.fill`; parameters from
+        :func:`~pyfnohydro3d.viscous.transport_params`).  ``surface_info`` then has
+        ``viscous_backend`` ("cpu" or "gpu") and ``seconds_viscous``."""
         if self.grid is None:
             raise RuntimeError("load() an event first")
         if lattice == "grid":
@@ -232,6 +239,10 @@ class PyFnoHydro3d(FluidDynamics):
             self.find_freezeout_surface(float(T_sw), *map(float, spacing), gpu=True)
         else:
             self.find_freezeout_surface(float(T_sw), *map(float, spacing))
+        visc = None
+        if viscous is not None:
+            from .viscous import fill
+            visc = fill(self, self.eos, viscous["params"], gpu=bool(viscous.get("gpu", False)))
         surf = self.surface_to_numpy()
         # X-SCAPE's SurfaceFinder (PrepareASurfaceCell, glacier X-SCAPE 2154005) leaves the
         # net baryon, charge and strangeness densities unset: memory garbage (seen: 1e18),
@@ -241,7 +252,10 @@ class PyFnoHydro3d(FluidDynamics):
         for name in UNSET_COLUMNS:
             surf[:, cols.index(name)] = 0.0
         ie, iP, iT = cols.index("e"), cols.index("P"), cols.index("T")
-        info = {"isothermal": bool(isothermal), "T_sw": float(T_sw), "gpu": bool(gpu)}
+        info = {"isothermal": bool(isothermal), "T_sw": float(T_sw), "gpu": bool(gpu),
+                "viscous": visc is not None}
+        if visc is not None:
+            info.update(viscous_backend=visc["backend"], seconds_viscous=visc["seconds"])
         if len(surf):
             info.update(e_cells_min=float(surf[:, ie].min()), e_cells_max=float(surf[:, ie].max()))
         if isothermal:

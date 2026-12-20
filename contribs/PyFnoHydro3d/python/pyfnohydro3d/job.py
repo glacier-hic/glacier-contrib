@@ -75,13 +75,17 @@ def _set(parent, tag, text):
 
 
 def prepare_job(user_xml, workdir, *, run, grid=None, checkpoint="best", events=None,
-                seed=None, string_gpu=False, surface_gpu=False, string_stage=None,
+                seed=None, string_gpu=False, surface_gpu=False, viscous=False,
+                viscous_gpu=False, string_stage=None,
                 string_stage_time=STRING_STAGE_TIME, build=None, main_xml=None):
     """Write the job's XMLs into ``workdir`` and make it the working directory; returns
     ``(main_xml, user_xml)`` for ``JetScape``.  ``string_gpu``: the strings' source filled on
     the GPU (MUSIC ``<string_source_gpu>``; float, about 1e-6 of the source from the CPU
     fill, which the AuAu_0_10_v1 production used).  ``surface_gpu``: the module's
-    ``<surface_gpu>`` 1, the freeze-out surface's search on the GPU (PyFnoHydro3d.surface)."""
+    ``<surface_gpu>`` 1, the freeze-out surface's search on the GPU (PyFnoHydro3d.surface).
+    ``viscous``: the module's ``<viscous>`` 1, pi^{mu nu} and Pi rebuilt from the predicted
+    evolution with the string stage's transport parameters (pyfnohydro3d.viscous; off by
+    default); ``viscous_gpu``: that on the GPU (implies ``viscous``)."""
     from pyglacier import paths as gpaths
     from pyglacier.workdir import enter_workdir
 
@@ -107,6 +111,10 @@ def prepare_job(user_xml, workdir, *, run, grid=None, checkpoint="best", events=
     _set(mod, "checkpoint", checkpoint)
     if surface_gpu:
         _set(mod, "surface_gpu", 1)
+    if viscous or viscous_gpu:
+        _set(mod, "viscous", 1)
+    if viscous_gpu:
+        _set(mod, "viscous_gpu", 1)
     if events is not None:
         _set(uroot, "nEvents", int(events))
     if seed is not None:
