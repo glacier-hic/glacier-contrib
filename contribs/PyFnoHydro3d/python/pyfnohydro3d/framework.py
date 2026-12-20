@@ -71,6 +71,16 @@ def log(msg):
         print(f"[Info] {LOG_TAG} {line}", flush=True)
 
 
+def _event_scale(info) -> str:
+    """The init line's note on glacier-ml-fno's normalization.event_scale (empty without it,
+    or with a glacierfno that does not report it)."""
+    if not info.get("event_scale"):
+        return ""
+    ref = info.get("event_scale_ref")
+    return (f", event scale {info['event_scale']}"
+            + (f" (s_ref {ref:.6g})" if ref is not None else "")
+            + f", {info.get('in_channels', 5)} input channels")
+
 def _contrib_version():
     import subprocess
     try:
@@ -199,7 +209,7 @@ class FnoHydro3d(PyFnoHydro3d):
             f"  weights:     {info['checkpoint']} ({s['checkpoint']} checkpoint)\n"
             f"  config:      {info['train_config']}\n"
             f"  model:       {info['model_type']}, normalization {info['normalization']}, "
-            f"vz target {info['vz_target']}\n"
+            f"vz target {info['vz_target']}{_event_scale(info)}\n"
             f"  glacierfno:  {info['glacierfno_version']} ({info['glacierfno_git']}), "
             f"{_backend(info)}, device {info['device']}\n"
             f"  grid:        {s['grid']}\n"
