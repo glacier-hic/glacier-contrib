@@ -286,6 +286,45 @@ def test_smooth_flow_vectors(eos):
     assert v2 > 0.01 and abs(psi2) < 0.05
 
 
+def test_smooth_ive_torch():
+    """The scaled Bessel functions of the GPU path (series below a = 12, recurrence above)
+    against scipy, orders 0-6, a in [0, 80]."""
+    torch = pytest.importorskip("torch")
+    if not torch.cuda.is_available():
+        pytest.skip("no CUDA")
+    from scipy.special import ive
+    from pyfnohydro3d.smooth import _ive_torch
+    a = np.concatenate([np.linspace(0, 20, 2001), np.linspace(20, 80, 601), [11.9999999, 12.0000001]])
+    got = _ive_torch(6, torch.as_tensor(a, dtype=torch.float64, device="cuda"))
+    for k, t in enumerate(got):
+        np.testing.assert_allclose(t.cpu().numpy(), ive(k, a), rtol=1e-13, atol=1e-300)
+
+
+def test_smooth_flow_vectors_torch_matches_numpy(eos):
+    """flow_vectors on the GPU (backend torch) equals the numpy path: the spectra, and V_n
+    relative to the spectrum (v_n), on a squeezed fireball."""
+    torch = pytest.importorskip("torch")
+    if not torch.cuda.is_available():
+        pytest.skip("no CUDA")
+    from pyfnohydro3d.smooth import flow_vectors
+    ev = _fireball()
+    y = GRID["y_min"] + GRID["dy"] * np.arange(NX)
+    ev[0] *= np.exp(-y[None, :, None, None] ** 2 / (2 * 1.0 ** 2)
+                    + y[None, :, None, None] ** 2 / (2 * 1.5 ** 2))
+    ev[1] *= 1.5
+    hydro = PyFnoHydro3d()
+    hydro.load(ev, GRID, eos)
+    surf = hydro.surface(T_SW)
+    fn = flow_vectors(surf, orders=(2, 3, 4), eta_cut=2.0, backend="numpy")
+    ft = flow_vectors(surf, orders=(2, 3, 4), eta_cut=2.0, backend="torch", chunk=1000)
+    assert fn["backend"] == "numpy" and ft["backend"] == "torch"
+    np.testing.assert_allclose(ft["spectra"], fn["spectra"], rtol=1e-12)
+    for n in (2, 3, 4):                  # v_n(pT) = |V_n| / V_0: the error on v_n, not on a tiny V_n
+        assert np.max(np.abs(ft["V"][n] - fn["V"][n]) / fn["spectra"]) < 1e-12
+    with pytest.raises(ValueError):
+        flow_vectors(surf, backend="cupy")
+
+
 class _FakePredictor:
     """Stands in for glacierfno's FnoPredictor (no torch): ``predict`` returns the stored
     evolution whose initial frame is the input, after the training's crops (``cfg``)."""
