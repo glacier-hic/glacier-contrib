@@ -77,8 +77,10 @@ def _event_scale(info) -> str:
     if not info.get("event_scale"):
         return ""
     ref = info.get("event_scale_ref")
+    where = info.get("event_scale_channel")
     return (f", event scale {info['event_scale']}"
             + (f" (s_ref {ref:.6g})" if ref is not None else "")
+            + (f", scale channel {where}" if where else "")
             + f", {info.get('in_channels', 5)} input channels")
 
 def _contrib_version():

@@ -513,6 +513,19 @@ def h5py_open(path):
     return h5py.File(path, "a")
 
 
+def test_framework_event_scale_log():
+    """The init line names glacier-ml-fno's normalization.event_scale, its s_ref and where the
+    scale channel is set; nothing without event_scale or with an older glacierfno."""
+    from pyfnohydro3d import framework
+    assert framework._event_scale({}) == ""
+    assert framework._event_scale({"event_scale": None, "in_channels": 4}) == ""
+    s = framework._event_scale({"event_scale": "input_mean", "event_scale_ref": 0.308,
+                                "event_scale_channel": "matter", "in_channels": 5})
+    assert s == ", event scale input_mean (s_ref 0.308), scale channel matter, 5 input channels"
+    s = framework._event_scale({"event_scale": "input_mean", "in_channels": 5})   # no ref, no channel key
+    assert s == ", event scale input_mean, 5 input channels"
+
+
 def test_framework_runs_the_mlx_backend_without_torch(monkeypatch):
     """FnoPredictor's MLX backend (glacierfno, no PyTorch): the log line names it, and the
     GPU-memory statistics import torch only for a CUDA device (GLACIER's Mac wheel has none)."""
