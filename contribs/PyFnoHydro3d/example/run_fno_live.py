@@ -5,9 +5,9 @@ contribs/PyFnoHydro3d/example/run_fno_live.py -- a GLACIER job with the 3+1D FNO
 MUSIC inside the module, then the FNO's evolution on the GPU) -> X-SCAPE's SurfaceFinder ->
 iSS (oversampled, resonance decays) -> one pyglacier hadron file (tag bulk_bg).
 
-    python run_fno_live.py                                   # 5 events, MV_s2, 10 samples
+    python run_fno_live.py                                   # 5 events, U800_s2, 10 samples
     python run_fno_live.py --events 20 --seed 7 --string-gpu --out-dir fno_live/
-    # -> fno_live/AuAu_0_10_fno_live_MV_s2_best_seed7_hadrons_bulk_bg.h5
+    # -> fno_live/AuAu_0_10_fno_live_U800_s2_best_seed7_hadrons_bulk_bg.h5
 
 The user XML (default config/AuAu_0_10_fno_live.xml) has the production's initial state and
 <Hydro><CustomModuleFnoHydro3d>; MUSIC is not in it (pyfnohydro3d.job puts the string stage's
@@ -20,8 +20,8 @@ production/prod_jet/run_prod_jet_single.py does) into a second file (tag jet_fra
 
     python run_fno_live.py --user-xml ../config/AuAu_0_10_fno_live_jet.xml --pthat 30 40 \
         --events 5 --string-gpu --out-dir fno_jet/
-    # -> fno_jet/AuAu_0_10_fno_live_jet_MV_s2_best_seed1_hadrons_bulk_bg.h5    (bulk_bg)
-    #    fno_jet/AuAu_0_10_fno_live_jet_MV_s2_best_seed1_hadrons_jet_frag.h5   (jet_frag)
+    # -> fno_jet/AuAu_0_10_fno_live_jet_U800_s2_best_seed1_hadrons_bulk_bg.h5    (bulk_bg)
+    #    fno_jet/AuAu_0_10_fno_live_jet_U800_s2_best_seed1_hadrons_jet_frag.h5   (jet_frag)
 
 The medium does not respond to the jet (no liquefier: the FNO has no jet source).  The files
 are named and paired as production/prod_jet/run_prod_jet_single.py's (one source_uuid; the jet
@@ -34,10 +34,11 @@ Per event the hadron file's units/ hold the time of each stage (seconds_string_s
 seconds_handoff, seconds_fno, seconds_load, seconds_surface, seconds_iss), MUSIC's tau_0, the surface
 checks; --save-handoff DIR also writes each event's FNO input frame (.npy).  The working
 directory (OUT_DIR/work/<name>: the job's XMLs, MUSIC's input) is removed after a successful
-job, as in the production drivers (--keep-workdir keeps it).  The surface is
-ideal (the FNO predicts no viscous stress) unless --viscous rebuilds pi^{mu nu} and Pi from the
-predicted evolution (pyfnohydro3d.viscous, the training production's eta/s(T) and zeta/s(T);
---viscous-gpu on the GPU); the file records which as surface_ideal and viscous.
+job, as in the production drivers (--keep-workdir keeps it).  The FNO predicts no viscous
+stress; by default pi^{mu nu} and Pi are rebuilt on the surface from the predicted evolution
+(pyfnohydro3d.viscous, the training production's eta/s(T) and zeta/s(T); --viscous-gpu on the
+GPU), --no-viscous leaves the surface ideal; the file records which as surface_ideal and
+viscous.
 
 Needs pyglacier with its compiled core and the X-SCAPE build, torch, and glacier-ml-fno's
 glacierfno with FnoPredictor.training_view (--glacier-ml-fno, or installed).  The model's
@@ -55,7 +56,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "python"))      # pyfnohydro3d, when not installed
 
 HOME = Path.home()
-BEST_RUN = HOME / "Glacier/glacier-ml-fno/workflow_torch/runs/larger_check/MV_s2"
+BEST_RUN = HOME / "Glacier/glacier-ml-fno/workflow_torch/runs/larger_check/U800_s2"
 
 
 def main(argv=None):
@@ -63,7 +64,7 @@ def main(argv=None):
     from pyfnohydro3d.job import GRID, USER_XML
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--user-xml", default=str(USER_XML))
-    ap.add_argument("--run", default=str(BEST_RUN), help="the glacier-ml-fno run (MV_s2)")
+    ap.add_argument("--run", default=str(BEST_RUN), help="the glacier-ml-fno run (default U800_s2, the default run of glacierfno.models)")
     ap.add_argument("--checkpoint", default="best", choices=["best", "last"])
     ap.add_argument("--grid", default=str(GRID), help="the training production's grid YAML")
     ap.add_argument("--events", type=int, default=5)
@@ -79,10 +80,11 @@ def main(argv=None):
     ap.add_argument("--surface-gpu", action="store_true",
                     help="find the freeze-out surface's cubes and Cornelius on the GPU (the "
                          "module's <surface_gpu>; float, the same cubes; a GPU build)")
-    ap.add_argument("--viscous", action="store_true",
+    ap.add_argument("--viscous", action=argparse.BooleanOptionalAction, default=True,
                     help="rebuild pi^{mu nu} and Pi on the surface from the predicted evolution "
                          "(the module's <viscous>; MUSIC's relaxation equations with the string "
-                         "stage's eta/s(T), zeta/s(T)), so iSS applies delta f; default: ideal")
+                         "stage's eta/s(T), zeta/s(T)), so iSS applies delta f (the default); "
+                         "--no-viscous: an ideal surface")
     ap.add_argument("--viscous-gpu", action="store_true", dest="viscous_gpu",
                     help="--viscous on the GPU (the module's <viscous_gpu>; float; a GPU build)")
     ap.add_argument("--task-offset", type=int, default=0, metavar="N",

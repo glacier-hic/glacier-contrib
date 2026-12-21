@@ -7,10 +7,10 @@ pyglacier hadron file (tag bulk_bg).
 
     python live_fno_hadrons.py                                   # the defaults below
     python live_fno_hadrons.py --events 0:2 --oversample 10 --out-dir hadrons_live/
-    # -> hadrons_live/AuAu_0_10_v1_test_0001_MV_s2_best_live_hadrons.h5
+    # -> hadrons_live/AuAu_0_10_v1_test_0001_U800_s2_best_live_hadrons.h5
 
-Defaults: the best model so far, MV_s2 of the larger check (vz - tanh(eta_s) target,
-vacuum mask; its best checkpoint) and the first Au+Au 0-10 % test file, both local.  Read the
+Defaults: the default model, U800_s2 of the larger check (four-velocity target, 800 training
+events, vacuum mask; its best checkpoint) and the first Au+Au 0-10 % test file, both local.  Read the
 output with ``pyglacier.hadrons_h5`` or glacier-analysis; ``units/`` holds per event the
 surface checks and the time of each stage (seconds_evolution, seconds_surface,
 seconds_iss).  The surface is ideal (the FNO predicts no viscous stress): a comparison of
@@ -32,7 +32,7 @@ best_model_state_dict.pt (the weights, 1.2 GB).  last_model.pt (3.6 GB: weights 
 optimizer state, for resuming a training) is not needed.  Fetch them once, keeping the
 checkpoints/ folder:
 
-    RUN=MV_s2; SRC=osdf:///fno4hic/RHIC/models/AuAu_0_10_v1/larger_check/$RUN/checkpoints
+    RUN=U800_s2; SRC=osdf:///fno4hic/RHIC/models/AuAu_0_10_v1/larger_check/$RUN/checkpoints
     mkdir -p models/$RUN/checkpoints
     for f in config.yaml normalizer.npz best_model_state_dict.pt; do
         pelican object get $SRC/$f models/$RUN/checkpoints/
@@ -57,7 +57,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))   # when not installed
 
 HOME = Path.home()
-BEST_RUN = HOME / "Glacier/glacier-ml-fno/workflow_torch/runs/larger_check/MV_s2"
+BEST_RUN = HOME / "Glacier/glacier-ml-fno/workflow_torch/runs/larger_check/U800_s2"
 TEST_FILE = HOME / "prod/hydro/AuAu_0_10_v1/test/AuAu_0_10_v1_test_0001.h5"
 
 
@@ -72,7 +72,7 @@ def _rows(spec):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--run", default=str(BEST_RUN),
-                    help="the trained run (directory with checkpoints/); default MV_s2")
+                    help="the trained run (directory with checkpoints/); default U800_s2")
     ap.add_argument("--checkpoint", default="best", choices=["best", "last"])
     ap.add_argument("--input", default=str(TEST_FILE),
                     help="a MUSIC evolution file: its events' initial frames are the input")

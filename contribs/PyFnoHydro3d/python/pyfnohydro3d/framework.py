@@ -3,7 +3,7 @@ pyfnohydro3d.framework -- the 3+1D FNO as GLACIER's hydro module, in a real fram
 
     <Hydro>
       <CustomModuleFnoHydro3d>
-        <run>/path/to/runs/larger_check/MV_s2</run>      <!-- a glacier-ml-fno run -->
+        <run>/path/to/runs/larger_check/U800_s2</run>      <!-- a glacier-ml-fno run -->
       </CustomModuleFnoHydro3d>
     </Hydro>
 
@@ -22,10 +22,10 @@ writes the job's XMLs.  Per event:
 4. the evolution becomes this module's ``bulk_info`` (the medium jets read, as MUSIC's
    would be) and its freeze-out surface is found by X-SCAPE's SurfaceFinder.
 
-The surface is ideal (the FNO predicts no viscous stress) unless ``<viscous>`` 1 rebuilds
-pi^{mu nu} and Pi from the predicted evolution with the string stage's (the training
-production's) eta/s(T) and zeta/s(T) (:mod:`pyfnohydro3d.viscous`; ``<viscous_gpu>`` 1 on
-the GPU).  ``timing`` holds the time of each
+The FNO predicts no viscous stress: ``<viscous>`` 1 (the default) rebuilds pi^{mu nu} and
+Pi from the predicted evolution with the string stage's (the training production's)
+eta/s(T) and zeta/s(T) (:mod:`pyfnohydro3d.viscous`; ``<viscous_gpu>`` 1 on the GPU), so iSS
+applies delta f as on MUSIC's surface; ``<viscous>`` 0 leaves the surface ideal.  ``timing`` holds the time of each
 stage of the last event, ``handoff`` its input frame.
 """
 
@@ -59,9 +59,9 @@ DEFAULTS = {
     "isothermal_surface": 1,  # e, P, T of every cell at the isotherm (as MUSIC); 0: interpolated
     "surface_gpu": 0,        # 1: the SurfaceFinder's cubes and Cornelius on the GPU (float;
                              # a GPU build); 0: on the CPU
-    "viscous": 0,            # 1: pi^{mu nu} and Pi rebuilt from the predicted evolution
-                             # (pyfnohydro3d.viscous; MUSIC's transport parameters from the
-                             # job's <Hydro><MUSIC>); 0: an ideal surface
+    "viscous": 1,            # 1 (default): pi^{mu nu} and Pi rebuilt from the predicted
+                             # evolution (pyfnohydro3d.viscous; MUSIC's transport parameters
+                             # from the job's <Hydro><MUSIC>); 0: an ideal surface
     "viscous_gpu": 0,        # 1: that rebuild on the GPU (float; a GPU build); 0: the CPU
 }
 

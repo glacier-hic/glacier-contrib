@@ -42,7 +42,8 @@ def _need():
         from pyglacier import viscous_history
     except ImportError as err:
         raise RuntimeError("the viscous terms need pyglacier.viscous_history (glacier with "
-                           "X-SCAPE's HistoryViscous, glacier PR #33)") from err
+                           "X-SCAPE's HistoryViscous, glacier PR #33); for an ideal surface "
+                           "set the module's <viscous> 0 (run_fno_live.py --no-viscous)") from err
     return viscous_history
 
 
