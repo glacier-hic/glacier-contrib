@@ -4,7 +4,7 @@ evolution comes from a file (MUSIC's, or a glacier-ml-fno prediction) or, later,
 run live; either way the framework's SurfaceFinder builds the freeze-out surface.
 
     hydro = PyFnoHydro3d()
-    evo = EvolutionFile("AuAu_0_10_v1_test_0001.h5")     # or ..._MV_s2_best.h5
+    evo = EvolutionFile("AuAu_0_10_v1_test_0001.h5")     # or ..._U800_s2_best.h5
     eos = HotQcdEos.from_attrs(evo.attrs)
     info = hydro.load(evo.event(0), evo.grid, eos)        # bulk_info: e, T, P, s, vx, vy, vz
     surface = hydro.surface(T_sw=0.15)                     # (N, 32), SURFACE_CELL_COLUMNS

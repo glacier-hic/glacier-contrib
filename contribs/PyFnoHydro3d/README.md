@@ -14,7 +14,7 @@ pip install -e .               # in a clone of glacier-contrib (pyglacier with i
 ```python
 from pyfnohydro3d import PyFnoHydro3d, EvolutionFile, HotQcdEos, surface_summary
 
-evo = EvolutionFile("AuAu_0_10_v1_test_0001.h5")       # or AuAu_0_10_v1_test_0001_MV_s2_best.h5
+evo = EvolutionFile("AuAu_0_10_v1_test_0001.h5")       # or AuAu_0_10_v1_test_0001_U800_s2_best.h5
 eos = HotQcdEos.from_attrs(evo.attrs)                   # MUSIC's hotQCD table (EOS 91 here)
 hydro = PyFnoHydro3d()
 hydro.load(evo.event(0), evo.grid, eos)                 # bulk_info: e, T, P, s, vx, vy, vz
@@ -35,7 +35,7 @@ print(surface_summary(surface, evo.event(0), evo.grid, eos))
 | [`python/pyfnohydro3d/hadronize.py`](python/pyfnohydro3d/hadronize.py) | `hadronize_file`: per event, the evolution → SurfaceFinder → iSS (the production's `hadronize.xml`, decays, oversampled) → a pyglacier hadron file (tag `bulk_bg`); the surface checks per event in `units/` |
 | [`python/pyfnohydro3d/smooth.py`](python/pyfnohydro3d/smooth.py) | `flow_vectors`: the smooth Cooper–Frye integral resolved in φ (direct π⁺, K⁺, p; V<sub>0</sub> is pyglacier's `cooper_frye.spectra`), v<sub>n</sub>(p<sub>T</sub>) and Ψ<sub>n</sub> without sampling noise; `integrated_vn` |
 | [`example/hadronize_evolution.py`](example/hadronize_evolution.py) | the same as a command: one hadron file per input file |
-| [`example/live_fno_hadrons.py`](example/live_fno_hadrons.py) | bulk hadrons from the best FNO run live (MV_s2, 10 samples per event); how to fetch a run's weights from the OSDF |
+| [`example/live_fno_hadrons.py`](example/live_fno_hadrons.py) | bulk hadrons from the default FNO run live (U800_s2, 10 samples per event); how to fetch a run's weights from the OSDF |
 | [`example/run_fno_live.py`](example/run_fno_live.py) | a GLACIER job with the FNO as the hydro: 3D MC-Glauber → FnoHydro3d → SurfaceFinder → iSS → bulk hadron file, with the time of each stage |
 | [`config/`](config) | `AuAu_0_10_fno_live.xml` (user XML: the training production's initial state, FnoHydro3d), `string_stage_AuAu_0_10_v1.xml` (the training production's MUSIC settings), `grid_AuAu_0_10_v1.yaml` (its grid) |
 | [`example/surface_from_file.py`](example/surface_from_file.py) | surfaces of several files side by side, saved as `.npz` with their summaries |
@@ -44,7 +44,7 @@ print(surface_summary(surface, evo.event(0), evo.grid, eos))
 ## Hadrons
 
 ```bash
-python example/hadronize_evolution.py AuAu_0_10_v1_test_0001.h5 AuAu_0_10_v1_test_0001_MV_s2_best.h5 \
+python example/hadronize_evolution.py AuAu_0_10_v1_test_0001.h5 AuAu_0_10_v1_test_0001_U800_s2_best.h5 \
     --events 0 --oversample 100 --out-dir hadrons/
 ```
 
@@ -56,7 +56,7 @@ resonance decays, the base decay level. A MUSIC event and
 its prediction get the same iSS seed (from the event and the production's `prod_seed`, which a
 prediction file keeps). `music_input` gives iSS the EoS and no baryon density;
 π<sup>μν</sup> and Π are zero on the surface, so the δf terms vanish, unless `--viscous` rebuilds
-them (below). Surfaces are not stored
+them (below; on by default in the live route, off here, where evolutions are compared). Surfaces are not stored
 (`--save-surface DIR` for debugging). The same surface also goes through the smooth Cooper–Frye
 integral (`smooth.flow_vectors`, |y| < 0.5, n = 2, 3, 4), written to `<stem>_hadrons_smoothcf.npz`
 (`--no-smooth-cf` skips it): per φ the integrand's dependence is a Bessel
@@ -68,21 +68,27 @@ one that ran). On the GB10 an event takes about 3 s at 100 samples without the s
 reading and the EoS, iSS 1.5 s; X-SCAPE `0ddf8a7`), the smooth Cooper–Frye pass about 1 s more on the GPU
 (about 14 s in NumPy, 5 threads; 0–10 % Au+Au, 500k surface cells); the hadron file about 19 MB per event.
 
-### Viscous terms (opt-in)
+### Viscous terms (the default in the live route)
 
 The FNO predicts e and the flow velocity only, so its surface has no π<sup>μν</sup> and no Π and
 iSS applies no δf: against MUSIC's own surface, protons −28 %, ⟨p<sub>T</sub>⟩ +8 to +13 %,
-v<sub>2</sub> +12 %, v<sub>3</sub> +30 % (0–10 % Au+Au). `--viscous` (in `hadronize_evolution.py`
-and `run_fno_live.py`; `<viscous>` 1 in the module, `surface(viscous=...)` in Python) rebuilds
+v<sub>2</sub> +12 %, v<sub>3</sub> +30 % (0–10 % Au+Au). The viscous rebuild (on by default in
+`run_fno_live.py` and the module, `<viscous>` 1; `--no-viscous` or `<viscous>` 0 for an ideal
+surface; opt-in `--viscous` in `hadronize_evolution.py`, `surface(viscous=...)` in Python) rebuilds
 both from the stored evolution: X-SCAPE's `HistoryViscous` integrates MUSIC's relaxation equations
 through the frames with MUSIC's η/s(T) and ζ/s(T) (parametrization 3) and interpolates them to the
 surface cells. On MUSIC's own evolution written on the FNO grid, the hadrons then agree with
 MUSIC's surface to about 1 % in yields, ⟨p<sub>T</sub>⟩, v<sub>2</sub> and v<sub>3</sub>
-(glacier-analysis `validation/hydro_hist_vs_surface`, variant `hist_visc`).
+(glacier-analysis `validation/hydro_hist_vs_surface`, variant `hist_visc`). The whole live route
+against MUSIC from the same strings (U400_s2, 200 events of Au+Au 0–10 % with jets): charged
+dN/dη 0.995, yields and ⟨p<sub>T</sub>⟩ within 0.5 %, v<sub>2</sub>{2} −2.7 ± 0.9 %,
+v<sub>3</sub>{2} −3.3 ± 1.7 % (from p<sub>T</sub> < 0.6 GeV), the jets' hadrons within the errors
+above 4 GeV (`viscous_corr/`, section 8).
 
 ```bash
-python example/hadronize_evolution.py AuAu_0_10_v1_test_0001_MV_s2_best.h5 --viscous --out-dir hadrons/
-python example/run_fno_live.py --events 5 --string-gpu --viscous --out-dir fno_live/
+python example/hadronize_evolution.py AuAu_0_10_v1_test_0001_U800_s2_best.h5 --viscous --out-dir hadrons/
+python example/run_fno_live.py --events 5 --string-gpu --out-dir fno_live/                # viscous by default
+python example/run_fno_live.py --events 5 --string-gpu --no-viscous --out-dir fno_ideal/  # ideal
 ```
 
 The transport parameters come from the evolution's production: a file's `prod_user_xml` (MUSIC's
@@ -92,8 +98,9 @@ XML), or `--viscous-xml`. `--viscous-gpu` runs the rebuild on the GPU (music4gpu
 `HistoryViscousGPU`, Metal or CUDA, float, about 1e-6 of the CPU's); the CPU (OpenMP) is the
 default. On the GB10 it takes 0.5 s per event on the CPU (5 threads) and 0.08 s on the GPU. The
 files record `surface_ideal`, `viscous` (method, parameters, where they came from) and per unit
-`seconds_viscous` and `viscous_gpu`. The smooth Cooper–Frye pass stays ideal. Off by default
-until the FNO's viscous hadrons have been compared with MUSIC's. Needs glacier with X-SCAPE's
+`seconds_viscous` and `viscous_gpu`. The smooth Cooper–Frye pass stays ideal. On by default in
+the live route since 2026-12-20 (after the comparison with MUSIC above); on the M3 Max it costs
+0.62 s per event on the CPU and 0.11 s with `--viscous-gpu`. Needs glacier with X-SCAPE's
 `HistoryViscous` (glacier PR #33); X-SCAPE's Milne interpolation of the flow velocity (the same
 PRs) also corrects the longitudinal flow every surface of a stored history gets.
 
@@ -111,8 +118,8 @@ from glacierfno.inference import FnoPredictor
 from pyfnohydro3d import LiveFnoEvolution
 from pyfnohydro3d.hadronize import hadronize_file
 
-live = LiveFnoEvolution("AuAu_0_10_v1_test_0001.h5", FnoPredictor.from_run("runs/larger_check/MV_s2"))
-hadronize_file(live, "hadrons/AuAu_0_10_v1_test_0001_MV_s2_best_live_hadrons.h5", oversample=10)
+live = LiveFnoEvolution("AuAu_0_10_v1_test_0001.h5", FnoPredictor.from_run("runs/larger_check/U800_s2"))
+hadronize_file(live, "hadrons/AuAu_0_10_v1_test_0001_U800_s2_best_live_hadrons.h5", oversample=10)
 ```
 
 or `python example/live_fno_hadrons.py` (the best run and the first test file by default), or
@@ -137,7 +144,7 @@ job: jets, iSS and writers see only the FNO, and the user XML has no MUSIC block
 
 ```bash
 python example/run_fno_live.py --events 5 --seed 7 --string-gpu --oversample 10 --out-dir fno_live/
-# -> fno_live/AuAu_0_10_fno_live_MV_s2_best_seed7_hadrons_bulk_bg.h5
+# -> fno_live/AuAu_0_10_fno_live_U800_s2_best_seed7_hadrons_bulk_bg.h5
 ```
 
 Checked (2026-12-17, MV_s2, the seed of test file 0001 with `--task-offset 1`, which reproduces
@@ -160,8 +167,8 @@ second file, tag `jet_frag`, next to the bulk file:
 ```bash
 python example/run_fno_live.py --user-xml config/AuAu_0_10_fno_live_jet.xml --pthat 30 40 \
     --events 5 --seed 7 --string-gpu --oversample 10 --out-dir fno_jet/
-# -> fno_jet/AuAu_0_10_fno_live_jet_MV_s2_best_seed7_hadrons_bulk_bg.h5    (bulk_bg)
-#    fno_jet/AuAu_0_10_fno_live_jet_MV_s2_best_seed7_hadrons_jet_frag.h5   (jet_frag)
+# -> fno_jet/AuAu_0_10_fno_live_jet_U800_s2_best_seed7_hadrons_bulk_bg.h5    (bulk_bg)
+#    fno_jet/AuAu_0_10_fno_live_jet_U800_s2_best_seed7_hadrons_jet_frag.h5   (jet_frag)
 ```
 
 The two files are named and paired as `run_prod_jet_single.py`'s (one `source_uuid`; the jet
@@ -186,7 +193,7 @@ medium.
 
 - **The EoS:** the production's hotQCD table fills T, P and s; the files store e, vx, vy, vz.
 - **No viscous stress, no charges:** the stored fields hold neither, so the surface is ideal
-  (π<sup>μν</sup>, Π zero; `--viscous` rebuilds them from the evolution) and nB, nQ, nS, μ are zero. X-SCAPE's SurfaceFinder leaves the three
+  (π<sup>μν</sup>, Π zero; `--viscous` rebuilds them from the evolution, the default in the live route) and nB, nQ, nS, μ are zero. X-SCAPE's SurfaceFinder leaves the three
   densities unset (garbage that iSS would read); `surface` zeroes them.
 - **The speed limit:** cells at or past the speed of light (lab |v| > 1 − 10<sup>−6</sup>) are
   boosted into the local Bjorken frame (by −η<sub>s</sub> along z), their speed there capped at

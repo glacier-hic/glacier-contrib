@@ -4,16 +4,16 @@ contribs/PyFnoHydro3d/example/hadronize_evolution.py -- hydro-evolution files (M
 glacier-ml-fno's FNO predictions) to hadrons: per event, the evolution -> X-SCAPE's
 SurfaceFinder -> iSS (oversampled, resonance decays), one hadron file per input.
 
-    python hadronize_evolution.py AuAu_0_10_v1_test_0001.h5 AuAu_0_10_v1_test_0001_MV_s2_best.h5 \\
+    python hadronize_evolution.py AuAu_0_10_v1_test_0001.h5 AuAu_0_10_v1_test_0001_U800_s2_best.h5 \\
         --events 0 --oversample 100 --out-dir hadrons/
-    # -> hadrons/AuAu_0_10_v1_test_0001_hadrons.h5, hadrons/AuAu_0_10_v1_test_0001_MV_s2_best_hadrons.h5
+    # -> hadrons/AuAu_0_10_v1_test_0001_hadrons.h5, hadrons/AuAu_0_10_v1_test_0001_U800_s2_best_hadrons.h5
 
 Live FNO (no prediction file): with --fno-run, each file is MUSIC's and its events are
 predicted on the GPU from their initial frames (pyfnohydro3d.live; glacierfno importable):
 
-    python hadronize_evolution.py AuAu_0_10_v1_test_0001.h5 --fno-run runs/larger_check/MV_s2 \\
+    python hadronize_evolution.py AuAu_0_10_v1_test_0001.h5 --fno-run runs/larger_check/U800_s2 \\
         --events 0:5 --out-dir hadrons/
-    # -> hadrons/AuAu_0_10_v1_test_0001_MV_s2_best_live_hadrons.h5
+    # -> hadrons/AuAu_0_10_v1_test_0001_U800_s2_best_live_hadrons.h5
 
 A MUSIC event and its prediction get the same hadronization and the same iSS seed (see
 pyfnohydro3d.hadronize).  Surfaces are ideal (pi^{mu nu} = Pi = 0) unless --viscous rebuilds

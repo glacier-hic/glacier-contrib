@@ -3,10 +3,10 @@ pyfnohydro3d.live -- the evolution predicted live by a trained FNO (glacier-ml-f
 ``glacierfno.inference.FnoPredictor``), with no prediction file in between.
 
     from pyfnohydro3d.live import LiveFnoEvolution
-    live = LiveFnoEvolution("AuAu_0_10_v1_test_0001.h5", "runs/larger_check/MV_s2")
+    live = LiveFnoEvolution("AuAu_0_10_v1_test_0001.h5", "runs/larger_check/U800_s2")
     for row, ev, seconds in live.iter_events([0, 1]):
         hydro.load(ev, live.grid, eos)      # as an EvolutionFile event
-    hadronize_file(live, "out/..._MV_s2_live_hadrons.h5")   # the whole chain, in one process
+    hadronize_file(live, "out/..._U800_s2_live_hadrons.h5")   # the whole chain, in one process
 
 Each event is predicted on the GPU from the initial frame of the same event of a
 hydro-evolution file (MUSIC's), cropped as the run's training cropped it

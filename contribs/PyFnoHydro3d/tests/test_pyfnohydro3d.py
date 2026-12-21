@@ -473,13 +473,15 @@ def test_prepare_job_keeps_music_out_of_the_user_xml(tmp_path):
     stage = Path(music.find("MUSIC_input_file").text.strip())
     assert stage.parent == tmp_path / "job"
     assert "Total_evolution_time_tau 0.3" in stage.read_text()
-    assert ur.find(f"Hydro/{XML_NAME}/viscous") is None          # off by default
+    assert ur.find(f"Hydro/{XML_NAME}/viscous").text.strip() == "1"     # on by default
     try:
         _, uv = prepare_job(USER_XML, tmp_path / "jobv", run=tmp_path / "run", viscous_gpu=True)
+        _, ui = prepare_job(USER_XML, tmp_path / "jobi", run=tmp_path / "run", viscous=False)
     finally:
         os.chdir(cwd)
     mod = ET.parse(uv).getroot().find(f"Hydro/{XML_NAME}")
     assert mod.findtext("viscous").strip() == "1" and mod.findtext("viscous_gpu").strip() == "1"
+    assert ET.parse(ui).getroot().find(f"Hydro/{XML_NAME}/viscous").text.strip() == "0"
     bad = tmp_path / "bad.xml"
     bad.write_text("<jetscape><Hydro><MUSIC/></Hydro></jetscape>")
     with pytest.raises(ValueError, match="task of the job"):
