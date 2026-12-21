@@ -23,10 +23,11 @@ _PY = os.path.join(_HERE, "..", "python")
 if _PY not in sys.path:
     sys.path.insert(0, _PY)
 
-# GLACIER's PyGlacier when js-contrib sits in a glacier tree (glacier/external/xscape/
-# external_packages/js-contrib; the package in glacier/python), else js-contrib's own
-# PyJetscape (up to v1.9)
-for _PYJS in (os.path.join(_HERE, "..", "..", "..", "..", "..", "..", "..", "python"),
+# GLACIER's pyglacier when it is not installed: glacier-contrib in glacier/external/
+# glacier-contrib (GLACIER 1.3 on), or js-contrib in glacier/external/xscape/external_packages
+# (before); else js-contrib's own PyJetscape (up to v1.9)
+for _PYJS in (os.path.join(_HERE, "..", "..", "..", "..", "python"),
+              os.path.join(_HERE, "..", "..", "..", "..", "..", "..", "..", "python"),
               os.path.join(_HERE, "..", "..", "PyJetscape", "python")):
     if os.path.isdir(_PYJS) and _PYJS not in sys.path:
         sys.path.insert(0, _PYJS)
@@ -62,8 +63,26 @@ def pytest_collection_modifyitems(config, items):
 # throws "Trying to use JetScapeTaskSupport::GetMt19937Generator before initialization"
 # otherwise. load_xml(..., init_random=True) seeds it from <Random><seed>.
 #
-# js-contrib is cloned into X-SCAPE/external_packages/, so the main XML is five levels up.
-_MAIN_XML = pathlib.Path(_HERE).resolve().parents[4] / "config" / "jetscape_main.xml"
+# X-SCAPE's main XML: where pyglacier finds X-SCAPE (glacier-contrib in glacier/external/
+# glacier-contrib, X-SCAPE in glacier/external/xscape), else the old layouts: X-SCAPE beside the
+# contrib in a glacier tree, or js-contrib inside X-SCAPE/external_packages (five levels up).
+def _main_xml():
+    tests = pathlib.Path(_HERE).resolve()
+    candidates = []
+    try:
+        from pyglacier import paths as _gpaths
+        candidates.append(pathlib.Path(_gpaths.main_xml()))
+    except Exception:
+        pass
+    candidates += [tests.parents[3] / "xscape" / "config" / "jetscape_main.xml",
+                   tests.parents[4] / "config" / "jetscape_main.xml"]
+    for c in candidates:
+        if c.is_file():
+            return c
+    return candidates[-1]
+
+
+_MAIN_XML = _main_xml()
 _USER_XML = pathlib.Path(_HERE).resolve().parent / "config" / "jetscape_user_fasthydro.xml"
 
 
