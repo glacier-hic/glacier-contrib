@@ -30,7 +30,7 @@ package, the productions, the tools, the images, the site); that is the tag
 PyFNOHydro (the live 2+1D PyTorch FNO hydro), PyFnoHydro3d (the 3+1D FNO hydro, on CUDA with
 PyTorch or on a Mac with MLX), the C++ FnoHydro and the Visualization scripts. From GLACIER 1.3 it
 is pure Python and pip-installed, no longer in X-SCAPE's tree; its releases follow GLACIER's
-(`glacier-v1.3.0`, with the wheel `glacier_contrib-1.3.0-py3-none-any.whl` attached).
+(`glacier-v1.4.0`, with the wheel `glacier_contrib-1.4.0-py3-none-any.whl` attached).
 
 | setup | glacier-contrib |
 |---|---|
