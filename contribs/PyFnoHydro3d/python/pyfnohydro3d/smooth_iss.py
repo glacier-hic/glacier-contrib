@@ -293,7 +293,9 @@ def check_settings(hadronize_xml, music_input) -> dict:
     """The settings of a job's iSS that matter here -> {"shear", "bulk"}; ValueError with the
     reason if the job uses something this module does not repeat.  ``hadronize_xml``: a parsed
     root, a path or the XML's text (a hadron file's ``hadronize_xml``); ``music_input``: its
-    text (the file attribute of the same name)."""
+    text (the file attribute of the same name).  Whether the job carries conserved charges is
+    not read here: the job's XML overrides music_input's Include_Rhob, and :func:`primaries`
+    refuses a surface with charges."""
     from pyglacier.hadronizer import HADRON_LIST
 
     if isinstance(hadronize_xml, bytes):
@@ -323,9 +325,6 @@ def check_settings(hadronize_xml, music_input) -> dict:
                                ("Perform_resonance_decays", 1, 0), ("decay_smash_list", 1, 0)):
         if number(tag, default) != want:
             problems.append(f"<{tag}> {number(tag, default)}: only {want}")
-    for key in ("Include_Rhob_Yes_1_No_0", "turn_on_baryon_diffusion"):
-        if (_music_input_value(music_input, key) or "0") != "0":
-            problems.append(f"{key} is on: only without conserved charges")
     if problems:
         raise ValueError("pyfnohydro3d.smooth_iss does not cover this job: " + "; ".join(problems))
     return {"shear": bool(number("include_deltaf_shear", 0)),
