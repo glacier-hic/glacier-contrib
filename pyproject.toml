@@ -49,3 +49,4 @@ pyfnohydro3d = "contribs/PyFnoHydro3d/python/pyfnohydro3d"
 
 [tool.setuptools.package-data]
 fast_data = ["UPSTREAM.json", "download_hotQCD.sh"]
+pyfnohydro3d = ["smooth_iss.cu"]
