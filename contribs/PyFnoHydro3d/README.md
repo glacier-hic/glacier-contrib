@@ -124,6 +124,9 @@ antiparticles) and the rest.
 - It needs an NVIDIA GPU and `nvcc`: the kernel is compiled at first use and kept with the decay
   table (about 10 s to make) in `~/.cache/pyfnohydro3d` (`PYFNOHYDRO3D_CACHE`). A surface of a
   million cells takes about 7 s on the GB10.
+- `dy` sets the width of the rapidity bins (0.5) and `y_points` the points per bin (3). Bins of
+  0.25 need two points: summed in pairs they give a jet's wake in the 0.5 bins within 0.5 % (rms)
+  in every pT bin. Each setting has its own decay table.
 - `from_job` reads the job's settings and refuses what is not covered: another δf than
   `deltaf_type` 20, another hadron list than SMASH's, no decays, conserved charges.
 - Against 4000 iSS samples of a small viscous surface the yields agree within the statistics
