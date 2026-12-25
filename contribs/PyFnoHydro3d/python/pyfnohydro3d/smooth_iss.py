@@ -28,6 +28,7 @@ compiled with nvcc at first use into the cache directory (:func:`cache_dir`).
 from __future__ import annotations
 
 import ctypes
+import functools
 import hashlib
 import os
 import shutil
@@ -139,16 +140,24 @@ def _moments(T, m, sg, npt=400, pmax=6.0):
     return c * (f * p * p) @ w, c * (g * p * p) @ w, c * (g * p * p * E * E) @ w
 
 
+@functools.lru_cache(maxsize=8)
+def _table(path):
+    """A text table of iSS, read once."""
+    t = np.loadtxt(path)
+    t.flags.writeable = False
+    return t
+
+
 def _coefficients(tables):
     """iSS's 22-moment table at n_B = 0: e, shear, bulk (u u) and bulk (trace) coefficients."""
-    t = np.loadtxt(Path(tables) / DELTAF_TABLE)
+    t = _table(Path(tables) / DELTAF_TABLE)
     t = t[t[:, 1] == 0]
     return t[:, 0], t[:, 2], t[:, 3], t[:, 4]
 
 
 def _hadron_gas_T(e, T, tables):
     """iSS replaces each cell's temperature by its hadron gas's at the cell's e (regulateEOS)."""
-    t = np.loadtxt(Path(tables) / HRG_TABLE)
+    t = _table(Path(tables) / HRG_TABLE)
     return np.where((e >= t[0, 0]) & (e <= t[-1, 0]), np.interp(e, t[:, 0], t[:, 3]), T)
 
 
@@ -177,8 +186,11 @@ def _prepare(cells, masses, tables, shear, bulk):
     N = np.zeros((len(c), len(m)))
     if len(c):
         grid = np.linspace(T.min() - 1e-6, T.max() + 1e-6, 200)
+        x = (T - grid[0]) / (grid[1] - grid[0])                       # its place in the grid
+        at = np.minimum(x.astype(np.intp), len(grid) - 2)
+        x -= at
         for k in range(len(m)):
-            n0, n1, n3 = (np.interp(T, grid, v) for v in _moments(grid, m[k], sg[k]))
+            n0, n1, n3 = (v[at] + x * np.diff(v)[at] for v in _moments(grid, m[k], sg[k]))
             bulk_n = Pi * (n1 * m[k] ** 2 * tr + n3 * (uu - tr))
             N[:, k] = dsigma_u * np.clip(n0 + bulk_n, 0.0, 2.0 * n0)  # RegVisYield 1
     return S, N, m, sg
@@ -210,9 +222,9 @@ def primaries(cells, masses, pt, y, phi, *, tables, shear=True, bulk=True):
     if not len(S):
         return out
     lib = _library()
-    if len(m) * len(phi) > lib.smooth_iss_max_threads():
-        raise ValueError(f"{len(m)} masses x {len(phi)} phi: at most "
-                         f"{lib.smooth_iss_max_threads()} together")
+    if len(m) * len(pt) > lib.smooth_iss_max_threads() or len(m) > lib.smooth_iss_max_masses():
+        raise ValueError(f"{len(m)} masses x {len(pt)} pT: at most {lib.smooth_iss_max_threads()} "
+                         f"together, and {lib.smooth_iss_max_masses()} masses")
     P, WP, D, WD = _norm_grid(m, S[:, 1].max())
     lo = np.searchsorted(S[:, 0], y - ETA_WINDOW)
     hi = np.searchsorted(S[:, 0], y + ETA_WINDOW)

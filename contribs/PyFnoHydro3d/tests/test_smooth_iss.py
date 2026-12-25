@@ -63,6 +63,35 @@ def test_kernel_matches_numpy(tables, eos_visc, own_cache, delta_f):
     np.testing.assert_allclose(smooth_iss.primaries(*args, **kw), ref, rtol=2e-4)
 
 
+def test_kernel_sums_all_that_counts(tables, eos_visc, own_cache):
+    """More cells than one stretch of the kernel and flow in all directions, where most cells give
+    nothing at a point: the cut on small terms and the stretches lose nothing.  And the same bits
+    in every run."""
+    _need_gpu()
+    cells = np.concatenate([_viscous_surface(eos_visc)] * 3)
+    assert len(cells) > 2 * 8192
+    pt, y, phi = [0.2, 1.5, 3.8], [-3.9, 0.3], 2 * np.pi * np.arange(40) / 40
+    out = smooth_iss.primaries(cells, [0.138, 2.3], pt, y, phi, tables=tables)
+    ref = smooth_iss.primaries_numpy(cells, [0.138, 2.3], pt, y, phi[[0, 13, 39]],
+                                     tables=tables)
+    np.testing.assert_allclose(out[..., [0, 13, 39]], ref, rtol=2e-4)
+    again = smooth_iss.primaries(cells, [0.138, 2.3], pt, y, phi, tables=tables)
+    assert np.array_equal(out, again)
+
+
+def test_narrow_rapidity_bins(tables, eos_visc, own_cache):
+    """Bins of 0.25 with two points each add up to those of 0.5 with three."""
+    _need_gpu()
+    cells = _viscous_surface(eos_visc)
+    kw = {"decay_samples": SAMPLES, "pt_edges": (0.5, 1, 2)}         # a small decay table
+    wide = smooth_iss.SmoothHadrons(tables, **kw)(cells)
+    fine = smooth_iss.SmoothHadrons(tables, dy=0.25, y_points=2, **kw)
+    assert len(fine.y) == 32 and fine.y[0] == pytest.approx(-3.875)
+    both = fine(cells).reshape(wide.shape[:2] + (16, 2, 32)).sum(3)
+    for axes, tol in ((0, 2, 3), 0.015), ((0, 1, 3), 0.06), ((1, 2, 3), 0.015):     # pT, y, group
+        np.testing.assert_allclose(both.sum(axes), wide.sum(axes), rtol=tol)
+
+
 def test_kernel_refuses_what_it_cannot_do(tables):
     cells = np.zeros((2, 32), dtype=np.float32)
     with pytest.raises(ValueError, match="SURFACE_CELL_COLUMNS"):

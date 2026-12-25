@@ -34,8 +34,8 @@ _OWN_NODE = {211: 0, 111: 0, 321: 1, 311: 1, 2212: 2, 2112: 2}
 GROUPS = ("pi+-", "pi0", "K+-", "K0", "p", "n", "other")
 _GROUP = {211: 0, 111: 1, 321: 2, 311: 3, 2212: 4, 2112: 5}
 _OTHER = 6
-#: rapidity bins a daughter can be away from its primary
-REACH = 9
+#: how far in rapidity a daughter can be from its primary
+REACH = 4.5
 #: primaries above the last pT edge still feed the bins: two more bins, up to these multiples of it
 _FEED_ABOVE = (1.25, 1.625)  # 5 and 6.5 GeV for 4
 _T0 = 0.2
@@ -234,13 +234,19 @@ def _y_nodes(dy, y_points):
     return g * dy / 2, w * dy / 2
 
 
+def _reach(dy):
+    """The table's rapidity shifts to either side, in bins."""
+    return int(np.ceil(REACH / dy - 1e-9))
+
+
 def _response(args):
     """The table's part from some of the species."""
     tables, pids, seed, samples, pt_edges, dy, nphi, y_points = args
     hadrons, rng = HadronList(tables), np.random.default_rng(seed)
     pt_edges = np.asarray(pt_edges)
     npt, (Q, WQ), (Y, WY) = len(pt_edges) - 1, _pt_nodes(pt_edges), _y_nodes(dy, y_points)
-    shape = (len(Q), len(Y), len(GROUPS), npt, 2 * REACH + 1, nphi)
+    reach = _reach(dy)
+    shape = (len(Q), len(Y), len(GROUPS), npt, 2 * reach + 1, nphi)
     dphi = 2 * np.pi / nphi
     K = np.zeros((len(MASS_NODES),) + shape, dtype=np.float32)
     for pid in pids:
@@ -268,9 +274,9 @@ def _response(args):
             else:
                 ip = np.searchsorted(pt_edges, np.hypot(P[1], P[2]), "right") - 1
             yy = np.arctanh(np.clip(P[3] / P[0], -1 + 1e-12, 1 - 1e-12))
-            iy = np.floor(yy / dy + 0.5).astype(int) + REACH
+            iy = np.floor(yy / dy + 0.5).astype(int) + reach
             jf = np.floor(np.arctan2(P[2], P[1]) / dphi + 0.5).astype(int) % nphi
-            ok = (ip < npt) & (iy >= 0) & (iy <= 2 * REACH)
+            ok = (ip < npt) & (iy >= 0) & (iy <= 2 * reach)
             np.add.at(H, (J[ok] // len(Y), J[ok] % len(Y), _GROUP.get(abs(d), _OTHER), ip[ok],
                           iy[ok], jf[ok]), 1.0 / samples)
         if abs(pid) in _OWN_NODE:
@@ -306,7 +312,7 @@ def load_table(tables, cache, *, pt_edges=PT_EDGES, dy=0.5, nphi=32, y_points=3,
     """:func:`make_table`'s response, kept in the directory ``cache`` under a hash of the hadron
     list and the settings -> {"response", "pt_nodes", "y_nodes"}."""
     h = hashlib.sha256(repr((_VERSION, tuple(float(p) for p in pt_edges), float(dy), int(nphi),
-                             int(y_points), int(samples), MASS_NODES.tolist(), REACH)).encode())
+                             int(y_points), int(samples), MASS_NODES.tolist(), _reach(dy))).encode())
     for f in (LIST_FILE, CHOSEN_FILE):
         h.update((Path(tables) / f).read_bytes())
     path = Path(cache) / f"smooth_decays_{h.hexdigest()[:16]}.npy"
