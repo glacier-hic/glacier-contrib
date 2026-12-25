@@ -34,12 +34,14 @@ print(surface_summary(surface, evo.event(0), evo.grid, eos))
 | [`python/pyfnohydro3d/surface.py`](python/pyfnohydro3d/surface.py) | `surface_summary`: energy through the surface against the energy at τ<sub>0</sub>, per η<sub>s</sub> window; the open edges |
 | [`python/pyfnohydro3d/hadronize.py`](python/pyfnohydro3d/hadronize.py) | `hadronize_file`: per event, the evolution → SurfaceFinder → iSS (the production's `hadronize.xml`, decays, oversampled) → a pyglacier hadron file (tag `bulk_bg`); the surface checks per event in `units/` |
 | [`python/pyfnohydro3d/smooth.py`](python/pyfnohydro3d/smooth.py) | `flow_vectors`: the smooth Cooper–Frye integral resolved in φ (direct π⁺, K⁺, p; V<sub>0</sub> is pyglacier's `cooper_frye.spectra`), v<sub>n</sub>(p<sub>T</sub>) and Ψ<sub>n</sub> without sampling noise; `integrated_vn` |
+| [`python/pyfnohydro3d/smooth_iss.py`](python/pyfnohydro3d/smooth_iss.py), `smooth_iss.cu`, [`smooth_decays.py`](python/pyfnohydro3d/smooth_decays.py) | `SmoothHadrons`: the mean of iSS's samples of a surface, δf and strong decays included ([below](#smooth-hadrons-as-iss-samples-them)) |
 | [`example/hadronize_evolution.py`](example/hadronize_evolution.py) | the same as a command: one hadron file per input file |
 | [`example/live_fno_hadrons.py`](example/live_fno_hadrons.py) | bulk hadrons from the default FNO run live (U800_s2, 10 samples per event); how to fetch a run's weights from the OSDF |
 | [`example/run_fno_live.py`](example/run_fno_live.py) | a GLACIER job with the FNO as the hydro: 3D MC-Glauber → FnoHydro3d → SurfaceFinder → iSS → bulk hadron file, with the time of each stage |
 | [`config/`](config) | `AuAu_0_10_fno_live.xml` (user XML: the training production's initial state, FnoHydro3d), `string_stage_AuAu_0_10_v1.xml` (the training production's MUSIC settings), `grid_AuAu_0_10_v1.yaml` (its grid) |
 | [`example/surface_from_file.py`](example/surface_from_file.py) | surfaces of several files side by side, saved as `.npz` with their summaries |
 | [`tests/test_pyfnohydro3d.py`](tests/test_pyfnohydro3d.py) | the EoS lookup, the file, the speed limit and the surface of a small fireball, with and without the viscous terms |
+| [`tests/test_smooth_iss.py`](tests/test_smooth_iss.py) | `SmoothHadrons` against iSS's samples of the same surface, its kernel against NumPy |
 
 ## Hadrons
 
@@ -103,6 +105,29 @@ the live route since 2026-12-20 (after the comparison with MUSIC above); on the 
 0.62 s per event on the CPU and 0.11 s with `--viscous-gpu`. Needs glacier with X-SCAPE's
 `HistoryViscous` (glacier PR #33); X-SCAPE's Milne interpolation of the flow velocity (the same
 PRs) also corrects the longitudinal flow every surface of a stored history gets.
+
+## Smooth hadrons, as iSS samples them
+
+```python
+from pyfnohydro3d.smooth_iss import SmoothHadrons
+smooth = SmoothHadrons.from_job("hadronize.xml", music_input_text)   # or a hadron file's attributes
+counts = smooth(cells)        # mean hadrons per event, (group, pT, y, phi) bins
+```
+
+`flow_vectors` is ideal and for ratios. `SmoothHadrons` gives the absolute hadrons iSS would give
+on average: viscous corrections (22-moment δf, shear and bulk), iSS's limits on the yields, the
+decays of the SMASH list. Its use is a small difference of two surfaces, such as a jet event's
+wake (the hydro with and without the jet's source), which takes thousands of iSS samples to see.
+The groups are π<sup>±</sup>, π<sup>0</sup>, K<sup>±</sup>, K<sup>0</sup>, p, n (with their
+antiparticles) and the rest.
+
+- It needs an NVIDIA GPU and `nvcc`: the kernel is compiled at first use and kept with the decay
+  table (about 10 s to make) in `~/.cache/pyfnohydro3d` (`PYFNOHYDRO3D_CACHE`). A surface of a
+  million cells takes about 7 s on the GB10.
+- `from_job` reads the job's settings and refuses what is not covered: another δf than
+  `deltaf_type` 20, another hadron list than SMASH's, no decays, conserved charges.
+- Against 4000 iSS samples of a small viscous surface the yields agree within the statistics
+  (pions 0.2 %).
 
 ## The FNO live
 
