@@ -127,8 +127,8 @@ def test_settings_of_the_job():
             check(_settings(**bad), music)
     with pytest.raises(ValueError, match="SMASH"):
         check(_settings(), "EOS_to_use 9\n")
-    with pytest.raises(ValueError, match="Rhob"):
-        check(_settings(), "EOS_to_use 91\nInclude_Rhob_Yes_1_No_0 1\n")
+    # GLACIER's music_input template has it on, the job's XML switches it off
+    check(_settings(), "EOS_to_use 91\nInclude_Rhob_Yes_1_No_0 1\n")
 
 
 def test_against_iss(tables, tmp_path, eos_visc, own_cache):
